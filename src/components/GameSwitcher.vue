@@ -3,7 +3,7 @@
     <button
       ref="triggerRef"
       type="button"
-      class="flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-all"
+      class="flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[12px] font-semibold transition-all"
       :class="open
         ? 'border-white/[0.18] bg-white/[0.08] text-white'
         : 'border-white/[0.10] bg-white/[0.03] text-gray-300 hover:border-white/[0.14] hover:bg-white/[0.05] hover:text-white'"
@@ -29,7 +29,7 @@
           class="fixed z-[200] min-w-[200px] overflow-hidden rounded-xl border border-white/[0.12] bg-[#121820] shadow-[0_20px_50px_rgba(0,0,0,0.55)]"
           :style="menuStyle"
         >
-          <p class="px-3 pt-2.5 pb-1 text-[9px] font-bold uppercase tracking-[0.22em] text-gray-600">Switch game</p>
+          <p class="px-3 pt-2.5 pb-1 text-[12px] font-bold uppercase tracking-[0.22em] text-gray-600">Switch game</p>
           <button
             v-for="game in PRIMARY_GAMES"
             :key="game.id"
@@ -45,7 +45,7 @@
             <span class="flex-1 text-xs font-semibold text-gray-200">{{ game.label }}</span>
             <span
               v-if="game.live"
-              class="rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider"
+              class="rounded-full px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wider"
               :style="{ color: game.accent, backgroundColor: `${game.accent}18`, border: `1px solid ${game.accent}33` }"
             >Live</span>
             <svg

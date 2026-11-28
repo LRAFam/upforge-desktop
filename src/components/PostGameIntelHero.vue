@@ -106,17 +106,17 @@ function onSelect(index: number) {
         style="background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent);"
       >
         <div class="max-w-[70%]">
-          <p class="text-[10px] font-black uppercase tracking-[0.28em] text-red-400">Match Intel</p>
+          <p class="text-[12px] font-black uppercase tracking-[0.28em] text-red-400">Match Intel</p>
           <p
             v-if="heatmapInsight"
             class="text-xs font-bold text-white leading-snug mt-1 drop-shadow-md"
           >{{ heatmapInsight }}</p>
-          <p v-else-if="game === 'cs2'" class="text-[10px] text-gray-500 mt-0.5">Demo-verified positions · radar heatmap</p>
-          <p v-else class="text-[10px] text-gray-500 mt-0.5">Riot-verified positions · not guesswork</p>
+          <p v-else-if="game === 'cs2'" class="text-[12px] text-gray-500 mt-0.5">Demo-verified positions · radar heatmap</p>
+          <p v-else class="text-[12px] text-gray-500 mt-0.5">Riot-verified positions · not guesswork</p>
         </div>
         <div v-if="overallScore != null" class="text-right">
           <p class="text-2xl font-black tabular-nums text-white leading-none">{{ overallScore * 10 }}</p>
-          <p class="text-[9px] text-gray-500 font-semibold">/ 1000</p>
+          <p class="text-[12px] text-gray-500 font-semibold">/ 1000</p>
         </div>
       </div>
 
@@ -140,16 +140,16 @@ function onSelect(index: number) {
         <div class="flex flex-wrap gap-1.5 mb-2">
           <span
             v-if="matchResult"
-            class="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full"
+            class="text-[12px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full"
             :class="matchResult === 'win' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'"
           >{{ matchResult }}</span>
-          <span v-if="deaths != null" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/25">
+          <span v-if="deaths != null" class="text-[12px] font-semibold px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/25">
             {{ deaths }} deaths
           </span>
-          <span v-if="isolatedCount" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-500/25">
+          <span v-if="isolatedCount" class="text-[12px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-500/25">
             {{ isolatedCount }} no trade
           </span>
-          <span v-if="topHotspot" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-gray-300 border border-white/15">
+          <span v-if="topHotspot" class="text-[12px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-gray-300 border border-white/15">
             Hotspot: {{ topHotspot }}
           </span>
         </div>
@@ -159,7 +159,7 @@ function onSelect(index: number) {
             v-for="item in deathEvents"
             :key="`d-${item.index}`"
             type="button"
-            class="flex-shrink-0 text-[10px] font-semibold px-2.5 py-1.5 rounded-lg border transition-all"
+            class="flex-shrink-0 text-[12px] font-semibold px-2.5 py-1.5 rounded-lg border transition-all"
             :class="activeSpatialIndex === item.index
               ? 'bg-red-500/25 border-red-400/50 text-white'
               : 'bg-black/40 border-white/10 text-gray-400 hover:border-red-500/30'"
@@ -172,7 +172,7 @@ function onSelect(index: number) {
             v-for="item in plantEvents"
             :key="`p-${item.index}`"
             type="button"
-            class="flex-shrink-0 text-[10px] font-semibold px-2.5 py-1.5 rounded-lg border transition-all"
+            class="flex-shrink-0 text-[12px] font-semibold px-2.5 py-1.5 rounded-lg border transition-all"
             :class="activeSpatialIndex === item.index
               ? 'bg-orange-500/25 border-orange-400/50 text-white'
               : 'bg-black/40 border-white/10 text-gray-400 hover:border-orange-500/30'"
@@ -187,7 +187,7 @@ function onSelect(index: number) {
           <p
             v-for="(line, i) in peekBenchmarks"
             :key="`peek-${i}`"
-            class="text-[10px] text-blue-200/90 leading-snug"
+            class="text-[12px] text-blue-200/90 leading-snug"
           >{{ line }}</p>
         </div>
 
@@ -195,13 +195,13 @@ function onSelect(index: number) {
           <p
             v-for="(line, i) in plantBenchmarks"
             :key="i"
-            class="text-[10px] text-orange-200/90 leading-snug"
+            class="text-[12px] text-orange-200/90 leading-snug"
           >{{ line }}</p>
         </div>
 
         <button
           type="button"
-          class="mt-2 w-full text-[10px] font-bold uppercase tracking-wider text-gray-400 hover:text-white py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition-colors pointer-events-auto"
+          class="mt-2 w-full text-[12px] font-bold uppercase tracking-wider text-gray-400 hover:text-white py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition-colors pointer-events-auto"
           @click="emit('copyMap')"
         >
           Copy map for social
@@ -214,15 +214,15 @@ function onSelect(index: number) {
       v-if="primaryInsight"
       class="rounded-xl border border-red-500/25 bg-gradient-to-r from-red-500/10 to-transparent px-4 py-3"
     >
-      <p class="text-[10px] font-black uppercase tracking-[0.2em] text-red-400 mb-1">Fix this first</p>
+      <p class="text-[12px] font-black uppercase tracking-[0.2em] text-red-400 mb-1">Fix this first</p>
       <p class="text-sm font-bold text-white leading-snug">{{ primaryInsight }}</p>
     </div>
 
     <!-- Top 3 weakest skills — glanceable bars only -->
     <div v-if="worstCategories.length" class="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-3 space-y-2.5">
-      <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Weakest areas</p>
+      <p class="text-[12px] font-semibold uppercase tracking-wider text-gray-500">Weakest areas</p>
       <div v-for="cat in worstCategories" :key="cat.category" class="space-y-1">
-        <div class="flex justify-between text-[11px]">
+        <div class="flex justify-between text-[12px]">
           <span class="text-gray-400 capitalize">{{ categoryLabel(cat.category) }}</span>
           <span class="font-black tabular-nums" :class="cat.score <= 4 ? 'text-red-400' : 'text-amber-300'">{{ cat.score }}/10</span>
         </div>

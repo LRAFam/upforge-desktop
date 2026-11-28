@@ -46,13 +46,13 @@ function barWidth(row: SquadCompareRow): string {
 <template>
   <div v-if="rows.length" class="dash-panel p-4">
     <div class="flex items-center justify-between gap-2 mb-3">
-      <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">Member compare</p>
+      <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Member compare</p>
       <div class="flex rounded-lg border border-white/[0.08] overflow-hidden">
         <button
           v-for="m in ([['winRate', 'Win %'], ['analyses', 'VODs'], ['kd', 'K/D']] as const)"
           :key="m[0]"
           type="button"
-          class="px-2.5 py-1 text-[10px] font-bold transition-colors"
+          class="px-2.5 py-1 text-[12px] font-bold transition-colors"
           :class="metric === m[0] ? 'bg-white/[0.08] text-white' : 'text-gray-500 hover:text-gray-300'"
           @click="metric = m[0]"
         >{{ m[1] }}</button>
@@ -62,7 +62,7 @@ function barWidth(row: SquadCompareRow): string {
     <div v-if="visibleRows.length" class="space-y-2.5">
       <div v-for="row in visibleRows" :key="row.userId" class="flex items-center gap-2">
         <span
-          class="flex h-7 w-7 items-center justify-center rounded-lg text-[9px] font-black flex-shrink-0 border border-white/[0.06]"
+          class="flex h-7 w-7 items-center justify-center rounded-lg text-[12px] font-black flex-shrink-0 border border-white/[0.06]"
           :style="{
             background: `${squadMemberColor(memberIndex(row.userId))}22`,
             color: squadMemberColor(memberIndex(row.userId)),
@@ -70,8 +70,8 @@ function barWidth(row: SquadCompareRow): string {
         >{{ squadMemberInitials(row.name) }}</span>
         <div class="flex-1 min-w-0">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <p class="text-[11px] font-semibold text-white truncate">{{ row.name }}</p>
-            <p class="text-[11px] font-black tabular-nums text-gray-300 flex-shrink-0">{{ barLabel(row) }}</p>
+            <p class="text-[12px] font-semibold text-white truncate">{{ row.name }}</p>
+            <p class="text-[12px] font-black tabular-nums text-gray-300 flex-shrink-0">{{ barLabel(row) }}</p>
           </div>
           <div class="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
             <div
@@ -85,6 +85,6 @@ function barWidth(row: SquadCompareRow): string {
         </div>
       </div>
     </div>
-    <p v-else class="text-[11px] text-gray-600 py-4 text-center">No data for this metric yet.</p>
+    <p v-else class="text-[12px] text-gray-600 py-4 text-center">No data for this metric yet.</p>
   </div>
 </template>

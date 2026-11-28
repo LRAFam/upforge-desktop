@@ -156,7 +156,7 @@ const alt = computed(() => {
     </div>
     <span
       v-if="firstBlood"
-      class="absolute -top-1 -right-1 rounded px-0.5 text-[6px] font-black leading-none bg-yellow-500/90 text-black"
+      class="absolute -top-1.5 -right-2 rounded px-0.5 text-[12px] font-black leading-none bg-yellow-500/90 text-black"
     >FB</span>
   </div>
 </template>

@@ -316,7 +316,7 @@ onUnmounted(() => {
 }
 
 .tagline {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: rgba(156,163,175,0.65);
   letter-spacing: 0.1em;
@@ -348,7 +348,7 @@ onUnmounted(() => {
   animation: statusGlow 2.6s ease-in-out infinite;
 }
 .status-text {
-  font-size: 11px;
+  font-size: 12px;
   color: rgba(156,163,175,0.9);
   text-align: center;
   font-weight: 600;
@@ -502,7 +502,7 @@ onUnmounted(() => {
   z-index: 1;
 }
 .meta-badge {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: rgba(75,85,99,0.9);
   background: rgba(255,255,255,0.04);
@@ -512,7 +512,7 @@ onUnmounted(() => {
   letter-spacing: 0.04em;
 }
 .meta-sep, .meta-copy {
-  font-size: 10px;
+  font-size: 12px;
   color: rgba(75,85,99,0.5);
 }
 

@@ -38,10 +38,10 @@ async function copyCode() {
 <template>
   <div class="flex flex-col gap-3 h-full">
     <div v-if="creditsRemaining != null && creditsTotal" class="dash-panel p-4">
-      <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">Shared credits</p>
+      <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Shared credits</p>
       <div class="flex items-end justify-between gap-2 mt-2">
         <p class="text-2xl font-black tabular-nums text-amber-300">{{ creditsRemaining }}<span class="text-sm text-gray-600"> / {{ creditsTotal }}</span></p>
-        <p class="text-[10px] text-gray-600 pb-1">Squad pool</p>
+        <p class="text-[12px] text-gray-600 pb-1">Squad pool</p>
       </div>
       <div class="mt-2 h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
         <div
@@ -52,19 +52,19 @@ async function copyCode() {
     </div>
 
     <div v-if="inviteCode" class="dash-panel p-4">
-      <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">Squad code</p>
+      <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Squad code</p>
       <div class="mt-2 flex items-center gap-2">
         <code class="flex-1 rounded-lg border border-white/[0.08] bg-black/30 px-3 py-2 text-sm font-bold text-white tracking-widest">{{ inviteCode }}</code>
         <button
           type="button"
-          class="px-3 py-2 rounded-lg border border-white/[0.10] text-[11px] font-semibold text-gray-400 hover:text-white"
+          class="px-3 py-2 rounded-lg border border-white/[0.10] text-[12px] font-semibold text-gray-400 hover:text-white"
           @click="copyCode"
         >{{ copied ? 'Copied' : 'Copy' }}</button>
       </div>
     </div>
 
     <div class="dash-panel p-4">
-      <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">Invite teammate</p>
+      <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Invite teammate</p>
       <p class="mt-1 text-[12px] text-gray-400 leading-snug">Send an invite — finishes on the website.</p>
 
       <div class="mt-3 space-y-2">
@@ -82,7 +82,7 @@ async function copyCode() {
         >Send invite</button>
         <button
           type="button"
-          class="w-full py-2 rounded-lg border border-white/[0.10] text-[11px] font-semibold text-gray-400 hover:text-white hover:bg-white/[0.04] transition-colors"
+          class="w-full py-2 rounded-lg border border-white/[0.10] text-[12px] font-semibold text-gray-400 hover:text-white hover:bg-white/[0.04] transition-colors"
           @click="emit('manage')"
         >Manage on website</button>
       </div>
@@ -90,8 +90,8 @@ async function copyCode() {
 
     <div class="dash-panel p-4 flex-1 min-h-0 flex flex-col">
       <div class="flex items-center justify-between gap-2">
-        <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">Pending</p>
-        <span class="text-[10px] font-bold text-gray-500 tabular-nums">{{ pendingInvites.length }}</span>
+        <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Pending</p>
+        <span class="text-[12px] font-bold text-gray-500 tabular-nums">{{ pendingInvites.length }}</span>
       </div>
 
       <div v-if="pendingInvites.length" class="mt-3 space-y-2 overflow-y-auto scroll-col flex-1">
@@ -102,16 +102,16 @@ async function copyCode() {
         >
           <div class="min-w-0">
             <p class="text-[12px] font-semibold text-white truncate">{{ invite.value }}</p>
-            <p class="text-[10px] text-gray-600">{{ squadTimeAgo(new Date(invite.createdAt).toISOString()) }}</p>
+            <p class="text-[12px] text-gray-600">{{ squadTimeAgo(new Date(invite.createdAt).toISOString()) }}</p>
           </div>
           <button
             type="button"
-            class="text-[10px] font-semibold text-gray-500 hover:text-white px-2 py-1"
+            class="text-[12px] font-semibold text-gray-500 hover:text-white px-2 py-1"
             @click="emit('removePending', invite.value)"
           >Clear</button>
         </div>
       </div>
-      <p v-else class="mt-4 text-[11px] text-gray-600 leading-relaxed">No pending invites.</p>
+      <p v-else class="mt-4 text-[12px] text-gray-600 leading-relaxed">No pending invites.</p>
     </div>
   </div>
 </template>

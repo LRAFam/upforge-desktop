@@ -22,7 +22,7 @@
           </svg>
         </button>
         <button
-          class="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all"
+          class="text-[12px] font-semibold px-2.5 py-1 rounded-lg transition-all"
           style="background:rgba(20,184,166,0.12);color:#2dd4bf;border:1px solid rgba(20,184,166,0.2)"
           @click="openWeb"
         >
@@ -43,7 +43,7 @@
         Couldn't load stats right now. Your Steam profile is linked — try refreshing.
       </p>
       <button
-        class="flex-shrink-0 text-[10px] font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-amber-500/25 bg-amber-500/10 text-amber-300"
+        class="flex-shrink-0 text-[12px] font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-amber-500/25 bg-amber-500/10 text-amber-300"
         @click="loadStats(true)"
       >
         Retry
@@ -56,7 +56,7 @@
         Stats sync from your linked Steam profile (match history on deadlock-api.com). Link once on the web — search by your <strong class="text-gray-400 font-semibold">Steam display name</strong>.
       </p>
       <button
-        class="flex-shrink-0 text-[10px] font-semibold px-2.5 py-1.5 rounded-lg transition-all"
+        class="flex-shrink-0 text-[12px] font-semibold px-2.5 py-1.5 rounded-lg transition-all"
         style="background:rgba(20,184,166,0.15);color:#2dd4bf;border:1px solid rgba(20,184,166,0.25)"
         @click="openConnectSteam"
       >
@@ -76,7 +76,7 @@
         />
         <div
           v-else
-          class="w-9 h-9 rounded-lg flex items-center justify-center text-[10px] font-bold text-teal-400 flex-shrink-0"
+          class="w-9 h-9 rounded-lg flex items-center justify-center text-[12px] font-bold text-teal-400 flex-shrink-0"
           style="background:rgba(20,184,166,0.1);border:1px solid rgba(20,184,166,0.15)"
         >
           {{ stats.current_rank?.name?.slice(0, 2) ?? '?' }}
@@ -88,7 +88,7 @@
               {{ stats.current_rank.subtier }}
             </span>
           </div>
-          <div class="flex gap-3 text-[10px] text-gray-500 mt-0.5">
+          <div class="flex gap-3 text-[12px] text-gray-500 mt-0.5">
             <span>
               <span class="text-teal-400 font-semibold">{{ stats.summary.wins }}</span>W
               <span class="mx-0.5">·</span>
@@ -103,7 +103,7 @@
 
       <!-- Recent matches (last 5) -->
       <div v-if="stats.recent_matches.length" class="px-3.5 py-2">
-        <p class="text-[9px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Recent</p>
+        <p class="text-[12px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Recent</p>
         <div class="space-y-1">
           <div
             v-for="match in stats.recent_matches.slice(0, 5)"
@@ -111,27 +111,27 @@
             class="flex items-center gap-2"
           >
             <span
-              class="w-5 text-center text-[9px] font-bold rounded py-0.5 flex-shrink-0"
+              class="w-5 text-center text-[12px] font-bold rounded py-0.5 flex-shrink-0"
               :class="deadlockMatchWon(match) ? 'bg-teal-500/20 text-teal-400' : 'bg-red-500/20 text-red-400'"
             >
               {{ deadlockMatchWon(match) ? 'W' : 'L' }}
             </span>
             <div
-              class="w-5 h-5 rounded flex-shrink-0 overflow-hidden flex items-center justify-center text-[9px] font-bold"
+              class="w-5 h-5 rounded flex-shrink-0 overflow-hidden flex items-center justify-center text-[12px] font-bold"
               :style="{ background: heroColor(match.hero_color) }"
             >
               <img v-if="match.hero_icon" :src="getDeadlockHeroIconUrl(match.hero_icon)!" class="w-full h-full object-cover" alt="" />
               <span v-else class="text-white/60">{{ heroInitials(match.hero_name) }}</span>
             </div>
-            <span class="flex-1 text-[10px] text-gray-400 truncate">{{ match.hero_name }}</span>
-            <span v-if="matchDate(match)" class="text-[9px] text-gray-600 flex-shrink-0 w-14 text-right">{{ matchDate(match) }}</span>
-            <span class="text-[10px] font-mono text-gray-500 flex-shrink-0 w-12 text-right">
+            <span class="flex-1 text-[12px] text-gray-400 truncate">{{ match.hero_name }}</span>
+            <span v-if="matchDate(match)" class="text-[12px] text-gray-600 flex-shrink-0 w-14 text-right">{{ matchDate(match) }}</span>
+            <span class="text-[12px] font-mono text-gray-500 flex-shrink-0 w-12 text-right">
               {{ fmtNW(match.net_worth) }}
             </span>
-            <span class="text-[10px] font-mono text-gray-600 flex-shrink-0 w-10 text-right">
+            <span class="text-[12px] font-mono text-gray-600 flex-shrink-0 w-10 text-right">
               {{ fmtDuration(match.match_duration_s) }}
             </span>
-            <span class="text-[10px] font-mono text-gray-500 flex-shrink-0 w-14 text-right">
+            <span class="text-[12px] font-mono text-gray-500 flex-shrink-0 w-14 text-right">
               {{ match.player_kills }}/{{ match.player_deaths }}/{{ match.player_assists }}
             </span>
           </div>
@@ -140,7 +140,7 @@
 
       <!-- Top heroes -->
       <div v-if="stats.hero_stats.length" class="px-3.5 py-2">
-        <p class="text-[9px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Top Heroes</p>
+        <p class="text-[12px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Top Heroes</p>
         <div class="space-y-1.5">
           <div
             v-for="hero in stats.hero_stats.slice(0, 3)"
@@ -148,22 +148,22 @@
             class="flex items-center gap-2"
           >
             <div
-              class="w-5 h-5 rounded flex-shrink-0 overflow-hidden flex items-center justify-center text-[9px] font-bold"
+              class="w-5 h-5 rounded flex-shrink-0 overflow-hidden flex items-center justify-center text-[12px] font-bold"
               :style="{ background: heroColor(hero.hero_color) }"
             >
               <img v-if="hero.hero_icon" :src="getDeadlockHeroIconUrl(hero.hero_icon)!" class="w-full h-full object-cover" alt="" />
               <span v-else class="text-white/60">{{ heroInitials(hero.hero_name) }}</span>
             </div>
-            <span class="flex-1 text-[10px] text-gray-300 truncate">{{ hero.hero_name }}</span>
-            <span class="text-[10px] text-gray-600">{{ hero.matches_played }}G</span>
-            <span class="text-[10px] font-semibold text-teal-400 w-8 text-right">{{ hero.win_rate }}%</span>
+            <span class="flex-1 text-[12px] text-gray-300 truncate">{{ hero.hero_name }}</span>
+            <span class="text-[12px] text-gray-600">{{ hero.matches_played }}G</span>
+            <span class="text-[12px] font-semibold text-teal-400 w-8 text-right">{{ hero.win_rate }}%</span>
           </div>
         </div>
       </div>
 
       <!-- Vs meta (deadlock-api population benchmarks) -->
       <div v-if="stats.meta_insights?.length" class="px-3.5 py-2">
-        <p class="text-[9px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Vs Meta</p>
+        <p class="text-[12px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Vs Meta</p>
         <div class="space-y-1.5">
           <div
             v-for="row in stats.meta_insights.slice(0, 3)"
@@ -171,16 +171,16 @@
             class="flex items-center gap-2"
           >
             <div
-              class="w-5 h-5 rounded flex-shrink-0 overflow-hidden flex items-center justify-center text-[9px] font-bold"
+              class="w-5 h-5 rounded flex-shrink-0 overflow-hidden flex items-center justify-center text-[12px] font-bold"
               style="background:rgba(20,184,166,0.15)"
             >
               <img v-if="row.hero_icon" :src="getDeadlockHeroIconUrl(row.hero_icon)!" class="w-full h-full object-cover" alt="" />
               <span v-else class="text-white/60">{{ heroInitials(row.hero_name) }}</span>
             </div>
-            <span class="flex-1 text-[10px] text-gray-400 truncate">{{ row.hero_name }}</span>
-            <span class="text-[10px] text-gray-600 w-10 text-right">{{ row.player_win_rate }}%</span>
+            <span class="flex-1 text-[12px] text-gray-400 truncate">{{ row.hero_name }}</span>
+            <span class="text-[12px] text-gray-600 w-10 text-right">{{ row.player_win_rate }}%</span>
             <span
-              class="text-[10px] font-semibold w-14 text-right"
+              class="text-[12px] font-semibold w-14 text-right"
               :class="metaDeltaClass(row.signal)"
             >
               {{ formatMetaDelta(row.delta_vs_meta) }}
@@ -191,7 +191,7 @@
 
       <!-- Patch meta leaders -->
       <div v-if="stats.top_meta_heroes?.length" class="px-3.5 py-2 pb-3">
-        <p class="text-[9px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Meta Leaders</p>
+        <p class="text-[12px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Meta Leaders</p>
         <div class="flex flex-wrap gap-1.5">
           <div
             v-for="hero in stats.top_meta_heroes.slice(0, 4)"
@@ -204,8 +204,8 @@
               class="w-4 h-4 rounded object-cover"
               alt=""
             />
-            <span class="text-[9px] text-gray-400">{{ hero.hero_name }}</span>
-            <span class="text-[9px] font-semibold text-teal-400">{{ hero.win_rate }}%</span>
+            <span class="text-[12px] text-gray-400">{{ hero.hero_name }}</span>
+            <span class="text-[12px] font-semibold text-teal-400">{{ hero.win_rate }}%</span>
           </div>
         </div>
       </div>

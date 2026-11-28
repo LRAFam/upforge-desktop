@@ -18,7 +18,7 @@ const emit = defineEmits<{ select: [member: SquadLineupMember] }>()
 
 <template>
   <div v-if="members.length" class="space-y-2">
-    <p class="text-[10px] font-black uppercase tracking-[0.18em] text-red-400/80 px-0.5">Live capture</p>
+    <p class="text-[12px] font-black uppercase tracking-[0.18em] text-red-400/80 px-0.5">Live capture</p>
     <div class="grid gap-2" :class="members.length === 1 ? 'grid-cols-1' : 'grid-cols-2'">
       <button
         v-for="{ member, presence } in members"
@@ -42,10 +42,10 @@ const emit = defineEmits<{ select: [member: SquadLineupMember] }>()
           </div>
           <div class="min-w-0 flex-1">
             <p class="text-[12px] font-bold text-white truncate">{{ member.name }}</p>
-            <p class="text-[10px] text-red-400 font-semibold uppercase tracking-wide mt-0.5">Recording now</p>
+            <p class="text-[12px] text-red-400 font-semibold uppercase tracking-wide mt-0.5">Recording now</p>
             <span
               v-if="normalizePresenceGame(presence.game ?? null)"
-              class="inline-block mt-1 text-[8px] font-black px-1.5 py-0.5 rounded border"
+              class="inline-block mt-1 text-[12px] font-black px-1.5 py-0.5 rounded border"
               :style="{
                 color: gameBrand(normalizePresenceGame(presence.game!)!).accent,
                 borderColor: `${gameBrand(normalizePresenceGame(presence.game!)!).accent}44`,

@@ -310,27 +310,27 @@ function onRemove(rec: PendingRecording) {
     <div class="px-4 py-3 border-b border-white/[0.07] flex items-start justify-between gap-3 bg-amber-500/[0.04]">
       <div class="min-w-0">
         <div class="flex items-center gap-2">
-          <span class="flex h-5 w-5 items-center justify-center rounded-md bg-amber-500/15 text-amber-300 text-[10px] font-black">!</span>
-          <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300">Action required</p>
+          <span class="flex h-5 w-5 items-center justify-center rounded-md bg-amber-500/15 text-amber-300 text-[12px] font-black">!</span>
+          <p class="text-[12px] font-bold uppercase tracking-[0.14em] text-amber-300">Action required</p>
         </div>
-        <p class="text-[11px] text-gray-500 mt-1 leading-snug max-w-xl">
+        <p class="text-[12px] text-gray-500 mt-1 leading-snug max-w-xl">
           Sessions where you can take the next step now.
         </p>
       </div>
-      <span class="text-[10px] text-gray-500 flex-shrink-0 pt-0.5">
+      <span class="text-[12px] text-gray-500 flex-shrink-0 pt-0.5">
         {{ hiddenActionCount > 0 ? `Showing ${shownActionCount} of ${actionableRows.length}` : `${actionableRows.length} ${actionableRows.length === 1 ? 'action' : 'actions'}` }}
       </span>
     </div>
 
-    <div v-if="actionableRows.length === 0" class="px-4 py-5 text-[11px] text-gray-500 border-t border-white/[0.05]">
+    <div v-if="actionableRows.length === 0" class="px-4 py-5 text-[12px] text-gray-500 border-t border-white/[0.05]">
       Nothing needs your attention. UpForge will surface a session here when it is ready for input.
     </div>
 
     <template v-else>
       <div v-for="section in sectionedRows" :key="section.key">
         <div class="px-4 pt-3 pb-1">
-          <p class="text-[9px] font-bold uppercase tracking-[0.14em]" :class="section.tone">{{ section.title }}</p>
-          <p v-if="section.hint" class="text-[10px] text-gray-600 mt-1 leading-snug max-w-xl">{{ section.hint }}</p>
+          <p class="text-[12px] font-bold uppercase tracking-[0.14em]" :class="section.tone">{{ section.title }}</p>
+          <p v-if="section.hint" class="text-[12px] text-gray-600 mt-1 leading-snug max-w-xl">{{ section.hint }}</p>
         </div>
         <ul class="divide-y divide-white/[0.05] p-3 pt-2 space-y-3">
           <li
@@ -355,7 +355,7 @@ function onRemove(rec: PendingRecording) {
           <div class="flex-1 min-w-0 flex flex-col">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <p class="text-[9px] font-bold uppercase tracking-[0.16em] text-gray-500">
+                <p class="text-[12px] font-bold uppercase tracking-[0.16em] text-gray-500">
                   {{ recordingMapLabel(rec) }}
                   <span v-if="isDisplayableGameMode(rec.gameMode)" class="text-gray-600"> · {{ formatMode(rec.gameMode) }}</span>
                 </p>
@@ -363,7 +363,7 @@ function onRemove(rec: PendingRecording) {
               </div>
               <span
                 v-if="recordingRowStats(rec).won != null"
-                class="text-[9px] font-black px-2 py-1 rounded-md uppercase tracking-wide flex-shrink-0"
+                class="text-[12px] font-black px-2 py-1 rounded-md uppercase tracking-wide flex-shrink-0"
                 :class="recordingRowStats(rec).won ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' : 'bg-red-500/15 text-red-400 border border-red-500/25'"
               >{{ recordingRowStats(rec).won ? 'Win' : 'Loss' }}</span>
             </div>
@@ -377,42 +377,42 @@ function onRemove(rec: PendingRecording) {
               />
               <div class="min-w-0 pb-1">
                 <p class="text-base font-black text-white truncate">{{ recordingPlayerLabel(rec) }}</p>
-                <p class="text-[10px] text-gray-500 mt-0.5">
+                <p class="text-[12px] text-gray-500 mt-0.5">
                   {{ formatRelativeTime(new Date(rec.recordedAt).toISOString()) }}
                   <span v-if="rec.fileSizeBytes" class="text-gray-600"> · {{ formatFileSize(rec.fileSizeBytes) }}</span>
                 </p>
                 <div class="flex flex-wrap items-center gap-2 mt-2">
                   <template v-for="badge in [recordingStatusBadge(rec)]" :key="badge.label">
                     <span
-                      class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ring-1"
+                      class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wide ring-1"
                       :class="badge.class"
                     >{{ badge.label }}</span>
                   </template>
                   <span
                     v-if="rec.productionFixture"
-                    class="rounded-md border border-amber-500/30 bg-amber-500/[0.08] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-300"
+                    class="rounded-md border border-amber-500/30 bg-amber-500/[0.08] px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-amber-300"
                   >Production fixture</span>
                   <span
                     v-if="demoBadge(rec)"
-                    class="text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md border"
+                    class="text-[12px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md border"
                     :class="recordingDemoPending(rec)
                       ? 'text-blue-300/90 border-blue-500/25 bg-blue-500/10'
                       : 'text-emerald-300/90 border-emerald-500/25 bg-emerald-500/10'"
                   >{{ demoBadge(rec) }}</span>
-                  <span v-if="recordingRowStats(rec).kills != null" class="text-[11px] font-mono font-bold tabular-nums text-gray-200">
+                  <span v-if="recordingRowStats(rec).kills != null" class="text-[12px] font-mono font-bold tabular-nums text-gray-200">
                     {{ recordingRowStats(rec).kills }}<span class="text-gray-600 font-semibold">/</span>{{ recordingRowStats(rec).deaths }}<span class="text-gray-600 font-semibold">/</span>{{ recordingRowStats(rec).assists }}
-                    <span class="text-[9px] font-bold text-gray-600 ml-1 uppercase">K/D/A</span>
+                    <span class="text-[12px] font-bold text-gray-600 ml-1 uppercase">K/D/A</span>
                   </span>
                   <span
                     v-if="recordingRowStats(rec).hs_pct != null"
-                    class="text-[10px] font-bold tabular-nums"
+                    class="text-[12px] font-bold tabular-nums"
                     :class="recordingRowStats(rec).hs_pct! >= 25 ? 'text-orange-400' : 'text-gray-400'"
                   >{{ recordingRowStats(rec).hs_pct }}% HS</span>
                 </div>
               </div>
             </div>
 
-            <p class="text-[11px] mt-3 leading-snug" :class="statusTone(rec)">
+            <p class="text-[12px] mt-3 leading-snug" :class="statusTone(rec)">
               <svg
                 v-if="!rec.matchStatsSyncPaused && (recInFlight(rec) || rec.analysisReadiness?.state === 'syncing' || (rec.game !== 'cs2' && rec.analysisReadiness?.state === 'waiting_match_data') || rec.analysisReadiness?.state === 'finalizing')"
                 class="inline w-3 h-3 mr-1 -mt-px animate-spin"
@@ -434,11 +434,11 @@ function onRemove(rec: PendingRecording) {
             <div v-if="rec.game === 'cs2' && recordingDemoPending(rec)" class="mt-2">
               <button
                 type="button"
-                class="rounded border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-blue-200 hover:bg-white/[0.05] disabled:opacity-50"
+                class="rounded border border-white/15 px-3 py-1.5 text-[12px] font-semibold text-blue-200 hover:bg-white/[0.05] disabled:opacity-50"
                 :disabled="preview || demoScans.has(rec.id) || rec.analysisReadiness?.state === 'syncing'"
                 @click="checkSteam(rec)"
               >{{ demoScans.has(rec.id) ? 'Checking Steam…' : 'Check Steam' }}</button>
-              <p v-if="demoScanErrors[rec.id]" role="status" class="mt-1 text-[11px] text-amber-300">{{ demoScanErrors[rec.id] }}</p>
+              <p v-if="demoScanErrors[rec.id]" role="status" class="mt-1 text-[12px] text-amber-300">{{ demoScanErrors[rec.id] }}</p>
             </div>
 
             <DemoAttachGuide
@@ -453,18 +453,18 @@ function onRemove(rec: PendingRecording) {
             <button
               v-if="canReviewVod(rec)"
               type="button"
-              class="flex-1 min-w-[120px] px-3 py-2 rounded-lg text-[11px] font-semibold text-white bg-[#1b1d22] hover:bg-[#252831] border border-white/20 transition-colors text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+              class="flex-1 min-w-[120px] px-3 py-2 rounded-lg text-[12px] font-semibold text-white bg-[#1b1d22] hover:bg-[#252831] border border-white/20 transition-colors text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
               :disabled="preview"
               @click="onWatchRecording(rec)"
             >
               <span class="block">Watch recording</span>
-              <span class="block text-[9px] font-medium text-gray-300/85 mt-0.5">Video only</span>
+              <span class="block text-[12px] font-medium text-gray-300/85 mt-0.5">Video only</span>
             </button>
 
             <button
               v-if="canReviewVod(rec)"
               type="button"
-              class="flex-1 min-w-[120px] px-3 py-2 rounded-lg text-[11px] font-semibold transition-colors text-left disabled:opacity-50 disabled:cursor-not-allowed"
+              class="flex-1 min-w-[120px] px-3 py-2 rounded-lg text-[12px] font-semibold transition-colors text-left disabled:opacity-50 disabled:cursor-not-allowed"
               :class="canOpenTimeline(rec)
                 ? 'text-white bg-[#1b1d22] hover:bg-[#252831] border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
                 : 'text-gray-400 bg-[#14161a] border border-white/10'"
@@ -473,7 +473,7 @@ function onRemove(rec: PendingRecording) {
               @click="onOpenTimeline(rec)"
             >
               <span class="block">Open timeline</span>
-              <span class="block text-[9px] font-medium mt-0.5" :class="canOpenTimeline(rec) ? 'text-gray-300/85' : 'text-gray-600'">
+              <span class="block text-[12px] font-medium mt-0.5" :class="canOpenTimeline(rec) ? 'text-gray-300/85' : 'text-gray-600'">
                 {{ canOpenTimeline(rec) ? 'Kills + rounds' : timelineBlockedShortLabel(rec.game) }}
               </span>
             </button>
@@ -481,18 +481,18 @@ function onRemove(rec: PendingRecording) {
             <button
               v-if="recordingDemoPending(rec)"
               type="button"
-              class="flex-1 min-w-[120px] px-3 py-2 rounded-lg text-[11px] font-semibold text-blue-100 bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 transition-colors text-left disabled:opacity-50"
+              class="flex-1 min-w-[120px] px-3 py-2 rounded-lg text-[12px] font-semibold text-blue-100 bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 transition-colors text-left disabled:opacity-50"
               :disabled="preview"
               @click="openDemoPicker(rec)"
             >
               <span class="block">Match replay</span>
-              <span class="block text-[9px] font-medium text-blue-200/70 mt-0.5">Pick the right .dem</span>
+              <span class="block text-[12px] font-medium text-blue-200/70 mt-0.5">Pick the right .dem</span>
             </button>
 
             <button
               v-if="!rec.clipsOnly"
               type="button"
-              class="flex-1 min-w-[140px] px-3 py-2 rounded-lg text-[11px] font-bold text-white transition-colors text-left disabled:opacity-65"
+              class="flex-1 min-w-[140px] px-3 py-2 rounded-lg text-[12px] font-bold text-white transition-colors text-left disabled:opacity-65"
               :class="(recAnalysisReady(rec) || recCanRetryMatchStats(rec) || rec.lastAnalysisError) && !recInFlight(rec) && !recIsSyncingMatchStats(rec)
                 ? 'bg-gradient-to-r from-[#ff4d55] to-[#ff6a3d] hover:from-[#ff5d65] hover:to-[#ff7b4f] border border-white/20 shadow-[0_8px_18px_rgba(255,85,85,0.35)]'
                 : 'bg-[#1c1f25] border border-white/15 text-gray-300/70 cursor-not-allowed'"
@@ -510,7 +510,7 @@ function onRemove(rec: PendingRecording) {
                 <svg v-if="analysingIds.has(rec.id) || recIsSyncingMatchStats(rec)" class="w-3 h-3 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
                 {{ recAnalysisActionLabel(rec) }}
               </span>
-              <span class="block text-[9px] font-medium mt-0.5" :class="recAnalysisReady(rec) || recCanRetryMatchStats(rec) ? 'text-white/70' : 'text-gray-600'">
+              <span class="block text-[12px] font-medium mt-0.5" :class="recAnalysisReady(rec) || recCanRetryMatchStats(rec) ? 'text-white/70' : 'text-gray-600'">
                 {{ recAnalysisReady(rec) ? 'Full coaching report' : recCanRetryMatchStats(rec) ? 'Needs Riot Client open' : recAnalysisStatusShort(rec) }}
               </span>
             </button>
@@ -518,23 +518,23 @@ function onRemove(rec: PendingRecording) {
             <button
               v-if="showSaveToCloud(rec)"
               type="button"
-              class="flex-1 min-w-[140px] px-3 py-2 rounded-lg text-[11px] font-semibold text-emerald-100 bg-gradient-to-r from-emerald-700/50 to-teal-700/45 hover:from-emerald-600/60 hover:to-teal-600/55 border border-emerald-300/30 transition-colors text-left disabled:opacity-65"
+              class="flex-1 min-w-[140px] px-3 py-2 rounded-lg text-[12px] font-semibold text-emerald-100 bg-gradient-to-r from-emerald-700/50 to-teal-700/45 hover:from-emerald-600/60 hover:to-teal-600/55 border border-emerald-300/30 transition-colors text-left disabled:opacity-65"
               :disabled="preview || savingIds.has(rec.id)"
               @click="onSave(rec)"
             >
               <span class="block">{{ savingIds.has(rec.id) ? 'Saving…' : 'Save VOD to cloud' }}</span>
-              <span class="block text-[9px] font-medium text-emerald-100/70 mt-0.5">Backup only. No AI analysis.</span>
+              <span class="block text-[12px] font-medium text-emerald-100/70 mt-0.5">Backup only. No AI analysis.</span>
             </button>
 
             <button
               type="button"
-              class="px-3 py-2 rounded-lg text-[11px] font-semibold text-gray-400 bg-[#16181c] hover:bg-red-500/15 hover:text-red-300 border border-white/10 hover:border-red-500/30 transition-colors text-left disabled:opacity-50"
+              class="px-3 py-2 rounded-lg text-[12px] font-semibold text-gray-400 bg-[#16181c] hover:bg-red-500/15 hover:text-red-300 border border-white/10 hover:border-red-500/30 transition-colors text-left disabled:opacity-50"
               :disabled="preview || recInFlight(rec)"
               title="Remove this match from your dashboard (and delete the local file)"
               @click="onRemove(rec)"
             >
               <span class="block">Remove</span>
-              <span class="block text-[9px] font-medium text-gray-600 mt-0.5">Delete footage</span>
+              <span class="block text-[12px] font-medium text-gray-600 mt-0.5">Delete footage</span>
             </button>
           </div>
         </div>
@@ -546,7 +546,7 @@ function onRemove(rec: PendingRecording) {
     <div v-if="!preview && hiddenActionCount > 0" class="border-t border-white/[0.06]">
       <button
         type="button"
-        class="w-full px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 hover:bg-white/[0.025] hover:text-white transition-colors"
+        class="w-full px-4 py-2.5 text-left text-[12px] font-semibold text-gray-400 hover:bg-white/[0.025] hover:text-white transition-colors"
         @click="openAllActions"
       >View all {{ actionableRows.length }} actions in Matches</button>
     </div>
@@ -554,7 +554,7 @@ function onRemove(rec: PendingRecording) {
     <button
       v-if="!preview && hiddenActionCount === 0 && bulkAnalysablePending.length > 1"
       type="button"
-      class="w-full py-2.5 text-[10px] font-semibold text-red-400/90 border-t border-white/[0.06] hover:bg-white/[0.02]"
+      class="w-full py-2.5 text-[12px] font-semibold text-red-400/90 border-t border-white/[0.06] hover:bg-white/[0.02]"
       @click="analyseOldestPending"
     >Analyse next in queue</button>
 

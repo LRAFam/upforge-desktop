@@ -206,7 +206,7 @@ watch([activeScenario, activePeriod, difficulty, durationSeconds], load)
           v-for="p in (['week', 'month', 'all'] as const)"
           :key="p"
           type="button"
-          class="px-3 py-2 text-[11px] font-bold uppercase transition-colors"
+          class="px-3 py-2 text-[12px] font-bold uppercase transition-colors"
           :class="activePeriod === p ? 'bg-red-500/15 text-red-300' : 'text-gray-500 hover:text-gray-300'"
           @click="activePeriod = p"
         >{{ p }}</button>
@@ -224,7 +224,7 @@ watch([activeScenario, activePeriod, difficulty, durationSeconds], load)
         class="mx-auto h-28 w-28 object-contain opacity-80 mb-4"
       />
       <p class="text-sm font-semibold text-gray-400">No scores yet this period</p>
-      <p class="text-[11px] text-gray-600 mt-1">Complete a drill to appear on the board.</p>
+      <p class="text-[12px] text-gray-600 mt-1">Complete a drill to appear on the board.</p>
       <button type="button" class="mt-3 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/5" @click="playTheseSettings">{{ playLabel }}</button>
     </div>
 
@@ -242,9 +242,9 @@ watch([activeScenario, activePeriod, difficulty, durationSeconds], load)
         <div class="flex-1 min-w-0">
           <p class="text-[13px] font-semibold text-white truncate">
             {{ safeBoardName(e.name, e.user_id) }}<span v-if="e.tag" class="text-gray-500">#{{ e.tag }}</span>
-            <span v-if="e.is_current_user" class="ml-1 text-[9px] font-bold uppercase text-red-400">You</span>
+            <span v-if="e.is_current_user" class="ml-1 text-[12px] font-bold uppercase text-red-400">You</span>
           </p>
-          <p class="text-[10px] text-gray-600 tabular-nums">{{ leaderboardStatLine(activeScenario, e) }}</p>
+          <p class="text-[12px] text-gray-600 tabular-nums">{{ leaderboardStatLine(activeScenario, e) }}</p>
         </div>
         <span class="text-lg font-black tabular-nums text-white">{{ e.score }}</span>
       </div>

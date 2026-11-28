@@ -116,5 +116,5 @@ const date = (value: string) => new Date(value).toLocaleDateString(undefined, { 
   </div>
 </template>
 <style scoped>
-.account-usage { display:grid; gap:16px; font-size:13px; color:#d1d5db; }.usage-header{display:flex;justify-content:space-between;align-items:center;gap:12px}.usage-header p,h3{font-weight:700;color:#f3f4f6}section{border-top:1px solid #ffffff18;padding-top:14px;display:grid;gap:7px}p{color:#9ca3af;line-height:1.5}button{justify-self:start;min-height:36px;padding:6px 12px;border:1px solid #ffffff30;border-radius:5px;color:#e5e7eb}button:hover{border-color:#f43f5e}button:focus-visible{outline:2px solid #f43f5e;outline-offset:3px}.updated{font-size:11px}
+.account-usage { display:grid; gap:16px; font-size:13px; color:#d1d5db; }.usage-header{display:flex;justify-content:space-between;align-items:center;gap:12px}.usage-header p,h3{font-weight:700;color:#f3f4f6}section{border-top:1px solid #ffffff18;padding-top:14px;display:grid;gap:7px}p{color:#9ca3af;line-height:1.5}button{justify-self:start;min-height:36px;padding:6px 12px;border:1px solid #ffffff30;border-radius:5px;color:#e5e7eb}button:hover{border-color:#f43f5e}button:focus-visible{outline:2px solid #f43f5e;outline-offset:3px}.updated{font-size:12px}
 </style>

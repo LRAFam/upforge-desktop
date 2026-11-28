@@ -257,16 +257,16 @@ const noVideoHint = computed((): string => {
           class="flex-shrink-0 border-b border-violet-500/20 bg-gradient-to-r from-violet-500/[0.12] to-transparent px-3 py-2"
         >
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">Coach feedback ready</span>
-            <span v-if="coachReview?.coach?.display_name" class="text-[10px] text-violet-200/80">
+            <span class="text-[12px] font-black uppercase tracking-[0.18em] text-violet-300">Coach feedback ready</span>
+            <span v-if="coachReview?.coach?.display_name" class="text-[12px] text-violet-200/80">
               from {{ coachReview.coach.display_name }}
             </span>
-            <span class="text-[10px] text-gray-500">
+            <span class="text-[12px] text-gray-500">
               · {{ coachReview?.annotations?.length ?? 0 }} timeline notes
             </span>
             <button
               type="button"
-              class="ml-auto text-[10px] font-semibold text-violet-200 hover:text-white transition-colors"
+              class="ml-auto text-[12px] font-semibold text-violet-200 hover:text-white transition-colors"
               @click="setSidePanelTab('notes')"
             >
               Open coach notes →
@@ -286,7 +286,7 @@ const noVideoHint = computed((): string => {
           <button
             v-if="roundLogCollapsed && roundGroups.length"
             type="button"
-            class="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-r-xl border border-white/10 border-l-0 bg-black/70 px-2 py-3 text-[9px] font-bold uppercase tracking-[0.16em] text-gray-400 backdrop-blur-sm transition-colors hover:border-red-500/30 hover:bg-black/85 hover:text-white writing-mode-vertical"
+            class="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-r-xl border border-white/10 border-l-0 bg-black/70 px-2 py-3 text-[12px] font-bold uppercase tracking-[0.16em] text-gray-400 backdrop-blur-sm transition-colors hover:border-red-500/30 hover:bg-black/85 hover:text-white writing-mode-vertical"
             style="writing-mode: vertical-rl; text-orientation: mixed;"
             title="Show round log (B)"
             @click.stop="roundLogCollapsed = false"
@@ -324,14 +324,14 @@ const noVideoHint = computed((): string => {
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.069A1 1 0 0121 8.867v6.266a1 1 0 01-1.447.902L15 14M5 8a2 2 0 00-2 2v4a2 2 0 002 2h8a2 2 0 002-2v-4a2 2 0 00-2-2H5z"/>
             </svg>
             <span class="text-xs text-gray-600">No video for this session</span>
-            <span class="text-[10px] text-gray-700 text-center max-w-xs">
+            <span class="text-[12px] text-gray-700 text-center max-w-xs">
               <template v-if="playbackRefreshing">Refreshing cloud playback…</template>
               <template v-else>{{ noVideoHint }}</template>
             </span>
             <button
               v-if="canRefreshCloudPlayback && !playbackRefreshing"
               type="button"
-              class="pointer-events-auto text-[10px] font-semibold text-red-400/80 hover:text-red-300 transition-colors"
+              class="pointer-events-auto text-[12px] font-semibold text-red-400/80 hover:text-red-300 transition-colors"
               @click="refreshPlaybackUrl()"
             >Retry cloud playback</button>
           </div>
@@ -362,7 +362,7 @@ const noVideoHint = computed((): string => {
             v-if="videoSeeking || videoBuffering"
             class="absolute inset-0 z-20 flex items-center justify-center bg-black/35 pointer-events-none"
           >
-            <div class="flex items-center gap-2 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-[11px] text-gray-200">
+            <div class="flex items-center gap-2 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-[12px] text-gray-200">
               <svg class="h-4 w-4 animate-spin text-violet-300" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                 <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 100 16v-4l-3 3 3 3v-4a8 8 0 01-8-8z"/>
@@ -376,7 +376,7 @@ const noVideoHint = computed((): string => {
             v-if="playbackError"
             class="absolute inset-x-4 bottom-4 z-20 rounded-xl border border-amber-500/25 bg-black/75 px-3 py-2 text-center pointer-events-none"
           >
-            <p class="text-[11px] text-amber-200/90 leading-relaxed">{{ playbackError }}</p>
+            <p class="text-[12px] text-amber-200/90 leading-relaxed">{{ playbackError }}</p>
           </div>
 
           <div
@@ -428,7 +428,7 @@ const noVideoHint = computed((): string => {
                     :src="getWeaponIcon(activeEventNotif.weapon)"
                     class="h-3 w-auto object-contain opacity-80"
                   />
-                  <span v-if="activeEventNotif.weapon" class="text-[10px] opacity-60">{{ activeEventNotif.weapon }}</span>
+                  <span v-if="activeEventNotif.weapon" class="text-[12px] opacity-60">{{ activeEventNotif.weapon }}</span>
                 </div>
               </div>
             </div>
@@ -448,7 +448,7 @@ const noVideoHint = computed((): string => {
               }"
             >
               <span class="font-semibold leading-tight">{{ activeSpatialToast.title }}</span>
-              <span v-if="activeSpatialToast.sub" class="text-[10px] opacity-70">{{ activeSpatialToast.sub }}</span>
+              <span v-if="activeSpatialToast.sub" class="text-[12px] opacity-70">{{ activeSpatialToast.sub }}</span>
             </div>
           </Transition>
 
@@ -474,7 +474,7 @@ const noVideoHint = computed((): string => {
           <button
             v-else-if="hasSpatialIntel && displaySpatialSummary"
             type="button"
-            class="absolute bottom-3 right-3 z-20 text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border border-white/10 bg-black/60 text-gray-400 hover:text-white pointer-events-auto"
+            class="absolute bottom-3 right-3 z-20 text-[12px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border border-white/10 bg-black/60 text-gray-400 hover:text-white pointer-events-auto"
             title="Show the minimap on the video"
             @click.stop="spatialHudVisible = true"
           >Show minimap</button>
@@ -509,10 +509,10 @@ const noVideoHint = computed((): string => {
             </div>
             <div class="flex-1 min-w-0 flex flex-col gap-2">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[9px] font-black uppercase tracking-[0.2em] text-red-400/85">{{ MAP_TAB_LABEL }}</span>
+                <span class="text-[12px] font-black uppercase tracking-[0.2em] text-red-400/85">{{ MAP_TAB_LABEL }}</span>
                 <button
                   type="button"
-                  class="text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md border transition-colors"
+                  class="text-[12px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md border transition-colors"
                   :class="spatialReplaySync
                     ? 'bg-red-500/15 border-red-500/30 text-red-200'
                     : 'border-white/10 text-gray-500 hover:text-gray-300'"
@@ -524,7 +524,7 @@ const noVideoHint = computed((): string => {
                     v-for="mode in spatialModes"
                     :key="mode.id"
                     type="button"
-                    class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide transition-colors"
+                    class="px-2 py-0.5 rounded-md text-[12px] font-bold uppercase tracking-wide transition-colors"
                     :class="spatialViewMode === mode.id
                       ? 'bg-red-500/20 text-red-200'
                       : 'text-gray-500 hover:text-gray-300'"
@@ -534,13 +534,13 @@ const noVideoHint = computed((): string => {
                 <button
                   v-if="spatialMapVisible"
                   type="button"
-                  class="ml-auto text-[9px] font-semibold text-gray-500 hover:text-gray-300 md:hidden"
+                  class="ml-auto text-[12px] font-semibold text-gray-500 hover:text-gray-300 md:hidden"
                   @click="setSidePanelTab(null)"
                 >Hide</button>
                 <button
                   v-else
                   type="button"
-                  class="ml-auto hidden md:flex text-[9px] font-semibold text-gray-500 hover:text-gray-300"
+                  class="ml-auto hidden md:flex text-[12px] font-semibold text-gray-500 hover:text-gray-300"
                   @click="setSidePanelTab('map')"
                 >Dock to side</button>
               </div>
@@ -558,7 +558,7 @@ const noVideoHint = computed((): string => {
                   :key="item.index"
                   :data-spatial-chip="item.index"
                   type="button"
-                  class="text-[10px] font-semibold px-2.5 py-1 rounded-md border transition-all"
+                  class="text-[12px] font-semibold px-2.5 py-1 rounded-md border transition-all"
                   :class="activeSpatialIndex === item.index
                     ? 'bg-red-500/22 border-red-400/45 text-white'
                     : 'bg-black/35 border-white/10 text-gray-500 hover:border-red-500/30 hover:text-gray-300'"
@@ -570,7 +570,7 @@ const noVideoHint = computed((): string => {
               </div>
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
                 <VodEventTimingControl v-if="recordingId" compact />
-                <p v-if="!canSeekFromSpatial" class="text-[9px] text-amber-300/75">
+                <p v-if="!canSeekFromSpatial" class="text-[12px] text-amber-300/75">
                   <template v-if="spatialPreviewAvailable">1 free seek ·</template>
                   <button type="button" class="underline hover:text-amber-200" @click="openUpgrade">Plus</button>
                 </p>
@@ -789,7 +789,7 @@ const noVideoHint = computed((): string => {
                 @click="roundDetailExpanded = !roundDetailExpanded"
               >
                 R{{ selectedRound.roundNumber + 1 }} events
-                <span class="font-mono text-[10px] opacity-60">{{ selectedRound.events.length }}</span>
+                <span class="font-mono text-[12px] opacity-60">{{ selectedRound.events.length }}</span>
               </button>
 
               <button
@@ -802,7 +802,7 @@ const noVideoHint = computed((): string => {
                 Score
               </button>
 
-              <div class="hidden xl:flex items-center gap-2 ml-1 flex-wrap justify-end text-[9px] text-gray-600">
+              <div class="hidden xl:flex items-center gap-2 ml-1 flex-wrap justify-end text-[12px] text-gray-600">
                 <span v-if="aiCoachingMarkers.length" class="inline-flex items-center gap-1">
                   <span class="h-2 w-2 rotate-45 bg-amber-500" />AI note
                 </span>
@@ -838,15 +838,15 @@ const noVideoHint = computed((): string => {
             <span class="text-xs font-bold" :class="selectedRound.won ? 'text-teal-400' : 'text-red-400'">
               {{ roundOutcomeLabel(selectedRound) }}
             </span>
-            <span class="text-[10px] text-gray-500">
+            <span class="text-[12px] text-gray-500">
               {{ selectedRound.events.length }} {{ selectedRound.events.length === 1 ? 'event' : 'events' }} · select one to jump
             </span>
             <div class="flex items-center gap-1.5 ml-1">
-              <span v-if="selectedRound.spikePlanted" class="inline-flex items-center gap-1 text-[9px] font-semibold text-orange-400 bg-orange-500/10 px-1.5 py-px rounded">
+              <span v-if="selectedRound.spikePlanted" class="inline-flex items-center gap-1 text-[12px] font-semibold text-orange-400 bg-orange-500/10 px-1.5 py-px rounded">
                 <img :src="spikeEventIcon('plant')" class="w-2.5 h-2.5 object-contain" alt="">PLANTED</span>
-              <span v-if="selectedRound.spikeDefused" class="inline-flex items-center gap-1 text-[9px] font-semibold text-cyan-400 bg-cyan-500/10 px-1.5 py-px rounded">
+              <span v-if="selectedRound.spikeDefused" class="inline-flex items-center gap-1 text-[12px] font-semibold text-cyan-400 bg-cyan-500/10 px-1.5 py-px rounded">
                 <img :src="spikeEventIcon('defuse')" class="w-2.5 h-2.5 object-contain" alt="">DEFUSED</span>
-              <span v-if="selectedRound.spikeDetonated" class="inline-flex items-center gap-1 text-[9px] font-semibold text-red-400 bg-red-500/10 px-1.5 py-px rounded">
+              <span v-if="selectedRound.spikeDetonated" class="inline-flex items-center gap-1 text-[12px] font-semibold text-red-400 bg-red-500/10 px-1.5 py-px rounded">
                 <img :src="spikeEventIcon('detonation')" class="w-2.5 h-2.5 object-contain" alt="">DETONATED</span>
             </div>
             <div class="flex-1" />
@@ -875,9 +875,9 @@ const noVideoHint = computed((): string => {
                      :class="event.type === 'plant' ? 'text-orange-300' : event.type === 'defuse' ? 'text-cyan-300' : 'text-yellow-300'">
                     {{ event.type === 'plant' ? (event.site ? `${objectiveName} Planted · Site ${event.site}` : `${objectiveName} Planted`) : event.type === 'defuse' ? `${objectiveName} Defused` : `${objectiveName} Detonated` }}
                   </p>
-                  <p v-if="event.planter || event.defuser" class="text-[9px] text-gray-600">{{ formatPlayerLabel(event.planter || event.defuser) }}</p>
+                  <p v-if="event.planter || event.defuser" class="text-[12px] text-gray-600">{{ formatPlayerLabel(event.planter || event.defuser) }}</p>
                 </div>
-                <span class="text-[10px] text-gray-600 font-mono tabular-nums flex-shrink-0">{{ formatMs(event.videoOffsetMs) }}</span>
+                <span class="text-[12px] text-gray-600 font-mono tabular-nums flex-shrink-0">{{ formatMs(event.videoOffsetMs) }}</span>
               </template>
 
               <!-- Kill/death in round detail -->
@@ -887,7 +887,7 @@ const noVideoHint = computed((): string => {
                 <!-- Killer agent -->
                 <div class="w-7 h-7 rounded overflow-hidden bg-white/[0.03] flex-shrink-0 ring-1 ring-white/10">
                   <img v-if="agentByPuuid(event.killerPuuid)" :src="getAgentImage(agentByPuuid(event.killerPuuid))" class="w-full h-full object-contain opacity-50" />
-                  <div v-else class="w-full h-full flex items-center justify-center text-[10px] text-gray-700">?</div>
+                  <div v-else class="w-full h-full flex items-center justify-center text-[12px] text-gray-700">?</div>
                 </div>
                 <!-- Arrow -->
                 <svg class="w-3 h-3 text-gray-700 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -896,14 +896,14 @@ const noVideoHint = computed((): string => {
                 <!-- Victim agent -->
                 <div class="w-7 h-7 rounded overflow-hidden bg-white/[0.03] flex-shrink-0 ring-1 ring-white/10">
                   <img v-if="agentByPuuid(event.victimPuuid)" :src="getAgentImage(agentByPuuid(event.victimPuuid))" class="w-full h-full object-contain opacity-40" />
-                  <div v-else class="w-full h-full flex items-center justify-center text-[10px] text-gray-700">?</div>
+                  <div v-else class="w-full h-full flex items-center justify-center text-[12px] text-gray-700">?</div>
                 </div>
                 <!-- Names + weapon -->
                 <div class="flex-1 min-w-0">
-                  <p class="text-[10px] text-gray-600 truncate">{{ event.killerName || '?' }} → {{ event.victimName || '?' }}</p>
-                  <p v-if="event.weapon" class="text-[8px] text-gray-700 truncate">{{ event.weapon }}</p>
+                  <p class="text-[12px] text-gray-600 truncate">{{ event.killerName || '?' }} → {{ event.victimName || '?' }}</p>
+                  <p v-if="event.weapon" class="text-[12px] text-gray-700 truncate">{{ event.weapon }}</p>
                 </div>
-                <span class="text-[10px] text-gray-700 font-mono tabular-nums flex-shrink-0">{{ formatMs(event.videoOffsetMs) }}</span>
+                <span class="text-[12px] text-gray-700 font-mono tabular-nums flex-shrink-0">{{ formatMs(event.videoOffsetMs) }}</span>
               </template>
 
               <!-- Player kill/death in round detail -->
@@ -941,13 +941,13 @@ const noVideoHint = computed((): string => {
                   >
                     {{ event.type === 'kill' ? event.victimName : event.killerName }}
                   </p>
-                  <p v-if="getKillSourceLabel(event)" class="text-[9px] text-gray-600 truncate capitalize">
+                  <p v-if="getKillSourceLabel(event)" class="text-[12px] text-gray-600 truncate capitalize">
                     {{ getKillSourceLabel(event) }}
                     <span v-if="event.assistants?.length" class="text-gray-700 ml-1">· {{ event.assistants.length }} assist</span>
                   </p>
                 </div>
 
-                <span class="text-[10px] text-gray-600 font-mono tabular-nums flex-shrink-0">{{ formatMs(event.videoOffsetMs) }}</span>
+                <span class="text-[12px] text-gray-600 font-mono tabular-nums flex-shrink-0">{{ formatMs(event.videoOffsetMs) }}</span>
               </template>
             </button>
           </div>
@@ -999,16 +999,16 @@ const noVideoHint = computed((): string => {
         >
           <!-- Column headers -->
           <div class="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 px-3 py-1.5 border-b border-white/[0.07] sticky top-0 bg-[#1a1a1a]">
-            <span class="text-[8px] font-semibold text-gray-600 uppercase tracking-wider">Player</span>
-            <span class="text-[8px] font-semibold text-gray-600 uppercase tracking-wider text-right">K/D/A</span>
-            <span class="text-[8px] font-semibold text-gray-600 uppercase tracking-wider text-right">ACS</span>
-            <span class="text-[8px] font-semibold text-gray-600 uppercase tracking-wider text-right">Abilities</span>
+            <span class="text-[12px] font-semibold text-gray-600 uppercase tracking-wider">Player</span>
+            <span class="text-[12px] font-semibold text-gray-600 uppercase tracking-wider text-right">K/D/A</span>
+            <span class="text-[12px] font-semibold text-gray-600 uppercase tracking-wider text-right">ACS</span>
+            <span class="text-[12px] font-semibold text-gray-600 uppercase tracking-wider text-right">Abilities</span>
           </div>
 
           <!-- Ally team -->
           <template v-for="(group, gi) in scoreboardGroups" :key="gi">
             <div class="px-3 py-1 bg-white/[0.01]">
-              <span class="text-[8px] font-semibold uppercase tracking-wider" :class="group.isAlly ? 'text-blue-500/70' : 'text-red-500/70'">
+              <span class="text-[12px] font-semibold uppercase tracking-wider" :class="group.isAlly ? 'text-blue-500/70' : 'text-red-500/70'">
                 {{ group.label }}
               </span>
             </div>
@@ -1035,9 +1035,9 @@ const noVideoHint = computed((): string => {
                 <div class="min-w-0">
                   <p class="text-xs font-semibold truncate" :class="isOwnScoreboardPlayer(p) ? 'text-white' : 'text-gray-300'">
                     {{ isOwnScoreboardPlayer(p) ? 'You' : p.summonerName }}
-                    <span v-if="isOwnScoreboardPlayer(p)" class="text-[8px] text-gray-600 font-normal ml-0.5">← you</span>
+                    <span v-if="isOwnScoreboardPlayer(p)" class="text-[12px] text-gray-600 font-normal ml-0.5">← you</span>
                   </p>
-                  <p v-if="p.competitiveTier > 0" class="text-[8px] tabular-nums" :style="{ color: getRankColor(p.competitiveTierName) }">
+                  <p v-if="p.competitiveTier > 0" class="text-[12px] tabular-nums" :style="{ color: getRankColor(p.competitiveTierName) }">
                     {{ p.competitiveTierName }}
                   </p>
                 </div>
@@ -1067,10 +1067,10 @@ const noVideoHint = computed((): string => {
                     class="w-3 h-3 object-contain opacity-80"
                     alt=""
                   />
-                  <span class="text-[8px] tabular-nums text-gray-600 font-mono">{{ p.abilityCasts[slot.key] }}</span>
+                  <span class="text-[12px] tabular-nums text-gray-600 font-mono">{{ p.abilityCasts[slot.key] }}</span>
                 </div>
               </div>
-              <div v-else class="text-[8px] text-gray-700 text-right">—</div>
+              <div v-else class="text-[12px] text-gray-700 text-right">—</div>
             </div>
           </template>
         </div>
@@ -1236,18 +1236,18 @@ const noVideoHint = computed((): string => {
             class="rounded-lg border border-violet-500/25 bg-violet-500/[0.06] px-3 py-2.5 space-y-2.5"
           >
             <div class="flex items-center justify-between gap-2">
-              <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-300/90">
+              <p class="text-[12px] font-bold uppercase tracking-[0.16em] text-violet-300/90">
                 Human coach
                 <span v-if="coachReview.coach?.display_name" class="normal-case font-medium text-violet-200/80">
                   · {{ coachReview.coach.display_name }}
                 </span>
               </p>
               <span
-                class="text-[9px] font-semibold uppercase tracking-wide"
+                class="text-[12px] font-semibold uppercase tracking-wide"
                 :class="coachReview.status === 'completed' ? 'text-emerald-400' : 'text-amber-400'"
               >{{ coachReview.status.replace('_', ' ') }}</span>
             </div>
-            <p v-if="coachReview.student_question" class="text-[11px] text-gray-500 italic leading-relaxed">
+            <p v-if="coachReview.student_question" class="text-[12px] text-gray-500 italic leading-relaxed">
               You asked: {{ coachReview.student_question }}
             </p>
             <p
@@ -1268,12 +1268,12 @@ const noVideoHint = computed((): string => {
               @click="seekCoachAnnotation(note.video_offset_ms, note.id)"
             >
               <div class="flex items-center justify-between gap-2 mb-0.5">
-                <p v-if="note.round_number != null" class="text-[10px] font-semibold text-violet-300/80">
+                <p v-if="note.round_number != null" class="text-[12px] font-semibold text-violet-300/80">
                   Round {{ note.round_number }}
                 </p>
                 <span
                   v-if="noteIndex < 9"
-                  class="text-[8px] font-mono text-gray-600 tabular-nums"
+                  class="text-[12px] font-mono text-gray-600 tabular-nums"
                   title="Press number key to jump"
                 >{{ noteIndex + 1 }}</span>
               </div>
@@ -1297,7 +1297,7 @@ const noVideoHint = computed((): string => {
             class="rounded-xl border border-dashed border-white/[0.08] px-3 py-8 text-center"
           >
             <p class="text-[12px] font-medium text-gray-500">No AI coaching yet</p>
-            <p class="mt-1.5 text-[11px] text-gray-600 leading-relaxed">Your notebook works without analysis. Run match analysis when you want AI coaching alongside your own review.</p>
+            <p class="mt-1.5 text-[12px] text-gray-600 leading-relaxed">Your notebook works without analysis. Run match analysis when you want AI coaching alongside your own review.</p>
           </div>
 </template>
         </div>
@@ -1327,7 +1327,7 @@ const noVideoHint = computed((): string => {
                 v-for="mode in spatialModes"
                 :key="mode.id"
                 type="button"
-                class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide transition-colors"
+                class="px-2.5 py-1 rounded-md text-[12px] font-bold uppercase tracking-wide transition-colors"
                 :class="spatialViewMode === mode.id
                   ? 'bg-red-500/20 text-red-200'
                   : 'text-gray-500 hover:text-gray-300'"
@@ -1336,7 +1336,7 @@ const noVideoHint = computed((): string => {
             </div>
             <button
               type="button"
-              class="text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-md border transition-colors"
+              class="text-[12px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-md border transition-colors"
               :class="spatialReplaySync
                 ? 'bg-red-500/15 border-red-500/30 text-red-200'
                 : 'border-white/10 text-gray-500 hover:text-gray-300'"
@@ -1345,14 +1345,14 @@ const noVideoHint = computed((): string => {
           </div>
 
           <div v-if="spatialDeathChips.length" class="space-y-1.5">
-            <p class="text-[9px] font-semibold uppercase tracking-wider text-gray-600">Death locations</p>
+            <p class="text-[12px] font-semibold uppercase tracking-wider text-gray-600">Death locations</p>
             <div class="flex flex-wrap gap-1.5">
               <button
                 v-for="item in spatialDeathChips"
                 :key="item.index"
                 :data-spatial-chip="item.index"
                 type="button"
-                class="text-[10px] font-semibold px-2.5 py-1 rounded-md border transition-all"
+                class="text-[12px] font-semibold px-2.5 py-1 rounded-md border transition-all"
                 :class="activeSpatialIndex === item.index
                   ? 'bg-red-500/22 border-red-400/45 text-white'
                   : 'bg-black/35 border-white/10 text-gray-500 hover:border-red-500/30 hover:text-gray-300'"
@@ -1365,7 +1365,7 @@ const noVideoHint = computed((): string => {
 
           <VodEventTimingControl v-if="recordingId" compact />
 
-          <p v-if="!canSeekFromSpatial" class="text-[10px] text-amber-300/80">
+          <p v-if="!canSeekFromSpatial" class="text-[12px] text-amber-300/80">
             <template v-if="spatialPreviewAvailable">1 free death seek ·</template>
             <button type="button" class="underline hover:text-amber-200" @click="openUpgrade">Upgrade to seek from every death</button>
           </p>

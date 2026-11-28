@@ -45,7 +45,7 @@ function diffClass(sec: number): string {
 <template v-else>
   <div v-if="comparisons.length" class="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] overflow-hidden">
     <div class="px-3.5 py-2.5 border-b border-amber-500/15">
-      <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300/80">Timing vs rank avg</span>
+      <span class="text-[12px] font-bold uppercase tracking-widest text-amber-300/80">Timing vs rank avg</span>
     </div>
     <div class="p-2.5 space-y-2">
       <button
@@ -59,13 +59,13 @@ function diffClass(sec: number): string {
         <div class="flex items-center justify-between gap-2 mb-1">
           <span class="text-xs font-semibold text-white">
             {{ item.label }}
-            <span v-if="item.round != null" class="text-gray-600 font-mono text-[10px] ml-1">R{{ item.round + 1 }}</span>
+            <span v-if="item.round != null" class="text-gray-600 font-mono text-[12px] ml-1">R{{ item.round + 1 }}</span>
           </span>
-          <span class="text-[10px] font-bold tabular-nums" :class="diffClass(item.difference_seconds)">
+          <span class="text-[12px] font-bold tabular-nums" :class="diffClass(item.difference_seconds)">
             {{ item.difference_seconds > 0 ? '+' : '' }}{{ item.difference_seconds }}s
           </span>
         </div>
-        <div class="grid grid-cols-2 gap-2 text-[10px] mb-1">
+        <div class="grid grid-cols-2 gap-2 text-[12px] mb-1">
           <div>
             <span class="text-gray-600 block">You</span>
             <span class="font-mono text-gray-200">{{ item.player_label }}</span>
@@ -75,7 +75,7 @@ function diffClass(sec: number): string {
             <span class="font-mono text-amber-200/90">{{ item.reference_label }}</span>
           </div>
         </div>
-        <p class="text-[10px] text-gray-500 leading-snug">{{ item.result }}</p>
+        <p class="text-[12px] text-gray-500 leading-snug">{{ item.result }}</p>
       </button>
     </div>
   </div>

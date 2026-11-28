@@ -687,10 +687,10 @@ async function unlinkLol() {
       >
         <div class="flex items-center justify-between gap-2 mb-2">
           <p class="text-xs font-bold uppercase tracking-wider text-gray-300">{{ gameBrand('valorant').wordmark }}</p>
-          <span v-if="valorantLinked" class="text-[9px] font-bold uppercase tracking-wide text-emerald-300/90">{{ riotAccounts.length }} linked</span>
+          <span v-if="valorantLinked" class="text-[12px] font-bold uppercase tracking-wide text-emerald-300/90">{{ riotAccounts.length }} linked</span>
         </div>
 
-        <p v-if="valorantLinked" class="text-[11px] text-gray-500 mb-3">{{ riotAccountsCapLabel }}</p>
+        <p v-if="valorantLinked" class="text-[12px] text-gray-500 mb-3">{{ riotAccountsCapLabel }}</p>
         <p v-else class="text-xs text-gray-500 mb-3">Link Valorant accounts to track stats. One account is active at a time.</p>
 
         <div v-if="valorantLinked" class="space-y-2 mb-3">
@@ -707,10 +707,10 @@ async function unlinkLol() {
                   </p>
                   <span
                     v-if="account.is_active"
-                    class="text-[9px] font-bold uppercase tracking-wide text-red-300/90 border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 rounded"
+                    class="text-[12px] font-bold uppercase tracking-wide text-red-300/90 border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 rounded"
                   >Active</span>
                 </div>
-                <p v-if="account.riot_region" class="text-[10px] text-gray-500 mt-0.5">
+                <p v-if="account.riot_region" class="text-[12px] text-gray-500 mt-0.5">
                   Region: {{ account.riot_region.toUpperCase() }}
                 </p>
               </div>
@@ -754,7 +754,7 @@ async function unlinkLol() {
             </div>
 
             <div v-if="riotEditingId === account.id" class="mt-3 border-t border-white/[0.06] pt-3 space-y-2">
-              <p class="text-[11px] text-gray-500">
+              <p class="text-[12px] text-gray-500">
                 Changed your Riot ID in Valorant? Update it here so recording and stats keep matching
                 this account.
               </p>
@@ -770,7 +770,7 @@ async function unlinkLol() {
                   <option value="br">BR</option>
                 </select>
               </div>
-              <p v-if="riotEditError" class="text-[11px] text-red-400">{{ riotEditError }}</p>
+              <p v-if="riotEditError" class="text-[12px] text-red-400">{{ riotEditError }}</p>
               <div class="flex justify-end gap-2">
                 <button
                   type="button"
@@ -790,10 +790,10 @@ async function unlinkLol() {
 
         <div
           v-if="valorantLinked && riotAccountsAtCap"
-          class="rounded-xl border border-white/[0.06] bg-white/[0.03] p-3 text-[11px] text-gray-500 mb-3 flex flex-wrap items-center justify-between gap-2"
+          class="rounded-xl border border-white/[0.06] bg-white/[0.03] p-3 text-[12px] text-gray-500 mb-3 flex flex-wrap items-center justify-between gap-2"
         >
           <span>Account limit reached on your current plan.</span>
-          <button type="button" class="text-[10px] font-bold uppercase tracking-wide text-red-400 hover:text-red-300" @click="openUpgrade">Upgrade</button>
+          <button type="button" class="text-[12px] font-bold uppercase tracking-wide text-red-400 hover:text-red-300" @click="openUpgrade">Upgrade</button>
         </div>
 
         <button
@@ -804,7 +804,7 @@ async function unlinkLol() {
         >Add account</button>
 
         <div v-if="showRiotAddForm || !valorantLinked" class="space-y-2">
-          <p v-if="valorantLinked" class="text-[11px] text-gray-500">
+          <p v-if="valorantLinked" class="text-[12px] text-gray-500">
             Enter the Riot ID for the Valorant account you want to link.
           </p>
           <p v-else class="text-xs text-gray-500">Your Riot ID from the Valorant home screen (Name#Tag).</p>
@@ -836,9 +836,9 @@ async function unlinkLol() {
           </div>
         </div>
 
-        <p v-if="riotError" class="mt-2 text-[11px] text-red-400">{{ riotError }}</p>
-        <p v-if="riotSuccess" class="mt-2 text-[11px] text-emerald-400">{{ riotSuccess }}</p>
-        <p v-if="riotActionError" class="mt-2 text-[11px] text-red-400">{{ riotActionError }}</p>
+        <p v-if="riotError" class="mt-2 text-[12px] text-red-400">{{ riotError }}</p>
+        <p v-if="riotSuccess" class="mt-2 text-[12px] text-emerald-400">{{ riotSuccess }}</p>
+        <p v-if="riotActionError" class="mt-2 text-[12px] text-red-400">{{ riotActionError }}</p>
       </div>
 
       <!-- CS2 -->
@@ -849,9 +849,9 @@ async function unlinkLol() {
       >
         <div class="flex items-center justify-between gap-2 mb-2">
           <p class="text-xs font-bold uppercase tracking-wider text-gray-300">{{ gameBrand('cs2').wordmark }}</p>
-          <span v-if="cs2Linked" class="text-[9px] font-bold uppercase tracking-wide text-emerald-300/90">Linked</span>
+          <span v-if="cs2Linked" class="text-[12px] font-bold uppercase tracking-wide text-emerald-300/90">Linked</span>
         </div>
-        <label class="block text-[11px] text-gray-500 mb-1">Steam / in-game name</label>
+        <label class="block text-[12px] text-gray-500 mb-1">Steam / in-game name</label>
         <input
           v-model="cs2SteamNameField"
           type="text"
@@ -860,7 +860,7 @@ async function unlinkLol() {
           @change="saveCs2Steam"
         />
         <div class="mt-3 pt-3 border-t border-white/[0.06]">
-          <label class="block text-[11px] text-gray-500 mb-1">FACEIT username <span class="text-gray-600">(optional)</span></label>
+          <label class="block text-[12px] text-gray-500 mb-1">FACEIT username <span class="text-gray-600">(optional)</span></label>
           <div class="flex gap-2">
             <input
               v-model="faceitNickname"
@@ -876,8 +876,8 @@ async function unlinkLol() {
             >{{ faceitBusy ? '…' : 'Link FACEIT' }}</button>
           </div>
         </div>
-        <p v-if="faceitError" class="mt-2 text-[11px] text-red-400">{{ faceitError }}</p>
-        <p v-if="faceitSuccess" class="mt-2 text-[11px] text-emerald-400">{{ faceitSuccess }}</p>
+        <p v-if="faceitError" class="mt-2 text-[12px] text-red-400">{{ faceitError }}</p>
+        <p v-if="faceitSuccess" class="mt-2 text-[12px] text-emerald-400">{{ faceitSuccess }}</p>
       </div>
 
       <!-- Deadlock -->
@@ -888,7 +888,7 @@ async function unlinkLol() {
       >
         <div class="flex items-center justify-between gap-2 mb-2">
           <p class="text-xs font-bold uppercase tracking-wider text-gray-300">{{ gameBrand('deadlock').wordmark }}</p>
-          <span v-if="deadlockLinked" class="text-[9px] font-bold uppercase tracking-wide text-emerald-300/90">Linked</span>
+          <span v-if="deadlockLinked" class="text-[12px] font-bold uppercase tracking-wide text-emerald-300/90">Linked</span>
         </div>
         <p v-if="deadlockLinked" class="text-xs text-gray-400 mb-2">Steam profile connected — stats sync from match history.</p>
         <template v-else>
@@ -920,8 +920,8 @@ async function unlinkLol() {
             </li>
           </ul>
         </template>
-        <p v-if="steamError" class="mt-2 text-[11px] text-red-400">{{ steamError }}</p>
-        <p v-if="steamSuccess" class="mt-2 text-[11px] text-emerald-400">{{ steamSuccess }}</p>
+        <p v-if="steamError" class="mt-2 text-[12px] text-red-400">{{ steamError }}</p>
+        <p v-if="steamSuccess" class="mt-2 text-[12px] text-emerald-400">{{ steamSuccess }}</p>
       </div>
 
       <!-- League of Legends -->
@@ -932,14 +932,14 @@ async function unlinkLol() {
       >
         <div class="flex items-center justify-between gap-2 mb-2">
           <p class="text-xs font-bold uppercase tracking-wider text-gray-300">{{ gameBrand('lol').wordmark }}</p>
-          <span v-if="lolLinked" class="text-[9px] font-bold uppercase tracking-wide text-emerald-300/90">Linked</span>
+          <span v-if="lolLinked" class="text-[12px] font-bold uppercase tracking-wide text-emerald-300/90">Linked</span>
         </div>
 
         <template v-if="lolLinked && !lolEditing">
           <p class="text-sm font-semibold text-gray-200 mb-1">
             {{ user?.lol_riot_name }}<span class="text-amber-400">#{{ user?.lol_riot_tag }}</span>
           </p>
-          <p v-if="user?.lol_platform" class="text-[11px] text-gray-500 mb-3">
+          <p v-if="user?.lol_platform" class="text-[12px] text-gray-500 mb-3">
             Server: {{ user.lol_platform }}
           </p>
           <div class="flex justify-end gap-2">
@@ -997,8 +997,8 @@ async function unlinkLol() {
           </div>
         </template>
 
-        <p v-if="lolError" class="mt-2 text-[11px] text-red-400">{{ lolError }}</p>
-        <p v-if="lolSuccess" class="mt-2 text-[11px] text-emerald-400">{{ lolSuccess }}</p>
+        <p v-if="lolError" class="mt-2 text-[12px] text-red-400">{{ lolError }}</p>
+        <p v-if="lolSuccess" class="mt-2 text-[12px] text-emerald-400">{{ lolSuccess }}</p>
       </div>
     </div>
   </div>

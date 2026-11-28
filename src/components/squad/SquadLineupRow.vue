@@ -75,8 +75,8 @@ function statusDotClass(status: SquadMemberStatus): string {
 <template>
   <div class="dash-panel p-4">
     <div class="flex items-center justify-between gap-3 mb-3">
-      <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">Squad lineup</p>
-      <p class="text-[10px] text-gray-600">{{ members.length }} / {{ maxSlots }} rostered</p>
+      <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Squad lineup</p>
+      <p class="text-[12px] text-gray-600">{{ members.length }} / {{ maxSlots }} rostered</p>
     </div>
 
     <div
@@ -99,7 +99,7 @@ function statusDotClass(status: SquadMemberStatus): string {
           @click="emit('invite')"
         >
           <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.10] bg-black/20 text-lg">+</span>
-          <span class="text-[10px] font-semibold">Invite</span>
+          <span class="text-[12px] font-semibold">Invite</span>
         </button>
 
         <button
@@ -126,14 +126,14 @@ function statusDotClass(status: SquadMemberStatus): string {
             />
           </div>
 
-          <p class="text-[11px] font-bold text-white truncate w-full leading-tight">{{ slot.member.name }}</p>
-          <p v-if="slot.member.riot_name" class="text-[8px] text-gray-600 truncate w-full">{{ slot.member.riot_name }}</p>
-          <p v-else-if="rankLabel(slot.member)" class="text-[9px] text-gray-500 truncate w-full mt-0.5">{{ rankLabel(slot.member) }}</p>
+          <p class="text-[12px] font-bold text-white truncate w-full leading-tight">{{ slot.member.name }}</p>
+          <p v-if="slot.member.riot_name" class="text-[12px] text-gray-600 truncate w-full">{{ slot.member.riot_name }}</p>
+          <p v-else-if="rankLabel(slot.member)" class="text-[12px] text-gray-500 truncate w-full mt-0.5">{{ rankLabel(slot.member) }}</p>
 
           <div class="mt-auto pt-2 flex flex-wrap items-center justify-center gap-1 w-full">
             <span
               v-if="gameFor(slot.member.id)"
-              class="text-[8px] font-black px-1.5 py-0.5 rounded border"
+              class="text-[12px] font-black px-1.5 py-0.5 rounded border"
               :style="{
                 color: gameBrand(gameFor(slot.member.id)!).accent,
                 borderColor: `${gameBrand(gameFor(slot.member.id)!).accent}44`,
@@ -141,7 +141,7 @@ function statusDotClass(status: SquadMemberStatus): string {
               }"
             >{{ squadGamePillLabel(gameFor(slot.member.id)!) }}</span>
             <span
-              class="text-[8px] font-bold uppercase tracking-wide"
+              class="text-[12px] font-bold uppercase tracking-wide"
               :class="statusFor(slot.member.id) === 'recording' ? 'text-red-400' : statusFor(slot.member.id) === 'online' ? 'text-emerald-400' : 'text-gray-600'"
             >{{ squadStatusLabel(statusFor(slot.member.id)) }}</span>
           </div>

@@ -74,10 +74,10 @@ const {
             <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
               <span
                 v-if="displayGameMode"
-                class="text-[11px] text-gray-400"
+                class="text-[12px] text-gray-400"
               >{{ displayGameMode }}</span>
-              <span v-if="matchScoreline" class="sm:hidden text-[11px] text-gray-400 tabular-nums">{{ matchScoreline.ally }}–{{ matchScoreline.enemy }}</span>
-              <span v-else-if="roundRecord" class="text-[11px] text-gray-400 tabular-nums">{{ roundRecord.wins }}W · {{ roundRecord.losses }}L</span>
+              <span v-if="matchScoreline" class="sm:hidden text-[12px] text-gray-400 tabular-nums">{{ matchScoreline.ally }}–{{ matchScoreline.enemy }}</span>
+              <span v-else-if="roundRecord" class="text-[12px] text-gray-400 tabular-nums">{{ roundRecord.wins }}W · {{ roundRecord.losses }}L</span>
             </div>
           </div>
         </div>
@@ -88,7 +88,7 @@ const {
         >
           <template v-if="matchScoreline">
             <span class="text-lg font-black tabular-nums" :class="matchScoreline.ally > matchScoreline.enemy ? 'text-green-400' : 'text-white'">{{ matchScoreline.ally }}</span>
-            <span class="text-[10px] font-bold text-gray-600">:</span>
+            <span class="text-[12px] font-bold text-gray-600">:</span>
             <span class="text-lg font-black tabular-nums" :class="matchScoreline.enemy > matchScoreline.ally ? 'text-green-400' : 'text-gray-400'">{{ matchScoreline.enemy }}</span>
           </template>
           <span v-if="matchScoreline && timeline?.finalStats" class="h-4 w-px bg-white/[0.08]" />
@@ -125,7 +125,7 @@ const {
           </button>
           <span
             v-if="activeRoundNumber != null"
-            class="hidden md:inline-flex items-center rounded-lg border border-white/[0.08] bg-white/[0.04] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-gray-400"
+            class="hidden md:inline-flex items-center rounded-lg border border-white/[0.08] bg-white/[0.04] px-2 py-1 text-[12px] font-bold uppercase tracking-wide text-gray-400"
           >
             R{{ activeRoundNumber + 1 }}
           </span>

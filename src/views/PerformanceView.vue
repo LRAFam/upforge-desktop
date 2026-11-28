@@ -283,7 +283,7 @@
               </div>
               <div class="text-right">
                 <p class="text-lg font-black tabular-nums" :class="statValueClass('gpu', diagnostics.gpuUsagePct)">{{ diagnostics.gpuUsagePct }}%</p>
-                <p v-if="statAverage('gpu') !== null" class="text-[10px] text-gray-500">vs avg: {{ statAverage('gpu') }}%</p>
+                <p v-if="statAverage('gpu') !== null" class="text-[12px] text-gray-500">vs avg: {{ statAverage('gpu') }}%</p>
               </div>
             </div>
             <div class="h-1 overflow-hidden rounded-full bg-white/[0.07]">
@@ -294,7 +294,7 @@
                 <polygon :points="sparklineArea('gpu')" :class="sparklineFillClass('gpu', diagnostics.gpuUsagePct)" />
                 <polyline fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" :points="sparklinePolyline('gpu')" :class="sparklineLineClass('gpu', diagnostics.gpuUsagePct)" />
               </svg>
-              <p class="text-[10px] text-gray-600">{{ diagnostics.gpuTempC > 0 ? diagnostics.gpuTempC + '°C' : '—' }}</p>
+              <p class="text-[12px] text-gray-600">{{ diagnostics.gpuTempC > 0 ? diagnostics.gpuTempC + '°C' : '—' }}</p>
             </div>
           </div>
 
@@ -306,7 +306,7 @@
               </div>
               <div class="text-right">
                 <p class="text-lg font-black tabular-nums" :class="statValueClass('cpu', diagnostics.cpuUsagePct)">{{ diagnostics.cpuUsagePct }}%</p>
-                <p v-if="statAverage('cpu') !== null" class="text-[10px] text-gray-500">vs avg: {{ statAverage('cpu') }}%</p>
+                <p v-if="statAverage('cpu') !== null" class="text-[12px] text-gray-500">vs avg: {{ statAverage('cpu') }}%</p>
               </div>
             </div>
             <div class="h-1 overflow-hidden rounded-full bg-white/[0.07]">
@@ -317,7 +317,7 @@
                 <polygon :points="sparklineArea('cpu')" :class="sparklineFillClass('cpu', diagnostics.cpuUsagePct)" />
                 <polyline fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" :points="sparklinePolyline('cpu')" :class="sparklineLineClass('cpu', diagnostics.cpuUsagePct)" />
               </svg>
-              <p class="text-[10px] text-gray-600">Load trend</p>
+              <p class="text-[12px] text-gray-600">Load trend</p>
             </div>
           </div>
 
@@ -329,7 +329,7 @@
               </div>
               <div class="text-right">
                 <p class="text-lg font-black tabular-nums" :class="statValueClass('ram', ramUsagePct(diagnostics))">{{ ramUsagePct(diagnostics) }}%</p>
-                <p v-if="statAverage('ram') !== null" class="text-[10px] text-gray-500">vs avg: {{ statAverage('ram') }}%</p>
+                <p v-if="statAverage('ram') !== null" class="text-[12px] text-gray-500">vs avg: {{ statAverage('ram') }}%</p>
               </div>
             </div>
             <div class="h-1 overflow-hidden rounded-full bg-white/[0.07]">
@@ -340,7 +340,7 @@
                 <polygon :points="sparklineArea('ram')" :class="sparklineFillClass('ram', ramUsagePct(diagnostics))" />
                 <polyline fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" :points="sparklinePolyline('ram')" :class="sparklineLineClass('ram', ramUsagePct(diagnostics))" />
               </svg>
-              <p class="text-[10px]" :class="!diagnostics.xmpEnabled ? 'text-orange-400' : 'text-gray-600'">{{ diagnostics.ramSpeedMhz }} MHz{{ !diagnostics.xmpEnabled ? ' — XMP may be off' : '' }}</p>
+              <p class="text-[12px]" :class="!diagnostics.xmpEnabled ? 'text-orange-400' : 'text-gray-600'">{{ diagnostics.ramSpeedMhz }} MHz{{ !diagnostics.xmpEnabled ? ' — XMP may be off' : '' }}</p>
             </div>
           </div>
         </div>

@@ -22,7 +22,7 @@
       <div class="px-4 py-3.5">
         <!-- Row 1: label -->
         <div class="flex items-center justify-between mb-2.5">
-          <span class="text-[9px] font-black uppercase tracking-[0.18em] text-[#ff4655]">Achievement Unlocked</span>
+          <span class="text-[12px] font-black uppercase tracking-[0.18em] text-[#ff4655]">Achievement Unlocked</span>
           <button
             class="text-gray-600 hover:text-gray-400 transition-colors leading-none"
             @click="dismiss"

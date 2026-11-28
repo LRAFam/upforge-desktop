@@ -46,13 +46,13 @@ function formatLabel(raw: string, fallback?: string): string {
     class="rounded-xl border border-blue-500/20 bg-blue-500/[0.06] px-4 py-3 space-y-3"
   >
     <div class="flex items-baseline justify-between gap-2">
-      <p class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-300">
+      <p class="text-[12px] font-black uppercase tracking-[0.2em] text-blue-300">
         vs {{ tier || 'your rank' }}
       </p>
-      <p class="text-[10px] text-gray-500">Category percentiles</p>
+      <p class="text-[12px] text-gray-500">Category percentiles</p>
     </div>
     <div v-for="item in ranked" :key="item.key" class="space-y-1">
-      <div class="flex justify-between text-[11px] gap-2">
+      <div class="flex justify-between text-[12px] gap-2">
         <span class="text-gray-300 capitalize truncate">{{ formatLabel(item.key, item.label) }}</span>
         <span class="font-black tabular-nums flex-shrink-0" :class="percentileTone(item.percentile)">
           {{ item.percentile }}th

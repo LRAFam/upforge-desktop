@@ -10,7 +10,7 @@
         <span class="text-xs font-semibold text-gray-200">CS2 Stats</span>
       </div>
       <button
-        class="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all bg-blue-500/15 text-blue-300 border border-blue-500/25 hover:bg-blue-500/25"
+        class="text-[12px] font-semibold px-2.5 py-1 rounded-lg transition-all bg-blue-500/15 text-blue-300 border border-blue-500/25 hover:bg-blue-500/25"
         @click="openSettings"
       >
         Settings →
@@ -24,44 +24,44 @@
 
     <div v-else-if="fetchError" class="px-3.5 py-4">
       <p class="text-xs text-amber-400/90">Couldn't load CS2 stats.</p>
-      <button class="mt-2 text-[10px] font-semibold text-blue-300" @click="loadProfile">Retry</button>
+      <button class="mt-2 text-[12px] font-semibold text-blue-300" @click="loadProfile">Retry</button>
     </div>
 
     <div v-else class="px-3.5 py-3 space-y-3">
       <div>
-        <p class="text-[10px] uppercase tracking-wide text-gray-500">Steam name</p>
+        <p class="text-[12px] uppercase tracking-wide text-gray-500">Steam name</p>
         <p class="text-sm font-bold text-white mt-0.5">
           {{ profile?.identity?.steam_display_name || 'Not set' }}
         </p>
-        <p v-if="!profile?.identity?.linked" class="text-[10px] text-gray-500 mt-1 leading-relaxed">
+        <p v-if="!profile?.identity?.linked" class="text-[12px] text-gray-500 mt-1 leading-relaxed">
           Set your in-game name so UpForge matches you in demo files.
         </p>
       </div>
 
       <div v-if="profile?.valve_stats?.matches_tracked" class="grid grid-cols-2 gap-2">
         <div class="rounded-lg border border-white/[0.06] bg-black/20 px-2.5 py-2">
-          <p class="text-[9px] uppercase tracking-wide text-gray-500">Matches</p>
+          <p class="text-[12px] uppercase tracking-wide text-gray-500">Matches</p>
           <p class="text-lg font-black text-white tabular-nums">{{ profile.valve_stats.matches_tracked }}</p>
         </div>
         <div class="rounded-lg border border-white/[0.06] bg-black/20 px-2.5 py-2">
-          <p class="text-[9px] uppercase tracking-wide text-gray-500">Avg K/D</p>
+          <p class="text-[12px] uppercase tracking-wide text-gray-500">Avg K/D</p>
           <p class="text-lg font-black text-white tabular-nums">{{ profile.valve_stats.avg_kd ?? '—' }}</p>
         </div>
       </div>
 
       <div v-if="topMaps.length" class="space-y-1">
-        <p class="text-[10px] uppercase tracking-wide text-gray-500">Top maps (UpForge)</p>
+        <p class="text-[12px] uppercase tracking-wide text-gray-500">Top maps (UpForge)</p>
         <div
           v-for="row in topMaps"
           :key="row.map"
-          class="flex items-center justify-between text-[11px] text-gray-400"
+          class="flex items-center justify-between text-[12px] text-gray-400"
         >
           <span class="uppercase font-semibold text-gray-300">{{ row.map }}</span>
           <span class="tabular-nums">{{ row.matches }} matches</span>
         </div>
       </div>
 
-      <p v-if="!profile?.valve_stats?.matches_tracked" class="text-[10px] text-gray-500 leading-relaxed">
+      <p v-if="!profile?.valve_stats?.matches_tracked" class="text-[12px] text-gray-500 leading-relaxed">
         Record or analyse CS2 matches in UpForge to build map and K/D stats here. Premier rating sync is planned separately from FACEIT.
       </p>
     </div>

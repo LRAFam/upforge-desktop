@@ -59,10 +59,10 @@
             :title="versionCopied ? 'Copied' : 'Click to copy version'"
             @click="copyAppVersion"
           >
-            <span class="text-[11px] font-semibold tracking-wide text-gray-200 tabular-nums">
+            <span class="text-[12px] font-semibold tracking-wide text-gray-200 tabular-nums">
               {{ versionCopied ? 'Copied' : `v${appVersion}` }}
             </span>
-            <span v-if="isPostGameRoute" class="text-[9px] text-gray-500 font-medium">Post-game</span>
+            <span v-if="isPostGameRoute" class="text-[12px] text-gray-500 font-medium">Post-game</span>
           </button>
           <span
             v-if="showObsStatusChip"
@@ -71,21 +71,21 @@
             :title="obsStatusChipTitle"
           >
             <span class="h-1.5 w-1.5 rounded-full" :class="obsStatusDotClass" />
-            <span class="text-[10px] font-semibold tracking-wide">{{ obsStatusChipLabel }}</span>
+            <span class="text-[12px] font-semibold tracking-wide">{{ obsStatusChipLabel }}</span>
           </span>
           <span v-if="status.recording" class="inline-flex items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-2 py-1 shadow-[0_0_16px_rgba(239,68,68,0.12)]">
             <span class="relative flex h-2.5 w-2.5 items-center justify-center">
               <span class="absolute inline-flex h-2.5 w-2.5 rounded-full bg-red-500/30 animate-ping" />
               <span class="relative h-1.5 w-1.5 rounded-full bg-red-400" />
             </span>
-            <span class="text-[10px] font-semibold tracking-[0.14em] text-red-300 uppercase">Recording</span>
+            <span class="text-[12px] font-semibold tracking-[0.14em] text-red-300 uppercase">Recording</span>
           </span>
         </div>
       </div>
 
       <!-- User identity (center when not recording) — hidden on compact post-game window -->
       <div v-if="titleBarIdentity && !isPostGameRoute" class="absolute left-1/2 -translate-x-1/2 flex items-center gap-1 pointer-events-none">
-        <span class="text-[10px] text-gray-500 font-medium">{{ titleBarIdentity }}</span>
+        <span class="text-[12px] text-gray-500 font-medium">{{ titleBarIdentity }}</span>
       </div>
 
       <!-- Windows-only window controls (Electron preload required) -->
@@ -268,24 +268,24 @@
       <span v-if="simStatus" class="uf-t4">{{ simStatus }}</span>
     </div>
     <div v-else-if="!isPostGameRoute && isDev && route.path !== '/login'" class="flex items-center gap-2 px-3 py-1.5 border-t border-yellow-500/20 bg-yellow-500/[0.03] flex-shrink-0">
-      <span class="text-[10px] text-yellow-500/60 font-mono uppercase tracking-wider">Dev</span>
+      <span class="text-[12px] text-yellow-500/60 font-mono uppercase tracking-wider">Dev</span>
       <button
-        class="px-2 py-0.5 text-[10px] text-yellow-400/80 hover:text-yellow-300 bg-yellow-500/10 hover:bg-yellow-500/20 rounded border border-yellow-500/20 transition-colors"
+        class="px-2 py-0.5 text-[12px] text-yellow-400/80 hover:text-yellow-300 bg-yellow-500/10 hover:bg-yellow-500/20 rounded border border-yellow-500/20 transition-colors"
         @click="simulateGame"
       >Simulate Valorant</button>
       <button
-        class="px-2 py-0.5 text-[10px] text-yellow-400/80 hover:text-yellow-300 bg-yellow-500/10 hover:bg-yellow-500/20 rounded border border-yellow-500/20 transition-colors"
+        class="px-2 py-0.5 text-[12px] text-yellow-400/80 hover:text-yellow-300 bg-yellow-500/10 hover:bg-yellow-500/20 rounded border border-yellow-500/20 transition-colors"
         @click="openPostGame"
       >Post-game UI</button>
       <button
-        class="px-2 py-0.5 text-[10px] text-yellow-400/80 hover:text-yellow-300 bg-yellow-500/10 hover:bg-yellow-500/20 rounded border border-yellow-500/20 transition-colors"
+        class="px-2 py-0.5 text-[12px] text-yellow-400/80 hover:text-yellow-300 bg-yellow-500/10 hover:bg-yellow-500/20 rounded border border-yellow-500/20 transition-colors"
         @click="router.push('/dev/coach-flow')"
       >Replay a real match</button>
       <button
-        class="px-2 py-0.5 text-[10px] text-yellow-400/80 hover:text-yellow-300 bg-yellow-500/10 hover:bg-yellow-500/20 rounded border border-yellow-500/20 transition-colors"
+        class="px-2 py-0.5 text-[12px] text-yellow-400/80 hover:text-yellow-300 bg-yellow-500/10 hover:bg-yellow-500/20 rounded border border-yellow-500/20 transition-colors"
         @click="previewOnboarding"
       >Onboarding</button>
-      <span v-if="simStatus" class="text-[10px] text-yellow-500/50 ml-1">{{ simStatus }}</span>
+      <span v-if="simStatus" class="text-[12px] text-yellow-500/50 ml-1">{{ simStatus }}</span>
     </div>
   </div>
 </template>
