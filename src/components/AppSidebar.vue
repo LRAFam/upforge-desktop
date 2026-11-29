@@ -231,7 +231,7 @@ onUnmounted(() => {
         <span class="truncate flex-1">{{ item.label }}</span>
         <span
           v-if="badgeFor(item)"
-          class="ml-auto min-w-[18px] h-[18px] px-1 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-bold tabular-nums flex items-center justify-center border border-amber-500/30"
+          class="ml-auto min-w-[18px] h-[18px] px-1 rounded-md bg-amber-500/20 text-amber-300 text-[12px] font-bold tabular-nums flex items-center justify-center border border-amber-500/30"
         >
           {{ badgeFor(item) }}
         </span>
@@ -257,7 +257,7 @@ onUnmounted(() => {
     <div class="px-2 py-3 border-t border-white/[0.06] space-y-2">
       <button
         type="button"
-        class="sidebar-link w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-[11px] font-medium transition-colors text-left"
+        class="sidebar-link w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-[12px] font-medium transition-colors text-left"
         :class="settingsActive ? 'text-gray-300 bg-white/[0.04]' : 'text-gray-600 hover:text-gray-400 hover:bg-white/[0.03]'"
         @click="openSettings"
       >
@@ -274,12 +274,12 @@ onUnmounted(() => {
           class="w-full text-left min-w-0 rounded-md hover:bg-white/[0.03] -mx-0.5 px-0.5 py-0.5 transition-colors"
           @click="openAccount"
         >
-          <p class="truncate text-[11px] font-semibold text-gray-200">{{ displayName }}</p>
-          <p class="truncate text-[10px] tabular-nums mt-0.5" :class="analysesToneClass">{{ analysesLine }}</p>
+          <p class="truncate text-[12px] font-semibold text-gray-200">{{ displayName }}</p>
+          <p class="truncate text-[12px] tabular-nums mt-0.5" :class="analysesToneClass">{{ analysesLine }}</p>
         </button>
         <button
           type="button"
-          class="mt-2 w-full rounded-md px-2 py-1.5 text-[10px] font-semibold text-gray-500 hover:text-gray-300 hover:bg-white/[0.04] disabled:opacity-50 transition-colors"
+          class="mt-2 w-full rounded-md px-2 py-1.5 text-[12px] font-semibold text-gray-500 hover:text-gray-300 hover:bg-white/[0.04] disabled:opacity-50 transition-colors"
           :disabled="signingOut"
           @click.stop="signOut"
         >

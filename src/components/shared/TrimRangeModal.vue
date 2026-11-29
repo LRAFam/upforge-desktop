@@ -126,11 +126,11 @@ function onRange(which: 'start' | 'end', e: Event) {
             }"
           />
           <div
-            class="absolute top-1 text-[9px] font-mono text-red-400 pointer-events-none"
+            class="absolute top-1 text-[12px] font-mono text-red-400 pointer-events-none"
             :style="{ left: 'calc(' + (startSec / duration * 100) + '% + 4px)' }"
           >{{ formatDuration(startSec, true) }}</div>
           <div
-            class="absolute top-1 text-[9px] font-mono text-red-400 pointer-events-none"
+            class="absolute top-1 text-[12px] font-mono text-red-400 pointer-events-none"
             :style="{ right: 'calc(' + ((1 - endSec / duration) * 100) + '% + 4px)' }"
           >{{ formatDuration(endSec, true) }}</div>
         </div>

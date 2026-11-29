@@ -194,7 +194,7 @@ const HOTKEY_ROWS = [
             v-for="preset in [400, 800, 1600, 3200]"
             :key="preset"
             type="button"
-            class="rounded-xl border py-2 text-[11px] font-semibold transition-all"
+            class="rounded-xl border py-2 text-[12px] font-semibold transition-all"
             :class="settings.trainerMouse.dpi === preset ? 'border-red-500/30 bg-red-500/10 text-red-300' : 'border-white/[0.10] bg-white/[0.02] text-gray-500 hover:border-white/[0.12] hover:text-gray-300'"
             @click="settings.trainerMouse.dpi = preset; debouncedSave()"
           >{{ preset }}</button>
@@ -209,10 +209,10 @@ const HOTKEY_ROWS = [
 
       <div class="rounded-2xl border border-white/[0.10] bg-black/20 p-4">
         <div class="mb-2 flex items-center justify-between">
-          <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-500">eDPI</span>
+          <span class="text-[12px] font-semibold uppercase tracking-[0.18em] text-gray-500">eDPI</span>
           <div class="flex items-center gap-2">
             <span class="font-mono text-sm font-bold tabular-nums text-gray-100">{{ Math.round(settings.trainerMouse.dpi * settings.trainerMouse.sensitivity) }}</span>
-            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" :class="eDpiLevelClass(settings.trainerMouse.dpi * settings.trainerMouse.sensitivity)">{{ eDpiLabel(settings.trainerMouse.dpi * settings.trainerMouse.sensitivity) }}</span>
+            <span class="rounded-full px-2 py-0.5 text-[12px] font-semibold" :class="eDpiLevelClass(settings.trainerMouse.dpi * settings.trainerMouse.sensitivity)">{{ eDpiLabel(settings.trainerMouse.dpi * settings.trainerMouse.sensitivity) }}</span>
           </div>
         </div>
         <div class="h-2 overflow-hidden rounded-full bg-white/[0.06]">
@@ -233,7 +233,7 @@ const HOTKEY_ROWS = [
             v-for="preset in MOVEMENT_PRESETS"
             :key="preset.value"
             type="button"
-            class="rounded-xl border py-2 text-[11px] font-semibold transition-all"
+            class="rounded-xl border py-2 text-[12px] font-semibold transition-all"
             :class="settings.trainerMouse.movementSpeed === preset.value ? 'border-red-500/30 bg-red-500/10 text-red-300' : 'border-white/[0.10] bg-white/[0.02] text-gray-500 hover:border-white/[0.12] hover:text-gray-300'"
             @click="settings.trainerMouse.movementSpeed = preset.value; debouncedSave()"
           >{{ preset.label }}</button>
@@ -321,7 +321,7 @@ const HOTKEY_ROWS = [
             @click="setInGameFeedback(opt.value)"
           >
             <p class="text-xs font-semibold" :class="settings.inGameFeedback === opt.value ? 'text-white' : 'text-gray-300'">{{ opt.label }}</p>
-            <p class="mt-0.5 text-[11px] text-gray-600">{{ opt.hint }}</p>
+            <p class="mt-0.5 text-[12px] text-gray-600">{{ opt.hint }}</p>
           </button>
         </div>
       </div>
@@ -332,7 +332,7 @@ const HOTKEY_ROWS = [
           <p class="mt-1 text-xs text-gray-500">Fixed system shortcut</p>
         </div>
         <div class="flex items-center gap-1">
-          <kbd v-for="part in ['Ctrl', 'Shift', 'U']" :key="part" class="rounded-md border border-white/[0.12] bg-white/[0.04] px-2 py-1 font-mono text-[11px] text-gray-300">{{ part }}</kbd>
+          <kbd v-for="part in ['Ctrl', 'Shift', 'U']" :key="part" class="rounded-md border border-white/[0.12] bg-white/[0.04] px-2 py-1 font-mono text-[12px] text-gray-300">{{ part }}</kbd>
         </div>
       </div>
 
@@ -350,7 +350,7 @@ const HOTKEY_ROWS = [
           <button type="button" class="min-w-[132px] rounded-xl border px-3 py-2 text-right font-mono text-xs transition-all" :class="rebinding === 'save-clip' ? 'border-red-500/35 bg-red-500/10 text-red-300 animate-pulse' : 'border-white/[0.08] bg-white/[0.04] text-gray-200 hover:border-white/[0.14] hover:text-white'" @click="startRebind('save-clip')">
             <span v-if="rebinding === 'save-clip'">Press a key…</span>
             <span v-else class="flex items-center justify-end gap-1">
-              <kbd v-for="part in hotkeyParts(hotkeys['save-clip'] ?? 'F9')" :key="part" class="rounded-md border border-white/[0.12] bg-black/30 px-1.5 py-0.5 font-mono text-[11px] text-gray-200">{{ part }}</kbd>
+              <kbd v-for="part in hotkeyParts(hotkeys['save-clip'] ?? 'F9')" :key="part" class="rounded-md border border-white/[0.12] bg-black/30 px-1.5 py-0.5 font-mono text-[12px] text-gray-200">{{ part }}</kbd>
             </span>
           </button>
         </div>
@@ -363,7 +363,7 @@ const HOTKEY_ROWS = [
           <button type="button" class="min-w-[132px] rounded-xl border px-3 py-2 text-right font-mono text-xs transition-all" :class="rebinding === 'toggle-overlay' ? 'border-red-500/35 bg-red-500/10 text-red-300 animate-pulse' : 'border-white/[0.08] bg-white/[0.04] text-gray-200 hover:border-white/[0.14] hover:text-white'" @click="startRebind('toggle-overlay')">
             <span v-if="rebinding === 'toggle-overlay'">Press a key…</span>
             <span v-else class="flex items-center justify-end gap-1">
-              <kbd v-for="part in hotkeyParts(hotkeys['toggle-overlay'] ?? 'F10')" :key="part" class="rounded-md border border-white/[0.12] bg-black/30 px-1.5 py-0.5 font-mono text-[11px] text-gray-200">{{ part }}</kbd>
+              <kbd v-for="part in hotkeyParts(hotkeys['toggle-overlay'] ?? 'F10')" :key="part" class="rounded-md border border-white/[0.12] bg-black/30 px-1.5 py-0.5 font-mono text-[12px] text-gray-200">{{ part }}</kbd>
             </span>
           </button>
         </div>
@@ -376,7 +376,7 @@ const HOTKEY_ROWS = [
           <button type="button" class="min-w-[132px] rounded-xl border px-3 py-2 text-right font-mono text-xs transition-all" :class="rebinding === 'take-screenshot' ? 'border-red-500/35 bg-red-500/10 text-red-300 animate-pulse' : 'border-white/[0.08] bg-white/[0.04] text-gray-200 hover:border-white/[0.14] hover:text-white'" @click="startRebind('take-screenshot')">
             <span v-if="rebinding === 'take-screenshot'">Press a key…</span>
             <span v-else class="flex items-center justify-end gap-1">
-              <kbd v-for="part in hotkeyParts(hotkeys['take-screenshot'] ?? 'F8')" :key="part" class="rounded-md border border-white/[0.12] bg-black/30 px-1.5 py-0.5 font-mono text-[11px] text-gray-200">{{ part }}</kbd>
+              <kbd v-for="part in hotkeyParts(hotkeys['take-screenshot'] ?? 'F8')" :key="part" class="rounded-md border border-white/[0.12] bg-black/30 px-1.5 py-0.5 font-mono text-[12px] text-gray-200">{{ part }}</kbd>
             </span>
           </button>
         </div>

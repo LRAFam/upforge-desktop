@@ -45,6 +45,7 @@ const aria = (c: RoundCell) => [
     </div>
     <p class="rs3-legend uf-t4">
       <span><b class="uf-num">{{ won }}–{{ known - won }}</b> rounds</span>
+      <span><i class="rs3-key is-won" /> won · <i class="rs3-key is-lost" /> lost</span>
       <span>Bar height: your buy</span>
       <span><i class="rs3-k is-won" /> you opened · <i class="rs3-k is-lost" /> died first</span>
       <span><i class="rs3-dot" /> your kills</span>
@@ -67,8 +68,9 @@ const aria = (c: RoundCell) => [
 .rs3-open.is-lost { border: 1px solid var(--uf-loss); }
 .rs3-track { height: 30px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .rs3-bar { width: 72%; display: block; transform-origin: bottom; }
-.rs3-bar.is-won { background: var(--uf-win); }
-.rs3-bar.is-lost { background: var(--uf-loss); opacity: 0.75; }
+.rs3-bar.is-won, .rs3-key.is-won { background: var(--uf-win); }
+/* Lost bars are striped, not just a different colour, so won/lost reads without colour vision (WCAG 1.4.1). */
+.rs3-bar.is-lost, .rs3-key.is-lost { background: repeating-linear-gradient(135deg, var(--uf-loss) 0 3px, color-mix(in srgb, var(--uf-loss) 35%, transparent) 3px 5px); opacity: 0.75; }
 .rs3-bar.is-unknown { background: var(--uf-faint); }
 .rs3-kills { height: 22px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .rs3-kills i { width: 6px; height: 3px; background: var(--uf-bone); display: block; }
@@ -78,6 +80,7 @@ const aria = (c: RoundCell) => [
 .rs3-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; }
 .rs3-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .rs3-legend b { color: var(--uf-bone); font-weight: 600; }
+.rs3-key { width: 7px; height: 12px; display: inline-block; }
 .rs3-k { width: 7px; height: 7px; display: inline-block; }
 .rs3-k.is-won { background: var(--uf-bone); }
 .rs3-k.is-lost { border: 1px solid var(--uf-loss); }

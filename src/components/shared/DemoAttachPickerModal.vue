@@ -325,9 +325,9 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
     >
       <div class="relative w-full max-w-4xl bg-[#111116] border border-white/[0.10] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[min(90vh,760px)]">
         <div class="px-5 py-4 border-b border-white/[0.08] flex-shrink-0">
-          <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-300/90">Match replay to VOD</p>
+          <p class="text-[12px] font-bold uppercase tracking-[0.16em] text-blue-300/90">Match replay to VOD</p>
           <h3 class="text-base font-bold text-white mt-1">{{ mapLabel }}</h3>
-          <p class="text-[11px] text-gray-500 mt-0.5">
+          <p class="text-[12px] text-gray-500 mt-0.5">
             Recorded {{ recordedLabel }}
             <span v-if="vodHintLabel" class="text-gray-600">· your VOD: {{ vodHintLabel }}</span>
           </p>
@@ -335,7 +335,7 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
 
         <div class="flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
           <div class="border-b lg:border-b-0 lg:border-r border-white/[0.08] px-4 py-4 overflow-y-auto min-h-[220px]">
-            <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-500 mb-2">Local replays</p>
+            <p class="text-[12px] font-semibold uppercase tracking-wide text-gray-500 mb-2">Local replays</p>
 
             <div v-if="loading" class="flex items-center gap-2 py-8 justify-center text-xs text-gray-500">
               <div class="w-3.5 h-3.5 rounded-full border border-blue-400/30 border-t-blue-300 animate-spin" />
@@ -344,7 +344,7 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
 
             <div v-else-if="!candidates.length" class="py-6 text-center space-y-2">
               <p class="text-sm text-gray-300">No replay files found yet</p>
-              <p class="text-[11px] text-gray-500 leading-relaxed">
+              <p class="text-[12px] text-gray-500 leading-relaxed">
                 Download the match in-game, then rescan.
               </p>
             </div>
@@ -367,13 +367,13 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
                   </div>
                   <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <p class="text-[11px] font-semibold text-gray-100 truncate">{{ demo.name }}</p>
+                      <p class="text-[12px] font-semibold text-gray-100 truncate">{{ demo.name }}</p>
                       <span
                         v-if="demo.recommended"
-                        class="text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+                        class="text-[12px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
                       >Likely</span>
                     </div>
-                    <p class="text-[10px] text-gray-500 mt-0.5">{{ demo.timingDetail }}</p>
+                    <p class="text-[12px] text-gray-500 mt-0.5">{{ demo.timingDetail }}</p>
                   </div>
                 </div>
               </button>
@@ -381,9 +381,9 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
           </div>
 
           <div class="px-4 py-4 overflow-y-auto min-h-[220px] bg-black/20">
-            <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-500 mb-2">Preview</p>
+            <p class="text-[12px] font-semibold uppercase tracking-wide text-gray-500 mb-2">Preview</p>
 
-            <div v-if="!selectedPath" class="py-10 text-center text-[11px] text-gray-600">
+            <div v-if="!selectedPath" class="py-10 text-center text-[12px] text-gray-600">
               Select a replay to preview kills and score
             </div>
 
@@ -397,11 +397,11 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
                 v-if="previewWarning"
                 class="rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-3 space-y-2"
               >
-                <p class="text-[11px] text-amber-100 leading-relaxed">{{ previewWarning }}</p>
+                <p class="text-[12px] text-amber-100 leading-relaxed">{{ previewWarning }}</p>
                 <button
                   v-if="preview.identityWarning && game === 'cs2'"
                   type="button"
-                  class="text-[10px] font-semibold text-amber-200 hover:text-white underline underline-offset-2"
+                  class="text-[12px] font-semibold text-amber-200 hover:text-white underline underline-offset-2"
                   @click="openRecordingSettings"
                 >
                   Open Settings → Recording
@@ -410,7 +410,7 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
 
               <div class="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3">
                 <p class="text-sm font-bold text-white">{{ previewMapLabel }}</p>
-                <p class="text-[11px] text-gray-400 mt-1">
+                <p class="text-[12px] text-gray-400 mt-1">
                   <span class="text-gray-200 font-semibold">{{ preview.allyScore }}–{{ preview.enemyScore }}</span>
                   <span v-if="preview.won != null" class="ml-2" :class="preview.won ? 'text-emerald-400' : 'text-red-400'">
                     {{ preview.won ? 'Win' : 'Loss' }}
@@ -418,7 +418,7 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
                   <span v-if="preview.kills != null" class="ml-2 font-mono">{{ preview.kills }}/{{ preview.deaths }}/{{ preview.assists }}</span>
                   <span v-if="preview.rounds" class="text-gray-600 ml-1">· {{ preview.rounds }} rounds</span>
                 </p>
-                <p v-if="preview.playerName" class="text-[10px] text-gray-600 mt-1">Player: {{ preview.playerName }}</p>
+                <p v-if="preview.playerName" class="text-[12px] text-gray-600 mt-1">Player: {{ preview.playerName }}</p>
               </div>
 
               <div
@@ -426,23 +426,23 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
                 class="rounded-xl border px-3.5 py-3"
                 :class="assessmentTone"
               >
-                <p class="text-[11px] font-semibold">{{ assessment.headline }}</p>
+                <p class="text-[12px] font-semibold">{{ assessment.headline }}</p>
                 <ul v-if="assessment.details.length" class="mt-1.5 space-y-1">
                   <li
                     v-for="(line, index) in assessment.details"
                     :key="index"
-                    class="text-[10px] leading-relaxed opacity-90"
+                    class="text-[12px] leading-relaxed opacity-90"
                   >{{ line }}</li>
                 </ul>
               </div>
 
               <div v-if="preview.killHighlights.length" class="rounded-xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-3">
-                <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-500 mb-2">{{ killListTitle }}</p>
+                <p class="text-[12px] font-semibold uppercase tracking-wide text-gray-500 mb-2">{{ killListTitle }}</p>
                 <ul class="space-y-1">
                   <li
                     v-for="(kill, index) in preview.killHighlights"
                     :key="`${kill.round}-${index}`"
-                    class="text-[10px] text-gray-400 font-mono"
+                    class="text-[12px] text-gray-400 font-mono"
                   >{{ kill.label }}</li>
                 </ul>
               </div>
@@ -450,13 +450,13 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
 
             <div v-else class="py-8 text-center space-y-3">
               <p class="text-sm text-amber-300/90">{{ previewError || preview?.error || 'Could not preview this replay' }}</p>
-              <p class="text-[10px] text-gray-600 leading-relaxed">
+              <p class="text-[12px] text-gray-600 leading-relaxed">
                 Try Rescan, pick another file, or set your CS2 Steam name in Settings → Recording.
               </p>
               <button
                 v-if="game === 'cs2'"
                 type="button"
-                class="text-[10px] font-semibold text-blue-300 hover:text-blue-200 underline underline-offset-2"
+                class="text-[12px] font-semibold text-blue-300 hover:text-blue-200 underline underline-offset-2"
                 @click="openRecordingSettings"
               >
                 Check CS2 Steam name in Settings → Recording
@@ -466,15 +466,15 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
         </div>
 
         <div class="px-5 py-4 border-t border-white/[0.08] flex-shrink-0 space-y-2">
-          <p v-if="error" class="text-[11px] text-amber-300/90 leading-relaxed">{{ error }}</p>
-          <p v-else-if="recommended && candidates.length > 1" class="text-[10px] text-gray-600 leading-relaxed">
+          <p v-if="error" class="text-[12px] text-amber-300/90 leading-relaxed">{{ error }}</p>
+          <p v-else-if="recommended && candidates.length > 1" class="text-[12px] text-gray-600 leading-relaxed">
             Flick through the list — preview updates on the right. Attach when the stats match what you remember.
           </p>
 
           <div class="flex flex-wrap gap-2">
             <button
               type="button"
-              class="flex-1 min-w-[140px] rounded-lg px-3 py-2.5 text-[11px] font-semibold text-white bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/25 transition-colors disabled:opacity-50"
+              class="flex-1 min-w-[140px] rounded-lg px-3 py-2.5 text-[12px] font-semibold text-white bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/25 transition-colors disabled:opacity-50"
               :disabled="!selectedPath || attaching || loading || previewLoading || assessment?.confidence === 'mismatch'"
               @click="confirmAttach"
             >
@@ -482,7 +482,7 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
             </button>
             <button
               type="button"
-              class="rounded-lg px-3 py-2.5 text-[11px] font-semibold text-gray-300 border border-white/10 hover:bg-white/[0.05] transition-colors disabled:opacity-50"
+              class="rounded-lg px-3 py-2.5 text-[12px] font-semibold text-gray-300 border border-white/10 hover:bg-white/[0.05] transition-colors disabled:opacity-50"
               :disabled="loading"
               @click="loadCandidates"
             >
@@ -490,21 +490,21 @@ const assessmentToneV3 = computed(() => demoAssessmentTone(assessment.value?.con
             </button>
             <button
               type="button"
-              class="rounded-lg px-3 py-2.5 text-[11px] font-semibold text-gray-400 border border-white/10 hover:bg-white/[0.05] transition-colors"
+              class="rounded-lg px-3 py-2.5 text-[12px] font-semibold text-gray-400 border border-white/10 hover:bg-white/[0.05] transition-colors"
               @click="openFolder"
             >
               Open folder
             </button>
             <button
               type="button"
-              class="rounded-lg px-3 py-2.5 text-[11px] font-semibold text-gray-400 hover:text-gray-200 transition-colors"
+              class="rounded-lg px-3 py-2.5 text-[12px] font-semibold text-gray-400 hover:text-gray-200 transition-colors"
               @click="browseOther"
             >
               Browse…
             </button>
             <button
               type="button"
-              class="rounded-lg px-3 py-2.5 text-[11px] font-semibold text-gray-500 hover:text-gray-300 transition-colors ml-auto"
+              class="rounded-lg px-3 py-2.5 text-[12px] font-semibold text-gray-500 hover:text-gray-300 transition-colors ml-auto"
               @click="emit('close')"
             >
               Cancel

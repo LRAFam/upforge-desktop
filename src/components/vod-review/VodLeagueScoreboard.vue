@@ -35,17 +35,17 @@ defineProps<{
 
 <style scoped>
 .league-scoreboard { flex-shrink: 0; max-height: 19rem; overflow: auto; background: #1a1a1a; border-top: 1px solid #ffffff1a; }
-.stat-note { margin: 0; padding: 8px 12px; color: #9ca3af; font-size: 11px; }
+.stat-note { margin: 0; padding: 8px 12px; color: #9ca3af; font-size: 12px; }
 table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 thead { position: sticky; top: 0; z-index: 1; background: #1a1a1a; }
 th, td { padding: 7px 12px; text-align: right; white-space: nowrap; }
-thead th { color: #9ca3af; font-size: 10px; font-weight: 600; border-bottom: 1px solid #ffffff12; }
+thead th { color: #9ca3af; font-size: 12px; font-weight: 600; border-bottom: 1px solid #ffffff12; }
 thead th:first-child, .team-label { text-align: left; }
-.team-label { padding-top: 10px; font-size: 10px; color: #9ca3af; }
+.team-label { padding-top: 10px; font-size: 12px; color: #9ca3af; }
 .allies { color: #60a5fa; } .enemies { color: #f87171; }
 .player-cell { display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 500; }
 .player-cell img { width: 28px; height: 28px; border-radius: 4px; }
-.player-cell small { margin-left: 7px; color: #9ca3af; font-size: 10px; }
+.player-cell small { margin-left: 7px; color: #9ca3af; font-size: 12px; }
 td { color: #d1d5db; } .own { background: #ffffff08; color: #fff; }
 </style>
 

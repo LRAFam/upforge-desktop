@@ -244,10 +244,10 @@ function dismissWarning() {
           </svg>
         </div>
         <div class="min-w-0 flex-1">
-          <p v-if="analysisFailure?.title" class="text-[11px] font-semibold text-amber-200/90 mb-0.5">{{ analysisFailure.title }}</p>
+          <p v-if="analysisFailure?.title" class="text-[12px] font-semibold text-amber-200/90 mb-0.5">{{ analysisFailure.title }}</p>
           <p class="text-xs leading-snug" :class="analysisFailure?.creditRefunded ? 'text-amber-300/90' : 'text-orange-300/90'">{{ warning }}</p>
-          <p v-if="analysisFailure?.hint" class="text-[10px] text-gray-500 mt-1 leading-snug">{{ analysisFailure.hint }}</p>
-          <p v-if="analysisFailure?.creditRefunded" class="text-[10px] font-semibold text-emerald-400/90 mt-1">Coaching credit refunded — try Analyse again when ready.</p>
+          <p v-if="analysisFailure?.hint" class="text-[12px] text-gray-500 mt-1 leading-snug">{{ analysisFailure.hint }}</p>
+          <p v-if="analysisFailure?.creditRefunded" class="text-[12px] font-semibold text-emerald-400/90 mt-1">Coaching credit refunded — try Analyse again when ready.</p>
         </div>
         <button v-if="warningAction" class="flex-shrink-0 text-xs font-semibold text-orange-300 hover:text-orange-100 transition-colors border border-orange-500/30 rounded-lg px-2 py-1" @click="goWarningAction">{{ warningAction.label }}</button>
         <button v-if="upgradeNeeded" class="flex-shrink-0 text-xs font-semibold text-orange-300 hover:text-orange-100 transition-colors border border-orange-500/30 rounded-lg px-2 py-1" @click="userIsPaid ? openBundles() : openPpa()">View report packs</button>
@@ -271,7 +271,7 @@ function dismissWarning() {
         <span class="text-xs text-green-300/90">
           Analysis complete — scored
           <span class="font-bold">{{ analysisCompleteToast.score * 10 }}</span>
-          <span class="font-bold px-1.5 py-px rounded-full text-[10px] ml-1" :class="scoreGradeBadgeClass(analysisCompleteToast.score)">{{ scoreGrade(analysisCompleteToast.score) }}</span>
+          <span class="font-bold px-1.5 py-px rounded-full text-[12px] ml-1" :class="scoreGradeBadgeClass(analysisCompleteToast.score)">{{ scoreGrade(analysisCompleteToast.score) }}</span>
           <span v-if="analysisCompleteToast.agent"> · {{ analysisCompleteToast.agent }}</span>
           <span v-if="analysisCompleteToast.remaining != null && analysisCompleteToast.limit != null" class="text-green-400/70">
             · {{ analysisCompleteToast.remaining }} left
@@ -300,9 +300,9 @@ function dismissWarning() {
         </div>
         <div class="min-w-0">
           <p class="text-xs font-semibold text-blue-200">macOS preview mode</p>
-          <p class="text-[11px] text-blue-300/70 mt-0.5">Match recording and game detection require Windows. You can still review analyses, clips, and training on Mac.</p>
+          <p class="text-[12px] text-blue-300/70 mt-0.5">Match recording and game detection require Windows. You can still review analyses, clips, and training on Mac.</p>
         </div>
-        <button class="flex-shrink-0 text-[11px] font-medium text-blue-300/80 hover:text-blue-200 transition-colors px-2 py-1 rounded-lg hover:bg-blue-500/10" @click="dismissMacPreviewBanner">Dismiss</button>
+        <button class="flex-shrink-0 text-[12px] font-medium text-blue-300/80 hover:text-blue-200 transition-colors px-2 py-1 rounded-lg hover:bg-blue-500/10" @click="dismissMacPreviewBanner">Dismiss</button>
       </div>
     </Transition>
   </div>

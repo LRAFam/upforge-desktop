@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
 .uf-bell-wrap { position: relative; align-self: stretch; display: flex; }
 .uf-bell { position: relative; width: 36px; display: flex; align-items: center; justify-content: center; background: none; border: 0; color: var(--uf-muted); cursor: pointer; }
 .uf-bell:hover, .uf-bell[aria-expanded='true'] { color: var(--uf-bone); background: var(--uf-hover); }
-.uf-bell-count { position: absolute; top: 8px; right: 4px; min-width: 15px; padding: 2px 3px; background: var(--uf-red); color: #fff; font: 600 10px/1 var(--uf-body); text-align: center; border-radius: 1px; }
+.uf-bell-count { position: absolute; top: 8px; right: 4px; min-width: 15px; padding: 2px 3px; background: var(--uf-red); color: #fff; font: 600 12px/1 var(--uf-body); text-align: center; border-radius: 1px; }
 .uf-bell-menu { position: absolute; top: 44px; right: 0; width: 340px; max-height: 440px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: var(--uf-bg); border: 1px solid var(--uf-line-2); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5); z-index: 40; }
 .uf-bell-menu p { margin: 0; }
 .uf-bell-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; }

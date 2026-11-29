@@ -24,12 +24,12 @@
       </div>
       <div class="min-w-0 flex-1">
         <p class="text-xs font-bold text-red-300">Payment failed</p>
-        <p class="mt-0.5 text-[11px] leading-relaxed text-red-400/80">
+        <p class="mt-0.5 text-[12px] leading-relaxed text-red-400/80">
           We couldn't charge your card. Stripe will retry automatically — update your payment method to avoid losing access.
         </p>
         <button
           type="button"
-          class="mt-2.5 inline-flex items-center rounded-lg bg-red-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white transition-colors hover:bg-red-500 disabled:opacity-60"
+          class="mt-2.5 inline-flex items-center rounded-lg bg-red-600 px-3 py-1.5 text-[12px] font-bold uppercase tracking-wide text-white transition-colors hover:bg-red-500 disabled:opacity-60"
           :disabled="loading"
           @click="handleFix"
         >

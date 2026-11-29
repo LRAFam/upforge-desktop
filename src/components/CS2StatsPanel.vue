@@ -20,7 +20,7 @@
           </svg>
         </button>
         <button
-          class="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all bg-orange-500/15 text-orange-300 border border-orange-500/25 hover:bg-orange-500/25"
+          class="text-[12px] font-semibold px-2.5 py-1 rounded-lg transition-all bg-orange-500/15 text-orange-300 border border-orange-500/25 hover:bg-orange-500/25"
           @click="openWeb"
         >
           View on web →
@@ -36,7 +36,7 @@
     <div v-else-if="fetchError" class="px-3.5 py-4 flex items-center justify-between gap-3">
       <p class="text-xs text-amber-400/90 leading-relaxed">Couldn't load FACEIT data — try refreshing.</p>
       <button
-        class="flex-shrink-0 text-[10px] font-semibold px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-300"
+        class="flex-shrink-0 text-[12px] font-semibold px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-300"
         @click="loadConnection"
       >
         Retry
@@ -48,7 +48,7 @@
         Link your <strong class="text-gray-400 font-semibold">FACEIT username</strong> on the web to sync level, ELO, and match history.
       </p>
       <button
-        class="flex-shrink-0 text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-orange-500/15 text-orange-300 border border-orange-500/25"
+        class="flex-shrink-0 text-[12px] font-semibold px-2.5 py-1.5 rounded-lg bg-orange-500/15 text-orange-300 border border-orange-500/25"
         @click="openConnect"
       >
         Link FACEIT →
@@ -64,13 +64,13 @@
       />
       <div
         v-else
-        class="w-10 h-10 rounded-lg flex items-center justify-center text-[10px] font-bold text-orange-400 flex-shrink-0 bg-orange-500/10 border border-orange-500/20"
+        class="w-10 h-10 rounded-lg flex items-center justify-center text-[12px] font-bold text-orange-400 flex-shrink-0 bg-orange-500/10 border border-orange-500/20"
       >
         CS2
       </div>
       <div class="flex-1 min-w-0">
         <div class="text-xs font-black text-white truncate">{{ connection.nickname }}</div>
-        <div class="flex gap-3 text-[10px] text-gray-500 mt-0.5">
+        <div class="flex gap-3 text-[12px] text-gray-500 mt-0.5">
           <span v-if="connection.level != null">
             Level <strong class="text-orange-300">{{ connection.level }}</strong>
           </span>
@@ -78,7 +78,7 @@
             <strong class="text-white">{{ connection.elo }}</strong> ELO
           </span>
         </div>
-        <p v-if="!connection.has_auto_sync" class="text-[10px] text-gray-600 mt-1">
+        <p v-if="!connection.has_auto_sync" class="text-[12px] text-gray-600 mt-1">
           Auto-sync on match end requires CS2 Pro — demo upload still works on all plans.
         </p>
       </div>

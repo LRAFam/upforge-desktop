@@ -12,13 +12,13 @@
       </div>
       <div class="flex items-center gap-1.5">
         <button
-          class="text-[10px] font-medium text-gray-500 hover:text-gray-300 transition-colors px-2 py-0.5 rounded-md hover:bg-white/[0.05]"
+          class="text-[12px] font-medium text-gray-500 hover:text-gray-300 transition-colors px-2 py-0.5 rounded-md hover:bg-white/[0.05]"
           @click="openFolder"
         >
           Open folder
         </button>
         <button
-          class="text-[10px] font-medium text-gray-500 hover:text-gray-300 transition-colors px-2 py-0.5 rounded-md hover:bg-white/[0.05]"
+          class="text-[12px] font-medium text-gray-500 hover:text-gray-300 transition-colors px-2 py-0.5 rounded-md hover:bg-white/[0.05]"
           @click="refreshList"
         >
           Refresh
@@ -40,9 +40,9 @@
     <div v-else-if="!result.exists" class="px-3.5 py-4">
       <p class="text-xs text-gray-500 leading-relaxed">
         No Deadlock replay folder found. Replays save after matches — check
-        <span class="font-mono text-gray-600 text-[10px]">Steam\…\Deadlock\game\citadel\replays\</span>
-        or <span class="font-mono text-gray-600 text-[10px]">%LOCALAPPDATA%\Deadlock\game\citadel\replays\</span>
-        (language-specific <span class="font-mono text-gray-600 text-[10px]">citadel_*</span> folders too).
+        <span class="font-mono text-gray-600 text-[12px]">Steam\…\Deadlock\game\citadel\replays\</span>
+        or <span class="font-mono text-gray-600 text-[12px]">%LOCALAPPDATA%\Deadlock\game\citadel\replays\</span>
+        (language-specific <span class="font-mono text-gray-600 text-[12px]">citadel_*</span> folders too).
       </p>
     </div>
 
@@ -60,15 +60,15 @@
       >
         <div class="w-1.5 h-1.5 rounded-full bg-teal-500/40 flex-shrink-0" />
         <div class="flex-1 min-w-0">
-          <p class="text-[11px] font-medium text-gray-300 truncate">{{ file.name }}</p>
-          <p class="text-[10px] text-gray-600">{{ formatSize(file.sizeBytes) }} · {{ formatAge(file.modifiedAt) }}</p>
+          <p class="text-[12px] font-medium text-gray-300 truncate">{{ file.name }}</p>
+          <p class="text-[12px] text-gray-600">{{ formatSize(file.sizeBytes) }} · {{ formatAge(file.modifiedAt) }}</p>
           <div v-if="uploadState(file.path)?.status === 'uploading'" class="mt-1 h-0.5 bg-white/[0.06] rounded-full overflow-hidden">
             <div class="h-full bg-teal-400 transition-all" :style="{ width: (uploadState(file.path)?.pct ?? 0) + '%' }" />
           </div>
-          <p v-if="uploadState(file.path)?.error" class="text-[9px] text-red-400/90 mt-0.5">{{ uploadState(file.path)?.error }}</p>
+          <p v-if="uploadState(file.path)?.error" class="text-[12px] text-red-400/90 mt-0.5">{{ uploadState(file.path)?.error }}</p>
         </div>
         <button
-          class="text-[10px] font-semibold text-teal-400 hover:text-teal-300 px-2 py-0.5 rounded border border-teal-500/20 hover:border-teal-500/40 disabled:opacity-50 transition-opacity"
+          class="text-[12px] font-semibold text-teal-400 hover:text-teal-300 px-2 py-0.5 rounded border border-teal-500/20 hover:border-teal-500/40 disabled:opacity-50 transition-opacity"
           :disabled="!!uploadState(file.path)?.busy"
           @click="analyzeFile(file.path)"
         >
@@ -79,7 +79,7 @@
 
     <!-- Footer note -->
     <div v-if="result.exists && result.files.length > 0" class="px-3.5 py-2 border-t border-white/[0.03]">
-      <p class="text-[10px] text-gray-700">
+      <p class="text-[12px] text-gray-700">
         Attach replays from the dashboard after each match for kill timeline and highlight clips.
       </p>
     </div>

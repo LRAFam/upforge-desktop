@@ -36,7 +36,7 @@ const toneDot: Record<StatusTone, string> = {
   <div v-else class="flex flex-wrap gap-x-5 gap-y-2 border-b border-white/[0.07] pb-3">
     <div v-for="item in items" :key="item.id" class="flex min-w-0 max-w-full items-center gap-2">
       <span class="h-1.5 w-1.5 flex-shrink-0 rounded-full" :class="toneDot[item.tone]" />
-      <p class="min-w-0 truncate text-[11px] text-gray-400">
+      <p class="min-w-0 truncate text-[12px] text-gray-400">
         <span class="font-medium text-gray-300">{{ item.label }}</span>
         <span class="text-gray-600"> · </span>
         {{ item.detail }}

@@ -47,13 +47,13 @@ const emit = defineEmits<{ play: [drill: VodDrill]; dismiss: [drill: VodDrill] }
             <TrainingIcon :name="drill.scenario" class="h-5 w-5" />
           </div>
           <div class="flex-1 min-w-0">
-            <p v-if="drill.from_matches" class="text-[10px] font-semibold uppercase tracking-wider text-amber-300">From your matches</p>
+            <p v-if="drill.from_matches" class="text-[12px] font-semibold uppercase tracking-wider text-amber-300">From your matches</p>
             <p class="text-[13px] font-bold text-white">
               {{ label(drill.scenario) }}
-              <span v-if="drill.beta" class="ml-1.5 rounded-md border border-amber-500/30 bg-amber-500/[0.08] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-300">Beta</span>
+              <span v-if="drill.beta" class="ml-1.5 rounded-md border border-amber-500/30 bg-amber-500/[0.08] px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-amber-300">Beta</span>
             </p>
             <p class="mt-1 text-xs leading-relaxed text-gray-400 line-clamp-2">{{ (drill.from_matches && drill.why) || drill.reason || description(drill.scenario) }}</p>
-            <p v-if="drill.from_matches && drill.stat_line" class="mt-0.5 text-[11px] tabular-nums text-gray-300">{{ drill.stat_line }}</p>
+            <p v-if="drill.from_matches && drill.stat_line" class="mt-0.5 text-[12px] tabular-nums text-gray-300">{{ drill.stat_line }}</p>
             <template v-if="drill.from_matches && drill.stat_verification">
               <p class="mt-1 text-xs text-gray-300">{{ drill.stat_verification.label }}</p>
               <p class="mt-1 text-xs text-gray-400">{{ drill.stat_verification.detail }}</p>
@@ -65,7 +65,7 @@ const emit = defineEmits<{ play: [drill: VodDrill]; dismiss: [drill: VodDrill] }
         <button
           v-if="drill.user_drill_id"
           type="button"
-          class="shrink-0 px-3 text-[11px] font-semibold text-gray-500 hover:text-gray-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
+          class="shrink-0 px-3 text-[12px] font-semibold text-gray-500 hover:text-gray-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
           :aria-label="`Not now: ${label(drill.scenario)}`"
           @click="emit('dismiss', drill)"
         >

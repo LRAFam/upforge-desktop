@@ -541,7 +541,7 @@ onMounted(async () => {
         <div class="flex min-w-0 items-center gap-3">
           <div class="results-scenario-icon"><TrainingIcon :name="result.scenario" class="h-6 w-6" /></div>
           <div class="min-w-0">
-            <h1 class="flex items-center gap-2 text-xl font-semibold tracking-tight text-white">{{ scenarioMeta.label }}<span v-if="isBeta" class="rounded-md border border-amber-500/30 bg-amber-500/[0.08] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-300">Beta</span></h1>
+            <h1 class="flex items-center gap-2 text-xl font-semibold tracking-tight text-white">{{ scenarioMeta.label }}<span v-if="isBeta" class="rounded-md border border-amber-500/30 bg-amber-500/[0.08] px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-amber-300">Beta</span></h1>
             <p class="mt-1 text-xs text-white/50">Session complete · {{ formatDate(result.completed_at) }}<span v-if="store.launchConfig" class="capitalize"> · {{ store.launchConfig.difficulty }} · {{ store.launchConfig.duration_seconds }}s</span></p>
           </div>
         </div>
@@ -557,11 +557,11 @@ onMounted(async () => {
 
         <!-- Score -->
         <div class="results-score">
-          <span class="text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1">Score</span>
+          <span class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-1">Score</span>
           <span :class="['text-[64px] font-bold leading-none tabular-nums', scoreColor(result.score)]">
             {{ result.score }}
           </span>
-          <span class="text-[11px] text-white/50 mt-1 font-medium">/ 100 <span class="mx-2 text-white/20">|</span> {{ scoreLabel(result.score) }}</span>
+          <span class="text-[12px] text-white/50 mt-1 font-medium">/ 100 <span class="mx-2 text-white/20">|</span> {{ scoreLabel(result.score) }}</span>
 
           <div v-if="scoreDelta !== null" class="mt-2 flex items-center gap-1">
             <svg v-if="scoreDelta > 0" class="w-3 h-3 text-green-400" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
@@ -579,26 +579,26 @@ onMounted(async () => {
         <!-- Quick stats -->
         <div class="bg-white/[0.03] border border-white/[0.10] rounded-lg p-3 grid grid-cols-2 gap-x-3 gap-y-2">
           <div>
-            <div class="text-[9px] font-bold uppercase tracking-widest text-white/50 mb-0.5">Duration</div>
+            <div class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-0.5">Duration</div>
             <div class="text-sm font-semibold text-white/80">{{ result.duration_seconds }}s</div>
           </div>
           <div v-for="cell in [...(measure?.measures ?? []), ...(measure?.parts ?? [])]" :key="`m-${cell.label}`">
-            <div class="text-[9px] font-bold uppercase tracking-widest text-white/50 mb-0.5">{{ cell.label }}</div>
+            <div class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-0.5">{{ cell.label }}</div>
             <div class="text-sm font-semibold text-white/80">{{ cell.value }}</div>
           </div>
           <div v-for="cell in countCells" :key="cell.label">
-            <div class="text-[9px] font-bold uppercase tracking-widest text-white/50 mb-0.5">{{ cell.label }}</div>
+            <div class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-0.5">{{ cell.label }}</div>
             <div class="text-sm font-semibold text-white/80">{{ cell.value }}</div>
           </div>
           <div v-for="cell in detailCells" :key="`d-${cell.label}`">
-            <div class="text-[9px] font-bold uppercase tracking-widest text-white/50 mb-0.5">{{ cell.label }}</div>
+            <div class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-0.5">{{ cell.label }}</div>
             <div class="text-sm font-semibold text-white/80">{{ cell.value }}</div>
           </div>
         </div>
 
         <!-- Leaderboard (only with earlier runs loaded) -->
         <div v-if="leaderboard.length">
-          <div class="text-[9px] font-bold uppercase tracking-widest text-white/50 mb-2 px-0.5">This Scenario — Top Sessions</div>
+          <div class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-2 px-0.5">This Scenario — Top Sessions</div>
           <div
             v-for="entry in leaderboard"
             :key="entry.rank"
@@ -609,7 +609,7 @@ onMounted(async () => {
                 : 'bg-white/[0.02] border border-transparent',
             ]"
           >
-            <span :class="['text-[10px] font-bold w-5 text-center', entry.rank === 1 ? 'text-yellow-400' : entry.rank === 2 ? 'text-gray-400' : entry.rank === 3 ? 'text-amber-600' : 'text-white/50']">
+            <span :class="['text-[12px] font-bold w-5 text-center', entry.rank === 1 ? 'text-yellow-400' : entry.rank === 2 ? 'text-gray-400' : entry.rank === 3 ? 'text-amber-600' : 'text-white/50']">
               <template v-if="entry.rank <= 3">
                 <svg class="w-3 h-3 inline" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
               </template>
@@ -618,7 +618,7 @@ onMounted(async () => {
             <span :class="['text-sm font-bold tabular-nums', scoreColor(entry.score)]">
               {{ entry.score }}
             </span>
-            <span class="flex-1 text-[10px] text-white/50">
+            <span class="flex-1 text-[12px] text-white/50">
               {{ entry.isCurrent ? 'this run' : formatDate(entry.completed_at) }}
             </span>
           </div>
@@ -629,12 +629,12 @@ onMounted(async () => {
       <!-- ═══ CENTER PANEL ══════════════════════════════════════════════════ -->
       <div class="results-panel flex flex-col gap-5 p-5">
 
-        <p class="text-[11px] text-white/50">
+        <p class="text-[12px] text-white/50">
           {{ trainingComparisonRequest(result) ? `${result.metadata?.difficulty} · ${result.duration_seconds}s · Compared only with your runs on the same game, movement and settings.` : 'Older run without full settings. Saved, but not compared with current runs.' }}
         </p>
         <!-- Score trend chart -->
         <div>
-          <div class="text-[9px] font-bold uppercase tracking-widest text-white/50 mb-3">Score Trend</div>
+          <div class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-3">Score Trend</div>
           <div v-if="!showTrendChart" class="h-[100px] flex items-center justify-center">
             <span class="text-xs text-white/50 italic">{{ trendMessage }}</span>
           </div>
@@ -692,7 +692,7 @@ onMounted(async () => {
 
         <!-- Stat breakdown -->
         <div>
-          <div class="text-[9px] font-bold uppercase tracking-widest text-white/50 mb-3">Performance Breakdown</div>
+          <div class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-3">Performance Breakdown</div>
           <div class="flex flex-col gap-3">
             <!-- Accuracy -->
             <div>
@@ -724,8 +724,8 @@ onMounted(async () => {
                 />
               </div>
               <div class="flex justify-between mt-0.5">
-                <span class="text-[9px] text-white/50">slow</span>
-                <span class="text-[9px] text-white/50">fast (≤150ms)</span>
+                <span class="text-[12px] text-white/50">slow</span>
+                <span class="text-[12px] text-white/50">fast (≤150ms)</span>
               </div>
             </div>
             <!-- Consistency -->
@@ -748,14 +748,14 @@ onMounted(async () => {
 
         <!-- Heatmap -->
         <div v-if="result.heatmap?.length">
-          <div class="text-[9px] font-bold uppercase tracking-widest text-white/50 mb-3">Shot Heatmap</div>
+          <div class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-3">Shot Heatmap</div>
           <div class="relative bg-white/[0.03] border border-white/[0.10] rounded-lg overflow-hidden" style="aspect-ratio: 16/9;">
             <canvas ref="heatmapCanvas" class="absolute inset-0 w-full h-full" width="640" height="360" />
             <div class="absolute bottom-2 right-2 flex items-center gap-3">
-              <span class="flex items-center gap-1 text-[9px] text-green-400/60">
+              <span class="flex items-center gap-1 text-[12px] text-green-400/60">
                 <span class="w-1.5 h-1.5 rounded-full bg-green-400/60 inline-block" /> hit
               </span>
-              <span class="flex items-center gap-1 text-[9px] text-red-400/60">
+              <span class="flex items-center gap-1 text-[12px] text-red-400/60">
                 <span class="w-1.5 h-1.5 rounded-full bg-red-400/60 inline-block" /> miss
               </span>
             </div>
@@ -770,7 +770,7 @@ onMounted(async () => {
         <!-- Run summary: measured facts only -->
         <div>
           <div class="flex items-center gap-1.5 mb-3">
-            <span class="text-[9px] font-bold uppercase tracking-widest text-white/40">This run</span>
+            <span class="text-[12px] font-bold uppercase tracking-widest text-white/40">This run</span>
           </div>
           <div class="space-y-4">
             <p
@@ -788,13 +788,13 @@ onMounted(async () => {
 
         <!-- Assigned drill: why, state, what the next match checks -->
         <div v-if="loop">
-          <div class="text-[9px] font-bold uppercase tracking-widest text-white/50 mb-3">Your drill</div>
+          <div class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-3">Your drill</div>
           <div class="results-next-drill">
             <div class="text-base font-semibold text-white mb-1" role="status">{{ loop.state.label }}</div>
-            <div class="text-[11px] text-white/60 leading-relaxed">{{ loop.state.text }}</div>
-            <div v-if="loop.why" class="text-[11px] text-white/60 leading-relaxed mt-2"><span class="text-white/40">Why this drill:</span> {{ loop.why }}</div>
-            <div v-if="loop.stat" class="text-[11px] text-white/60 tabular-nums mt-1">{{ loop.stat }}</div>
-            <div v-if="loop.next" class="text-[11px] text-white/60 leading-relaxed mt-2"><span class="text-white/40">Next match:</span> {{ loop.next }}</div>
+            <div class="text-[12px] text-white/60 leading-relaxed">{{ loop.state.text }}</div>
+            <div v-if="loop.why" class="text-[12px] text-white/60 leading-relaxed mt-2"><span class="text-white/40">Why this drill:</span> {{ loop.why }}</div>
+            <div v-if="loop.stat" class="text-[12px] text-white/60 tabular-nums mt-1">{{ loop.stat }}</div>
+            <div v-if="loop.next" class="text-[12px] text-white/60 leading-relaxed mt-2"><span class="text-white/40">Next match:</span> {{ loop.next }}</div>
             <TrainingDrillMoments v-if="store.launchConfig?.user_drill_id" :key="store.launchConfig.user_drill_id" :drill-id="store.launchConfig.user_drill_id" />
           </div>
         </div>
@@ -805,16 +805,16 @@ onMounted(async () => {
           class="bg-green-500/10 border border-green-500/20 rounded-lg p-3 text-center"
         >
           <div class="text-xs text-green-400 font-semibold">Trainer launched!</div>
-          <div class="text-[10px] text-green-400/60 mt-0.5">Complete the drill to see your results here.</div>
+          <div class="text-[12px] text-green-400/60 mt-0.5">Complete the drill to see your results here.</div>
         </div>
-        <div v-if="trainerNotice" class="bg-white/[0.04] border border-white/[0.10] rounded-lg p-3 text-center text-[11px] text-white/70" role="status">
+        <div v-if="trainerNotice" class="bg-white/[0.04] border border-white/[0.10] rounded-lg p-3 text-center text-[12px] text-white/70" role="status">
           {{ trainerNotice }}
         </div>
 
         <!-- Tip -->
         <div class="mt-auto pt-2 border-t border-white/[0.07]">
-          <div class="text-[9px] font-bold uppercase tracking-widest text-white/50 mb-1.5">Tip</div>
-          <p class="text-[10px] leading-relaxed text-white/50 italic">
+          <div class="text-[12px] font-bold uppercase tracking-widest text-white/50 mb-1.5">Tip</div>
+          <p class="text-[12px] leading-relaxed text-white/50 italic">
             {{ scenarioTip }}
           </p>
         </div>
@@ -824,7 +824,7 @@ onMounted(async () => {
 
     <!-- ── Footer ──────────────────────────────────────────────────────────── -->
     <div class="results-footer flex flex-wrap items-center justify-end gap-3 px-5 py-3 border-t border-white/[0.10] flex-shrink-0">
-      <span v-if="store.launchConfig" class="text-[10px] text-white/50 capitalize mr-auto">
+      <span v-if="store.launchConfig" class="text-[12px] text-white/50 capitalize mr-auto">
         {{ store.launchConfig.difficulty }} · {{ store.launchConfig.duration_seconds }}s
       </span>
       <button

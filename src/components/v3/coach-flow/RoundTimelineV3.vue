@@ -81,6 +81,7 @@ const ticks = computed(() => {
 .rt3-lbl { fill: var(--uf-faint); font: 500 12px var(--uf-body); font-variant-numeric: tabular-nums; }
 .rt3-mark { cursor: pointer; outline: none; }
 .rt3-mark:hover rect, .rt3-mark:focus-visible rect { filter: brightness(1.3); }
+.rt3-mark:focus-visible rect { stroke: var(--uf-bone); stroke-width: 2; } /* visible keyboard focus: the outline is off on SVG */
 .rt3-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; }
 .rt3-key span { display: inline-flex; align-items: center; gap: 6px; }
 .rt3-sw { width: 14px; height: 2px; display: inline-block; }

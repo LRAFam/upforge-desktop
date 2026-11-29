@@ -50,17 +50,17 @@ const status = squadMemberStatus(props.presence)
         >{{ squadMemberInitials(member.name) }}</div>
         <div class="min-w-0">
           <p class="text-sm font-black text-white truncate">{{ member.name }}</p>
-          <p v-if="member.riot_name" class="text-[11px] text-gray-500 truncate">
+          <p v-if="member.riot_name" class="text-[12px] text-gray-500 truncate">
             {{ member.riot_name }}<span class="text-gray-600">#{{ member.riot_tag }}</span>
           </p>
           <div class="flex flex-wrap items-center gap-1.5 mt-1">
             <span
-              class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border"
+              class="text-[12px] font-bold uppercase px-2 py-0.5 rounded-full border"
               :class="status === 'recording' ? 'border-red-500/25 bg-red-500/10 text-red-300' : status === 'online' ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300' : 'border-white/[0.08] text-gray-500'"
             >{{ squadStatusLabel(status) }}</span>
             <span
               v-if="normalizePresenceGame(presence?.game ?? null)"
-              class="text-[9px] font-black px-1.5 py-0.5 rounded border"
+              class="text-[12px] font-black px-1.5 py-0.5 rounded border"
               :style="{
                 color: gameBrand(normalizePresenceGame(presence?.game ?? null)!).accent,
                 borderColor: `${gameBrand(normalizePresenceGame(presence?.game ?? null)!).accent}44`,
@@ -76,26 +76,26 @@ const status = squadMemberStatus(props.presence)
 
     <div v-if="stats?.has_stats" class="grid grid-cols-4 gap-2 mt-4">
       <div class="rounded-lg border border-white/[0.08] bg-black/20 px-2 py-2 text-center">
-        <p class="text-[9px] text-gray-600 uppercase">Rank</p>
-        <p class="text-[11px] font-bold text-white mt-0.5 truncate">{{ stats.current_rank ?? '—' }}</p>
+        <p class="text-[12px] text-gray-600 uppercase">Rank</p>
+        <p class="text-[12px] font-bold text-white mt-0.5 truncate">{{ stats.current_rank ?? '—' }}</p>
       </div>
       <div class="rounded-lg border border-white/[0.08] bg-black/20 px-2 py-2 text-center">
-        <p class="text-[9px] text-gray-600 uppercase">Win %</p>
-        <p class="text-[11px] font-bold text-white mt-0.5 tabular-nums">{{ stats.win_rate != null ? `${Math.round(stats.win_rate)}%` : '—' }}</p>
+        <p class="text-[12px] text-gray-600 uppercase">Win %</p>
+        <p class="text-[12px] font-bold text-white mt-0.5 tabular-nums">{{ stats.win_rate != null ? `${Math.round(stats.win_rate)}%` : '—' }}</p>
       </div>
       <div class="rounded-lg border border-white/[0.08] bg-black/20 px-2 py-2 text-center">
-        <p class="text-[9px] text-gray-600 uppercase">K/D</p>
-        <p class="text-[11px] font-bold text-white mt-0.5 tabular-nums">{{ formatDecimalStat(stats.kd_ratio) }}</p>
+        <p class="text-[12px] text-gray-600 uppercase">K/D</p>
+        <p class="text-[12px] font-bold text-white mt-0.5 tabular-nums">{{ formatDecimalStat(stats.kd_ratio) }}</p>
       </div>
       <div class="rounded-lg border border-white/[0.08] bg-black/20 px-2 py-2 text-center">
-        <p class="text-[9px] text-gray-600 uppercase">HS%</p>
-        <p class="text-[11px] font-bold text-white mt-0.5 tabular-nums">{{ stats.headshot_percentage != null ? `${Math.round(stats.headshot_percentage)}%` : '—' }}</p>
+        <p class="text-[12px] text-gray-600 uppercase">HS%</p>
+        <p class="text-[12px] font-bold text-white mt-0.5 tabular-nums">{{ stats.headshot_percentage != null ? `${Math.round(stats.headshot_percentage)}%` : '—' }}</p>
       </div>
     </div>
-    <p v-else-if="stats" class="mt-4 text-[11px] text-gray-600">No linked stats yet — connect Riot ID on the website.</p>
-    <p v-if="stats?.most_played_agent" class="mt-3 text-[11px] text-gray-500">
+    <p v-else-if="stats" class="mt-4 text-[12px] text-gray-600">No linked stats yet — connect Riot ID on the website.</p>
+    <p v-if="stats?.most_played_agent" class="mt-3 text-[12px] text-gray-500">
       Most played: <span class="text-gray-300 font-semibold">{{ stats.most_played_agent }}</span>
     </p>
-    <p v-if="status === 'recording'" class="mt-3 text-[11px] text-red-400/90">Capturing gameplay for the squad right now.</p>
+    <p v-if="status === 'recording'" class="mt-3 text-[12px] text-red-400/90">Capturing gameplay for the squad right now.</p>
   </div>
 </template>

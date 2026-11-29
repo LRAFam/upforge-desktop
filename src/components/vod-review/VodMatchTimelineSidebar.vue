@@ -96,8 +96,8 @@ function titleClass(event: FlatEvent): string {
     <div class="px-3 py-2.5 border-b border-white/[0.09] flex flex-col gap-2">
       <div class="flex items-center gap-2">
         <div class="min-w-0 flex-1">
-          <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">Match timeline</p>
-          <p class="text-[10px] text-gray-600 mt-0.5 tabular-nums">
+          <p class="text-[12px] font-black uppercase tracking-[0.2em] text-gray-500">Match timeline</p>
+          <p class="text-[12px] text-gray-600 mt-0.5 tabular-nums">
             {{ events.length }} {{ roundLogFilter === 'mine' ? 'moments' : 'events' }}
           </p>
         </div>
@@ -116,13 +116,13 @@ function titleClass(event: FlatEvent): string {
       <div class="flex items-center gap-1 p-0.5 rounded-lg bg-black/30 border border-white/[0.06]">
         <button
           type="button"
-          class="flex-1 rounded-md px-2 py-1 text-[9px] font-bold uppercase tracking-wide transition-colors"
+          class="flex-1 rounded-md px-2 py-1 text-[12px] font-bold uppercase tracking-wide transition-colors"
           :class="roundLogFilter === 'mine' ? 'bg-red-500/20 text-red-200' : 'text-gray-500 hover:text-gray-300'"
           @click="roundLogFilter = 'mine'"
         >My moments</button>
         <button
           type="button"
-          class="flex-1 rounded-md px-2 py-1 text-[9px] font-bold uppercase tracking-wide transition-colors"
+          class="flex-1 rounded-md px-2 py-1 text-[12px] font-bold uppercase tracking-wide transition-colors"
           :class="roundLogFilter === 'all' ? 'bg-white/[0.08] text-gray-200' : 'text-gray-500 hover:text-gray-300'"
           @click="roundLogFilter = 'all'"
         >Full feed</button>
@@ -145,14 +145,14 @@ function titleClass(event: FlatEvent): string {
           size="sm"
         />
         <div class="min-w-0 flex-1">
-          <p class="text-[11px] leading-tight truncate" :class="titleClass(event)">
+          <p class="text-[12px] leading-tight truncate" :class="titleClass(event)">
             {{ eventTitle(event) }}
           </p>
-          <p v-if="getKillSourceLabel(event)" class="text-[8px] text-gray-600 truncate capitalize">
+          <p v-if="getKillSourceLabel(event)" class="text-[12px] text-gray-600 truncate capitalize">
             {{ getKillSourceLabel(event) }}
           </p>
         </div>
-        <span class="flex-shrink-0 text-[9px] tabular-nums text-gray-600">{{ formatMs(event.videoOffsetMs) }}</span>
+        <span class="flex-shrink-0 text-[12px] tabular-nums text-gray-600">{{ formatMs(event.videoOffsetMs) }}</span>
       </button>
 
       <div v-if="!events.length" class="px-3 py-4 text-center">

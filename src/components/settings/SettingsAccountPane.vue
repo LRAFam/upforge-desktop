@@ -127,7 +127,7 @@ const identity = computed(() => {
             <div class="flex flex-wrap items-center gap-2">
               <p class="truncate text-sm font-semibold text-white">{{ user.name }}</p>
               <span
-                class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold"
+                class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
                 :class="getTierBadgeClass(user.tier)"
               >
                 <img
@@ -233,7 +233,7 @@ const identity = computed(() => {
         <button type="button" class="uf-link" @click="openSquadPlan">See squad plans →</button>
       </SettingsRow>
 
-      <div v-if="!uiV3" class="flex items-center justify-between border-t border-white/[0.06] pt-4 text-[11px] text-gray-500">
+      <div v-if="!uiV3" class="flex items-center justify-between border-t border-white/[0.06] pt-4 text-[12px] text-gray-500">
         <span>Current plan</span>
         <span class="text-gray-300">{{ getTierBadgeLabel(user.tier) || 'Free' }}</span>
       </div>

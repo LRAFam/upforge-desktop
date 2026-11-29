@@ -515,11 +515,11 @@ onMounted(() => {
     <div class="flex-shrink-0 border-b border-white/[0.08] px-4 py-3">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div class="min-w-0">
-          <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">Rosters</p>
+          <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Rosters</p>
           <h1 class="text-xl font-black tracking-tight text-white">
             {{ mode === 'coach' ? 'Your community' : 'Your coaches' }}
           </h1>
-          <p class="text-[11px] text-gray-500 mt-0.5 hidden sm:block">
+          <p class="text-[12px] text-gray-500 mt-0.5 hidden sm:block">
             {{ mode === 'coach'
               ? 'Clear the queue, then grow membership.'
               : 'Send matches and read notes when they land.' }}
@@ -532,7 +532,7 @@ onMounted(() => {
           >
             <button
               type="button"
-              class="rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors"
+              class="rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors"
               :class="mode === 'coach' ? 'bg-white/[0.1] text-white' : 'text-gray-500 hover:text-gray-300'"
               @click="setMode('coach')"
             >
@@ -541,7 +541,7 @@ onMounted(() => {
             </button>
             <button
               type="button"
-              class="rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors"
+              class="rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors"
               :class="mode === 'student' ? 'bg-white/[0.1] text-white' : 'text-gray-500 hover:text-gray-300'"
               @click="setMode('student')"
             >
@@ -551,7 +551,7 @@ onMounted(() => {
           </div>
           <button
             type="button"
-            class="rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px] font-semibold text-gray-400 hover:text-gray-200 hover:bg-white/[0.05] transition-colors"
+            class="rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[12px] font-semibold text-gray-400 hover:text-gray-200 hover:bg-white/[0.05] transition-colors"
             @click="refreshCurrent"
           >
             Refresh
@@ -559,7 +559,7 @@ onMounted(() => {
           <button
             v-if="mode === 'student'"
             type="button"
-            class="rounded-lg border border-white/[0.10] bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-gray-300 hover:text-white hover:bg-white/[0.07] transition-colors"
+            class="rounded-lg border border-white/[0.10] bg-white/[0.04] px-3 py-1.5 text-[12px] font-semibold text-gray-300 hover:text-white hover:bg-white/[0.07] transition-colors"
             @click="openDiscovery"
           >
             Browse communities
@@ -628,29 +628,29 @@ onMounted(() => {
           <div class="dash-panel flex overflow-hidden flex-shrink-0">
             <div class="flex-1 flex flex-col items-center py-2.5 gap-0.5 px-2 border-r border-white/[0.06]">
               <span class="text-sm font-black tabular-nums text-white">{{ stats.coaches_count }}</span>
-              <span class="text-[8px] text-gray-600 uppercase tracking-wide">Coaches</span>
+              <span class="text-[12px] text-gray-600 uppercase tracking-wide">Coaches</span>
             </div>
             <div class="flex-1 flex flex-col items-center py-2.5 gap-0.5 px-2 border-r border-white/[0.06]">
               <span class="text-sm font-black tabular-nums text-amber-300">{{ stats.pending_reviews }}</span>
-              <span class="text-[8px] text-gray-600 uppercase tracking-wide">Pending</span>
+              <span class="text-[12px] text-gray-600 uppercase tracking-wide">Pending</span>
             </div>
             <div class="flex-1 flex flex-col items-center py-2.5 gap-0.5 px-2 border-r border-white/[0.06]">
               <span class="text-sm font-black tabular-nums text-emerald-300">{{ stats.completed_reviews }}</span>
-              <span class="text-[8px] text-gray-600 uppercase tracking-wide">Completed</span>
+              <span class="text-[12px] text-gray-600 uppercase tracking-wide">Completed</span>
             </div>
             <div class="flex-1 flex flex-col items-center py-2.5 gap-0.5 px-2">
               <span class="text-sm font-black tabular-nums text-white">{{ stats.actionable_matches }}</span>
-              <span class="text-[8px] text-gray-600 uppercase tracking-wide">Ready</span>
+              <span class="text-[12px] text-gray-600 uppercase tracking-wide">Ready</span>
             </div>
           </div>
 
           <section class="space-y-2">
             <div class="flex items-center gap-2 px-0.5">
-              <span class="text-[10px] font-semibold text-gray-600 uppercase tracking-wider">Your coaches</span>
+              <span class="text-[12px] font-semibold text-gray-600 uppercase tracking-wider">Your coaches</span>
               <div class="flex-1 h-px bg-gradient-to-r from-white/[0.1] via-white/[0.04] to-transparent" />
               <button
                 type="button"
-                class="text-[10px] font-bold uppercase tracking-wider text-gray-500 hover:text-gray-300"
+                class="text-[12px] font-bold uppercase tracking-wider text-gray-500 hover:text-gray-300"
                 @click="openDiscovery"
               >
                 Find another
@@ -682,7 +682,7 @@ onMounted(() => {
                   <div class="flex flex-wrap items-center gap-2">
                     <p class="text-sm font-bold text-white truncate">{{ coach.display_name }}</p>
                     <span
-                      class="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+                      class="rounded px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wide"
                       :class="
                         membershipLabel(coach) === 'Paid'
                           ? 'bg-amber-500/15 text-amber-300 border border-amber-500/25'
@@ -693,19 +693,19 @@ onMounted(() => {
                     </span>
                     <span
                       v-if="coachBlock(coach).label"
-                      class="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide bg-white/[0.04] text-amber-200/90 border border-amber-500/25"
+                      class="rounded px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wide bg-white/[0.04] text-amber-200/90 border border-amber-500/25"
                       :title="coach.can_request_reason || undefined"
                     >
                       {{ coachBlock(coach).label }}
                     </span>
                     <span
                       v-if="coach.roster_is_live === false"
-                      class="text-[9px] font-semibold text-gray-500"
+                      class="text-[12px] font-semibold text-gray-500"
                     >
                       Not live
                     </span>
                   </div>
-                  <div class="mt-1 flex items-center gap-1.5 text-[11px] text-gray-500 min-w-0">
+                  <div class="mt-1 flex items-center gap-1.5 text-[12px] text-gray-500 min-w-0">
                     <img
                       v-if="coach.current_rank && getRankIconUrl(coach.current_rank)"
                       :src="getRankIconUrl(coach.current_rank)!"
@@ -723,7 +723,7 @@ onMounted(() => {
                   </div>
                   <div v-if="coach.review_limits" class="mt-2 space-y-1.5">
                     <div>
-                      <div class="flex items-center justify-between text-[10px] text-gray-600 mb-1">
+                      <div class="flex items-center justify-between text-[12px] text-gray-600 mb-1">
                         <span>Open with coach</span>
                         <span class="tabular-nums">
                           {{ coach.review_limits.active_reviews }}/{{ coach.review_limits.active_reviews_limit }}
@@ -738,7 +738,7 @@ onMounted(() => {
                       </div>
                     </div>
                     <div>
-                      <div class="flex items-center justify-between text-[10px] text-gray-600 mb-1">
+                      <div class="flex items-center justify-between text-[12px] text-gray-600 mb-1">
                         <span>This month</span>
                         <span class="tabular-nums">
                           {{ coach.review_limits.reviews_this_month }}/{{ coach.review_limits.reviews_month_limit }}
@@ -757,7 +757,7 @@ onMounted(() => {
                     <span
                       v-for="tag in coach.specialties.slice(0, 4)"
                       :key="tag"
-                      class="rounded border border-white/[0.08] bg-white/[0.03] px-1.5 py-px text-[9px] font-semibold text-gray-500"
+                      class="rounded border border-white/[0.08] bg-white/[0.03] px-1.5 py-px text-[12px] font-semibold text-gray-500"
                     >
                       {{ tag }}
                     </span>
@@ -769,7 +769,7 @@ onMounted(() => {
 
           <section v-if="pendingReviews.length" class="space-y-2">
             <div class="flex items-center gap-2 px-0.5">
-              <span class="text-[10px] font-semibold text-gray-600 uppercase tracking-wider">With your coach</span>
+              <span class="text-[12px] font-semibold text-gray-600 uppercase tracking-wider">With your coach</span>
               <div class="flex-1 h-px bg-gradient-to-r from-white/[0.1] via-white/[0.04] to-transparent" />
             </div>
             <RosterMatchRow
@@ -787,14 +787,14 @@ onMounted(() => {
 
           <section v-if="actionable.length" class="space-y-2">
             <div class="flex items-center gap-2 px-0.5">
-              <span class="text-[10px] font-semibold text-gray-600 uppercase tracking-wider">Send a match</span>
+              <span class="text-[12px] font-semibold text-gray-600 uppercase tracking-wider">Send a match</span>
               <div class="flex-1 h-px bg-gradient-to-r from-white/[0.1] via-white/[0.04] to-transparent" />
-              <span class="text-[10px] text-gray-700 tabular-nums">{{ actionable.length }}</span>
+              <span class="text-[12px] text-gray-700 tabular-nums">{{ actionable.length }}</span>
             </div>
             <p v-if="sendError" class="text-xs text-red-300 px-0.5">{{ sendError }}</p>
             <p
               v-else-if="sendBlockMessage"
-              class="text-[11px] text-amber-200/80 px-0.5"
+              class="text-[12px] text-amber-200/80 px-0.5"
             >
               {{ sendBlockMessage }}
             </p>
@@ -814,7 +814,7 @@ onMounted(() => {
 
           <section v-if="completedReviews.length" class="space-y-2 pb-2">
             <div class="flex items-center gap-2 px-0.5">
-              <span class="text-[10px] font-semibold text-gray-600 uppercase tracking-wider">Recent notes</span>
+              <span class="text-[12px] font-semibold text-gray-600 uppercase tracking-wider">Recent notes</span>
               <div class="flex-1 h-px bg-gradient-to-r from-white/[0.1] via-white/[0.04] to-transparent" />
             </div>
             <RosterMatchRow
@@ -826,7 +826,7 @@ onMounted(() => {
             >
               <template #badges>
                 <span
-                  class="inline-flex items-center gap-1 rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-semibold text-gray-300"
+                  class="inline-flex items-center gap-1 rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[12px] font-semibold text-gray-300"
                 >
                   Notes ready
                 </span>
@@ -834,7 +834,7 @@ onMounted(() => {
             </RosterMatchRow>
           </section>
 
-          <p class="text-[10px] text-gray-600 text-center pb-4">
+          <p class="text-[12px] text-gray-600 text-center pb-4">
             Manage membership on
             <button type="button" class="text-gray-400 underline" @click="openMyCoachesWeb">
               {{ WEB_BASE.replace('https://', '') }}/my-coaches

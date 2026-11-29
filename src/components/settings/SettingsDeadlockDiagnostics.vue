@@ -47,11 +47,11 @@ onUnmounted(() => {
   </div>
   <div v-else class="rounded-xl border border-teal-500/15 bg-black/20 p-3 space-y-3">
     <p class="text-xs font-semibold text-gray-300">Match detection diagnostics</p>
-    <p class="text-[11px] text-gray-500 leading-relaxed">
+    <p class="text-[12px] text-gray-500 leading-relaxed">
       UpForge reads Deadlock match data from Steam&apos;s local cache — no launch options needed. Keep Steam open while you play.
     </p>
 
-    <div v-if="status" class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
+    <div v-if="status" class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
       <span class="text-gray-600">Phase</span>
       <span class="font-mono text-gray-300">{{ status.phase }}</span>
       <span class="text-gray-600">Steam cache active</span>
@@ -66,11 +66,11 @@ onUnmounted(() => {
       <span v-if="status.heroKey" class="font-mono text-gray-300 truncate">{{ status.heroKey }}</span>
     </div>
 
-    <div v-if="status?.lastLogLine" class="text-[10px] text-gray-700 font-mono line-clamp-2">
+    <div v-if="status?.lastLogLine" class="text-[12px] text-gray-700 font-mono line-clamp-2">
       {{ status.lastLogLine }}
     </div>
 
-    <div v-if="status?.replayDir" class="text-[10px] text-gray-600 font-mono truncate" :title="status.replayDir">
+    <div v-if="status?.replayDir" class="text-[12px] text-gray-600 font-mono truncate" :title="status.replayDir">
       Replays: {{ status.replayDir }}
     </div>
   </div>

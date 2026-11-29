@@ -135,7 +135,7 @@ function submit() {
     >
       <div class="w-full max-w-md rounded-2xl border border-white/[0.10] bg-[#141414] shadow-2xl overflow-hidden">
         <div class="px-4 py-3 border-b border-white/[0.08]">
-          <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-500">Ask my coach</p>
+          <p class="text-[12px] font-bold uppercase tracking-[0.16em] text-gray-500">Ask my coach</p>
           <p class="text-sm font-semibold text-white mt-0.5 truncate">{{ matchLabel }}</p>
         </div>
 
@@ -145,7 +145,7 @@ function submit() {
           </div>
           <template v-else>
             <div class="space-y-1.5">
-              <label class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Coach</label>
+              <label class="text-[12px] font-bold uppercase tracking-wider text-gray-500">Coach</label>
               <div class="space-y-1.5">
                 <button
                   v-for="coach in eligible"
@@ -163,7 +163,7 @@ function submit() {
                   </div>
                   <div class="min-w-0 flex-1">
                     <p class="text-sm font-semibold text-white truncate">{{ coach.display_name }}</p>
-                    <p class="text-[11px] text-gray-500 flex items-center gap-1.5 mt-0.5">
+                    <p class="text-[12px] text-gray-500 flex items-center gap-1.5 mt-0.5">
                       <img
                         v-if="coach.current_rank && getRankIconUrl(coach.current_rank)"
                         :src="getRankIconUrl(coach.current_rank)!"
@@ -182,7 +182,7 @@ function submit() {
             </div>
 
             <div class="space-y-1.5">
-              <label class="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+              <label class="text-[12px] font-bold uppercase tracking-wider text-gray-500">
                 Note <span class="text-gray-600 normal-case tracking-normal font-medium">(optional)</span>
               </label>
               <textarea
@@ -199,14 +199,14 @@ function submit() {
         <div class="px-4 py-3 border-t border-white/[0.08] flex justify-end gap-2">
           <button
             type="button"
-            class="rounded-lg border border-white/[0.10] px-3 py-1.5 text-[11px] font-semibold text-gray-400 hover:text-white"
+            class="rounded-lg border border-white/[0.10] px-3 py-1.5 text-[12px] font-semibold text-gray-400 hover:text-white"
             @click="emit('close')"
           >
             Cancel
           </button>
           <button
             type="button"
-            class="rounded-lg border border-white/[0.12] bg-white/[0.08] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-white/[0.12] disabled:opacity-40"
+            class="rounded-lg border border-white/[0.12] bg-white/[0.08] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.12] disabled:opacity-40"
             :disabled="!selected || busy"
             @click="submit"
           >
