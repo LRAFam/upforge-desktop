@@ -162,5 +162,5 @@ function openWeb() {
 .gsum-slots { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .gsum-slot { flex: 1; height: 4px; background: var(--uf-line-2); }
 .gsum-slot--hit { background: var(--uf-win); }
-.gsum-slot--miss { background: var(--uf-loss); }
+.gsum-slot--miss { background: transparent; box-shadow: inset 0 0 0 1px var(--uf-loss); } /* outline vs filled: not colour alone */
 </style>

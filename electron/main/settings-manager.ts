@@ -132,6 +132,8 @@ export interface AppSettings {
   autoSwitchGameTab: boolean
   /** Offer a short trainer warm-up when Valorant, CS2 or Deadlock opens (default on; warmup-prompt.ts). */
   warmupPrompt: boolean
+  /** Rank Up Challenge v2: a quiet notification when a weekly check-in opens (default on; rank-up-challenge.ts). */
+  rankUpReminders?: boolean
   /**
    * How in-game hotkey feedback is delivered.
    * - notifications: Windows toasts + beep (works in Valorant fullscreen)
@@ -280,6 +282,7 @@ const DEFAULTS: AppSettings = {
   discordRichPresence: true,
   autoSwitchGameTab: true,
   warmupPrompt: true,
+  rankUpReminders: true,
   inGameFeedback: 'notifications',
   cachedEncoder: null,
   cachedUseDdagrab: null,

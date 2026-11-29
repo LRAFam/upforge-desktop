@@ -10,6 +10,7 @@ import * as practice from '../v3/practice/practice-v3'
 import * as focusDrills from '../v3/practice/focus-drills'
 import * as focusHelpers from '../../lib/focus'
 import * as metrics from '../../lib/training-result-metrics'
+import * as rankUpLib from '../../lib/rank-up-challenge'
 import { useManualTrainerLaunch } from '../../composables/useManualTrainerLaunch'
 import { launchTrainer } from '../../lib/trainer-launch'
 import { buildTrainingSessionPayload, drillConfigFromRequest, withLaunchGame } from '../../../electron/main/trainer-payload'
@@ -147,7 +148,7 @@ describe('manual run start and leaderboard contract', () => {
       '/PracticeHeroV3.vue': { default: Hero }, '/PracticeDrillTileV3.vue': { default: Tile },
       '/drill-frames': { drillFrame: () => null, frameLayout: () => ({ width: 100, left: 0, top: 0 }) },
       '/focus-drills': focusDrills, '/lib/focus': focusHelpers,
-      '/lib/focuses': { hasFocusLoop: () => true }, '/usePracticeFocus': { usePracticeFocus: () => ({ focus: vue.ref(null), ready: vue.ref(true) }) },
+      '/lib/focuses': { hasFocusLoop: () => true }, '/lib/rank-up-challenge': rankUpLib, '/usePracticeFocus': { usePracticeFocus: () => ({ focus: vue.ref(null), ready: vue.ref(true) }) },
       '/drill-rulebook': { useDrillRulebook: () => vue.ref({}) },
     })
     const tile = (label: string) => nodes(view.render()).find(node => node.type === Tile && node.props.drill.label === label)

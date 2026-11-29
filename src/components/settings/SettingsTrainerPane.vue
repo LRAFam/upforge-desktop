@@ -122,9 +122,12 @@ const HOTKEY_ROWS = [
       </SettingsRow>
     </SettingsSection>
 
-    <SettingsSection title="Warm-up" hint="A notification when Valorant, CS2 or Deadlock opens. Never during a match.">
+    <SettingsSection title="Reminders" hint="Quiet notifications from the trainer. Never during a match.">
       <SettingsRow label="Offer a warm-up when a game opens" hint="Shows your drill once a day, only if you have not trained yet today.">
         <SettingsToggle label="Offer a warm-up when a game opens" :on="settings.warmupPrompt !== false" @click="settings.warmupPrompt = settings.warmupPrompt === false; debouncedSave()" />
+      </SettingsRow>
+      <SettingsRow label="Rank Up Challenge check-ins" hint="One quiet notification when a weekly check-in opens. Only while you have a challenge.">
+        <SettingsToggle label="Rank Up Challenge check-ins" :on="settings.rankUpReminders !== false" @click="settings.rankUpReminders = settings.rankUpReminders === false; debouncedSave()" />
       </SettingsRow>
     </SettingsSection>
 
@@ -279,6 +282,13 @@ const HOTKEY_ROWS = [
           <p class="mt-1 text-xs text-gray-500">Shows your drill once a day, only if you have not trained yet today.</p>
         </div>
         <SettingsToggle label="Offer a warm-up when a game opens" :on="settings.warmupPrompt !== false" @click="settings.warmupPrompt = settings.warmupPrompt === false; debouncedSave()" />
+      </div>
+      <div class="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.10] bg-black/20 p-4">
+        <div>
+          <p class="text-sm font-semibold text-white">Rank Up Challenge check-ins</p>
+          <p class="mt-1 text-xs text-gray-500">One quiet notification when a weekly check-in opens. Only while you have a challenge.</p>
+        </div>
+        <SettingsToggle label="Rank Up Challenge check-ins" :on="settings.rankUpReminders !== false" @click="settings.rankUpReminders = settings.rankUpReminders === false; debouncedSave()" />
       </div>
     </SettingsSection>
 

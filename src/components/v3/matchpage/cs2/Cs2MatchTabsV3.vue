@@ -29,7 +29,7 @@ const won = computed(() => props.view.roundRows.filter(r => r.result === 'won').
       <div class="c2t-rounds" role="table" aria-label="Rounds">
         <div v-for="r in view.roundRows" :key="r.round" class="c2t-round" role="row">
           <span class="uf-t4 uf-num" role="cell">R{{ r.round }}</span>
-          <span class="c2t-mark" :class="`is-${r.result}`" role="cell" :aria-label="r.result" />
+          <span class="c2t-mark" :class="`is-${r.result}`" role="cell" :aria-label="r.result"><span aria-hidden="true">{{ r.result === 'won' ? 'W' : r.result === 'lost' ? 'L' : '–' }}</span></span>
           <span class="uf-t3" role="cell">{{ r.ended }}<span v-if="r.plant" class="uf-t4"> · {{ r.plant }}</span></span>
           <span class="uf-t4 uf-num" role="cell">{{ r.kills }} {{ r.kills === 1 ? 'kill' : 'kills' }} · {{ r.deaths }} {{ r.deaths === 1 ? 'death' : 'deaths' }}</span>
         </div>
@@ -71,8 +71,8 @@ const won = computed(() => props.view.roundRows.filter(r => r.result === 'won').
 .c2t-row { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--uf-line); }
 .c2t-sub { margin-top: 16px; margin-bottom: 4px; }
 .c2t-rounds { display: flex; flex-direction: column; margin-top: 8px; }
-.c2t-round { display: grid; grid-template-columns: 44px 10px 1fr auto; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--uf-line); }
-.c2t-mark { width: 10px; height: 10px; background: var(--uf-faint); }
+.c2t-round { display: grid; grid-template-columns: 44px 16px 1fr auto; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--uf-line); }
+.c2t-mark { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; font: 700 12px/1 var(--uf-body); color: var(--uf-bg); background: var(--uf-faint); }
 .c2t-mark.is-won { background: var(--uf-win); }
 .c2t-mark.is-lost { background: var(--uf-loss); }
 .uf-num { font-variant-numeric: tabular-nums; }

@@ -242,7 +242,7 @@ import {
   trackFunnelEvent,
 } from './funnel-events'
 import { WarmupPrompt, fileWarmupStore, shouldCloseTrainerOnGameStart } from './warmup-prompt'
-import { clearTrainerLaunchGame, launchTrainerDrill, loadWarmupData, onTrainerRunFinished, trainerLaunchedWhileGameOpen } from './ipc/gaming-ipc'
+import { clearTrainerLaunchGame, launchTrainerDrill, loadWarmupData, onTrainerRunFinished, rankUpChallenge, trainerLaunchedWhileGameOpen } from './ipc/gaming-ipc'
 import { collectMachineProfile } from './machine-profile'
 import { MatchTelemetrySession, type SectorName } from './match-telemetry'
 import { startObsStatsSampler } from './obs-stats-sampler'
@@ -1151,7 +1151,8 @@ let warmupStore: ReturnType<typeof fileWarmupStore> | null = null
 const warmupState = () => (warmupStore ??= fileWarmupStore(join(app.getPath('userData'), 'warmup-prompt.json')))
 /** "Warm up first?" toast when a shooter opens (card 882). Never during a match; once a day per game. */
 const warmupPrompt = new WarmupPrompt({
-  isEnabled: () => settingsManager?.get()?.warmupPrompt !== false,
+  // Quiet on a Rank Up Challenge cold benchmark day: a warm-up first would spoil the benchmark.
+  isEnabled: () => settingsManager?.get()?.warmupPrompt !== false && !rankUpChallenge()?.benchmarkDueToday(),
   isSignedIn: () => !!authManager?.getToken(),
   currentGame: () => gameDetector.currentGame(),
   isMatchLive: () => matchPriorityDeps().isRecording() || obsRecorder.isRecording(),
@@ -2241,10 +2242,30 @@ function refreshCoachNotificationPoller(): void {
       notifySilent,
     })
     startStuckAnalysisReconciler()
+    startRankUpReminder()
   } else {
     stopCoachNotificationPoller()
     stopStuckAnalysisReconciler()
+    stopRankUpReminder()
   }
+}
+
+// Rank Up Challenge v2 check-in reminder: first look 2 min after sign-in, then every 3 h; skipped mid-match.
+const RANK_UP_FIRST_MS = 2 * 60 * 1000
+const RANK_UP_EVERY_MS = 3 * 60 * 60 * 1000
+let rankUpFirstTimer: ReturnType<typeof setTimeout> | null = null
+let rankUpTimer: ReturnType<typeof setInterval> | null = null
+function startRankUpReminder(): void {
+  stopRankUpReminder()
+  const check = matchPollPause.guard('rank-up-reminder', () => { void rankUpChallenge()?.remind().catch(() => {}) })
+  rankUpFirstTimer = setTimeout(check, RANK_UP_FIRST_MS)
+  rankUpTimer = setInterval(check, RANK_UP_EVERY_MS)
+}
+function stopRankUpReminder(): void {
+  if (rankUpFirstTimer) clearTimeout(rankUpFirstTimer)
+  if (rankUpTimer) clearInterval(rankUpTimer)
+  rankUpFirstTimer = null
+  rankUpTimer = null
 }
 
 let stuckAnalysisReconcileTimer: ReturnType<typeof setInterval> | null = null

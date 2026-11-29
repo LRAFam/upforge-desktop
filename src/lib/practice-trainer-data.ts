@@ -12,6 +12,8 @@ export interface PracticeDataReply {
   history: Fetched<TrainingHistory | null>
   plan: Fetched<SharedTrainingPlan | null>
   drills: Fetched<CoachingDrill[]>
+  /** Expired drills (shown as "Expired", never active). Optional: older main processes omit it. */
+  expiredDrills?: Fetched<CoachingDrill[]>
   insights: Fetched<string[]>
   benchmark: Fetched<TrainingBenchmark | null>
 }
@@ -29,10 +31,11 @@ export function historyTimeZoneParams(): { tz?: string } {
   }
 }
 
-/** Same order as Practice's cache entry. */
-export type TrainerData = [TrainingHistory | null, SharedTrainingPlan | null, CoachingDrill[], string[], TrainingBenchmark | null]
+/** Same order as Practice's cache entry. Index 5 (expired drills) is missing from caches saved before it. */
+export type TrainerData = [TrainingHistory | null, SharedTrainingPlan | null, CoachingDrill[], string[], TrainingBenchmark | null, CoachingDrill[]?]
 
-type Readers = { [K in keyof PracticeDataReply]: () => Promise<PracticeDataReply[K] extends Fetched<infer T> ? T : never> }
+type Reader<K extends keyof PracticeDataReply> = () => Promise<NonNullable<PracticeDataReply[K]> extends Fetched<infer T> ? T : never>
+type Readers = { [K in Exclude<keyof PracticeDataReply, 'expiredDrills'>]: Reader<K> } & { expiredDrills?: Reader<'expiredDrills'> }
 
 /** Main process: run every read; a read that throws (offline, timeout, 5xx) is reported as failed. */
 export async function collectPracticeData(read: Readers, onError?: (part: string, err: unknown) => void): Promise<PracticeDataReply> {
@@ -44,15 +47,16 @@ export async function collectPracticeData(read: Readers, onError?: (part: string
       return { ok: false }
     }
   }
-  const [history, plan, drills, insights, benchmark] = await Promise.all([
+  const [history, plan, drills, insights, benchmark, expiredDrills] = await Promise.all([
     // MySQL sends the API's DECIMAL columns as strings ("72.50"): numbers, as trainer:get-history returns them.
     part('history', async () => normalizeTrainingHistory(await read.history())),
     part('plan', read.plan),
     part('drills', read.drills),
     part('insights', read.insights),
     part('benchmark', read.benchmark),
+    read.expiredDrills ? part('expiredDrills', read.expiredDrills) : undefined,
   ])
-  return { history, plan, drills, insights, benchmark }
+  return { history, plan, drills, insights, benchmark, ...(expiredDrills ? { expiredDrills } : {}) }
 }
 
 /**
@@ -63,9 +67,9 @@ export function mergePracticeData(
   reply: PracticeDataReply | null,
   previous: TrainerData | null,
 ): { data: TrainerData; failed: boolean; anyAnswered: boolean } {
-  if (!reply) return { data: [null, null, [], [], null], failed: false, anyAnswered: false }
-  const keep = <T>(f: Fetched<T>, prev: T): T => (f.ok ? f.value : prev)
-  const parts = [reply.history, reply.plan, reply.drills, reply.insights, reply.benchmark]
+  if (!reply) return { data: [null, null, [], [], null, []], failed: false, anyAnswered: false }
+  const keep = <T>(f: Fetched<T> | undefined, prev: T): T => (f?.ok ? f.value : prev)
+  const parts = [reply.history, reply.plan, reply.drills, reply.insights, reply.benchmark, ...(reply.expiredDrills ? [reply.expiredDrills] : [])]
   return {
     data: [
       keep(reply.history, previous?.[0] ?? null),
@@ -73,6 +77,7 @@ export function mergePracticeData(
       keep(reply.drills, previous?.[2] ?? []),
       keep(reply.insights, previous?.[3] ?? []),
       keep(reply.benchmark, previous?.[4] ?? null),
+      keep(reply.expiredDrills, previous?.[5] ?? []),
     ],
     failed: parts.some(p => !p.ok),
     anyAnswered: parts.some(p => p.ok),

@@ -512,6 +512,7 @@ function createSettings() {
     discordRichPresence: true,
     autoSwitchGameTab: true,
     warmupPrompt: true,
+    rankUpReminders: true,
     inGameFeedback: 'notifications',
     cachedEncoder: null,
     cachedUseDdagrab: null,

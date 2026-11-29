@@ -45,6 +45,9 @@ import { useDrillRulebook } from '../../lib/drill-rulebook'
 import { FOCUS_VERDICT_LABEL, VALORANT_FOCUS_DESKTOP_ONLY, focusBeforeAfter } from '../../lib/focus'
 import { usePracticeFocus } from '../../components/v3/practice/usePracticeFocus'
 import { usePrimaryGame } from '../../composables/usePrimaryGame'
+import RankUpWeekV3 from '../../components/v3/practice/RankUpWeekV3.vue'
+import { benchmarkTomorrowNote, nextScheduleSession, rankUpNextStep, sessionDrillLines, type RankUpNextStep, type RankUpState } from '../../lib/rank-up-challenge'
+import type { ExpiredDrillRow } from '../../lib/expired-drills'
 import '../../components/v3/practice/practice-v3.css'
 
 export interface PracticeDrillCard {
@@ -85,6 +88,14 @@ const props = defineProps<{
   freePlayScenario: string
   insights: string[]
   scenarioLabel: (key: string) => string
+  /** Rank Up Challenge v2 for this game (null = no challenge, or another game). */
+  rankUp?: RankUpState | null
+  /** A trainer run already finished today (UTC): the cold benchmark waits for tomorrow. */
+  rankUpRanToday?: boolean
+  /** "Day 1 cold benchmark recorded: 60." or why it was not, said once. */
+  rankUpNotice?: string | null
+  /** Coaching drills that expired (no try in 30 days, or replaced). Shown, never active. */
+  expiredDrills?: ExpiredDrillRow[]
 }>()
 
 const emit = defineEmits<{
@@ -99,9 +110,13 @@ const emit = defineEmits<{
   'play-manual-drill': [scenario: string]
   'play-daily': []
   'launch-free': []
+  /** The Rank Up Challenge step's drill (a session drill or the cold benchmark). */
+  'rank-up-step': [step: RankUpNextStep]
+  'open-web': [path: string]
 }>()
 
-const statItems = computed(() => practiceStatItems(props.stats))
+// A Rank Up Challenge counts weeks, not days: no day streak beside it.
+const statItems = computed(() => practiceStatItems(props.stats).filter(s => !(props.rankUp?.challenge && s.label === 'day streak')))
 // Hide the header numbers until there is something to show (review P3-6): three zeros read as a hero.
 const hasStats = computed(() => statItems.value.some(s => !['0', '—', '-', ''].includes(String(s.value).trim())))
 const tabItems = PRACTICE_TABS.map(t => ({ key: t.id, label: t.label }))
@@ -145,8 +160,18 @@ const focusDrills = computed(() => (focusPlan.value?.scenarios ?? [])
   .map(s => props.drills.find(d => d.scenario === s))
   .filter((d): d is PracticeDrillCard => !!d))
 
-// ── Hero: which of the four cases applies, the steps drawn along its line, and the drill pictured ──
-type HeroKind = 'report' | 'focus' | 'match' | 'session' | 'empty'
+// ── Rank Up Challenge: its one next step leads the hero when it has something to start ──
+const rankUpStep = computed(() => (props.rankUp && aimTrainer.value ? rankUpNextStep(props.rankUp, props.rankUpRanToday === true) : null))
+const rankUpTomorrow = computed(() => (props.rankUp && aimTrainer.value ? benchmarkTomorrowNote(props.rankUp, props.rankUpRanToday === true) : null))
+const rankUpLeads = computed(() => !!rankUpStep.value && (!!rankUpStep.value.drill || !!rankUpStep.value.webPath))
+const rankUpLines = computed(() => (rankUpStep.value?.kind === 'session' ? sessionDrillLines(nextScheduleSession(props.rankUp?.schedule ?? null)) : []))
+const rankUpLabel = computed(() => {
+  const c = props.rankUp?.challenge
+  return c && c.status === 'active' ? `Rank Up Challenge · day ${Math.min(c.day, 30)} of 30` : 'Rank Up Challenge'
+})
+
+// ── Hero: which of the cases applies, the steps drawn along its line, and the drill pictured ──
+type HeroKind = 'report' | 'challenge' | 'focus' | 'match' | 'session' | 'empty'
 const hasFocusPlan = computed(() => !!(focusPlan.value && focus.value && matchCoaching.value))
 /**
  * A focus leads only when it has a trainer drill to start. A focus with no drill would leave the hero
@@ -155,6 +180,7 @@ const hasFocusPlan = computed(() => !!(focusPlan.value && focus.value && matchCo
  */
 const heroKind = computed<HeroKind>(() => {
   if (nextDrill.value?.source === 'match_report') return 'report'
+  if (rankUpLeads.value) return 'challenge'
   if (hasFocusPlan.value && focusDrills.value.length) return 'focus'
   if (nextDrill.value) return 'match'
   if (props.sessionSteps.length) return 'session'
@@ -168,7 +194,7 @@ let waitTimer: ReturnType<typeof setTimeout> | null = null
 onMounted(() => { waitTimer = setTimeout(() => { waitedOut.value = true }, 5000) })
 onBeforeUnmount(() => { if (waitTimer) clearTimeout(waitTimer) })
 const heroPending = computed(() => {
-  if (waitedOut.value || !matchCoaching.value || nextDrill.value?.source === 'match_report') return false
+  if (waitedOut.value || !matchCoaching.value || nextDrill.value?.source === 'match_report' || rankUpLeads.value) return false
   if (!focusReady.value) return true
   return !!focus.value && rulebook.value === null
 })
@@ -179,6 +205,7 @@ const rail = computed<RoutineStep[]>(() => {
 })
 const heroScenario = computed<string | null>(() => {
   if (heroKind.value === 'report' || heroKind.value === 'match') return nextDrill.value?.scenario ?? null
+  if (heroKind.value === 'challenge') return rankUpStep.value?.drill?.scenario ?? props.rankUp?.challenge?.cold_benchmark.scenario ?? null
   if (heroKind.value === 'focus') return focusDrills.value[0]?.scenario ?? null
   const steps = props.sessionSteps
   // No plan yet: picture the drill the screen offers to start with.
@@ -284,6 +311,19 @@ function thumb(scenario: string | null | undefined) {
           </div>
         </template>
 
+        <template v-else-if="heroKind === 'challenge' && rankUpStep">
+          <span class="uf-label">{{ rankUpLabel }}</span>
+          <p class="uf-t1 uf-hero-say">{{ rankUpStep.title }}</p>
+          <p class="uf-t2 uf-hero-why">{{ rankUpStep.body }}</p>
+          <ol v-if="rankUpLines.length" class="uf-hero-list uf-t3" aria-label="This session’s drills">
+            <li v-for="(line, i) in rankUpLines" :key="i">{{ line }}</li>
+          </ol>
+          <div class="uf-hero-actions">
+            <UfButton v-if="rankUpStep.drill" variant="primary" icon="play" :disabled="busy" @click="emit('rank-up-step', rankUpStep)">Start {{ rankUpStep.drill.label }}</UfButton>
+            <UfButton v-else-if="rankUpStep.webPath" variant="primary" @click="emit('open-web', rankUpStep.webPath)">{{ rankUpStep.kind === 'checkin' ? 'Open the check-in' : 'See it on upforge.gg' }}</UfButton>
+          </div>
+        </template>
+
         <template v-else-if="heroKind === 'focus' && focus && focusPlan">
           <span class="uf-label">Today’s session · from your focus</span>
           <p class="uf-t1 uf-hero-say">{{ focus.label }}</p>
@@ -346,6 +386,9 @@ function thumb(scenario: string | null | undefined) {
           {{ scope.note }}
           <RouterLink v-if="showSensLink" to="/settings?tab=trainer" class="uf-link">Trainer settings →</RouterLink>
         </p>
+
+        <RankUpWeekV3 v-if="rankUp?.challenge && aimTrainer" :state="rankUp" :step="rankUpLeads ? null : rankUpStep" :notice="rankUpNotice ?? null" :tomorrow="rankUpTomorrow"
+          @open-web="emit('open-web', $event)" />
 
         <!-- What an aim trainer cannot show: the same measure in your matches. Measured, not a claim of cause. -->
         <section v-if="showInMatches" class="uf-inmatch uf-rise uf-d1s">
@@ -417,6 +460,19 @@ function thumb(scenario: string | null | undefined) {
                 <p v-if="r.trainerScenario && drillBrief(r.trainerScenario)" class="uf-t4" style="margin: 0; line-height: 1.5">
                   In the trainer: {{ scenarioLabel(r.trainerScenario) }}. {{ drillBrief(r.trainerScenario)!.goal }} {{ drillBrief(r.trainerScenario)!.how }}
                 </p>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Expired coaching drills (no try in 30 days, or replaced): shown so nothing vanishes, never active. -->
+        <section v-if="expiredDrills?.length" class="uf-rise uf-d2s" aria-labelledby="uf-expired-head">
+          <span id="uf-expired-head" class="uf-label">Expired</span>
+          <ul class="uf-rows">
+            <li v-for="r in expiredDrills" :key="r.id" class="uf-mrow uf-mrow--expired">
+              <div class="uf-mrow-what">
+                <span class="uf-t3">{{ r.title }}<span class="uf-mrow-tag uf-mrow-tag--expired">Expired</span></span>
+                <span class="uf-t4">{{ r.when }} · {{ r.reason }}</span>
               </div>
             </li>
           </ul>
@@ -530,6 +586,9 @@ function thumb(scenario: string | null | undefined) {
 .uf-mrow-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .uf-mrow-tag { margin-left: 8px; font: 600 12px/1.2 var(--uf-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--uf-gold); }
 .uf-mrow-stat { font-variant-numeric: tabular-nums; }
+.uf-mrow-tag--expired { color: var(--uf-muted); }
+.uf-mrow--expired .uf-t3 { color: var(--uf-muted); }
+.uf-hero-list { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; max-width: 540px; }
 .uf-mrow-steps { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 2px; max-width: 760px; }
 .uf-group-empty { margin: 0; padding: 13px 0; border-top: 1px solid var(--uf-line); border-bottom: 1px solid var(--uf-line); max-width: none; }
 </style>

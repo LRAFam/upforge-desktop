@@ -8,6 +8,7 @@ import * as practice from '../../components/v3/practice/practice-v3'
 import * as focusDrills from '../../components/v3/practice/focus-drills'
 import * as focusHelpers from '../../lib/focus'
 import { parseDrillRulebook } from '../../lib/drill-rulebook'
+import * as rankUpLib from '../../lib/rank-up-challenge'
 
 // The "Do this next" hero must not depend on the drill category. The hub gives Practice the game's
 // whole drill list, and Practice builds its hero, today's drills and the Drills groups from it.
@@ -39,7 +40,7 @@ const code = ts.transpileModule(compiled.content, {
 }).outputText
 
 // Run the real compiled component and its click handlers without Electron or a DOM.
-function setup(options: { focus?: focusHelpers.Focus | null; query?: Record<string, string>; matchDrills?: practice.MatchDrillRow[] } = {}) {
+function setup(options: { focus?: focusHelpers.Focus | null; query?: Record<string, string>; matchDrills?: practice.MatchDrillRow[]; rankUp?: rankUpLib.RankUpState | null; ranToday?: boolean; expiredDrills?: unknown[] } = {}) {
   const exports: any = {}
   vm.runInNewContext(code, {
     exports,
@@ -59,6 +60,7 @@ function setup(options: { focus?: focusHelpers.Focus | null; query?: Record<stri
       if (id.endsWith('/usePracticeFocus')) return { usePracticeFocus: () => ({ focus: vue.ref(options.focus ?? null), ready: vue.ref(true) }) }
       if (id.endsWith('/usePrimaryGame')) return { usePrimaryGame: () => ({ primaryGame: vue.ref('valorant') }) }
       if (id.endsWith('/drill-rulebook')) return { useDrillRulebook: () => vue.ref(rulebook) }
+      if (id.endsWith('/lib/rank-up-challenge')) return rankUpLib
       throw new Error(`Unexpected import: ${id}`)
     },
   })
@@ -69,6 +71,7 @@ function setup(options: { focus?: focusHelpers.Focus | null; query?: Record<stri
     activeCategory: 'all' as typeof categories[number], drills: catalogue,
     runningScenario: null, busy: false, daily: { scenarioLabel: 'Flick', target: 50, completed: false },
     freePlayOptions: [], freePlayScenario: 'flick', insights: [], scenarioLabel: (s: string) => s,
+    rankUp: options.rankUp ?? null, rankUpRanToday: options.ranToday ?? false, rankUpNotice: null, expiredDrills: options.expiredDrills ?? [],
   })
   const emitted: unknown[][] = []
   const scope = vue.effectScope()
@@ -206,6 +209,52 @@ describe('actual assigned-drill measurement display', () => {
       if (status !== 'unavailable') { expect(shown).toContain('latest 3 eligible ranked Valorant matches'); expect(shown).toContain('Match statistics and trainer scores are tracked separately.') }
       if (status === 'target_not_met') expect(shown).toContain('observed just below target')
       expect(shown).not.toMatch(/consecutive|streak|verified improvement/i)
+    } finally { view.stop() }
+  })
+})
+
+describe('Rank Up Challenge on Practice', () => {
+  const due = { kind: 'day1', scenario: 'head_height', label: 'Head Height Corridor', difficulty: 'medium', duration_seconds: 60, from_day: 1, to_day: 2, text: '' }
+  const rankUp = (benchmarkDue: unknown): rankUpLib.RankUpState => ({
+    challenge: rankUpLib.parseRankUpChallenge({ challenge: { id: 1, game: 'valorant', status: 'active', day: 1, week: 1, weekly_target: 3, checkins: [],
+      cold_benchmark: { scenario: 'head_height', label: 'Head Height Corridor', due: benchmarkDue, recorded: [] } } }),
+    schedule: rankUpLib.parseRankUpSchedule({ schedule: { week: 1, mode: 'blocked', mode_text: 'Week 1: repeat one drill so it gets familiar.', target: 3, sessions_done: 0,
+      sessions: [{ number: 1, done: false, minutes: { min: 10, max: 20 }, items: [{ scenario: 'microflick', sets: 3, label: 'Micro Flick', difficulty: 'medium', duration_seconds: 60 }] }], benchmark_due: benchmarkDue } }),
+  })
+
+  it('the cold benchmark leads the hero over the focus, as the one red action', () => {
+    const view = setup({ focus, rankUp: rankUp(due) })
+    try {
+      const tree = view.select('all')
+      expect(text(hero(tree))).toContain('Day 1 cold benchmark')
+      expect(hero(tree).props.scenario).toBe('head_height')
+      expect(text(start(tree))).toBe('Start Head Height Corridor')
+      start(tree).props.onClick()
+      expect(view.emitted.at(-1)?.[0]).toBe('rank-up-step')
+      expect((view.emitted.at(-1)?.[1] as rankUpLib.RankUpNextStep).kind).toBe('benchmark')
+    } finally { view.stop() }
+  })
+
+  it('after a run today the schedule’s session leads instead, and the benchmark waits', () => {
+    const view = setup({ focus, rankUp: rankUp(due), ranToday: true })
+    try {
+      const tree = view.select('all')
+      expect(text(hero(tree))).toContain('Session 1')
+      expect(text(start(tree))).toBe('Start Micro Flick')
+    } finally { view.stop() }
+  })
+
+  it('a match report drill the player opened still leads', () => {
+    const view = setup({ rankUp: rankUp(due), query: { drill: 'Hold head height before clearing', scenario: 'head_height', why: 'Review this next match' } })
+    try {
+      expect(text(hero(view.select('all')))).toContain('Do this next · from your last match')
+    } finally { view.stop() }
+  })
+
+  it('expired drills are listed as Expired', () => {
+    const view = setup({ expiredDrills: [{ id: 4, title: 'Old drill', when: 'Expired 20 Nov', reason: 'Not tried for 30 days, so it no longer takes a drill slot.' }] })
+    try {
+      expect(text(view.select('all'))).toContain('Expired Old drill Expired Expired 20 Nov · Not tried for 30 days')
     } finally { view.stop() }
   })
 })

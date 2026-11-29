@@ -8,6 +8,13 @@ const api = {
     dismiss: (id: string) => ipcRenderer.invoke('first-session-recovery:dismiss', id),
     reportView: (input: { result: string; result_id: string; foreground_ms: number; event_id: string }) => ipcRenderer.invoke('first-session-recovery:report-view', input),
   },
+  rankUp: {
+    /** Rank Up Challenge v2 and this week's drill plan; null when signed out or offline. */
+    state: () => ipcRenderer.invoke('rank-up:state'),
+    /** Record the next saved run of this drill as the cold benchmark (outcome on `rank-up:benchmark-recorded`). */
+    armBenchmark: (kind: string, scenario: string) => ipcRenderer.invoke('rank-up:arm-benchmark', kind, scenario),
+    disarmBenchmark: () => ipcRenderer.invoke('rank-up:disarm-benchmark'),
+  },
   practiceAppointment: {
     current: () => ipcRenderer.invoke('practice-appointment:current'),
     choose: (id: number) => ipcRenderer.invoke('practice-appointment:choose', id),
@@ -666,6 +673,7 @@ const api = {
       'trainer:next-drill',
       'trainer:session-synced',
       'trainer:upload-status',
+      'rank-up:benchmark-recorded',
       'post-game:demo-status',
       'post-game:demo-progress',
       'post-game:demo-download-progress',
