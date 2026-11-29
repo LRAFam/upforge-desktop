@@ -7,13 +7,14 @@
 import { ref, computed, type Ref } from 'vue'
 import { coachAccessState, coachQuestionPayload, validCoachHistory, type CoachHistory, type CoachMoment, type CoachQuestion, type CoachAnswer } from '../../../../lib/workspace-coach'
 import type { NotebookResult } from '../../../../lib/review-notebook'
+import type { PurchaseConsentBody } from '../../../../lib/purchase-consent'
 
 export interface AskMatchContext { analysisId: number | null; position: number; round: number | null }
 
 export interface AskMatchApi {
   history: (id: number) => Promise<NotebookResult<CoachHistory>>
   ask: (id: number, body: CoachQuestion) => Promise<NotebookResult<CoachAnswer>>
-  credits: (pack: string) => Promise<NotebookResult<{ checkout_url: string }>>
+  credits: (pack: string, consent: PurchaseConsentBody) => Promise<NotebookResult<{ checkout_url: string }>>
   openUrl: (url: string) => Promise<unknown> | void
   newId: () => string
 }
@@ -127,12 +128,13 @@ export function useAskMatch(api: AskMatchApi, context: () => AskMatchContext, op
     finally { if (current === generation) sending.value = false }
   }
 
-  async function buyCredits(pack: string) {
-    if (checkoutBusy.value) return
+  /** consent: the no-refund tick box (one-time purchase); nothing is sent without it. */
+  async function buyCredits(pack: string, consent: PurchaseConsentBody | null) {
+    if (checkoutBusy.value || !consent) return
     checkoutBusy.value = true
     const current = generation
     try {
-      const result = await api.credits(pack)
+      const result = await api.credits(pack, consent)
       if (current !== generation) return
       if (!result.ok) { error.value = result.error; return }
       const url = new URL(result.data.checkout_url)

@@ -807,8 +807,11 @@ export class AuthManager {
       const res = await this._api.get('/api/lol/matches/recent')
       return normalizeLolRecent(res.data)
     } catch (err: unknown) {
-      const status = (err as { response?: { status?: number } })?.response?.status
+      const response = (err as { response?: { status?: number; data?: { error?: unknown } } })?.response
+      const status = response?.status
       if (status === 422) return normalizeLolRecent(null)
+      // The list answers 200 for an unverified link; a 403 with the same code reads the same way.
+      if (status === 403 && response?.data?.error === 'lol_account_unverified') return normalizeLolRecent(response.data)
       return { matches: [], error: 'request_failed', errorReason: null, partial: false }
     }
   }

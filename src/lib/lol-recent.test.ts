@@ -24,6 +24,12 @@ describe('normalizeLolRecent', () => {
     expect(normalizeLolRecent(null)).toEqual({ matches: [], error: null, errorReason: null, partial: false })
   })
 
+  it('reads lol_account_unverified as a next step, not a Riot error; PC games still list', () => {
+    const r = normalizeLolRecent({ success: true, error: 'lol_account_unverified', matches: [match], source: 'pc', account: { verified: false } })
+    expect(r).toEqual({ matches: [match], error: null, errorReason: null, partial: false, unverified: true })
+    expect(normalizeLolRecent({ matches: [match] }).unverified).toBeUndefined()
+  })
+
   it('flags partial lists', () => {
     expect(normalizeLolRecent({ matches: [match], partial: true }).partial).toBe(true)
   })
