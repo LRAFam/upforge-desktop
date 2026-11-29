@@ -178,6 +178,9 @@ export interface CoachingDrill {
   /** Practice target hit in the trainer; the drill stays active until matches decide it. Newer APIs only. */
   practice_passed_at?: string | null
   practice_passed_score?: number | null
+  /** Expired rows (`status: 'expired'`, API card #836): when, and why (no_attempt | replaced). Newer APIs only. */
+  expired_at?: string | null
+  expired_reason?: string | null
 }
 
 /** Settings › Advanced diagnostics capture (electron/main/game-data-capture.ts). */
@@ -285,6 +288,8 @@ export interface AppSettings {
   autoSwitchGameTab: boolean
   /** Offer a short trainer warm-up when a shooter opens (default on) */
   warmupPrompt: boolean
+  /** Rank Up Challenge: a quiet notification when a weekly check-in opens (default on) */
+  rankUpReminders?: boolean
   /** In-game hotkey feedback: notifications (default), overlay, or both */
   inGameFeedback: 'notifications' | 'overlay' | 'all'
   /** Auto-open the results page in the browser when analysis completes */
@@ -894,6 +899,11 @@ declare global {
         enter: (id: string) => Promise<{ ok: boolean; recordingId?: string }>
         dismiss: (id: string) => Promise<void>
         reportView: (input: { result: string; result_id: string; foreground_ms: number; event_id: string }) => Promise<'accepted' | 'ignored' | 'retry'>
+      }
+      rankUp: {
+        state: () => Promise<import('./lib/rank-up-challenge').RankUpState | null>
+        armBenchmark: (kind: import('./lib/rank-up-challenge').BenchmarkKind, scenario: string) => Promise<boolean>
+        disarmBenchmark: () => Promise<boolean>
       }
       practiceAppointment: {
         current: () => Promise<import('./lib/practice-appointment').PracticeAppointment | null>

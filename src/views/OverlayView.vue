@@ -58,7 +58,7 @@
             <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-1.5">
                 <div class="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
-                <span class="text-[10px] font-bold tracking-wider uppercase text-gray-300">
+                <span class="text-[12px] font-bold tracking-wider uppercase text-gray-300">
                   {{ SCENARIO_LABEL[trainerResult.scenario] ?? trainerResult.scenario }} Complete
                 </span>
               </div>
@@ -73,16 +73,16 @@
               <span :class="['text-[40px] font-black leading-none tabular-nums', scoreColor(trainerResult.score)]">
                 {{ trainerResult.score }}
               </span>
-              <span class="text-[11px] text-gray-500 font-semibold mb-1.5">/ 100</span>
+              <span class="text-[12px] text-gray-500 font-semibold mb-1.5">/ 100</span>
               <!-- Stat pills -->
               <div class="flex flex-col gap-0.5 ml-auto text-right">
-                <span class="text-[10px] text-gray-400 font-medium">
+                <span class="text-[12px] text-gray-400 font-medium">
                   {{ trainerResult.accuracy_pct.toFixed(1) }}% acc
                 </span>
-                <span v-if="measuredReactionMs(trainerResult) !== null" class="text-[10px] text-gray-500">
+                <span v-if="measuredReactionMs(trainerResult) !== null" class="text-[12px] text-gray-500">
                   {{ measuredReactionMs(trainerResult)!.toFixed(0) }}ms react
                 </span>
-                <span class="text-[10px] text-gray-600">
+                <span class="text-[12px] text-gray-600">
                   {{ isTrackingScenario(trainerResult.scenario) ? `${resultHitsCell({ ...trainerResult, duration_seconds: trainerResult.duration_seconds ?? 0 }).value} on target` : `${trainerResult.targets_hit}H / ${trainerResult.targets_missed}M` }}
                 </span>
               </div>
@@ -106,11 +106,11 @@
           <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-green-500/60 to-transparent" />
           <div class="flex items-center gap-2.5 px-3 py-2">
             <div class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse flex-shrink-0" />
-            <span class="text-[10px] font-bold text-green-400 uppercase tracking-wider">Training</span>
-            <span class="text-[10px] text-gray-400 font-medium ml-1">
+            <span class="text-[12px] font-bold text-green-400 uppercase tracking-wider">Training</span>
+            <span class="text-[12px] text-gray-400 font-medium ml-1">
               {{ SCENARIO_LABEL[trainerActive.scenario] ?? trainerActive.scenario }}
             </span>
-            <span class="ml-auto text-[10px] text-gray-600 capitalize">{{ trainerActive.difficulty }}</span>
+            <span class="ml-auto text-[12px] text-gray-600 capitalize">{{ trainerActive.difficulty }}</span>
           </div>
         </div>
       </div>
@@ -162,17 +162,17 @@
         <div class="grid grid-cols-2 gap-1.5 mb-2.5">
           <div class="flex flex-col gap-1.5 bg-white/[0.04] border border-white/[0.07] rounded-xl px-2.5 py-2 overflow-hidden relative">
             <div class="absolute top-0 right-0 w-8 h-8 bg-green-500/[0.06] rounded-full blur-xl" />
-            <span class="text-[8.5px] text-gray-600 font-semibold uppercase tracking-wider">Your Credits</span>
+            <span class="text-[12px] leading-none text-gray-600 font-semibold uppercase tracking-wide">Your Credits</span>
             <span class="text-[22px] font-black leading-none tabular-nums text-green-400 tracking-tight">
               {{ data.yourCredits != null ? data.yourCredits.toLocaleString() : '—' }}
             </span>
-            <span v-if="data.yourCredits != null" :class="['self-start text-[8px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider border', economyPillClass]">
+            <span v-if="data.yourCredits != null" :class="['self-start text-[12px] leading-none font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wide border', economyPillClass]">
               {{ economyLabel }}
             </span>
           </div>
           <div class="flex flex-col gap-1.5 bg-white/[0.04] border border-white/[0.07] rounded-xl px-2.5 py-2 overflow-hidden relative">
             <div class="absolute top-0 right-0 w-8 h-8 bg-red-500/[0.06] rounded-full blur-xl" />
-            <span class="text-[8.5px] text-gray-600 font-semibold uppercase tracking-wider">Enemy Est.</span>
+            <span class="text-[12px] leading-none text-gray-600 font-semibold uppercase tracking-wide">Enemy Est.</span>
             <span class="text-[22px] font-black leading-none tabular-nums text-red-400 tracking-tight">
               {{ data.enemyEstimate != null ? data.enemyEstimate.toLocaleString() : '—' }}
             </span>
@@ -182,10 +182,10 @@
         <!-- Round + Score bar -->
         <div class="flex items-center bg-white/[0.03] border border-white/[0.06] rounded-xl px-3 py-2 mb-3">
           <div class="flex items-baseline gap-1.5 flex-1">
-            <span class="text-[8.5px] text-gray-600 uppercase tracking-wider font-semibold">Rnd</span>
+            <span class="text-[12px] text-gray-600 uppercase tracking-wide font-semibold">Rnd</span>
             <span class="text-[26px] font-black leading-none tabular-nums text-white">{{ data.round ?? '—' }}</span>
           </div>
-          <div v-if="data.allyScore != null && data.enemyScore != null" class="flex items-center gap-1">
+          <div v-if="data.allyScore != null && data.enemyScore != null" class="flex items-center gap-1" role="img" :aria-label="`Your team ${data.allyScore}, enemy ${data.enemyScore}`" :title="`Your team ${data.allyScore}, enemy ${data.enemyScore}`">
             <span class="text-[13px] font-black text-green-400 tabular-nums">{{ data.allyScore }}</span>
             <span class="text-xs text-gray-700 font-bold">–</span>
             <span class="text-[13px] font-black text-red-400 tabular-nums">{{ data.enemyScore }}</span>
@@ -224,10 +224,10 @@
           <div class="border-b border-white/[0.06] px-3 py-2.5">
             <div class="flex items-center justify-between gap-3">
               <div>
-                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-500">Overlay Layout</p>
+                <p class="text-[12px] font-bold uppercase tracking-[0.16em] text-gray-500">Overlay Layout</p>
                 <p class="mt-1 text-xs font-semibold text-white">Preview how the panel sits in-game and choose its anchor.</p>
               </div>
-              <span class="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-gray-400">{{ overlayPositionLabel }}</span>
+              <span class="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-1 text-[12px] font-semibold text-gray-400">{{ overlayPositionLabel }}</span>
             </div>
           </div>
           <div class="p-3">
@@ -235,24 +235,24 @@
               <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(239,68,68,0.12),transparent_35%),linear-gradient(180deg,rgba(15,23,42,0.4),rgba(7,10,14,0.92))]" />
               <div class="absolute inset-0 opacity-40" style="background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px); background-size: 32px 32px;" />
               <div class="absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,rgba(244,63,94,0.18),transparent_20%),radial-gradient(circle_at_20%_70%,rgba(59,130,246,0.14),transparent_25%)]" />
-              <div class="absolute h-[64px] w-[124px] rounded-xl border border-white/[0.08] bg-black/80 shadow-[0_10px_30px_rgba(0,0,0,0.45)]" :class="overlayPreviewPositionClass">
+              <div class="absolute h-[92px] w-[150px] rounded-xl border border-white/[0.08] bg-black/80 shadow-[0_10px_30px_rgba(0,0,0,0.45)]" :class="overlayPreviewPositionClass" aria-hidden="true">
                 <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-red-500/70 to-transparent" />
                 <div class="px-2.5 py-2">
-                  <div class="flex items-center justify-between text-[8px] uppercase tracking-[0.14em] text-gray-500">
+                  <div class="flex items-center justify-between text-[12px] leading-none text-gray-500">
                     <span :class="isRecording ? 'text-red-400' : 'text-gray-500'">{{ isRecording ? 'Live Rec' : 'Standby' }}</span>
                     <span>F10</span>
                   </div>
-                  <div class="mt-2 grid grid-cols-2 gap-1">
-                    <div class="rounded-lg border border-white/[0.06] bg-white/[0.04] px-2 py-1">
-                      <p class="text-[7px] uppercase tracking-wide text-gray-600">Credits</p>
-                      <p class="mt-1 text-[11px] font-black text-green-400">{{ data.yourCredits != null ? data.yourCredits.toLocaleString() : '—' }}</p>
+                  <div class="mt-1.5 grid grid-cols-2 gap-1">
+                    <div class="rounded-lg border border-white/[0.06] bg-white/[0.04] px-1.5 py-1">
+                      <p class="text-[12px] leading-none text-gray-600">Credits</p>
+                      <p class="mt-1 text-[12px] leading-none font-black text-green-400">{{ data.yourCredits != null ? data.yourCredits.toLocaleString() : '—' }}</p>
                     </div>
-                    <div class="rounded-lg border border-white/[0.06] bg-white/[0.04] px-2 py-1">
-                      <p class="text-[7px] uppercase tracking-wide text-gray-600">Round</p>
-                      <p class="mt-1 text-[11px] font-black text-white">{{ data.round ?? '—' }}</p>
+                    <div class="rounded-lg border border-white/[0.06] bg-white/[0.04] px-1.5 py-1">
+                      <p class="text-[12px] leading-none text-gray-600">Round</p>
+                      <p class="mt-1 text-[12px] leading-none font-black text-white">{{ data.round ?? '—' }}</p>
                     </div>
                   </div>
-                  <div class="mt-2 h-2 rounded-full bg-white/[0.05]">
+                  <div class="mt-1.5 h-1.5 rounded-full bg-white/[0.05]">
                     <div class="h-full w-1/2 rounded-full bg-red-500/60" />
                   </div>
                 </div>
@@ -261,12 +261,12 @@
 
             <div class="mt-3 grid grid-cols-2 gap-3">
               <div>
-                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-600">Position</p>
+                <p class="text-[12px] font-bold uppercase tracking-[0.16em] text-gray-600">Position</p>
                 <div class="mt-2 grid grid-cols-3 gap-2">
                   <button
                     v-for="cell in OVERLAY_POSITION_CELLS"
                     :key="cell.id"
-                    class="flex aspect-square items-center justify-center rounded-lg border text-[10px] font-semibold transition-all"
+                    class="flex aspect-square items-center justify-center rounded-lg border text-[12px] font-semibold transition-all"
                     :class="overlayCellClass(cell.id)"
                     @click="selectOverlayCell(cell.id)"
                   >
@@ -275,8 +275,8 @@
                 </div>
               </div>
               <div class="rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
-                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-600">Preview Notes</p>
-                <ul class="mt-2 space-y-1.5 text-[11px] leading-relaxed text-gray-400">
+                <p class="text-[12px] font-bold uppercase tracking-[0.16em] text-gray-600">Preview Notes</p>
+                <ul class="mt-2 space-y-1.5 text-[12px] leading-relaxed text-gray-400">
                   <li>Anchors snap to the nearest corner or centre.</li>
                   <li>The preview reflects your current overlay state.</li>
                   <li>Layout stays saved for the next session.</li>
@@ -322,7 +322,7 @@
               <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
             </svg>
           </div>
-          <span class="text-[11.5px] font-semibold text-white flex-1 leading-tight">{{ toastMessage }}</span>
+          <span class="text-[12px] font-semibold text-white flex-1 leading-tight">{{ toastMessage }}</span>
           <!-- Countdown progress bar -->
           <div class="absolute bottom-0 left-0 right-0 h-[2px] overflow-hidden">
             <div

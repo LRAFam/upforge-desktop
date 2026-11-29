@@ -37,6 +37,9 @@ import { resolveDeadlockReplayDirs } from '../deadlock-paths'
 import { validateReplayUploadPath } from '../replay-upload-path'
 import { isTrustedRendererUrl } from '../renderer-trust'
 import { normalizeTrainingHistory } from '../../../src/lib/training-result-metrics'
+import { splitDrillLists } from '../../../src/lib/expired-drills'
+import { RankUpChallengeDesktop, fileShownStore } from '../rank-up-challenge'
+import { showAppNotification } from '../app-notifications'
 
 // ── Main-process trainer access ───────────────────────────────────────────────
 
@@ -78,6 +81,12 @@ export function onTrainerRunFinished(fn: (() => void) | null): void {
   trainerRunFinishedListener = fn
 }
 
+let rankUpRef: RankUpChallengeDesktop | null = null
+/** Rank Up Challenge v2 (check-in reminder, cold benchmark); null until the handlers are set up. */
+export function rankUpChallenge(): RankUpChallengeDesktop | null {
+  return rankUpRef
+}
+
 // ── Setup ─────────────────────────────────────────────────────────────────────
 
 export function setupGamingHandlers(
@@ -89,6 +98,37 @@ export function setupGamingHandlers(
   trainerBridge?: TrainerBridge,
 ): void {
   const apiBase = getApiBaseUrl()
+
+  // ── Rank Up Challenge v2 ──────────────────────────────────────────────────
+  const rankUpShown = fileShownStore(path.join(app.getPath('userData'), 'rank-up-reminders.json'))
+  const rankUp = new RankUpChallengeDesktop({
+    isSignedIn: () => !!auth.getToken(),
+    accountId: () => auth.getUser()?.id ?? null,
+    get: async (p) => (await auth.getApi().get(p, { timeout: 10_000 })).data,
+    post: async (p, body) => (await auth.getApi().post(p, body, { timeout: 10_000 })).data,
+    remindersEnabled: () => settingsManager.get().rankUpReminders !== false,
+    // Automated notifications are silent (index.ts notifySilent); dropped while a match records.
+    notify: (title, body, onClick) => showAppNotification({ title, body, silent: true, onClick }),
+    openPractice: () => {
+      const w = BrowserWindow.getAllWindows().find(x => !x.isDestroyed())
+      if (!w) return
+      w.show()
+      w.focus()
+      w.webContents.send('app:navigate', '/training')
+    },
+    sendBenchmarkOutcome: (outcome) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        if (!w.isDestroyed()) w.webContents.send('rank-up:benchmark-recorded', outcome)
+      }
+    },
+    readShown: () => rankUpShown.read(),
+    writeShown: (keys) => rankUpShown.write(keys),
+    log: (msg) => log.warn(msg),
+  })
+  rankUpRef = rankUp
+  ipcMain.handle('rank-up:state', () => rankUp.state())
+  ipcMain.handle('rank-up:arm-benchmark', (_e, kind: unknown, scenario: unknown) => rankUp.arm(kind, scenario))
+  ipcMain.handle('rank-up:disarm-benchmark', () => { rankUp.disarm(); return true })
 
   // ── Performance ───────────────────────────────────────────────────────────
 
@@ -145,6 +185,7 @@ export function setupGamingHandlers(
       for (const w of BrowserWindow.getAllWindows()) {
         if (!w.isDestroyed()) w.webContents.send('trainer:session-synced', outcome)
       }
+      void rankUp.onRunSynced(outcome)
     },
     onChange: () => sendUploadStatus(),
     log,
@@ -256,6 +297,8 @@ export function setupGamingHandlers(
 
   // Practice's reads. They throw when the API can't be reached; the single-part handlers below answer
   // null / [] then (unchanged), and trainer:get-practice-data reports "failed" apart from "empty".
+  // Active drills only: `expired` rows (card #836) are listed apart and never count as active.
+  const readDrillLists = async (game?: unknown) => splitDrillLists((await auth.getApi().get('/api/drills', drillReadConfig(game))).data)
   const trainerReads = {
     // Practice's own history read (no comparison filter); the trainer:get-history handler below is unchanged.
     history: async () => {
@@ -266,13 +309,8 @@ export function setupGamingHandlers(
       const res = await auth.getApi().get('/api/training/plan', drillReadConfig(game))
       return res.data?.plan ?? null
     },
-    drills: async (game?: unknown) => {
-      const res = await auth.getApi().get('/api/drills', drillReadConfig(game))
-      const data = res.data
-      if (Array.isArray(data)) return data
-      if (data && typeof data === 'object') return (data as Record<string, unknown>).active ?? []
-      return []
-    },
+    drillLists: readDrillLists,
+    drills: async (game?: unknown) => (await readDrillLists(game)).active,
     insights: async () => correlationInsightsFrom((await auth.getApi().get('/api/training/correlation')).data),
     benchmark: async () => (await auth.getApi().get('/api/training/benchmark')).data?.benchmark ?? null,
   }
@@ -297,10 +335,14 @@ export function setupGamingHandlers(
 
   ipcMain.handle('trainer:get-practice-data', async (_e, game?: unknown) => {
     if (!auth.getToken()) return null
+    // One GET /api/drills for both lists.
+    let lists: ReturnType<typeof trainerReads.drillLists> | null = null
+    const drillLists = () => (lists ??= trainerReads.drillLists(game))
     return collectPracticeData({
       history: () => trainerReads.history(),
       plan: () => trainerReads.plan(game),
-      drills: () => trainerReads.drills(game) as Promise<import('../../../src/env').CoachingDrill[]>,
+      drills: async () => (await drillLists()).active,
+      expiredDrills: async () => (await drillLists()).expired,
       insights: () => trainerReads.insights(),
       benchmark: () => trainerReads.benchmark(),
     }, (part, err: any) => log.warn(`[Trainer] Failed to fetch practice ${part}:`, err?.message))

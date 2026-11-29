@@ -54,6 +54,10 @@ const ICON_LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ICON_TROPHY_SM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M6 9H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2"/><path d="M18 9h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>`
 import { useTrainerResultStore } from '../stores/trainerResult'
 import { scenariosPlayedToday, usePracticeSessionStore } from '../stores/practiceSession'
+import { ranTrainerToday, type RankUpNextStep, type RankUpState, type BenchmarkOutcome } from '../lib/rank-up-challenge'
+import { expiredDrillRows, isExpiredDrill } from '../lib/expired-drills'
+import { cleanDrillTitle } from '../components/v3/practice/practice-v3'
+import { openWebFeature } from '../lib/web-explore-links'
 import { mergePracticeData, practiceRefreshNotice, shouldCachePracticeData, type PracticeDataReply, type TrainerData } from '../lib/practice-trainer-data'
 import { storeToRefs } from 'pinia'
 import { practiceActivity } from '../lib/trainer-achievements'
@@ -119,6 +123,9 @@ const activeDrill = ref<AssignedDrill | null>(null)
 const apiHistory = ref<TrainingHistory | null>(null)
 const sharedTrainingPlan = ref<SharedTrainingPlan | null>(null)
 const coachingDrills = ref<CoachingDrill[]>([])
+/** Coaching drills that expired (API card #836): listed as "Expired", never active. */
+const expiredCoachingDrills = ref<CoachingDrill[]>([])
+const expiredDrillList = computed(() => expiredDrillRows(expiredCoachingDrills.value, cleanDrillTitle))
 const appointmentTaskId = computed(() => {
   const value = appointmentRoute.query.appointmentDrill
   return typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null
@@ -791,14 +798,16 @@ async function retryTrainerRefresh() {
   if (game === primaryGame.value) applyFetchedTrainerData(fetched, game)
 }
 
-function applyTrainerData([history, plan, drills, insights, benchmark]: TrainerData, game: string = primaryGame.value) {
+function applyTrainerData([history, plan, drills, insights, benchmark, expired]: TrainerData, game: string = primaryGame.value) {
   // A drill's best and rank only from runs on this app's trainer rules; an older group's best shows as an old best.
   apiHistory.value = withCurrentRulesBests(history)
   // League has no plan (API: plan null + unsupported_game); an older API's Valorant plan is dropped too.
   sharedTrainingPlan.value = planForGame(plan, game)
   // Older APIs ignore ?game= and omit `game` on rows: those rows are kept (nothing to filter on).
-  const drillList = drillsForGame(Array.isArray(drills) ? drills : [], game)
+  // An expired row never counts as active, even from an older cache.
+  const drillList = drillsForGame(Array.isArray(drills) ? drills : [], game).filter(d => !isExpiredDrill(d))
   coachingDrills.value = drillList
+  expiredCoachingDrills.value = drillsForGame(Array.isArray(expired) ? expired : [], game)
   correlationInsights.value = Array.isArray(insights) ? insights : []
   benchmarkData.value = withCurrentRulesBenchmark(benchmark)
   // Today's Drills: only the API's coaching drills that map to a trainer scenario (none → none shown).
@@ -827,6 +836,7 @@ watch(primaryGame, async (game) => {
   else {
     sharedTrainingPlan.value = null
     coachingDrills.value = []
+    expiredCoachingDrills.value = []
     assignedDrills.value = []
   }
   const fetched = await fetchTrainerData(game)
@@ -842,6 +852,10 @@ onMounted(async () => {
   life.own(window.api.on('session:user-changed', cancelManualDrill))
   life.own(window.api.on('auth:session-expired', cancelManualDrill))
   life.own(window.api.on('trainer:session-synced', (raw: unknown) => noteRunOutcome(raw)))
+  // A saved run can move the Rank Up Challenge week's count.
+  life.own(window.api.on('trainer:session-synced', (raw: unknown) => {
+    if (rankUpAll.value?.challenge && (raw as { state?: unknown } | null)?.state === 'saved') void loadRankUp()
+  }))
   await achievements.load()
 
   life.own(window.api.on('trainer:session-ended', (raw: unknown) => {
@@ -867,6 +881,14 @@ onMounted(async () => {
     drillRunning.value = true
     trainerNotice.value = null
   }))
+
+  // The cold benchmark run was recorded (or refused): say so once, then show the new state.
+  life.own(window.api.on('rank-up:benchmark-recorded', (raw: unknown) => {
+    const o = raw as BenchmarkOutcome | null
+    if (o && typeof o.message === 'string') rankUpNotice.value = o.message
+    void loadRankUp()
+  }))
+  void loadRankUp()
 
   // N on the trainer's end card during a guided session: open the step that is waiting, in the same window.
   life.own(window.api.on('trainer:next-drill', (raw: unknown) => {
@@ -1387,6 +1409,47 @@ const dailyChallenge = computed(() => {
     completed: dailyChallengeDone(challenge, [...(apiHistory.value?.sessions ?? []), ...practiceSession.recentRuns]),
   }
 })
+
+// ── Rank Up Challenge v2 (Valorant at launch): the next step, the week's target and the cold benchmark ──
+const rankUpAll = ref<RankUpState | null>(null)
+const rankUpNotice = ref<string | null>(null)
+const rankUp = computed<RankUpState | null>(() => {
+  const s = rankUpAll.value
+  return s?.challenge && s.challenge.game === primaryGame.value ? s : null
+})
+// The API counts UTC days; runs from the API history and runs finished on this PC this visit.
+const rankUpRanToday = computed(() => ranTrainerToday([
+  ...(apiHistory.value?.sessions ?? []).map(r => r.completed_at),
+  ...practiceSession.recentRuns.map(r => r.completed_at),
+]))
+async function loadRankUp() {
+  if (!window.api?.rankUp) return
+  const s = await window.api.rankUp.state().catch(() => null)
+  // Offline keeps what is on screen; null with no challenge clears it.
+  if (s) rankUpAll.value = s
+}
+async function startRankUpStep(step: RankUpNextStep) {
+  const d = step.drill
+  if (!d || !window.api?.rankUp) return
+  const benchmark = step.kind === 'benchmark' ? rankUpAll.value?.schedule?.benchmark_due ?? rankUpAll.value?.challenge?.cold_benchmark.due ?? null : null
+  if (benchmark) {
+    const armed = await window.api.rankUp.armBenchmark(benchmark.kind, d.scenario).catch(() => false)
+    if (!armed) { trainerNotice.value = 'Couldn’t set up the benchmark. Try again.'; return }
+  }
+  rankUpNotice.value = null
+  await launchDrill({
+    scenario: d.scenario as ScenarioKey,
+    difficulty: (['easy', 'medium', 'hard', 'pro'].includes(d.difficulty) ? d.difficulty : 'medium') as AssignedDrill['difficulty'],
+    duration_seconds: d.duration_seconds,
+    weakness: benchmark ? 'benchmark' : 'challenge',
+    weakness_score: 0,
+    reason: benchmark ? 'Rank Up Challenge cold benchmark' : 'Rank Up Challenge session',
+    ...(d.user_drill_id != null ? { user_drill_id: d.user_drill_id } : {}),
+  })
+  // The launch did not start: nothing to record.
+  if (benchmark && !drillRunning.value) void window.api.rankUp.disarmBenchmark().catch(() => {})
+}
+function openRankUpWeb(path: string) { void openWebFeature(path, true) }
 
 function launchDailyChallenge() {
   dailyChallengeNow.value = new Date()
@@ -1978,6 +2041,12 @@ const CATEGORY_ICON: Record<string, string> = {
       :free-play-options="pickerScenarioMeta.map(([key, meta]) => ({ key, label: meta.label }))"
       :insights="correlationInsights"
       :scenario-label="(k: string) => SCENARIO_META[k]?.label ?? k"
+      :rank-up="rankUp"
+      :rank-up-ran-today="rankUpRanToday"
+      :rank-up-notice="rankUpNotice"
+      :expired-drills="expiredDrillList"
+      @rank-up-step="startRankUpStep"
+      @open-web="openRankUpWeb"
       @start-session="startStructuredSession"
       @play-match-drill="launchMatchDrill"
       @dismiss-match-drill="dismissCoachingDrill"

@@ -9,7 +9,8 @@ describe('Practice follows the primary game', () => {
   it('sends the game with the plan and drill requests', () => {
     const view = read('src/views/TrainingHubView.vue')
     expect(view).toMatch(/getPracticeData\(game\)/)
-    expect(read('electron/main/ipc/gaming-ipc.ts')).toMatch(/plan: \(\) => trainerReads\.plan\(game\),\s*drills: \(\) => trainerReads\.drills\(game\)/)
+    expect(read('electron/main/ipc/gaming-ipc.ts')).toMatch(/plan: \(\) => trainerReads\.plan\(game\),\s*drills: async \(\) => \(await drillLists\(\)\)\.active/)
+    expect(read('electron/main/ipc/gaming-ipc.ts')).toMatch(/const drillLists = \(\) => \(lists \?\?= trainerReads\.drillLists\(game\)\)/)
     expect(view).toMatch(/planForGame\(plan, game\)/)
     expect(view).toMatch(/drillsForGame\(/)
     const ipc = read('electron/main/ipc/gaming-ipc.ts')

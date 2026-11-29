@@ -52,10 +52,12 @@ describe('Practice keeps its data when UpForge cannot be reached', () => {
     const previous = readCache<TrainerData>(key, null)!.value
     const merged = mergePracticeData(reply, previous)
     expect(merged.failed).toBe(true)
-    expect(merged.data).toEqual(SAVED)
+    // A cache saved before the expired list existed reads it as empty.
+    expect(merged.data).toEqual([...SAVED, []])
     if (shouldCachePracticeData(merged.failed, true)) writeCache(key, merged.data, null)
 
-    expect(JSON.stringify(readCache<TrainerData>(key, null)!.value)).toBe(before)
+    // The saved parts are unchanged (an older cache gains only the empty expired list).
+    expect(JSON.stringify(readCache<TrainerData>(key, null)!.value.slice(0, 5))).toBe(before)
     expect(practiceRefreshNotice(merged.failed, true)).toBe('Couldn’t refresh. Showing your last saved data.')
   })
 
@@ -69,7 +71,20 @@ describe('Practice keeps its data when UpForge cannot be reached', () => {
     }
     const { data, failed } = mergePracticeData(reply, SAVED)
     expect(failed).toBe(true)
-    expect(data).toEqual([SAVED[0], null, SAVED[2], [], SAVED[4]])
+    expect(data).toEqual([SAVED[0], null, SAVED[2], [], SAVED[4], []])
+  })
+
+  it('expired drills come in their own part and keep their saved copy when that part fails', async () => {
+    const expired = [{ id: 9, status: 'expired' } as unknown as TrainerData[2][number]]
+    const reply = await collectPracticeData({
+      history: async () => null, plan: async () => null, drills: async () => [], insights: async () => [], benchmark: async () => null,
+      expiredDrills: async () => expired,
+    })
+    expect(reply.expiredDrills).toEqual({ ok: true, value: expired })
+    expect(mergePracticeData(reply, null).data[5]).toEqual(expired)
+    const failed = mergePracticeData({ ...reply, expiredDrills: { ok: false } }, [SAVED[0], SAVED[1], SAVED[2], SAVED[3], SAVED[4], expired] as TrainerData)
+    expect(failed.data[5]).toEqual(expired)
+    expect(failed.failed).toBe(true)
   })
 
   it('nothing saved and nothing answered: no blank is cached, and the line says it couldn\'t connect', () => {

@@ -131,6 +131,13 @@ export function unrankedReasonFrom(response: unknown): string | null {
   return typeof reason === 'string' && reason.trim() ? reason.trim() : null
 }
 
+/** The saved run's id (`session.id`), or null. */
+export function sessionIdFrom(response: unknown): number | null {
+  const s = (response as { session?: unknown } | null)?.session
+  const id = s && typeof s === 'object' ? (s as { id?: unknown }).id : null
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
 export class TrainerSessionQueue {
   private pending: PendingRun[] = []
   private unsaved: UnsavedRun[] = []
@@ -284,7 +291,8 @@ export class TrainerSessionQueue {
       if (!stored) this.opts.log?.warn('[Trainer] Run was sent but could not be saved locally first')
       this.opts.log?.info('[Trainer] Session synced to API', run.attempts ? `(after ${run.attempts} retries)` : '')
       const unrankedReason = unrankedReasonFrom(res)
-      return this.report({ key: run.key, clientRunId: run.clientRunId, state: 'saved', drill: drillStateFrom(res), ...(unrankedReason ? { unrankedReason } : {}) })
+      const sessionId = sessionIdFrom(res)
+      return this.report({ key: run.key, clientRunId: run.clientRunId, state: 'saved', drill: drillStateFrom(res), ...(unrankedReason ? { unrankedReason } : {}), ...(sessionId !== null ? { sessionId } : {}) })
     } catch (err) {
       const retry = isRetryableUploadError(err)
       this.opts.log?.warn('[Trainer] Session upload failed:', (err as Error)?.message, retry ? '(will retry)' : '(not retried)')

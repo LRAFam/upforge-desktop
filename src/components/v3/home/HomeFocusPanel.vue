@@ -147,7 +147,7 @@ onUnmounted(() => {
 .hf-slot { flex: 1; height: 4px; background: rgba(236, 232, 225, 0.12); }
 .hf-slot > span { display: block; height: 4px; }
 .hf-slot--hit > span { background: var(--uf-win); }
-.hf-slot--miss > span { background: var(--uf-loss); }
+.hf-slot--miss > span { background: transparent; box-shadow: inset 0 0 0 1px var(--uf-loss); } /* outline vs filled: not colour alone */
 .hf-sub { margin: 0; color: var(--uf-muted); line-height: 1.5; }
 .hf-skel { display: flex; flex-direction: column; gap: 12px; }
 .hf-result { display: flex; flex-direction: column; gap: 6px; padding: 14px 0 4px; border-top: 1px solid var(--uf-line); }
