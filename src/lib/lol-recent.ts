@@ -1,7 +1,8 @@
 /**
  * League recent matches (GET /api/lol/matches/recent): the honest error state and the per-match
  * loadout (items, summoner spells, profile icon). Older API builds send none of these fields, so
- * every reader falls back to "no error, no loadout".
+ * every reader falls back to "no error, no loadout". An unverified League link is not an error:
+ * it is a next step (`unverified`).
  */
 import type { LolMatchSummary } from '../env.d.ts'
 import { DDRAGON_BASE, FALLBACK_VERSION } from './lol'
@@ -16,7 +17,18 @@ export interface LolRecentResult {
   errorReason: LolRecentReason | null
   /** Some match lookups failed; the rest are listed. */
   partial: boolean
+  /**
+   * `error: 'lol_account_unverified'`: the League account is linked but not yet confirmed as the
+   * player's (profile-icon check on upforge.gg). Riot match history waits for it; games read on this
+   * PC still list. Left out when false, so older bodies read the same as before.
+   */
+  unverified?: true
 }
+
+/** Where the player confirms their League account (web Profile → Games → League card). */
+export const LOL_OWNERSHIP_WEB_PATH = '/profile?tab=games#league-account'
+export const LOL_UNVERIFIED_TITLE = 'Confirm this League account is yours'
+export const LOL_UNVERIFIED_TEXT = 'Confirm this League account is yours on upforge.gg to load its Riot match history. Games recorded on this PC still show.'
 
 const REASONS: readonly LolRecentReason[] = ['rate_limited', 'bad_key', 'riot_down', 'unreachable', 'not_configured', 'pending_approval', 'riot_error']
 
@@ -29,7 +41,9 @@ export function normalizeLolRecent(data: unknown): LolRecentResult {
   const reason = typeof d.error_reason === 'string' && (REASONS as readonly string[]).includes(d.error_reason)
     ? d.error_reason as LolRecentReason
     : null
-  return { matches, error, errorReason: error ? reason ?? 'riot_error' : null, partial: d.partial === true }
+  const out: LolRecentResult = { matches, error, errorReason: error ? reason ?? 'riot_error' : null, partial: d.partial === true }
+  if (d.error === 'lol_account_unverified') out.unverified = true
+  return out
 }
 
 export const LOL_RECENT_ERROR_TITLE = 'Couldn’t reach Riot right now'

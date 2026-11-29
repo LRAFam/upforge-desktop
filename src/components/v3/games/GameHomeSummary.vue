@@ -55,6 +55,8 @@ const lolAvatar = computed(() => {
   return id == null ? null : playerIdentity({ game: 'lol', name: props.data.lol.riotLabel, profileIconId: id })
 })
 const lolRiotDown = computed(() => props.game === 'lol' && !!props.data.lol.matchesError?.error && !props.data.lol.matches.length)
+/** League linked but not confirmed as theirs: say how to confirm instead of "no games". */
+const lolUnverified = computed(() => props.game === 'lol' && !lolRiotDown.value && props.data.lol.matchesError?.unverified === true && !props.data.lol.matches.length)
 const topLine = computed(() => {
   if (props.game === 'deadlock') {
     const heroes = deadlockHeroRecord(props.data.deadlock.stats, 3)
@@ -105,7 +107,7 @@ function openWeb() {
         <span class="gsum-rank-t"><span class="uf-d4">{{ data.cs2.faceit?.nickname }}</span><span class="uf-t4">FACEIT</span></span>
       </div>
       <UfStatRow v-if="stats.length" :items="stats" />
-      <LolRecentNotice v-else-if="lolRiotDown" :state="data.lol.matchesError" :has-matches="false" :busy="data.loading.value" @retry="data.load(true)" />
+      <LolRecentNotice v-else-if="lolRiotDown || lolUnverified" :state="data.lol.matchesError" :has-matches="false" :busy="data.loading.value" @retry="data.load(true)" />
       <p v-else class="uf-t2">{{ emptyText }}</p>
       <LolRecentNotice v-if="game === 'lol' && stats.length" :state="data.lol.matchesError" :has-matches="true" :busy="data.loading.value" @retry="data.load(true)" />
       <div v-if="form.length >= 2" class="gsum-form">

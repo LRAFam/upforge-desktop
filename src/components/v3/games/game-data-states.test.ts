@@ -22,7 +22,8 @@ function load(file: string, mods: Record<string, unknown>) {
 const render = (c: vue.Component, props: Record<string, unknown>) => renderToString(vue.createSSRApp({ render: () => vue.h(c, props) }))
 
 describe('LolRecentNotice', () => {
-  const Notice = load('./LolRecentNotice.vue', { '../../../lib/lol-recent': lolRecent })
+  const webLinks = { openWebFeature: async () => {} }
+  const Notice = load('./LolRecentNotice.vue', { '../../../lib/lol-recent': lolRecent, '../../../lib/web-explore-links': webLinks })
 
   it('Riot down with nothing listed: says so with the reason and a retry, never "no games"', async () => {
     const state = lolRecent.normalizeLolRecent({ matches: [], error: 'riot_unavailable', error_reason: 'riot_down' })
@@ -42,6 +43,25 @@ describe('LolRecentNotice', () => {
   it('partial list: one quiet line; complete list: nothing', async () => {
     expect(await render(Notice, { state: { error: null, errorReason: null, partial: true }, hasMatches: true })).toContain('Some of your games')
     expect(await render(Notice, { state: null, hasMatches: true })).toBe('<!--v-if-->')
+  })
+
+  it('unverified League link with no PC games: one next step, confirm on upforge.gg (not an error)', async () => {
+    const state = lolRecent.normalizeLolRecent({ success: true, error: 'lol_account_unverified', matches: [], source: null })
+    const html = await render(Notice, { state, hasMatches: false })
+    expect(html).toContain('Confirm this League account is yours')
+    expect(html).toContain('Confirm on upforge.gg')
+    expect(html).not.toContain('role="alert"')
+    expect(html).not.toContain('Try again')
+  })
+
+  it('unverified League link with PC games listed: one line above them', async () => {
+    const html = await render(Notice, { state: { error: null, errorReason: null, partial: false, unverified: true }, hasMatches: true })
+    expect(html).toContain('Showing games recorded on this PC')
+    expect(html).toContain('Confirm on upforge.gg')
+  })
+
+  it('the confirm link targets the web Profile League card', () => {
+    expect(lolRecent.LOL_OWNERSHIP_WEB_PATH).toBe('/profile?tab=games#league-account')
   })
 })
 

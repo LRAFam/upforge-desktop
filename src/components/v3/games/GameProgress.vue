@@ -58,6 +58,8 @@ const lolAvatar = computed(() => {
 })
 /** Riot failed with nothing to list: say so instead of "no games". */
 const lolRiotDown = computed(() => props.game === 'lol' && !!gd.lol.matchesError?.error && !gd.lol.matches.length)
+/** League linked but not confirmed as theirs: say how to confirm instead of "no games". */
+const lolUnverified = computed(() => props.game === 'lol' && !lolRiotDown.value && gd.lol.matchesError?.unverified === true && !gd.lol.matches.length)
 function openLolReport(matchId: string) {
   const path = matchReportPath('lol', matchId)
   if (path) void router.push(path)
@@ -287,7 +289,7 @@ function openWeb() {
         <UfTabs v-if="game === 'deadlock' && dlQueueTabs.length > 1" size="filter" label="Queue" :items="dlQueueTabs"
           :model-value="dlQueue" @update:model-value="k => (dlQueuePick = k as DeadlockQueueTab)" />
         <UfStatRow v-if="stats.length" :items="stats" />
-        <LolRecentNotice v-else-if="lolRiotDown" :state="gd.lol.matchesError" :has-matches="false" :busy="gd.loading.value" @retry="gd.load(true)" />
+        <LolRecentNotice v-else-if="lolRiotDown || lolUnverified" :state="gd.lol.matchesError" :has-matches="false" :busy="gd.loading.value" @retry="gd.load(true)" />
         <p v-else class="uf-t2">{{ game === 'cs2'
           ? 'No CS2 matches tracked yet. Record or analyse CS2 matches in UpForge to build map and K/D stats.'
           : game === 'deadlock' ? 'No Deadlock matches synced yet. Play a match on your linked Steam account.'
