@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { plural } from '../../lib/plural'
 import UfSkeleton from '../v3/UfSkeleton.vue'
+import PurchaseConsentBox from '../purchase/PurchaseConsentBox.vue'
+import { purchaseConsentBody } from '../../lib/purchase-consent'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { cloudBytes } from '../../lib/cloud-storage'
@@ -22,12 +24,17 @@ const purchaseCleanups = ['session:user-changed', 'auth:session-expired'].map(ev
   purchaseGeneration++; purchasing.value = false; purchaseNotice.value = ''
 }))
 onBeforeUnmount(() => { purchaseGeneration++; purchaseCleanups.forEach(cleanup => cleanup()) })
+/** Report packs are one-time: one required, unticked no-refund box before the buy button. */
+const reportConsent = ref(false), reportNudge = ref(false)
+const consentBox = ref<{ focus: () => void } | null>(null)
 async function buyReports() {
   if (purchasing.value) return
+  const consent = purchaseConsentBody(reportConsent.value)
+  if (!consent) { reportNudge.value = true; consentBox.value?.focus(); return }
   const generation = purchaseGeneration
   purchasing.value = true; purchaseNotice.value = ''
   try {
-    const result = await window.api.accountUsage.buyReports()
+    const result = await window.api.accountUsage.buyReports(consent)
     if (generation !== purchaseGeneration) return
     if (!result.ok) { purchaseNotice.value = result.error; return }
     const url = new URL(result.data.checkout_url)
@@ -79,6 +86,7 @@ const date = (value: string) => new Date(value).toLocaleDateString(undefined, { 
       </table>
       <p v-if="!usage.cloud_storage" class="uf-t4">Storage allowance unavailable.</p>
       <p class="uf-t4">Report credits are a one-time purchase (3 per pack). Review the price in Stripe before paying. Cloud storage counts clips and recordings across all games; files on this PC don't count.</p>
+      <PurchaseConsentBox v-if="rows.some(row => row.more === 'buy_reports')" ref="consentBox" v-model="reportConsent" product="report_pack" :nudge="reportNudge" />
       <p v-if="purchaseNotice" role="status" class="uf-note">{{ purchaseNotice }}</p>
 
       <div class="uf-set-row">
@@ -108,7 +116,7 @@ const date = (value: string) => new Date(value).toLocaleDateString(undefined, { 
         <button type="button" @click="router.push('/cloud-storage')">Manage storage and view prices</button>
       </section>
       <section><h3>Cloud storage</h3><template v-if="usage.cloud_storage"><strong>{{ cloudBytes(usage.cloud_storage.used_bytes) }} used<span v-if="usage.cloud_storage.capacity_bytes !== null"> / {{ cloudBytes(usage.cloud_storage.capacity_bytes) }}</span></strong><p>Shared by clips and recordings across all games. Local files do not count.</p></template><p v-else>Storage allowance unavailable.</p><button type="button" @click="router.push('/cloud-storage')">Manage storage</button></section>
-      <section><h3>Full-match AI reports</h3><strong>{{ usage.reports.limit === null ? 'No cap (admin)' : `${usage.reports.remaining} of ${usage.reports.limit} included reports left` }}</strong><p v-if="usage.reports.period === 'lifetime'">Lifetime allowance. It does not reset each month.</p><p v-else-if="usage.reports.resets_at">Resets {{ date(usage.reports.resets_at) }}</p><p v-else-if="usage.reports.reset_on_next_use">Your next report starts a new monthly allowance.</p><p>{{ plural(usage.reports.purchased, 'purchased report credit') }} · separate from your included allowance</p><button type="button" :disabled="purchasing" @click="buyReports">{{ purchasing ? 'Opening checkout…' : 'Buy 3 report credits' }}</button><p>One-time purchase for full-match reports, separate from Ask AI coach questions. Review the price in Stripe before paying. Purchased reports do not expire.</p><p v-if="purchaseNotice" role="status">{{ purchaseNotice }}</p></section>
+      <section><h3>Full-match AI reports</h3><strong>{{ usage.reports.limit === null ? 'No cap (admin)' : `${usage.reports.remaining} of ${usage.reports.limit} included reports left` }}</strong><p v-if="usage.reports.period === 'lifetime'">Lifetime allowance. It does not reset each month.</p><p v-else-if="usage.reports.resets_at">Resets {{ date(usage.reports.resets_at) }}</p><p v-else-if="usage.reports.reset_on_next_use">Your next report starts a new monthly allowance.</p><p>{{ plural(usage.reports.purchased, 'purchased report credit') }} · separate from your included allowance</p><PurchaseConsentBox ref="consentBox" v-model="reportConsent" product="report_pack" :nudge="reportNudge" /><button type="button" :disabled="purchasing" @click="buyReports">{{ purchasing ? 'Opening checkout…' : 'Buy 3 report credits' }}</button><p>One-time purchase for full-match reports, separate from Ask AI coach questions. Review the price in Stripe before paying. Purchased reports do not expire.</p><p v-if="purchaseNotice" role="status">{{ purchaseNotice }}</p></section>
       <section><h3>Ask AI coach</h3><strong>{{ plural(usage.coach_credits, 'Coach Credit') }}</strong><p>Included questions and match limits appear in Ask AI coach. Coach Credits are separate from full-match reports.</p></section>
       <button type="button" @click="emit('upgrade')">View plans and upgrades</button>
       <p class="updated">Updated {{ new Date(usage.as_of).toLocaleTimeString() }}</p>

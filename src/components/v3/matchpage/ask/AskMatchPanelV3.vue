@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import PurchaseConsentBox from '../../../purchase/PurchaseConsentBox.vue'
+import { purchaseConsentBody } from '../../../../lib/purchase-consent'
 import UfButton from '../../UfButton.vue'
 import UfSkeleton from '../../UfSkeleton.vue'
 import { openUpgrade } from '../../../../lib/upgrade'
@@ -11,11 +13,20 @@ const props = defineProps<{ analysisId: number; position: number; round: number 
 const c = useAskMatch({
   history: id => window.api.workspaceCoach.history(id),
   ask: (id, body) => window.api.workspaceCoach.ask(id, body),
-  credits: pack => window.api.workspaceCoach.credits(pack),
+  credits: (pack, consent) => window.api.workspaceCoach.credits(pack, consent),
   openUrl: url => window.api.app.openUrl(url),
   newId: () => crypto.randomUUID(),
 }, () => ({ analysisId: props.analysisId, position: props.position, round: props.round }))
 const { question, history, loaded, error, sending, checkoutBusy, checkoutNotice, pending, working, access, canAsk, buttonLabel } = c
+
+/** Coach Credits are one-time: one required, unticked no-refund box before any pack button. */
+const creditConsent = ref(false), creditNudge = ref(false)
+const consentBox = ref<{ focus: () => void } | null>(null)
+function buy(pack: string) {
+  const consent = purchaseConsentBody(creditConsent.value)
+  if (!consent) { creditNudge.value = true; consentBox.value?.focus(); return }
+  void c.buyCredits(pack, consent)
+}
 
 /** Where the question is anchored: the current video time and the selected round, if any. */
 const anchor = computed(() => { const m = matchMoment({ analysisId: props.analysisId, position: props.position, round: props.round }); return m ? momentLabel(m) : '' })
@@ -61,8 +72,9 @@ onBeforeUnmount(() => { c.clear(); cleanups.forEach(fn => fn()); window.removeEv
       <details v-if="!history.usage.unlimited" class="ask3-credits">
         <summary class="uf-t3">Add Coach Credits</summary>
         <p class="uf-t4">One credit per extra question when your included allowance runs out. Confirm the price at checkout.</p>
+        <PurchaseConsentBox ref="consentBox" v-model="creditConsent" product="coach_credits" :nudge="creditNudge" />
         <div class="ask3-packs">
-          <UfButton v-for="pack in CREDIT_PACKS" :key="pack.id" :disabled="checkoutBusy" @click="c.buyCredits(pack.id)">{{ pack.label }}</UfButton>
+          <UfButton v-for="pack in CREDIT_PACKS" :key="pack.id" :disabled="checkoutBusy" @click="buy(pack.id)">{{ pack.label }}</UfButton>
         </div>
       </details>
     </template>
