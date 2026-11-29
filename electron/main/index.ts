@@ -287,7 +287,7 @@ import { PerformanceManager } from './performance-manager'
 import { TrainerBridge } from './trainer-bridge'
 import type { MatchData } from './riot-types'
 import log from 'electron-log'
-import { setupMainProcessErrorHandlers, reportError, reportDiagnostic } from './error-reporter'
+import { setupMainProcessErrorHandlers, reportError, reportDiagnostic, setDiskFullAction } from './error-reporter'
 import { recordErrorActivity, clearErrorActivity, recentErrorActivity } from './error-activity'
 import { runSelftest } from './selftest'
 import { createDiagnosticReporter, type DiagnosticEvent, type DiagnosticRateState } from './diagnostic-reporter'
@@ -1090,6 +1090,25 @@ function wireRecorderStatus(rec: OBSRecorder, label: string): void {
     logActivity('Recording couldn\'t stop — restart OBS. UpForge will try again when the next game starts.')
     notifyRecordingUx('Recording couldn\'t stop — restart OBS.', 'UpForge — Recording')
   }
+  rec.onDiskSpaceStop = ({ freeBytes, outputPath }) => {
+    log.warn(`[Main] ${label} recording stopped early — drive nearly full (${formatFreeDiskLabel(freeBytes)})`)
+    const message = outputPath
+      ? `Your drive is almost full (${formatFreeDiskLabel(freeBytes)}), so recording stopped to keep what was already saved. The match so far is kept. Free up space before the next match.`
+      : `Your drive is almost full (${formatFreeDiskLabel(freeBytes)}), so recording stopped. UpForge has not deleted anything. Free up space before the next match.`
+    logActivity(message)
+    mainWindow?.webContents.send('app:warning', {
+      message,
+      actionLabel: 'Free up space',
+      actionRoute: '/settings?tab=recording',
+    })
+    showAppNotification({
+      title: 'UpForge — Drive Almost Full',
+      body: message,
+      silent: true,
+      allowDuringRecording: true,
+      onClick: openRecordingStorageSettings,
+    })
+  }
   rec.onRecoveredDuringMatch = () => {
     logActivity('OBS reconnected mid-match — recording continues')
     tray?.setToolTip('UpForge — Recording')
@@ -1205,6 +1224,7 @@ let scheduleFocusSyncAfterMatch: (game: string) => void = () => {}
 
 // Set up crash/error reporting now that authManager is available
 setupMainProcessErrorHandlers(authManager)
+setDiskFullAction(openRecordingStorageSettings)
 trainerBridge.setAuthManager(authManager)
 
 wireRecorderStatus(obsRecorder, 'OBS')
@@ -1946,6 +1966,12 @@ function rememberSkippedMatch(game: string, message: string): void {
   const lastSkippedMatch = { game, message, at: Date.now() }
   try { settingsManager?.save({ lastSkippedMatch }) } catch (err) { log.warn('[Recorder] could not save skipped-match notice:', err) }
   mainWindow?.webContents.send('recording:match-skipped', lastSkippedMatch)
+}
+
+/** Storage action for a full drive: Settings → Recording lists recordings and the save folder. */
+function openRecordingStorageSettings(): void {
+  focusMainWindow()
+  mainWindow?.webContents.send('app:navigate', '/settings?tab=recording')
 }
 
 function notifyRecordingUx(message: string, notificationTitle = 'UpForge — Recording'): void {

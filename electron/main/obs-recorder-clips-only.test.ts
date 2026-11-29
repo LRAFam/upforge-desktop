@@ -13,7 +13,7 @@ vi.mock('obs-websocket-js', () => ({
 }))
 vi.mock('electron', () => ({ app: { getPath: () => mock.root, getAppPath: () => mock.root }, nativeImage: {} }))
 vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
-vi.mock('./disk-space', () => ({ getFreeDiskSpace: vi.fn(async () => Infinity), CRITICAL_FREE_DISK_BYTES: 100, WARN_FREE_DISK_BYTES: 200 }))
+vi.mock('./disk-space', () => ({ getFreeDiskSpace: vi.fn(async () => Infinity), getFreeDiskSpaceIfKnown: vi.fn(async () => Infinity), CRITICAL_FREE_DISK_BYTES: 100, STOP_RECORDING_FREE_DISK_BYTES: 50, WARN_FREE_DISK_BYTES: 200 }))
 vi.mock('./obs-setup', () => ({ UPFORGE_SCENE_NAME: 'UpForge', retargetUpForgeCapture: vi.fn(), fitUpForgeCaptureToCanvas: vi.fn(), getUpForgeSceneIdentity: vi.fn(async () => null) }))
 vi.mock('./game-window-finder', () => ({ resolveObsCaptureWindow: async () => 'CS2', findObsWindowString: async () => null }))
 

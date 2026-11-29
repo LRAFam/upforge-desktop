@@ -8,13 +8,13 @@ import { runObsTestRecording } from './obs-preflight'
 import { withObsRecordingOperation } from './obs-recording-operation'
 import { startRecordingWhenReady } from './recording-start'
 import { getUpForgeSceneIdentity, retargetUpForgeCapture } from './obs-setup'
-import { getFreeDiskSpace } from './disk-space'
+import { getFreeDiskSpace, getFreeDiskSpaceIfKnown } from './disk-space'
 
 const mock = vi.hoisted(() => ({ call: vi.fn(), on: vi.fn(), fileSize: 100, root: '' }))
 vi.mock('obs-websocket-js', () => ({ OBSWebSocket: class { call = mock.call; on = mock.on } }))
 vi.mock('electron', () => ({ app: { getPath: () => mock.root, getAppPath: () => mock.root }, nativeImage: {} }))
 vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
-vi.mock('./disk-space', () => ({ getFreeDiskSpace: vi.fn(async () => Infinity), CRITICAL_FREE_DISK_BYTES: 100, WARN_FREE_DISK_BYTES: 200 }))
+vi.mock('./disk-space', () => ({ getFreeDiskSpace: vi.fn(async () => Infinity), getFreeDiskSpaceIfKnown: vi.fn(async () => Infinity), CRITICAL_FREE_DISK_BYTES: 100, STOP_RECORDING_FREE_DISK_BYTES: 50, WARN_FREE_DISK_BYTES: 200 }))
 vi.mock('./obs-setup', () => ({ UPFORGE_SCENE_NAME: 'UpForge', retargetUpForgeCapture: vi.fn(), fitUpForgeCaptureToCanvas: vi.fn(), getUpForgeSceneIdentity: vi.fn(async () => null) }))
 vi.mock('./game-window-finder', () => ({ resolveObsCaptureWindow: async () => 'CS2', findObsWindowString: async () => null }))
 vi.mock('fs', async (original) => ({
@@ -1160,5 +1160,73 @@ describe('disk exhaustion at recording startup', () => {
       expect(mock.call).not.toHaveBeenCalledWith('StartRecord')
       expect(fs.readFileSync(video, 'utf8')).toBe('saved match bytes')
     } finally { mkdir.mockRestore() }
+  })
+})
+
+describe('disk exhaustion while recording (card 1034)', () => {
+  function liveRecording(freeBytes: number | null) {
+    let active = true
+    let bytes = 1000
+    mock.call.mockImplementation(async (method) => {
+      if (method === 'StopRecord') { active = false; return { outputPath: '/tmp/match.mp4' } }
+      return { outputActive: active, outputBytes: active ? bytes += 500 : bytes }
+    })
+    vi.mocked(getFreeDiskSpaceIfKnown).mockResolvedValue(freeBytes)
+    const rec = recorder()
+    Object.assign(rec, { _recordingSaveDir: mock.root })
+    rec.onDiskSpaceStop = vi.fn()
+    ;(rec as unknown as { _startProgressWatch(): void })._startProgressWatch()
+    return rec
+  }
+  afterEach(() => { vi.mocked(getFreeDiskSpaceIfKnown).mockResolvedValue(Infinity) })
+
+  it('stops cleanly when the drive is nearly full and keeps the footage for the match end', async () => {
+    const earlier = path.join(mock.root, 'earlier-match.mkv')
+    fs.writeFileSync(earlier, 'saved match bytes')
+    const rec = liveRecording(10)
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(mock.call).toHaveBeenCalledWith('StopRecord')
+    expect(rec.hasRecordingFailure()).toBe(false)
+    expect(rec.isRecording()).toBe(false)
+    expect(rec.onDiskSpaceStop).toHaveBeenCalledTimes(1)
+    expect(rec.onDiskSpaceStop).toHaveBeenCalledWith({ freeBytes: 10, outputPath: '/tmp/match.mp4' })
+    // A normal stop status — not a "recording lost" error.
+    expect(rec.onStatusChange).toHaveBeenCalledWith(false, undefined, 'stop')
+    expect(rec.onStatusChange).not.toHaveBeenCalledWith(false, expect.any(String), undefined)
+    // The match end still gets the file recorded so far.
+    const atMatchEnd = rec.stop()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(await atMatchEnd).toBe('/tmp/match.mp4')
+    expect(fs.readFileSync(earlier, 'utf8')).toBe('saved match bytes')
+    // Stopped once; no further watch checks after the early stop.
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(mock.call.mock.calls.filter(([m]) => m === 'StopRecord')).toHaveLength(1)
+    expect(rec.onDiskSpaceStop).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps recording when free space cannot be measured', async () => {
+    const rec = liveRecording(null)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(mock.call).not.toHaveBeenCalledWith('StopRecord')
+    expect(rec.onDiskSpaceStop).not.toHaveBeenCalled()
+    expect(rec.isRecording()).toBe(true)
+  })
+
+  it('keeps recording while there is enough space', async () => {
+    const rec = liveRecording(10_000)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(mock.call).not.toHaveBeenCalledWith('StopRecord')
+    expect(rec.isRecording()).toBe(true)
+  })
+
+  it('names the full drive when OBS has already stopped writing', async () => {
+    mock.call.mockResolvedValue({ outputActive: false, outputBytes: 1000 })
+    vi.mocked(getFreeDiskSpaceIfKnown).mockResolvedValue(0)
+    const rec = recorder()
+    Object.assign(rec, { _recordingSaveDir: mock.root })
+    ;(rec as unknown as { _startProgressWatch(): void })._startProgressWatch()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(rec.hasRecordingFailure()).toBe(true)
+    expect(rec.onStatusChange).toHaveBeenCalledWith(false, expect.stringMatching(/drive is full.*not deleted anything/), undefined)
   })
 })
