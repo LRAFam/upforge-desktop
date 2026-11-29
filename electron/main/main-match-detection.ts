@@ -65,6 +65,7 @@ import { removeLegacyCs2DemoConfig } from './cs2-steam-setup'
 import { resolveCs2LocalPlayerName } from './cs2-player-identity'
 import { uploadsSourceReplay, usesDemoReplay, gameNeedsLiveMatchWindow } from './game-capabilities'
 import { buildMatchEndTimeline, fetchLiveClientTimeline } from './match-end-timeline'
+import { matchContextFromTimeline, type RecordingMatchContext } from './recording-session-log'
 import { scheduleLateClipRetry } from './late-clip-retry'
 import type { MainRuntimeBindings } from './main-runtime-context'
 
@@ -537,6 +538,36 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
       }
     }
 
+    /** Live map/agent/match id of the recording session, persisted (see RecordingMatchContext). */
+    function noteLiveMatchContext(game: string): void {
+      try {
+        const context: RecordingMatchContext = {}
+        if (game === 'valorant') {
+          const live = mainProcess.riotLocalApi.getLiveMatchContext()
+          const diag = mainProcess.riotLocalApi.getDiagnostics()
+          Object.assign(context, {
+            matchId: live.matchId, map: live.map, agent: live.agent, gameMode: live.gameMode,
+            puuid: diag.ownPuuid, region: diag.region, playerName: diag.playerName, playerTag: diag.playerTag,
+          })
+        } else if (game === 'lol') {
+          const live = mainProcess.lolLiveClientApi.getLiveMatchContext()
+          Object.assign(context, { map: live?.map ?? null, agent: live?.champion ?? null })
+        } else if (game === 'deadlock') {
+          const lobbyMatchId = getDeadlockLobbyMatchId()
+          Object.assign(context, {
+            matchId: lobbyMatchId != null ? String(lobbyMatchId) : null,
+            map: getDeadlockMap(), agent: getDeadlockHero(),
+          })
+        } else if (game === 'cs2') {
+          Object.assign(context, { map: mainProcess.currentGsiMapName, gameMode: mainProcess.currentMatchGameMode })
+        }
+        if (context.map) context.map = resolveMapLabel(game, context.map)
+        mainProcess.recordingSessionLog().noteMatch(game, mainProcess.currentRecordingStartTime, context)
+      } catch (err) {
+        log.warn('[MatchEnd] Could not save live match context:', err)
+      }
+    }
+
     let handleMatchEndRunning = false
     const runMatchEndSerially = createSerialRunner()
     /**
@@ -585,6 +616,9 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
 
       let timeline: MatchData | null = null
       let pendingReplayPath: string | null = null
+
+      // Save what is known now: stop() can wait ~30 s+ for Riot stats before the row exists.
+      if (!captureNeverStarted) noteLiveMatchContext(game)
 
       const [liveTimeline, stoppedPath] = await Promise.all([
         fetchLiveClientTimeline(game, {
@@ -727,6 +761,11 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
         valorantLiveMode: mainProcess.riotLocalApi.getLastGameMode(),
       })
       const autoAnalyse = config?.autoAnalyse !== false
+      if (!captureNeverStarted) {
+        mainProcess.recordingSessionLog().noteMatch(game, mainProcess.currentRecordingStartTime, {
+          ...matchContextFromTimeline(timeline), map, agent, gameMode,
+        })
+      }
 
       async function maybeUploadDemoOnly(reason: string): Promise<void> {
         if (!autoAnalyse || !usesDemoReplay(game)) return
@@ -2615,6 +2654,7 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
             const ctx = mainProcess.lolLiveClientApi.getLiveMatchContext()
             if (ctx?.champion || ctx?.map) {
               mainProcess.discordRPC.setInGame(game, { map: ctx.map, agent: ctx.champion })
+              noteLiveMatchContext(game)
             }
           }
 
@@ -2638,6 +2678,7 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
               shippingProcessRunning: mainProcess.cachedShippingProcessUp,
               state,
             })
+            if (!mainProcess.matchHandled) noteLiveMatchContext(game)
           }
           if (state?.sessionLoopState === 'INGAME') {
             mainProcess.riotLocalApi.setGameplayStartTime(Date.now())

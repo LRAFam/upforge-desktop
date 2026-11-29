@@ -23,7 +23,7 @@ export interface AnalyseReadiness {
 export type ReadinessRecording = { id?: string } & Pick<
   PendingRecording,
   'game' | 'recordedAt' | 'timeline' | 'clipsOnly' | 'matchId' | 'path' | 'cloudArchived' | 'archiveId' | 'gameMode'
->
+> & Partial<Pick<PendingRecording, 'orphanedImport' | 'orphanRecoveryError' | 'matchStatsSyncPaused' | 'analysed'>>
 
 export interface GameAnalyseModule {
   id: 'valorant' | 'lol' | 'cs2' | 'deadlock'
