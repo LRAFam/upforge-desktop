@@ -169,11 +169,14 @@ describe('useAskMatch (mocked IPC — never a real paid call)', () => {
   it('only opens Stripe checkout URLs for credit packs', async () => {
     const api = mockApi()
     const c = useAskMatch(api, ctx())
-    await c.buyCredits('starter')
-    expect(api.credits).toHaveBeenCalledWith('starter')
+    await c.buyCredits('starter', null)
+    expect(api.credits).not.toHaveBeenCalled()
+    const consent = { accept_no_refund: true as const, accept_immediate_start: true as const }
+    await c.buyCredits('starter', consent)
+    expect(api.credits).toHaveBeenCalledWith('starter', consent)
     expect(api.openUrl).toHaveBeenCalledWith('https://checkout.stripe.com/pay/abc')
     api.credits.mockResolvedValueOnce({ ok: true as const, data: { checkout_url: 'https://evil.example/pay' } })
-    await c.buyCredits('value')
+    await c.buyCredits('value', consent)
     expect(api.openUrl).toHaveBeenCalledTimes(1)
     expect(c.error.value).toMatch(/Could not open checkout/)
   })

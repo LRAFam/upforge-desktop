@@ -2,6 +2,8 @@
 import { openUpgrade as startUpgrade } from '../../lib/upgrade'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
+import PurchaseConsentBox from '../purchase/PurchaseConsentBox.vue'
+import { purchaseConsentBody } from '../../lib/purchase-consent'
 import { coachAccessState, coachQuestionPayload, validCoachHistory, type CoachMoment, type CoachHistory, type CoachQuestion } from '../../lib/workspace-coach'
 const props = defineProps<{ moments: CoachMoment[] | null }>()
 const question = ref('')
@@ -51,12 +53,17 @@ async function ask() {
   } catch { if (current === generation) error.value = 'Request status unknown. Retry checks the same question without charging twice.' }
   finally { if (current === generation) sending.value = false }
 }
+/** Coach Credits are one-time: one required, unticked no-refund box before any pack button. */
+const creditConsent = ref(false), creditNudge = ref(false)
+const consentBox = ref<{ focus: () => void } | null>(null)
 async function credits(pack: string) {
   if (checkoutBusy.value) return
+  const consent = purchaseConsentBody(creditConsent.value)
+  if (!consent) { creditNudge.value = true; consentBox.value?.focus(); return }
   checkoutBusy.value = true
   const current = generation
   try {
-    const result = await window.api.workspaceCoach.credits(pack)
+    const result = await window.api.workspaceCoach.credits(pack, consent)
     if (current !== generation) return
     if (!result.ok) { error.value = result.error; return }
     const url = new URL(result.data.checkout_url)
@@ -96,7 +103,7 @@ function stamp(n: number) { return `${Math.floor(n / 60)}:${Math.floor(n % 60).t
         <label>Your question<textarea v-model="question" maxlength="1000" rows="3" :disabled="sending || !!pending" placeholder="What would you like to understand?" /></label>
         <button class="primary" type="button" :disabled="sending || working || !canSubmit || !question.trim()" @click="ask">{{ sending || working ? 'Coach is working…' : pending ? 'Retry this question' : access === 'exhausted' ? 'No questions available' : access === 'credit' ? 'Ask using 1 credit' : 'Ask coach' }}</button>
         <p v-if="pending">This question keeps its original moments when retried.</p><button v-if="pending" type="button" :disabled="sending" @click="pending = null">Edit as a new question</button>
-        <details v-if="history && !history.usage.unlimited"><summary class="credit-summary">Add Coach Credits</summary><p>One credit per extra question when your included allowance runs out. Confirm the price at checkout.</p><button v-for="pack in [{id:'starter',label:'50 credits'}, {id:'value',label:'150 credits'}, {id:'power',label:'500 credits'}]" :key="pack.id" type="button" :disabled="checkoutBusy" @click="credits(pack.id)">{{ pack.label }}</button></details>
+        <details v-if="history && !history.usage.unlimited"><summary class="credit-summary">Add Coach Credits</summary><p>One credit per extra question when your included allowance runs out. Confirm the price at checkout.</p><PurchaseConsentBox ref="consentBox" v-model="creditConsent" product="coach_credits" :nudge="creditNudge" /><button v-for="pack in [{id:'starter',label:'50 credits'}, {id:'value',label:'150 credits'}, {id:'power',label:'500 credits'}]" :key="pack.id" type="button" :disabled="checkoutBusy" @click="credits(pack.id)">{{ pack.label }}</button></details>
       </template>
       <article v-for="item in history?.items" :key="item.id"><p class="question">{{ item.question }}</p><p class="anchors">{{ item.moments.map((m,i) => `${i === 0 ? 'A' : 'B'} ${stamp(m.position)}${m.round === null ? '' : ` · R${m.round + 1}`}`).join(' / ') }}</p><p v-if="item.status === 'complete'" class="answer">{{ item.answer }}</p><p v-else role="status">{{ item.status === 'failed' ? 'Could not answer. Your allowance was returned.' : 'Preparing your answer…' }}</p></article>
     </template>

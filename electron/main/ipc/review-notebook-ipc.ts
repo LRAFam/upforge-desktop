@@ -1,5 +1,6 @@
 import type { IpcMain } from 'electron'
 import type { AuthManager } from '../auth-manager'
+import { CONSENT_MISSING_ERROR, isPurchaseConsentBody } from '../../../src/lib/purchase-consent'
 
 export function setupReviewNotebookHandlers(ipc: IpcMain, auth: AuthManager) {
   const personalRequest = async (method: 'get' | 'put', body: unknown) => {
@@ -67,22 +68,25 @@ export function setupReviewNotebookHandlers(ipc: IpcMain, auth: AuthManager) {
   }
   ipc.handle('workspace-coach:history', (_event, id: number) => coachRequest('get', id))
   ipc.handle('workspace-coach:ask', (_event, id: number, body: unknown) => coachRequest('post', id, body))
-  ipc.handle('account:report-checkout', async () => {
+  // One-time purchases need the renderer's no-refund tick box (both consents); the API refuses without them.
+  ipc.handle('account:report-checkout', async (_event, consent?: unknown) => {
     const token = auth.getToken(), owner = auth.getUser()?.id
     if (!token || !owner) return { ok: false, error: 'Sign in to buy report credits.' }
+    if (!isPurchaseConsentBody(consent)) return { ok: false, error: CONSENT_MISSING_ERROR }
     try {
-      const result = await auth.getApi().post('/api/payment/bundle-checkout', { bundle: '3-pack' })
+      const result = await auth.getApi().post('/api/payment/bundle-checkout', { bundle: '3-pack', ...consent })
       if (auth.getToken() !== token || auth.getUser()?.id !== owner) return { ok: false, error: 'Your account changed.' }
       const url = new URL(result.data.checkout_url)
       if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') throw new Error('Invalid checkout destination')
       return { ok: true, data: { checkout_url: url.toString() } }
     } catch { return { ok: false, error: 'Could not open checkout. Check your balance before retrying.' } }
   })
-  ipc.handle('workspace-coach:credits', async (_event, pack: string) => {
+  ipc.handle('workspace-coach:credits', async (_event, pack: string, consent?: unknown) => {
     if (!['starter', 'value', 'power'].includes(pack) || !auth.getToken()) return { ok: false, error: 'Choose a credit pack while signed in.' }
+    if (!isPurchaseConsentBody(consent)) return { ok: false, error: CONSENT_MISSING_ERROR }
     const token = auth.getToken()
     try {
-      const result = await auth.getApi().post('/api/payment/chat-credit-checkout', { pack })
+      const result = await auth.getApi().post('/api/payment/chat-credit-checkout', { pack, ...consent })
       if (auth.getToken() !== token) return { ok: false, error: 'Your account changed.' }
       return { ok: true, data: result.data }
     } catch { return { ok: false, error: 'Checkout unavailable. No credits have been purchased.' } }

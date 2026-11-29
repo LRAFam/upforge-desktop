@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { PurchaseConsentBody } from '../../src/lib/purchase-consent'
 
 const api = {
   firstSessionRecovery: {
@@ -28,10 +29,10 @@ const api = {
   workspaceCoach: {
     history: (id: number) => ipcRenderer.invoke('workspace-coach:history', id),
     ask: (id: number, body: import('../../src/lib/workspace-coach').CoachQuestion) => ipcRenderer.invoke('workspace-coach:ask', id, body),
-    credits: (pack: string) => ipcRenderer.invoke('workspace-coach:credits', pack),
+    credits: (pack: string, consent: PurchaseConsentBody) => ipcRenderer.invoke('workspace-coach:credits', pack, consent),
   },
   personalReview: { get: (source: unknown) => ipcRenderer.invoke('personal-review:get', source), save: (document: unknown) => ipcRenderer.invoke('personal-review:save', document) },
-  accountUsage: { get: () => ipcRenderer.invoke('account:usage'), buyReports: () => ipcRenderer.invoke('account:report-checkout') },
+  accountUsage: { get: () => ipcRenderer.invoke('account:usage'), buyReports: (consent: PurchaseConsentBody) => ipcRenderer.invoke('account:report-checkout', consent) },
   roundReview: {
     allowance: () => ipcRenderer.invoke('round-review:allowance'),
     list: (jobId: string) => ipcRenderer.invoke('round-review:list', jobId),

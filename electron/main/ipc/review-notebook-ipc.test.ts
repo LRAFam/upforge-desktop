@@ -68,18 +68,33 @@ it('personal review sends scoped requests and drops responses after account chan
   expect(await s.handlers.get('personal-review:get')!({}, source)).toMatchObject({ ok: false })
 })
 
+const CONSENT = { accept_no_refund: true, accept_immediate_start: true }
+
 it('report checkout is authenticated, uses the report pack, and rejects unsafe or stale destinations', async () => {
   const s = setup()
   s.setOwner(null)
-  expect(await s.handlers.get('account:report-checkout')!()).toMatchObject({ ok: false })
+  expect(await s.handlers.get('account:report-checkout')!({}, CONSENT)).toMatchObject({ ok: false })
   expect(s.post).not.toHaveBeenCalled()
   s.setOwner(1)
-  expect(await s.handlers.get('account:report-checkout')!()).toMatchObject({ ok: true })
-  expect(s.post).toHaveBeenCalledWith('/api/payment/bundle-checkout', { bundle: '3-pack' })
+  expect(await s.handlers.get('account:report-checkout')!({}, CONSENT)).toMatchObject({ ok: true })
+  expect(s.post).toHaveBeenCalledWith('/api/payment/bundle-checkout', { bundle: '3-pack', ...CONSENT })
   s.post.mockResolvedValue({ data: { checkout_url: 'https://example.com/pay' } })
-  expect(await s.handlers.get('account:report-checkout')!()).toMatchObject({ ok: false })
+  expect(await s.handlers.get('account:report-checkout')!({}, CONSENT)).toMatchObject({ ok: false })
   s.post.mockImplementation(async () => { s.setOwner(2); return { data: { checkout_url: 'https://checkout.stripe.com/c/pay/private' } } })
-  const result = await s.handlers.get('account:report-checkout')!()
+  const result = await s.handlers.get('account:report-checkout')!({}, CONSENT)
   expect(result).toMatchObject({ ok: false })
   expect(JSON.stringify(result)).not.toContain('private')
+})
+
+it('one-time checkouts need the no-refund consent before any API call', async () => {
+  const s = setup()
+  s.setOwner(1)
+  for (const consent of [undefined, {}, { accept_no_refund: true }, { ...CONSENT, extra: 1 }]) {
+    expect(await s.handlers.get('account:report-checkout')!({}, consent)).toEqual({ ok: false, error: 'Tick the no-refund box before you buy.' })
+    expect(await s.handlers.get('workspace-coach:credits')!({}, 'starter', consent)).toEqual({ ok: false, error: 'Tick the no-refund box before you buy.' })
+  }
+  expect(s.post).not.toHaveBeenCalled()
+  s.post.mockResolvedValue({ data: { checkout_url: 'https://checkout.stripe.com/c/pay/credits' } })
+  expect(await s.handlers.get('workspace-coach:credits')!({}, 'value', CONSENT)).toMatchObject({ ok: true })
+  expect(s.post).toHaveBeenCalledWith('/api/payment/chat-credit-checkout', { pack: 'value', ...CONSENT })
 })
