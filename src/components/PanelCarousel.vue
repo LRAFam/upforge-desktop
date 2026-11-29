@@ -132,7 +132,7 @@ function onLeave() {
 }
 
 .panel-carousel__label {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;

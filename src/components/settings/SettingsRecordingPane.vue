@@ -301,7 +301,7 @@ const statusItems = computed<StatusItem[]>(() => {
               </div>
               <div class="min-w-0">
                 <p class="truncate text-xs font-semibold">{{ mode.label }}</p>
-                <p v-if="mode.hint" class="mt-0.5 text-[11px] text-gray-600">{{ mode.hint }}</p>
+                <p v-if="mode.hint" class="mt-0.5 text-[12px] text-gray-600">{{ mode.hint }}</p>
               </div>
             </div>
           </button>
@@ -323,11 +323,11 @@ const statusItems = computed<StatusItem[]>(() => {
             class="w-full rounded-xl border border-white/[0.10] bg-black/30 px-3 py-2 text-xs text-gray-200 placeholder:text-gray-600 focus:border-orange-500/40 focus:outline-none"
             @change="debouncedSave()"
           />
-          <p class="mt-1 text-[11px] text-gray-600">Only needed if clips miss your kills — must match your CS2 name.</p>
+          <p class="mt-1 text-[12px] text-gray-600">Only needed if clips miss your kills — must match your CS2 name.</p>
         </div>
         <div>
           <label class="mb-1 block text-xs text-gray-400">Demo folder</label>
-          <p class="text-[11px] font-mono text-gray-500 truncate mb-2">{{ settings.cs2DemoDir || 'Auto-detect via Steam' }}</p>
+          <p class="text-[12px] font-mono text-gray-500 truncate mb-2">{{ settings.cs2DemoDir || 'Auto-detect via Steam' }}</p>
           <div class="flex flex-wrap gap-2">
             <button type="button" class="rounded-xl border border-white/[0.10] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-gray-300 hover:text-white transition-colors" :disabled="cs2Detecting" @click="detectCs2DemoDir">
               {{ cs2Detecting ? 'Detecting…' : 'Detect folder' }}
@@ -363,8 +363,8 @@ const statusItems = computed<StatusItem[]>(() => {
             @click="setRecordingPreset('coaching')"
           >
             <p class="text-xs font-semibold text-gray-100">Coaching</p>
-            <p class="mt-1 text-[11px] font-medium text-gray-300">720p · 5 Mbps · 30 fps</p>
-            <p class="mt-1.5 text-[11px] text-gray-600">Best for AI analysis and fast uploads (~1.3 GB / match)</p>
+            <p class="mt-1 text-[12px] font-medium text-gray-300">720p · 5 Mbps · 30 fps</p>
+            <p class="mt-1.5 text-[12px] text-gray-600">Best for AI analysis and fast uploads (~1.3 GB / match)</p>
           </button>
           <button
             type="button"
@@ -376,14 +376,14 @@ const statusItems = computed<StatusItem[]>(() => {
           >
             <div class="flex items-center gap-2">
               <p class="text-xs font-semibold text-gray-100">Creator</p>
-              <span v-if="!hasProAccess" class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Pro</span>
+              <span v-if="!hasProAccess" class="text-[12px] font-semibold uppercase tracking-wide text-gray-500">Pro</span>
             </div>
-            <p class="mt-1 text-[11px] font-medium text-gray-300">
+            <p class="mt-1 text-[12px] font-medium text-gray-300">
               {{ settings.recordingPreset === 'creator' && settings.recordingQuality === '720p'
                 ? '720p · 5 Mbps · 30 fps'
                 : '1080p · 10 Mbps · 60 fps' }}
             </p>
-            <p class="mt-1.5 text-[11px] text-gray-600">
+            <p class="mt-1.5 text-[12px] text-gray-600">
               <template v-if="hasProAccess">Higher quality local VODs. Resolution syncs to OBS.</template>
               <template v-else>Pro feature. Higher quality for streaming and content creation.</template>
             </p>
@@ -402,7 +402,7 @@ const statusItems = computed<StatusItem[]>(() => {
             @click="setCreatorQuality('720p')"
           >
             <p class="text-xs font-semibold text-gray-100">720p</p>
-            <p class="mt-0.5 text-[11px] text-gray-500">5 Mbps · 30 fps</p>
+            <p class="mt-0.5 text-[12px] text-gray-500">5 Mbps · 30 fps</p>
           </button>
           <button
             type="button"
@@ -413,10 +413,10 @@ const statusItems = computed<StatusItem[]>(() => {
             @click="setCreatorQuality('1080p')"
           >
             <p class="text-xs font-semibold text-gray-100">1080p</p>
-            <p class="mt-0.5 text-[11px] text-gray-500">10 Mbps · 60 fps · ~3 GB / match</p>
+            <p class="mt-0.5 text-[12px] text-gray-500">10 Mbps · 60 fps · ~3 GB / match</p>
           </button>
         </div>
-        <p v-if="settings.recordingPreset === 'creator'" class="text-[11px] text-gray-600">
+        <p v-if="settings.recordingPreset === 'creator'" class="text-[12px] text-gray-600">
           Coaching uploads are compressed automatically. Your local file stays at full quality.
         </p>
         <SettingsRow label="Audio" hint="UpForge records whatever audio your OBS captures. By default that is game sound and your microphone, so voice chat can be in the recording. To change it, mute or remove sources in OBS → Settings → Audio." />
@@ -460,11 +460,11 @@ const statusItems = computed<StatusItem[]>(() => {
           <div>
             <p class="text-xs font-medium text-gray-300">Storage usage</p>
             <p class="mt-1 text-xs" :class="diskSpaceCritical ? 'text-red-300/90' : diskSpaceLow ? 'text-orange-300/90' : 'text-gray-500'">{{ storageSummary }}</p>
-            <p v-if="storageEstimateLabel" class="mt-1 text-[11px] text-gray-600">{{ storageEstimateLabel }}</p>
+            <p v-if="storageEstimateLabel" class="mt-1 text-[12px] text-gray-600">{{ storageEstimateLabel }}</p>
           </div>
           <button type="button" class="rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs font-medium text-gray-300 transition-colors hover:border-white/[0.14] hover:text-white" @click="openRecordingsFolder">Open folder</button>
         </div>
-        <p v-if="diskSpaceLow" class="text-[11px] leading-relaxed text-orange-300/80">
+        <p v-if="diskSpaceLow" class="text-[12px] leading-relaxed text-orange-300/80">
           Low disk space can cut recordings short. Upload pending VODs to the cloud, then remove local copies you no longer need.
         </p>
         <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
@@ -473,11 +473,11 @@ const statusItems = computed<StatusItem[]>(() => {
             :style="{ width: storageUsagePercent + '%', backgroundColor: 'var(--game-accent, #ef4444)' }"
           />
         </div>
-        <div class="mt-2 flex items-center justify-between text-[11px] text-gray-500">
+        <div class="mt-2 flex items-center justify-between text-[12px] text-gray-500">
           <span>Local budget</span>
           <span>{{ storageSoftLimitLabel }}</span>
         </div>
-        <p class="mt-3 text-[11px] leading-relaxed text-gray-600">
+        <p class="mt-3 text-[12px] leading-relaxed text-gray-600">
           This is storage on your device, separate from your cloud allowance.
           After confirming a cloud upload, you can remove its local copy and keep reviewing from the cloud.
         </p>
@@ -512,15 +512,15 @@ const statusItems = computed<StatusItem[]>(() => {
             Remove {{ storageBreakdown.orphanCount }} untracked file{{ storageBreakdown.orphanCount === 1 ? '' : 's' }} ({{ formatBytes(storageBreakdown.orphanBytes) }})
           </button>
         </div>
-        <p v-if="storageBreakdown.legacyDuplicateBytes > 0" class="mt-2 text-[11px] text-gray-500">
+        <p v-if="storageBreakdown.legacyDuplicateBytes > 0" class="mt-2 text-[12px] text-gray-500">
           Legacy duplicate recordings ({{ formatBytes(storageBreakdown.legacyDuplicateBytes) }}) are removed automatically on launch.
         </p>
-        <p v-if="storageMessage" class="mt-2 text-[11px]" :class="storageMessageError ? 'text-red-400' : 'text-green-400'">{{ storageMessage }}</p>
+        <p v-if="storageMessage" class="mt-2 text-[12px]" :class="storageMessageError ? 'text-red-400' : 'text-green-400'">{{ storageMessage }}</p>
       </div>
 
       <div>
         <label class="mb-1 block text-xs text-gray-400">Highlight clips to capture</label>
-        <p class="mb-2 text-[11px] text-gray-600">Choose which moments UpForge auto-saves after each match. Manual hotkey clips ({{ clipHotkeyLabel }}) are always saved.</p>
+        <p class="mb-2 text-[12px] text-gray-600">Choose which moments UpForge auto-saves after each match. Manual hotkey clips ({{ clipHotkeyLabel }}) are always saved.</p>
         <div class="space-y-1.5">
           <button
             v-for="opt in clipCaptureOptions"
@@ -531,7 +531,7 @@ const statusItems = computed<StatusItem[]>(() => {
           >
             <span class="min-w-0">
               <span class="block text-xs font-medium text-gray-200">{{ opt.label }}</span>
-              <span class="block text-[11px] text-gray-600">{{ opt.hint }}</span>
+              <span class="block text-[12px] text-gray-600">{{ opt.hint }}</span>
             </span>
             <SettingsToggle :label="opt.label" :on="!!settings.clipCapture?.[opt.key]" @click.stop="toggleClipCapture(opt.key)" />
           </button>

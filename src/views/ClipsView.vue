@@ -22,7 +22,7 @@
       <span>{{ clips.length }} clips · {{ showAllGames ? 'All games' : theme.shortName }}</span>
       <div class="flex flex-wrap items-center gap-2">
         <button
-          class="rounded-lg border px-2.5 py-1 text-[10px] font-medium transition-colors"
+          class="rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-colors"
           :class="showAllGames ? 'border-white/15 text-gray-300' : 'border-white/[0.08] text-gray-600 hover:text-gray-400'"
           @click="toggleAllGames"
         >
@@ -75,7 +75,7 @@
         </button>
       </div>
       <div class="flex items-center gap-2">
-        <label class="text-[11px] font-medium uppercase tracking-[0.18em] text-gray-600">Group</label>
+        <label class="text-[12px] font-medium uppercase tracking-[0.18em] text-gray-600">Group</label>
         <select
           v-model="groupMode"
           class="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs font-medium text-gray-200 outline-none transition-colors focus:border-red-500/30"
@@ -84,10 +84,10 @@
           <option value="date">By date</option>
         </select>
         <template v-if="groupMode === 'match' && matchGroups.length > 1">
-          <button type="button" class="text-[10px] text-gray-600 hover:text-gray-400" @click="expandAllMatches">Expand all</button>
-          <button type="button" class="text-[10px] text-gray-600 hover:text-gray-400" @click="collapseAllMatches">Collapse</button>
+          <button type="button" class="text-[12px] text-gray-600 hover:text-gray-400" @click="expandAllMatches">Expand all</button>
+          <button type="button" class="text-[12px] text-gray-600 hover:text-gray-400" @click="collapseAllMatches">Collapse</button>
         </template>
-        <label class="text-[11px] font-medium uppercase tracking-[0.18em] text-gray-600">Sort</label>
+        <label class="text-[12px] font-medium uppercase tracking-[0.18em] text-gray-600">Sort</label>
         <select
           v-model="sortOrder"
           class="rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs font-medium text-gray-200 outline-none transition-colors focus:border-red-500/30"
@@ -104,14 +104,14 @@
       <p class="text-xs text-cyan-200/90">Showing clips from this match only</p>
       <button
         type="button"
-        class="rounded-lg border border-cyan-500/30 px-2.5 py-1 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/15 transition-colors"
+        class="rounded-lg border border-cyan-500/30 px-2.5 py-1 text-[12px] font-semibold text-cyan-200 hover:bg-cyan-500/15 transition-colors"
         @click="clearSessionFilter"
       >
         Clear
       </button>
     </div>
 
-    <p v-if="!hasProAccess" class="flex-shrink-0 text-[11px] text-gray-600">
+    <p v-if="!hasProAccess" class="flex-shrink-0 text-[12px] text-gray-600">
       Cloud uploads are 720p on Free.
       <button type="button" class="text-red-400/90 hover:text-red-300 transition-colors" @click="openUpgrade">Upgrade for HD</button>
     </p>
@@ -269,7 +269,7 @@
     </template>
     <template v-else>
     <!-- Stats bar -->
-    <div v-if="clips.length > 0" class="flex items-center gap-3 text-[11px] text-gray-600 px-1 flex-shrink-0">
+    <div v-if="clips.length > 0" class="flex items-center gap-3 text-[12px] text-gray-600 px-1 flex-shrink-0">
       <span>{{ clipStats.total }} clip{{ clipStats.total !== 1 ? 's' : '' }}</span>
       <span class="text-gray-800">·</span>
       <span>{{ clipStats.duration }} total</span>
@@ -278,7 +278,7 @@
       <div class="flex-1" />
       <!-- Bulk mode toggle -->
       <button
-        class="flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors"
+        class="flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-colors"
         :class="bulkMode ? 'border-red-500/30 bg-red-500/15 text-red-400' : 'border-white/[0.08] text-gray-600 hover:text-gray-400'"
         @click="toggleBulkMode"
       >
@@ -288,13 +288,13 @@
         {{ bulkMode ? 'Cancel' : 'Select' }}
       </button>
       <template v-if="bulkMode && selectedIds.size > 0">
-        <button class="rounded-lg border border-white/[0.08] px-2.5 py-1 text-[11px] text-gray-600 hover:text-gray-400 transition-colors" @click="selectAll">All</button>
+        <button class="rounded-lg border border-white/[0.08] px-2.5 py-1 text-[12px] text-gray-600 hover:text-gray-400 transition-colors" @click="selectAll">All</button>
         <template v-if="confirmBulkDelete">
-          <span class="text-[11px] text-red-400/80">Delete {{ selectedIds.size }}?</span>
-          <button class="rounded-lg border border-white/[0.08] px-2.5 py-1 text-[11px] text-gray-500 hover:text-gray-300 transition-colors" @click="confirmBulkDelete = false">Cancel</button>
-          <button class="rounded-lg border border-red-500/40 bg-red-500/25 px-2.5 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/35 transition-colors" @click="bulkDelete">Confirm</button>
+          <span class="text-[12px] text-red-400/80">Delete {{ selectedIds.size }}?</span>
+          <button class="rounded-lg border border-white/[0.08] px-2.5 py-1 text-[12px] text-gray-500 hover:text-gray-300 transition-colors" @click="confirmBulkDelete = false">Cancel</button>
+          <button class="rounded-lg border border-red-500/40 bg-red-500/25 px-2.5 py-1 text-[12px] font-semibold text-red-300 hover:bg-red-500/35 transition-colors" @click="bulkDelete">Confirm</button>
         </template>
-        <button v-else class="rounded-lg border border-red-500/30 bg-red-500/15 px-2.5 py-1 text-[11px] font-medium text-red-400 hover:bg-red-500/25 transition-colors" @click="confirmBulkDelete = true">Delete {{ selectedIds.size }}</button>
+        <button v-else class="rounded-lg border border-red-500/30 bg-red-500/15 px-2.5 py-1 text-[12px] font-medium text-red-400 hover:bg-red-500/25 transition-colors" @click="confirmBulkDelete = true">Delete {{ selectedIds.size }}</button>
       </template>
     </div>
 
@@ -332,11 +332,11 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
           </svg>
           <div class="min-w-0 flex-1">
-            <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-500">{{ section.label }}</span>
-            <p v-if="section.sublabel" class="text-[10px] text-gray-600 mt-0.5">{{ section.sublabel }}</p>
+            <span class="text-[12px] font-semibold uppercase tracking-[0.12em] text-gray-500">{{ section.label }}</span>
+            <p v-if="section.sublabel" class="text-[12px] text-gray-600 mt-0.5">{{ section.sublabel }}</p>
           </div>
           <div class="h-px flex-1 bg-white/[0.05] hidden sm:block" />
-          <span class="text-[10px] text-gray-700">{{ section.clips.length }}</span>
+          <span class="text-[12px] text-gray-700">{{ section.clips.length }}</span>
         </div>
 
         <!-- Match triage + top moments -->
@@ -352,41 +352,41 @@
               class="flex items-center gap-2 rounded-xl border border-white/[0.10] bg-white/[0.03] px-2.5 py-1.5 text-left transition-colors hover:border-white/[0.16] hover:bg-white/[0.05]"
               @click="openPlayer(moment)"
             >
-              <span class="inline-flex rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase" :class="triggerClass(moment.trigger)">
+              <span class="inline-flex rounded-full px-1.5 py-0.5 text-[12px] font-bold uppercase" :class="triggerClass(moment.trigger)">
                 {{ triggerLabel(moment.trigger) }}
               </span>
-              <span class="text-[11px] font-medium text-gray-300 truncate max-w-[140px]">{{ moment.title || defaultTitle(moment) }}</span>
+              <span class="text-[12px] font-medium text-gray-300 truncate max-w-[140px]">{{ moment.title || defaultTitle(moment) }}</span>
             </button>
           </div>
           <div class="flex flex-wrap gap-2">
             <button
               type="button"
-              class="rounded-lg border border-white/[0.08] px-2.5 py-1 text-[10px] font-medium text-gray-500 hover:text-gray-300 transition-colors"
+              class="rounded-lg border border-white/[0.08] px-2.5 py-1 text-[12px] font-medium text-gray-500 hover:text-gray-300 transition-colors"
               @click="matchGroupForKey(section.matchKey!) && selectRoutineKillsInMatch(matchGroupForKey(section.matchKey!)!)"
             >
               Select routine kills
             </button>
             <button
               type="button"
-              class="rounded-lg border border-yellow-500/25 bg-yellow-500/10 px-2.5 py-1 text-[10px] font-medium text-yellow-200/90 hover:bg-yellow-500/15 transition-colors"
+              class="rounded-lg border border-yellow-500/25 bg-yellow-500/10 px-2.5 py-1 text-[12px] font-medium text-yellow-200/90 hover:bg-yellow-500/15 transition-colors"
               @click="matchGroupForKey(section.matchKey!) && keepHighlightsInMatch(matchGroupForKey(section.matchKey!)!)"
             >
               Keep highlights
             </button>
             <template v-if="confirmKeepHighlightsKey === section.matchKey">
-              <span class="text-[10px] text-gray-500 self-center">Delete unstarred kills?</span>
-              <button type="button" class="text-[10px] text-red-400 font-semibold" @click="matchGroupForKey(section.matchKey!) && confirmKeepHighlightsDelete(matchGroupForKey(section.matchKey!)!)">Yes</button>
-              <button type="button" class="text-[10px] text-gray-500" @click="confirmKeepHighlightsKey = null">No</button>
+              <span class="text-[12px] text-gray-500 self-center">Delete unstarred kills?</span>
+              <button type="button" class="text-[12px] text-red-400 font-semibold" @click="matchGroupForKey(section.matchKey!) && confirmKeepHighlightsDelete(matchGroupForKey(section.matchKey!)!)">Yes</button>
+              <button type="button" class="text-[12px] text-gray-500" @click="confirmKeepHighlightsKey = null">No</button>
             </template>
             <template v-if="confirmMatchDeleteKey === section.matchKey">
-              <span class="text-[10px] text-red-400/80 self-center">Delete all {{ section.clips.length }}?</span>
-              <button type="button" class="text-[10px] font-semibold text-red-300" @click="matchGroupForKey(section.matchKey!) && deleteMatchClips(matchGroupForKey(section.matchKey!)!)">Confirm</button>
-              <button type="button" class="text-[10px] text-gray-500" @click="confirmMatchDeleteKey = null">Cancel</button>
+              <span class="text-[12px] text-red-400/80 self-center">Delete all {{ section.clips.length }}?</span>
+              <button type="button" class="text-[12px] font-semibold text-red-300" @click="matchGroupForKey(section.matchKey!) && deleteMatchClips(matchGroupForKey(section.matchKey!)!)">Confirm</button>
+              <button type="button" class="text-[12px] text-gray-500" @click="confirmMatchDeleteKey = null">Cancel</button>
             </template>
             <button
               v-else
               type="button"
-              class="rounded-lg border border-red-500/20 px-2.5 py-1 text-[10px] font-medium text-red-400/80 hover:text-red-300 transition-colors"
+              class="rounded-lg border border-red-500/20 px-2.5 py-1 text-[12px] font-medium text-red-400/80 hover:text-red-300 transition-colors"
               @click="confirmMatchDeleteKey = section.matchKey"
             >
               Delete match clips
@@ -438,7 +438,7 @@
               </div>
             </div>
             <div class="absolute left-2 top-2 flex items-center gap-2" :class="{ 'left-8': bulkMode }">
-              <span class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] shadow-lg backdrop-blur-sm" :class="triggerClass(clip.trigger)">
+              <span class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-bold uppercase tracking-[0.16em] shadow-lg backdrop-blur-sm" :class="triggerClass(clip.trigger)">
                 <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" :d="triggerIconPath(clip.trigger)" />
                 </svg>
@@ -447,15 +447,15 @@
               <!-- Kill count badge -->
               <span
                 v-if="(clip.trigger === 'multikill' || clip.trigger === 'ace') && clip.killCount"
-                class="rounded-full bg-black/70 px-2 py-1 text-[11px] font-black text-white shadow-lg backdrop-blur-sm border border-white/10"
+                class="rounded-full bg-black/70 px-2 py-1 text-[12px] font-black text-white shadow-lg backdrop-blur-sm border border-white/10"
               >{{ clip.trigger === 'ace' ? 'ACE' : `${clip.killCount}K` }}</span>
             </div>
             <!-- Score badge -->
             <div v-if="clip.overallScore" class="absolute right-2 top-2 flex items-center gap-1">
-              <span class="h-6 w-6 flex items-center justify-center rounded-full text-[10px] font-black shadow-lg" :class="scoreColor(clip.overallScore)">{{ clip.overallScore }}</span>
+              <span class="h-6 w-6 flex items-center justify-center rounded-full text-[12px] font-black shadow-lg" :class="scoreColor(clip.overallScore)">{{ clip.overallScore }}</span>
             </div>
             <div v-else-if="clip.suggestion" class="absolute right-2 top-2">
-              <span class="inline-flex items-center gap-1 rounded-full bg-orange-500/80 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-sm">
+              <span class="inline-flex items-center gap-1 rounded-full bg-orange-500/80 px-2 py-1 text-[12px] font-semibold text-white backdrop-blur-sm">
                 <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11.25 3.75h1.5M12 17.25v3m6-8.25a6 6 0 10-12 0c0 2.204 1.04 3.416 2.25 4.5h7.5C16.96 15.416 18 14.204 18 12zM9.75 20.25h4.5" />
                 </svg>
@@ -463,7 +463,7 @@
               </span>
             </div>
             <div class="absolute bottom-2 left-2">
-              <span class="rounded-full border border-white/15 bg-black/70 px-2 py-1 text-[11px] font-semibold text-white shadow-lg backdrop-blur-sm">{{ formatDuration(clip.durationSeconds) }}</span>
+              <span class="rounded-full border border-white/15 bg-black/70 px-2 py-1 text-[12px] font-semibold text-white shadow-lg backdrop-blur-sm">{{ formatDuration(clip.durationSeconds) }}</span>
             </div>
             <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/85 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
             <div class="absolute inset-x-0 bottom-0 flex items-end justify-end gap-2 p-2 opacity-0 transition-all duration-200 group-hover:opacity-100" @click.stop>
@@ -482,7 +482,7 @@
                 v-if="clip.uploadStatus !== 'uploaded'"
                 :disabled="!!uploadingClipId || !!analysingClipId"
                 :title="uploadButtonTitle"
-                class="flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-semibold backdrop-blur-sm transition-colors"
+                class="flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-[12px] font-semibold backdrop-blur-sm transition-colors"
                 :class="uploadingClipId === clip.id
                   ? 'cursor-wait border-red-500/20 bg-red-500/10 text-red-400/60'
                   : 'border-red-500/25 bg-red-500/15 text-red-400 hover:border-red-500/40 hover:bg-red-500/25'"
@@ -500,7 +500,7 @@
               <button
                 v-else-if="canAnalyseClip(clip)"
                 :disabled="!!uploadingClipId || !!analysingClipId"
-                class="flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-semibold backdrop-blur-sm transition-colors"
+                class="flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-[12px] font-semibold backdrop-blur-sm transition-colors"
                 :class="analysingClipId === clip.id
                   ? 'cursor-wait border-orange-500/20 bg-orange-500/10 text-orange-400/60'
                   : 'border-orange-500/25 bg-orange-500/15 text-orange-400 hover:border-orange-500/40 hover:bg-orange-500/25'"
@@ -516,7 +516,7 @@
                 {{ analysingClipId === clip.id ? 'Analysing…' : 'Analyse' }}
               </button>
               <template v-if="confirmDeleteId === clip.id">
-                <button class="flex h-8 items-center rounded-xl bg-red-500 px-3 text-[11px] font-semibold text-white transition-colors hover:bg-red-400" @click="deleteClip(clip.id)">Confirm</button>
+                <button class="flex h-8 items-center rounded-xl bg-red-500 px-3 text-[12px] font-semibold text-white transition-colors hover:bg-red-400" @click="deleteClip(clip.id)">Confirm</button>
                 <button class="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-black/55 text-gray-300 transition-colors hover:border-white/20 hover:text-white" @click="confirmDeleteId = null">
                   <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -537,7 +537,7 @@
           <div class="space-y-2 p-3">
             <div class="flex items-start justify-between gap-2">
               <p class="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100">{{ clip.title || defaultTitle(clip) }}</p><StorageIndicator :cloud="clip.uploadStatus === 'uploaded'" :local="!clip.id.startsWith('cloud:')" />
-              <span class="text-[11px] text-gray-600">{{ timeAgo(clip.savedAt) }}</span>
+              <span class="text-[12px] text-gray-600">{{ timeAgo(clip.savedAt) }}</span>
             </div>
             <div class="flex items-center gap-2 text-xs text-gray-500">
               <span v-if="clip.map">{{ clip.map }}</span>
@@ -554,7 +554,7 @@
               <span
                 v-for="tag in clip.coachingTags.slice(0, 3)"
                 :key="tag"
-                class="rounded-full border border-red-500/15 bg-red-500/10 px-1.5 py-px text-[8px] font-semibold capitalize text-red-400/70"
+                class="rounded-full border border-red-500/15 bg-red-500/10 px-1.5 py-px text-[12px] font-semibold capitalize text-red-400/70"
               >{{ tag.replace(/_/g, ' ') }}</span>
             </div>
             <div v-else-if="clip.analysisStatus === 'queued' || clip.analysisStatus === 'processing'" class="flex items-center gap-1 text-xs text-gray-600">
@@ -606,7 +606,7 @@
               </div>
             </div>
             <div class="absolute left-2 top-2 flex items-center gap-1">
-              <span class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] shadow-lg backdrop-blur-sm" :class="triggerClass(clip.trigger)">
+              <span class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-bold uppercase tracking-[0.16em] shadow-lg backdrop-blur-sm" :class="triggerClass(clip.trigger)">
                 <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" :d="triggerIconPath(clip.trigger)" />
                 </svg>
@@ -614,15 +614,15 @@
               </span>
               <span
                 v-if="(clip.trigger === 'multikill' || clip.trigger === 'ace') && clip.killCount"
-                class="rounded-full bg-black/70 px-2 py-1 text-[11px] font-black text-white shadow-lg backdrop-blur-sm border border-white/10"
+                class="rounded-full bg-black/70 px-2 py-1 text-[12px] font-black text-white shadow-lg backdrop-blur-sm border border-white/10"
               >{{ clip.trigger === 'ace' ? 'ACE' : `${clip.killCount}K` }}</span>
             </div>
             <div class="absolute bottom-2 left-2">
-              <span class="rounded-full border border-white/15 bg-black/70 px-2 py-1 text-[11px] font-semibold text-white shadow-lg backdrop-blur-sm">{{ formatDuration(clip.durationSeconds) }}</span>
+              <span class="rounded-full border border-white/15 bg-black/70 px-2 py-1 text-[12px] font-semibold text-white shadow-lg backdrop-blur-sm">{{ formatDuration(clip.durationSeconds) }}</span>
             </div>
             <!-- Score badge list view -->
             <div v-if="clip.overallScore" class="absolute right-2 top-2">
-              <span class="h-6 w-6 flex items-center justify-center rounded-full text-[10px] font-black shadow-lg" :class="scoreColor(clip.overallScore)">{{ clip.overallScore }}</span>
+              <span class="h-6 w-6 flex items-center justify-center rounded-full text-[12px] font-black shadow-lg" :class="scoreColor(clip.overallScore)">{{ clip.overallScore }}</span>
             </div>
           </div>
           <div class="flex min-w-0 flex-1 flex-col justify-between gap-3">
@@ -638,14 +638,14 @@
                     <span v-if="clip.agent">{{ clip.agent }}</span>
                   </div>
                 </div>
-                <div v-if="clip.suggestion" class="rounded-full bg-orange-500/10 px-2 py-1 text-[10px] font-semibold text-orange-300">AI Tip</div>
+                <div v-if="clip.suggestion" class="rounded-full bg-orange-500/10 px-2 py-1 text-[12px] font-semibold text-orange-300">AI Tip</div>
               </div>
               <div v-if="clip.suggestion" class="rounded-xl border border-orange-500/15 bg-orange-500/10 p-3 text-xs leading-relaxed text-orange-200/85">{{ clip.suggestion }}</div>
               <div v-if="clip.coachingTags?.length" class="flex flex-wrap gap-1">
                 <span
                   v-for="tag in clip.coachingTags.slice(0, 4)"
                   :key="tag"
-                  class="rounded-full border border-red-500/15 bg-red-500/10 px-1.5 py-px text-[8px] font-semibold capitalize text-red-400/70"
+                  class="rounded-full border border-red-500/15 bg-red-500/10 px-1.5 py-px text-[12px] font-semibold capitalize text-red-400/70"
                 >{{ tag.replace(/_/g, ' ') }}</span>
               </div>
               <div v-else-if="clip.analysisStatus === 'queued' || clip.analysisStatus === 'processing'" class="flex items-center gap-1 text-xs text-gray-600">
@@ -931,16 +931,16 @@
         @timeupdate="trackClipWatch"
       />
       <div class="flex items-center justify-center gap-4 px-4 py-1.5 bg-black/40 border-t border-white/[0.07] flex-shrink-0">
-        <span class="text-[9px] text-gray-700">Space: Play/Pause</span>
-        <span class="text-[9px] text-gray-700">← →: Skip 5s</span>
-        <span class="text-[9px] text-gray-700">F: Fullscreen</span>
-        <span class="text-[9px] text-gray-700">Esc: Close</span>
+        <span class="text-[12px] text-gray-700">Space: Play/Pause</span>
+        <span class="text-[12px] text-gray-700">← →: Skip 5s</span>
+        <span class="text-[12px] text-gray-700">F: Fullscreen</span>
+        <span class="text-[12px] text-gray-700">Esc: Close</span>
         <div class="flex-1" />
         <!-- Playback speed controls -->
         <div class="flex items-center gap-1">
-          <span class="text-[9px] text-gray-700 mr-1">Speed:</span>
+          <span class="text-[12px] text-gray-700 mr-1">Speed:</span>
           <button v-for="spd in [0.5, 1, 2] as const" :key="spd"
-            class="px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors"
+            class="px-1.5 py-0.5 rounded text-[12px] font-semibold transition-colors"
             :class="playbackSpeed === spd ? 'bg-white/15 text-white' : 'text-gray-600 hover:text-gray-400'"
             @click="setPlaybackSpeed(spd)"
           >{{ spd }}x</button>
@@ -953,13 +953,13 @@
           </svg>
         </div>
         <div class="flex-1 min-w-0 space-y-1.5">
-          <p v-if="playingClip.verdict" class="text-[10px] text-gray-400 italic leading-relaxed">{{ playingClip.verdict }}</p>
+          <p v-if="playingClip.verdict" class="text-[12px] text-gray-400 italic leading-relaxed">{{ playingClip.verdict }}</p>
           <p class="text-xs text-orange-300/90 leading-relaxed"><span class="font-semibold text-orange-300">AI Coaching:</span> {{ playingClip.suggestion }}</p>
           <div v-if="playingClip.coachingTags?.length" class="flex flex-wrap gap-1 pt-0.5">
             <span
               v-for="tag in playingClip.coachingTags"
               :key="tag"
-              class="text-[8px] font-semibold px-1.5 py-px rounded-full bg-red-500/10 text-red-400/70 border border-red-500/15 capitalize"
+              class="text-[12px] font-semibold px-1.5 py-px rounded-full bg-red-500/10 text-red-400/70 border border-red-500/15 capitalize"
             >{{ tag.replace(/_/g, ' ') }}</span>
           </div>
         </div>
@@ -989,12 +989,12 @@
             />
             <!-- Start handle label -->
             <div
-              class="absolute top-1 text-[9px] font-mono text-red-400 pointer-events-none"
+              class="absolute top-1 text-[12px] font-mono text-red-400 pointer-events-none"
               :style="{ left: 'calc(' + (trimModal.startSec / trimModal.duration * 100) + '% + 4px)' }"
             >{{ formatDuration(trimModal.startSec, true) }}</div>
             <!-- End handle label -->
             <div
-              class="absolute top-1 text-[9px] font-mono text-red-400 pointer-events-none"
+              class="absolute top-1 text-[12px] font-mono text-red-400 pointer-events-none"
               :style="{ right: 'calc(' + ((1 - trimModal.endSec / trimModal.duration) * 100) + '% + 4px)' }"
             >{{ formatDuration(trimModal.endSec, true) }}</div>
           </div>

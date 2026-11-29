@@ -281,7 +281,7 @@ video { display: block; width: 100%; max-height: 480px; background: #000; margin
 .frame { position: relative; }
 canvas { display: block; width: 100%; cursor: crosshair; }
 .guide { position: absolute; left: 0; right: 0; height: 1px; background: #ff5757; pointer-events: none; }
-.guide span { background: #111827; color: #fff; font-size: 10px; }
+.guide span { background: #111827; color: #fff; font-size: 12px; }
 .muted { color: #9ca3af; }
 .confirm { flex-direction: row; align-items: center; }
 dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 14px; margin: 16px 0; }

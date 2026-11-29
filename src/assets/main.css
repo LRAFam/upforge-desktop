@@ -10,6 +10,19 @@
   --font-sans: 'Inter', system-ui, sans-serif;
 }
 
+/* Accessibility (UX1124-38): Tailwind gray-500/600/700 TEXT is 4.0, 2.6 and 1.9:1 on the app's
+   near-black surfaces, below WCAG AA (4.5:1). Remap only the text and placeholder colours to the
+   v3 faint token (#858d99, >= 4.5:1 on chrome, bg, raised and hover; v3-contrast.test.ts).
+   bg-, border-, fill- and ring- greys are unchanged. Same layer as Tailwind's utilities and later
+   in the source, so hover:/focus: variants (higher specificity) still win. */
+@layer utilities {
+  .text-gray-500, .text-gray-600, .text-gray-700,
+  .placeholder\:text-gray-500::placeholder, .placeholder\:text-gray-600::placeholder, .placeholder\:text-gray-700::placeholder,
+  .placeholder-gray-500::placeholder, .placeholder-gray-600::placeholder, .placeholder-gray-700::placeholder {
+    color: #858d99;
+  }
+}
+
 :root {
   --brand-red: #ff4655;
   --brand-red-dark: #c4323e;
@@ -83,7 +96,7 @@
 
 .btn-sm {
   padding: 5px 9px;
-  font-size: 11px;
+  font-size: 12px;
   border-radius: 4px;
   gap: 4px;
 }
@@ -160,7 +173,7 @@ kbd {
   padding: 1px 5px;
   border-radius: 4px;
   font-family: 'Inter', system-ui, monospace;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.6;
   color: #9ca3af;
@@ -177,7 +190,7 @@ kbd {
 
 /* Focus ring */
 :focus-visible {
-  outline: 2px solid rgba(255, 70, 85, 0.5);
+  outline: 2px solid #ff4655;
   outline-offset: 2px;
 }
 
@@ -275,7 +288,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: #6b7280;
   text-transform: uppercase;
@@ -380,7 +393,7 @@ kbd {
   transform: translateX(-50%);
   background: #1f2937;
   color: #f3f4f6;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   padding: 4px 8px;
   border-radius: 6px;

@@ -6,13 +6,13 @@
       class="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5"
     >
       <div class="flex items-center gap-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-3 py-1.5">
-        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
+        <span class="text-[12px] font-bold uppercase tracking-wider text-amber-300/90">
           {{ missionActive ? 'Live admin onboarding test' : 'Preview · changes not saved' }}
         </span>
         <button
           v-if="!missionActive"
           type="button"
-          class="text-[10px] font-semibold text-amber-200/80 hover:text-amber-100 transition-colors"
+          class="text-[12px] font-semibold text-amber-200/80 hover:text-amber-100 transition-colors"
           @click="handleComplete()"
         >
           Exit
@@ -20,7 +20,7 @@
       </div>
       <p
         v-if="step === 1 && !isAuthed"
-        class="text-[10px] text-amber-200/60 text-center max-w-xs"
+        class="text-[12px] text-amber-200/60 text-center max-w-xs"
       >
         Sign-in optional in preview · account links won&apos;t save
       </p>
@@ -580,7 +580,7 @@
         <div v-else class="w-8" />
 
         <div class="flex-1 min-w-0 px-2">
-          <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400 text-center">
+          <p class="text-[12px] font-bold uppercase tracking-[0.14em] text-gray-400 text-center">
             {{ initializing ? 'Getting ready' : stepLabels[step - 1] }}
           </p>
         </div>
@@ -613,7 +613,7 @@
 
                 <div class="space-y-3 mb-5">
                   <div>
-                    <label for="onboarding-email" class="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500 block mb-2">
+                    <label for="onboarding-email" class="text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500 block mb-2">
                       Email
                     </label>
                     <input
@@ -627,7 +627,7 @@
                     />
                   </div>
                   <div>
-                    <label for="onboarding-password" class="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500 block mb-2">
+                    <label for="onboarding-password" class="text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500 block mb-2">
                       Password
                     </label>
                     <input
@@ -670,7 +670,7 @@
                   Continue without signing in
                 </button>
 
-                <p class="text-[11px] text-gray-600 text-center mt-4">
+                <p class="text-[12px] text-gray-600 text-center mt-4">
                   New to UpForge?
                   <button type="button" class="text-[#ff4655] font-semibold hover:underline" @click="openRegister">
                     Create account
@@ -725,7 +725,7 @@
                       </span>
                       <div class="min-w-0">
                         <p class="text-sm font-black text-white">{{ game.name }}</p>
-                        <p class="text-[11px] text-gray-400 truncate mt-0.5">{{ game.desc }}</p>
+                        <p class="text-[12px] text-gray-400 truncate mt-0.5">{{ game.desc }}</p>
                       </div>
                     </div>
                   </div>
@@ -746,7 +746,7 @@
                 <div v-if="accountsLoading" class="text-xs text-gray-500 mb-6">Loading linked accounts…</div>
 
                 <div v-else-if="riotAccounts.length" class="space-y-2.5 mb-5">
-                  <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">
+                  <p class="text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500">
                     Linked accounts
                   </p>
                   <div
@@ -761,10 +761,10 @@
                         </p>
                         <span
                           v-if="account.is_active"
-                          class="text-[9px] font-bold uppercase tracking-wide text-[#ff4655] border border-[#ff4655]/25 bg-[#ff4655]/10 px-1.5 py-0.5 rounded"
+                          class="text-[12px] font-bold uppercase tracking-wide text-[#ff4655] border border-[#ff4655]/25 bg-[#ff4655]/10 px-1.5 py-0.5 rounded"
                         >Active</span>
                       </div>
-                      <p class="text-[11px] text-gray-500 mt-1">
+                      <p class="text-[12px] text-gray-500 mt-1">
                         {{ account.is_active ? 'Used for recording' : 'Linked' }}
                         <span v-if="account.riot_region"> · {{ account.riot_region.toUpperCase() }}</span>
                       </p>
@@ -772,21 +772,21 @@
                     <button
                       v-if="!account.is_active && account.id > 0"
                       type="button"
-                      class="btn-ghost shrink-0 !text-[11px]"
+                      class="btn-ghost shrink-0 !text-[12px]"
                       :disabled="riotBusy"
                       @click="activateRiot(account.id)"
                     >
                       Set active
                     </button>
                   </div>
-                  <p class="text-[11px] text-gray-600 pt-1">
+                  <p class="text-[12px] text-gray-600 pt-1">
                     {{ riotAccounts.length }} of {{ riotAccountsMax }} used
                     <span v-if="riotAccountsMax > 1">. Desktop auto-switches when you queue on a linked account.</span>
                   </p>
                 </div>
 
                 <div v-if="!accountsLoading && showRiotForm" class="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 mb-5 space-y-3">
-                  <p class="text-[11px] text-gray-500">
+                  <p class="text-[12px] text-gray-500">
                     {{ riotAccounts.length ? 'Add another Riot ID (alt / smurf).' : 'Your Riot ID from the Valorant home screen (Name#Tag).' }}
                   </p>
                   <div class="grid grid-cols-3 gap-2.5">
@@ -845,13 +845,13 @@
               <template v-else-if="selectedGame === 'cs2'">
                 <div class="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 mb-5 space-y-4">
                   <div>
-                    <label class="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500 block mb-2">
+                    <label class="text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500 block mb-2">
                       Steam / in-game name
                     </label>
                     <input v-model="cs2SteamName" type="text" placeholder="Matches your CS2 name" class="wiz-input" />
                   </div>
                   <div>
-                    <label class="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500 block mb-2">
+                    <label class="text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500 block mb-2">
                       FACEIT <span class="normal-case tracking-normal font-medium text-gray-600">(optional)</span>
                     </label>
                     <div class="flex gap-2">
@@ -947,7 +947,7 @@
                 >
                   {{ accountLinked ? 'Continue' : 'Continue without linking' }}
                 </button>
-                <p class="text-[11px] text-gray-600 text-center">
+                <p class="text-[12px] text-gray-600 text-center">
                   Manage accounts anytime in Settings → General
                 </p>
               </div>
@@ -1004,7 +1004,7 @@
               <p v-if="selectedGame === 'valorant'" class="text-xs -mt-4 mb-6 text-gray-500 leading-relaxed">{{ VALORANT_FOCUS_DESKTOP_ONLY }}</p>
 
               <div v-if="missionActive" class="space-y-4 mb-5">
-                <p v-if="isAdmin && missionIsAdminTest" class="rounded-lg border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2 text-[11px] font-bold text-amber-200">
+                <p v-if="isAdmin && missionIsAdminTest" class="rounded-lg border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2 text-[12px] font-bold text-amber-200">
                   Admin test mode. This analysis is excluded from activation analytics.
                 </p>
                 <div class="rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-4">
@@ -1015,7 +1015,7 @@
                     />
                     <div class="min-w-0 flex-1">
                       <p class="text-sm font-bold text-white">{{ missionCopy.title }}</p>
-                      <p class="text-[11px] text-gray-500 mt-1 leading-relaxed">{{ missionCopy.body }}</p>
+                      <p class="text-[12px] text-gray-500 mt-1 leading-relaxed">{{ missionCopy.body }}</p>
                     </div>
                     <p v-if="missionStage === 'recording'" class="font-mono text-sm font-black text-red-300">
                       {{ missionRecordingDuration }}
@@ -1030,7 +1030,7 @@
                   <div class="border-b border-white/[0.06] px-4 py-3.5">
                     <div class="flex items-center justify-between gap-3">
                       <p class="text-[12px] font-bold text-white">Match progress</p>
-                      <p class="text-[10px] font-semibold text-gray-500">
+                      <p class="text-[12px] font-semibold text-gray-500">
                         {{ missionElapsed || 'Starting' }}
                       </p>
                     </div>
@@ -1063,10 +1063,10 @@
                         <span v-else class="h-1.5 w-1.5 rounded-full bg-current" />
                       </span>
                       <div class="min-w-0 flex-1">
-                        <p class="text-[11px] font-semibold" :class="row.state === 'pending' ? 'text-gray-600' : 'text-gray-200'">
+                        <p class="text-[12px] font-semibold" :class="row.state === 'pending' ? 'text-gray-600' : 'text-gray-200'">
                           {{ row.label }}
                         </p>
-                        <p class="mt-0.5 text-[10px]" :class="row.state === 'active' ? 'text-blue-200/80' : 'text-gray-600'">
+                        <p class="mt-0.5 text-[12px]" :class="row.state === 'active' ? 'text-blue-200/80' : 'text-gray-600'">
                           {{ row.detail }}
                         </p>
                       </div>
@@ -1074,12 +1074,12 @@
                   </div>
 
                   <div class="border-t border-white/[0.06] bg-white/[0.02] px-4 py-3">
-                    <p class="text-[10px] font-bold uppercase tracking-wide text-gray-600">While you wait</p>
-                    <p class="mt-1.5 text-[11px] leading-relaxed text-gray-300">{{ missionTip }}</p>
+                    <p class="text-[12px] font-bold uppercase tracking-wide text-gray-600">While you wait</p>
+                    <p class="mt-1.5 text-[12px] leading-relaxed text-gray-300">{{ missionTip }}</p>
                   </div>
 
                   <div class="border-t border-white/[0.06] px-4 py-3">
-                    <p class="text-[10px] leading-relaxed text-gray-500">
+                    <p class="text-[12px] leading-relaxed text-gray-500">
                       You can close this screen. Processing continues safely, and we will email you when the report is ready. Starting another match pauses local upload work to protect performance.
                     </p>
                   </div>
@@ -1096,15 +1096,15 @@
                           class="h-2 w-2 shrink-0 rounded-full"
                           :class="check.state === 'ok' ? 'bg-emerald-400' : check.state === 'active' ? 'bg-red-500 animate-pulse' : check.state === 'error' ? 'bg-amber-400' : 'bg-gray-600'"
                         />
-                        <p class="truncate text-[10px] font-bold uppercase tracking-wide text-gray-500">{{ check.label }}</p>
+                        <p class="truncate text-[12px] font-bold uppercase tracking-wide text-gray-500">{{ check.label }}</p>
                       </div>
-                      <p class="mt-1.5 text-[11px] font-semibold" :class="check.state === 'error' ? 'text-amber-200' : check.state === 'pending' ? 'text-gray-500' : 'text-white'">
+                      <p class="mt-1.5 text-[12px] font-semibold" :class="check.state === 'error' ? 'text-amber-200' : check.state === 'pending' ? 'text-gray-500' : 'text-white'">
                         {{ check.value }}
                       </p>
                     </div>
                   </div>
                   <div class="border-t border-white/[0.06] px-3 py-2.5">
-                    <p class="text-[11px] leading-relaxed" :class="missionCaptureMessageTone">
+                    <p class="text-[12px] leading-relaxed" :class="missionCaptureMessageTone">
                       {{ missionCaptureMessage }}
                     </p>
                   </div>
@@ -1116,14 +1116,14 @@
                 >
                   <img :src="missionCapturePreview" alt="Live OBS game capture preview" class="aspect-video w-full object-contain" />
                   <div class="flex items-center justify-between gap-3 border-t border-white/[0.08] px-3 py-2">
-                    <p class="text-[10px] text-gray-500">This is what OBS can see. The preview stays on your PC.</p>
-                    <p class="shrink-0 text-[10px] font-bold" :class="missionCaptureVerified ? 'text-emerald-300' : 'text-amber-300'">
+                    <p class="text-[12px] text-gray-500">This is what OBS can see. The preview stays on your PC.</p>
+                    <p class="shrink-0 text-[12px] font-bold" :class="missionCaptureVerified ? 'text-emerald-300' : 'text-amber-300'">
                       {{ missionCaptureVerified ? 'Capture verified' : 'Capture not ready' }}
                     </p>
                   </div>
                   <div v-if="!missionCaptureVerified" class="border-t border-white/[0.08] px-3 py-3">
-                    <p class="text-[11px] font-semibold text-white">Can you see Valorant in this preview?</p>
-                    <p class="mt-1 text-[10px] text-gray-500">Confirm only if this is the picture you want UpForge to record.</p>
+                    <p class="text-[12px] font-semibold text-white">Can you see Valorant in this preview?</p>
+                    <p class="mt-1 text-[12px] text-gray-500">Confirm only if this is the picture you want UpForge to record.</p>
                     <div class="mt-3 grid grid-cols-2 gap-2">
                       <button type="button" class="btn-primary py-2 text-xs" :disabled="saving" @click="confirmMissionCapture">
                         Yes, I can see it
@@ -1140,7 +1140,7 @@
                   class="rounded-xl border border-amber-400/20 bg-amber-400/[0.05] px-4 py-3"
                 >
                   <p class="text-[12px] font-bold text-amber-200">UpForge cannot verify the Valorant picture yet</p>
-                  <p class="mt-1 text-[11px] leading-relaxed text-amber-200/70">
+                  <p class="mt-1 text-[12px] leading-relaxed text-amber-200/70">
                     Bring Valorant to the foreground. Do not queue until the preview appears above.
                   </p>
                 </div>
@@ -1169,11 +1169,11 @@
                   </button>
                   <div v-if="missionCaptureSupportNeeded" class="rounded-xl border border-amber-400/25 bg-amber-400/[0.05] px-4 py-3">
                     <p class="text-[12px] font-bold text-amber-100">OBS may need administrator access</p>
-                    <p class="mt-1 text-[11px] leading-relaxed text-amber-100/70">Some Valorant setups block the OBS game hook. Restart OBS with Windows administrator access, then UpForge will reconnect automatically.</p>
+                    <p class="mt-1 text-[12px] leading-relaxed text-amber-100/70">Some Valorant setups block the OBS game hook. Restart OBS with Windows administrator access, then UpForge will reconnect automatically.</p>
                     <button type="button" class="btn-primary mt-3 w-full py-2 text-xs" :disabled="obsElevating" @click="restartMissionObsElevated">
                       {{ obsElevating ? 'Waiting for Windows…' : 'Restart OBS as administrator' }}
                     </button>
-                    <p v-if="obsElevationError" class="mt-2 text-[11px] leading-relaxed text-red-300">{{ obsElevationError }}</p>
+                    <p v-if="obsElevationError" class="mt-2 text-[12px] leading-relaxed text-red-300">{{ obsElevationError }}</p>
                     <button type="button" class="btn-secondary mt-2 w-full py-2 text-xs" :disabled="obsElevating" @click="openCaptureSupport">
                       Still black? Get help on Discord
                     </button>
@@ -1182,20 +1182,20 @@
 
                 <div v-if="missionStage === 'ready' && missionStats" class="grid grid-cols-3 gap-2.5">
                   <div class="rounded-lg border border-white/[0.08] px-3 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-wide text-gray-600">K / D / A</p>
+                    <p class="text-[12px] uppercase tracking-wide text-gray-600">K / D / A</p>
                     <p class="text-sm font-black text-white mt-1">{{ missionStats.kills }} / {{ missionStats.deaths }} / {{ missionStats.assists }}</p>
                   </div>
                   <div class="rounded-lg border border-white/[0.08] px-3 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-wide text-gray-600">Score</p>
+                    <p class="text-[12px] uppercase tracking-wide text-gray-600">Score</p>
                     <p class="text-sm font-black text-white mt-1">{{ missionScore ? `${missionScore.allyScore} - ${missionScore.enemyScore}` : 'n/a' }}</p>
                   </div>
                   <div class="rounded-lg border border-white/[0.08] px-3 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-wide text-gray-600">Evidence</p>
+                    <p class="text-[12px] uppercase tracking-wide text-gray-600">Evidence</p>
                     <p class="text-sm font-black text-white mt-1">{{ missionKills }} verified kills · {{ missionDuelClips }} duel clips</p>
                   </div>
                 </div>
 
-                <p v-if="missionHasRiotStats" class="text-[11px] text-emerald-300/80">
+                <p v-if="missionHasRiotStats" class="text-[12px] text-emerald-300/80">
                   Riot match data matched to this recording.
                 </p>
 
@@ -2700,7 +2700,7 @@ async function handleComplete(opts?: { destination?: 'dashboard' | 'analysis'; r
 }
 
 .wiz-input:focus {
-  border-color: rgba(255, 70, 85, 0.4);
+  border-color: #ff4655;
   background: rgba(255, 255, 255, 0.05);
 }
 

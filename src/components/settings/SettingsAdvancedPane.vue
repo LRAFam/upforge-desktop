@@ -302,7 +302,7 @@ function previewOnboarding(): void {
       >
         {{ obsPreflightMessage }}
       </p>
-      <p v-if="settings.obsSetupPassedAt" class="text-[11px] text-gray-600">
+      <p v-if="settings.obsSetupPassedAt" class="text-[12px] text-gray-600">
         Last verified {{ new Date(settings.obsSetupPassedAt).toLocaleString() }}
       </p>
 
@@ -320,7 +320,7 @@ function previewOnboarding(): void {
       <div>
         <label class="mb-1 block text-xs text-gray-400">WebSocket password</label>
         <input v-model="settings.obsPassword" type="password" class="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs text-white placeholder-gray-600 focus:border-white/20 focus:outline-none" placeholder="Default: upforge" @change="debouncedSave()" />
-        <p class="mt-1 text-[10px] text-gray-600">Leave blank to use UpForge default after profile install.</p>
+        <p class="mt-1 text-[12px] text-gray-600">Leave blank to use UpForge default after profile install.</p>
       </div>
 
       <div>
@@ -341,7 +341,7 @@ function previewOnboarding(): void {
         />
         <span>
           <span class="text-sm text-white">Keep my active OBS scene when a match starts</span>
-          <span class="mt-0.5 block text-[11px] leading-relaxed text-gray-500">
+          <span class="mt-0.5 block text-[12px] leading-relaxed text-gray-500">
             Off by default so UpForge selects its gameplay scene automatically. Turn on to keep your current OBS scene; select the registered UpForge gameplay scene yourself before recording a match.
           </span>
         </span>
@@ -470,7 +470,7 @@ function previewOnboarding(): void {
       >
         Open developer panel
       </button>
-      <p class="mt-1.5 text-[11px] text-gray-600">
+      <p class="mt-1.5 text-[12px] text-gray-600">
         Riot / League LCU / OBS / analysis pipeline diagnostics. Also available from the sidebar when you are admin.
       </p>
 
@@ -484,8 +484,8 @@ function previewOnboarding(): void {
 
       <div v-if="developerOpen" class="space-y-3">
         <div>
-          <p class="text-[10px] font-bold uppercase tracking-widest text-gray-600">Badge &amp; rank icons</p>
-          <p class="mt-1 text-[11px] text-gray-500">Preview of imported artwork (more ranks coming soon).</p>
+          <p class="text-[12px] font-bold uppercase tracking-widest text-gray-600">Badge &amp; rank icons</p>
+          <p class="mt-1 text-[12px] text-gray-500">Preview of imported artwork (more ranks coming soon).</p>
           <div class="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
             <div
               v-for="item in BADGE_PREVIEW_ITEMS"
@@ -493,7 +493,7 @@ function previewOnboarding(): void {
               class="flex flex-col items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3"
             >
               <img :src="getBadgeIconUrl(item.slug)!" :alt="item.label" class="h-16 w-16 object-contain" />
-              <span class="text-center text-[9px] leading-tight text-gray-500">{{ item.label }}</span>
+              <span class="text-center text-[12px] leading-tight text-gray-500">{{ item.label }}</span>
             </div>
           </div>
         </div>

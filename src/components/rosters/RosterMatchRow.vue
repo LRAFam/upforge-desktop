@@ -128,11 +128,11 @@ const score100 = computed(() => rosterScoreOutOf100(props.match.overall_score))
         </span>
         <span
           v-if="role"
-          class="flex-shrink-0 text-[8px] font-bold px-1 py-px rounded"
+          class="flex-shrink-0 text-[12px] font-bold px-1 py-px rounded"
           :style="{ color: role.color, backgroundColor: role.color + '20' }"
         >{{ role.label }}</span>
         <span
-          class="flex-shrink-0 rounded border px-1.5 py-px text-[8px] font-semibold"
+          class="flex-shrink-0 rounded border px-1.5 py-px text-[12px] font-semibold"
           :style="{
             color: brand.accent,
             borderColor: brand.accent + '44',
@@ -141,7 +141,7 @@ const score100 = computed(() => rosterScoreOutOf100(props.match.overall_score))
         >{{ brand.wordmark }}</span>
         <slot name="badges" />
       </div>
-      <p class="text-[10px] text-gray-500 mt-0.5 truncate">
+      <p class="text-[12px] text-gray-500 mt-0.5 truncate">
         <template v-if="subtitle">{{ subtitle }}</template>
         <template v-else>
           {{ rosterMapLabel(match) }}
@@ -222,12 +222,12 @@ const score100 = computed(() => rosterScoreOutOf100(props.match.overall_score))
 }
 
 .roster-stat-empty {
-  font-size: 10px;
+  font-size: 12px;
   color: rgb(55 65 81);
 }
 
 .roster-stat-wl {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 4px;
@@ -275,7 +275,7 @@ const score100 = computed(() => rosterScoreOutOf100(props.match.overall_score))
 }
 
 .roster-stat-score > span:last-child {
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   padding: 2px 4px;
@@ -289,7 +289,7 @@ const score100 = computed(() => rosterScoreOutOf100(props.match.overall_score))
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.04);
   padding: 6px 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: rgb(209 213 219);
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;

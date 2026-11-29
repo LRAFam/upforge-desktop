@@ -21,7 +21,7 @@
           </svg>
         </button>
         <button
-          class="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all"
+          class="text-[12px] font-semibold px-2.5 py-1 rounded-lg transition-all"
           style="background:rgba(200,155,60,0.12);color:#d4af37;border:1px solid rgba(200,155,60,0.25)"
           @click="openWeb"
         >
@@ -38,7 +38,7 @@
     <div v-else-if="fetchError" class="px-3.5 py-4 flex items-center justify-between gap-3">
       <p class="text-xs text-amber-400/90 leading-relaxed">Couldn't load LoL data — try refreshing.</p>
       <button
-        class="flex-shrink-0 text-[10px] font-semibold px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-300"
+        class="flex-shrink-0 text-[12px] font-semibold px-2.5 py-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-300"
         @click="loadAll(true)"
       >
         Retry
@@ -50,7 +50,7 @@
         Link your <strong class="text-gray-400 font-semibold">Riot account</strong> on the web to sync ranked matches and coaching history.
       </p>
       <button
-        class="flex-shrink-0 text-[10px] font-semibold px-2.5 py-1.5 rounded-lg transition-all"
+        class="flex-shrink-0 text-[12px] font-semibold px-2.5 py-1.5 rounded-lg transition-all"
         style="background:rgba(200,155,60,0.15);color:#d4af37;border:1px solid rgba(200,155,60,0.25)"
         @click="openConnect"
       >
@@ -68,7 +68,7 @@
         />
         <div
           v-else
-          class="w-9 h-9 rounded-lg flex items-center justify-center text-[10px] font-bold text-[#c89b3c] flex-shrink-0"
+          class="w-9 h-9 rounded-lg flex items-center justify-center text-[12px] font-bold text-[#c89b3c] flex-shrink-0"
           style="background:rgba(200,155,60,0.1);border:1px solid rgba(200,155,60,0.15)"
         >
           LoL
@@ -77,7 +77,7 @@
           <div class="text-xs font-black text-white truncate">
             {{ riotLabel }}
           </div>
-          <div class="flex gap-3 text-[10px] text-gray-500 mt-0.5">
+          <div class="flex gap-3 text-[12px] text-gray-500 mt-0.5">
             <span v-if="recentSummary">
               <span class="text-emerald-400 font-semibold">{{ recentSummary.wins }}</span>W
               <span class="mx-0.5">·</span>
@@ -92,7 +92,7 @@
       </div>
 
       <div v-if="recentMatches.length" class="px-3.5 py-2">
-        <p class="text-[9px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Recent ranked</p>
+        <p class="text-[12px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Recent ranked</p>
         <div class="space-y-1">
           <div
             v-for="match in recentMatches.slice(0, 5)"
@@ -100,7 +100,7 @@
             class="flex items-center gap-2"
           >
             <span
-              class="w-5 text-center text-[9px] font-bold rounded py-0.5 flex-shrink-0"
+              class="w-5 text-center text-[12px] font-bold rounded py-0.5 flex-shrink-0"
               :class="lolResult(match) === 'win' ? 'bg-emerald-500/20 text-emerald-400' : lolResult(match) === 'loss' ? 'bg-red-500/20 text-red-400' : 'bg-gray-500/20 text-gray-400'"
             >
               {{ lolResultLetter(match) }}
@@ -111,11 +111,11 @@
               class="w-5 h-5 rounded flex-shrink-0 object-cover"
               :alt="match.champion"
             />
-            <span class="flex-1 text-[10px] text-gray-300 truncate">{{ match.champion }}</span>
-            <span class="text-[10px] font-mono text-gray-600 flex-shrink-0 w-10 text-right">
+            <span class="flex-1 text-[12px] text-gray-300 truncate">{{ match.champion }}</span>
+            <span class="text-[12px] font-mono text-gray-600 flex-shrink-0 w-10 text-right">
               {{ fmtLolDuration(match.game_duration_seconds) }}
             </span>
-            <span class="text-[10px] font-mono text-gray-500 flex-shrink-0 w-14 text-right">
+            <span class="text-[12px] font-mono text-gray-500 flex-shrink-0 w-14 text-right">
               {{ fmtLolKda(match.kills, match.deaths, match.assists) }}
             </span>
           </div>
@@ -123,7 +123,7 @@
       </div>
 
       <div v-if="analyses.length" class="px-3.5 py-2 pb-3">
-        <p class="text-[9px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Riot match reports</p>
+        <p class="text-[12px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Riot match reports</p>
         <div class="space-y-1">
           <button
             v-for="item in analyses.slice(0, 4)"
@@ -138,9 +138,9 @@
               class="w-5 h-5 rounded flex-shrink-0 object-cover"
               :alt="item.champion"
             />
-            <span class="flex-1 text-[10px] text-gray-300 truncate">{{ item.champion ?? 'Match' }}</span>
+            <span class="flex-1 text-[12px] text-gray-300 truncate">{{ item.champion ?? 'Match' }}</span>
             <span
-              class="text-[9px] font-semibold uppercase tracking-wide flex-shrink-0"
+              class="text-[12px] font-semibold uppercase tracking-wide flex-shrink-0"
               :class="item.status === 'completed' ? 'text-emerald-400/80' : 'text-gray-500'"
             >
               {{ item.status === 'completed' ? 'Done' : item.readiness_state === 'waiting_match_data' ? 'Syncing' : item.status }}
@@ -150,11 +150,11 @@
       </div>
 
       <div v-else-if="!recentMatches.length" class="px-3.5 py-3 pb-3">
-        <p class="text-[11px] text-gray-600 leading-relaxed">
+        <p class="text-[12px] text-gray-600 leading-relaxed">
           No ranked matches loaded. You can still watch recordings saved on this computer.
         </p>
         <button
-          class="mt-2 text-[10px] font-semibold text-[#c89b3c] hover:text-[#e0c068] transition-colors"
+          class="mt-2 text-[12px] font-semibold text-[#c89b3c] hover:text-[#e0c068] transition-colors"
           @click="openAnalyze"
         >
           Review recordings

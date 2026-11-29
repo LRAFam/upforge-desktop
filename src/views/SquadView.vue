@@ -403,11 +403,11 @@ onUnmounted(() => {
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-base font-black text-white truncate">{{ team.name }}</h1>
-              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded" :class="squadPlanBadgeClass(team.plan)">
+              <span class="px-1.5 py-0.5 text-[12px] font-bold rounded" :class="squadPlanBadgeClass(team.plan)">
                 {{ squadPlanBadgeLabel(team.plan) }}
               </span>
             </div>
-            <p class="text-[11px] text-gray-500 mt-0.5">Cross-game squad · Valorant, CS2, Deadlock</p>
+            <p class="text-[12px] text-gray-500 mt-0.5">Cross-game squad · Valorant, CS2, Deadlock</p>
           </div>
           <div class="flex items-center gap-1.5 flex-shrink-0">
             <button
@@ -419,7 +419,7 @@ onUnmounted(() => {
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
             </button>
-            <button type="button" class="px-3 py-1.5 rounded-lg border border-white/[0.10] text-[11px] font-semibold text-gray-400 hover:text-white" @click="openWebTeam()">Website</button>
+            <button type="button" class="px-3 py-1.5 rounded-lg border border-white/[0.10] text-[12px] font-semibold text-gray-400 hover:text-white" @click="openWebTeam()">Website</button>
           </div>
         </div>
 
@@ -470,7 +470,7 @@ onUnmounted(() => {
       <div class="flex-1 min-h-0 px-5 pb-4 grid grid-cols-[minmax(0,1fr)_minmax(220px,260px)] gap-4">
         <div class="flex flex-col gap-3 min-h-0 overflow-y-auto scroll-col">
           <div v-if="activity.length">
-            <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500 mb-2 px-0.5">Recent squad matches</p>
+            <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500 mb-2 px-0.5">Recent squad matches</p>
             <SquadActivityCards
               :items="activity"
               :member-name="memberName"

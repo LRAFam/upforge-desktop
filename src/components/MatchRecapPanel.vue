@@ -129,17 +129,17 @@ async function exportRecapVideo() {
 <template v-else>
   <div v-if="hasContent" class="rounded-xl border border-white/[0.10] bg-white/[0.02] overflow-hidden">
     <div class="px-3.5 py-2.5 border-b border-white/[0.07] flex items-center justify-between gap-2">
-      <span class="text-[10px] font-bold uppercase tracking-widest text-gray-500">Match recap</span>
+      <span class="text-[12px] font-bold uppercase tracking-widest text-gray-500">Match recap</span>
       <div class="flex items-center gap-2">
         <button
           v-if="recordingId && recap.featured.length"
           type="button"
-          class="text-[9px] font-semibold px-2 py-0.5 rounded-md border transition-colors disabled:opacity-50"
+          class="text-[12px] font-semibold px-2 py-0.5 rounded-md border transition-colors disabled:opacity-50"
           :class="exportDone ? 'border-emerald-500/30 text-emerald-300 bg-emerald-500/10' : 'border-white/[0.10] text-gray-400 hover:text-white hover:border-white/[0.18]'"
           :disabled="exporting"
           @click="exportRecapVideo"
         >{{ exporting ? 'Stitching…' : exportDone ? 'Saved!' : 'Export recap' }}</button>
-        <span class="text-[9px] text-gray-600 tabular-nums">{{ recap.featured.length }} moments</span>
+        <span class="text-[12px] text-gray-600 tabular-nums">{{ recap.featured.length }} moments</span>
       </div>
     </div>
 
@@ -154,18 +154,18 @@ async function exportRecapVideo() {
       >
         <div class="flex items-start gap-2">
           <span
-            class="flex-shrink-0 mt-0.5 text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border"
+            class="flex-shrink-0 mt-0.5 text-[12px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border"
             :class="kindAccent(item.kind)"
           >{{ highlightKindLabel(item.kind) }}</span>
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2">
               <p class="text-xs font-semibold text-white truncate">{{ item.title }}</p>
-              <span v-if="formatHighlightRound(item)" class="text-[9px] font-mono text-gray-600 flex-shrink-0">
+              <span v-if="formatHighlightRound(item)" class="text-[12px] font-mono text-gray-600 flex-shrink-0">
                 {{ formatHighlightRound(item) }}
               </span>
             </div>
-            <p class="text-[10px] text-gray-500 leading-relaxed mt-0.5 line-clamp-2">{{ item.reason }}</p>
-            <p v-if="item.benchmarkHint" class="text-[9px] text-amber-400/80 mt-1 leading-snug">{{ item.benchmarkHint }}</p>
+            <p class="text-[12px] text-gray-500 leading-relaxed mt-0.5 line-clamp-2">{{ item.reason }}</p>
+            <p v-if="item.benchmarkHint" class="text-[12px] text-amber-400/80 mt-1 leading-snug">{{ item.benchmarkHint }}</p>
           </div>
           <svg
             v-if="item.videoOffsetMs != null || item.clipId"
@@ -184,18 +184,18 @@ async function exportRecapVideo() {
     <div v-if="recap.clutchMoments.length || recap.bestPlays.length || recap.mistakes.length" class="px-3 pb-2.5 flex flex-wrap gap-1.5">
       <span
         v-if="recap.clutchMoments.length"
-        class="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300/90 border border-amber-500/20"
+        class="text-[12px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300/90 border border-amber-500/20"
       >{{ recap.clutchMoments.length }} clutch</span>
       <span
         v-if="recap.bestPlays.length"
-        class="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300/90 border border-emerald-500/20"
+        class="text-[12px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300/90 border border-emerald-500/20"
       >{{ recap.bestPlays.length }} highlights</span>
       <span
         v-if="recap.mistakes.length"
-        class="text-[9px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-300/90 border border-red-500/20"
+        class="text-[12px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-300/90 border border-red-500/20"
       >{{ recap.mistakes.length }} to review</span>
     </div>
-    <p v-if="exportError" class="px-3 pb-2.5 text-[10px] text-red-400">{{ exportError }}</p>
+    <p v-if="exportError" class="px-3 pb-2.5 text-[12px] text-red-400">{{ exportError }}</p>
   </div>
 </template>
 </template>

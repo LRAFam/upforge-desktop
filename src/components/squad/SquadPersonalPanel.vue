@@ -42,30 +42,30 @@ function clipTriggerClass(trigger: string): string {
   <div class="grid grid-cols-2 gap-3 flex-shrink-0">
     <div class="dash-panel overflow-hidden">
       <div class="px-3 py-2 border-b border-white/[0.08]">
-        <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">My analyses</p>
+        <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">My analyses</p>
       </div>
       <div v-if="analyses.length" class="divide-y divide-white/[0.05] max-h-[180px] overflow-y-auto scroll-col">
         <div v-for="a in analyses.slice(0, 5)" :key="a.id" class="px-3 py-2 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <p class="text-[11px] font-semibold text-white truncate">{{ a.map ?? 'Unknown' }}</p>
-            <p class="text-[10px] text-gray-600 truncate">{{ a.agent ?? '—' }}</p>
+            <p class="text-[12px] font-semibold text-white truncate">{{ a.map ?? 'Unknown' }}</p>
+            <p class="text-[12px] text-gray-600 truncate">{{ a.agent ?? '—' }}</p>
           </div>
           <div class="text-right flex-shrink-0">
             <span
               v-if="a.overall_score != null"
-              class="text-[9px] font-bold px-1.5 py-0.5 rounded"
+              class="text-[12px] font-bold px-1.5 py-0.5 rounded"
               :class="a.overall_score >= 70 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-yellow-500/15 text-yellow-400'"
             >{{ a.overall_score }}</span>
-            <p class="text-[10px] text-gray-600">{{ squadTimeAgo(a.created_at) }}</p>
+            <p class="text-[12px] text-gray-600">{{ squadTimeAgo(a.created_at) }}</p>
           </div>
         </div>
       </div>
-      <p v-else class="px-3 py-6 text-[11px] text-gray-600 text-center">No analyses yet.</p>
+      <p v-else class="px-3 py-6 text-[12px] text-gray-600 text-center">No analyses yet.</p>
     </div>
 
     <div class="dash-panel overflow-hidden">
       <div class="px-3 py-2 border-b border-white/[0.08]">
-        <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">My clips</p>
+        <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">My clips</p>
       </div>
       <div v-if="clips.length" class="flex gap-2 p-2 overflow-x-auto scroll-col">
         <div
@@ -76,14 +76,14 @@ function clipTriggerClass(trigger: string): string {
           <div class="relative h-14 bg-black/40">
             <img v-if="clip.thumbPath" :src="`file://${clip.thumbPath}`" alt="" class="w-full h-full object-cover opacity-80">
             <span
-              class="absolute top-1 left-1 text-[8px] font-bold px-1 py-0.5 rounded uppercase"
+              class="absolute top-1 left-1 text-[12px] font-bold px-1 py-0.5 rounded uppercase"
               :class="clipTriggerClass(clip.trigger)"
             >{{ clipTriggerLabel(clip.trigger) }}</span>
           </div>
-          <p class="px-1.5 py-1 text-[9px] text-gray-500 truncate">{{ clip.map ?? clip.trigger }}</p>
+          <p class="px-1.5 py-1 text-[12px] text-gray-500 truncate">{{ clip.map ?? clip.trigger }}</p>
         </div>
       </div>
-      <p v-else class="px-3 py-6 text-[11px] text-gray-600 text-center">No clips yet.</p>
+      <p v-else class="px-3 py-6 text-[12px] text-gray-600 text-center">No clips yet.</p>
     </div>
   </div>
 </template>

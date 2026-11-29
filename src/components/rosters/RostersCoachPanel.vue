@@ -55,14 +55,14 @@ defineExpose({ load })
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 flex-wrap">
             <span
-              class="text-[10px] font-bold uppercase tracking-wide"
+              class="text-[12px] font-bold uppercase tracking-wide"
               :class="statusLabel === 'Live' ? 'text-emerald-400' : statusLabel === 'Draft' ? 'text-amber-300' : 'text-gray-500'"
             >
               {{ statusLabel }}
             </span>
-            <span class="text-[11px] text-gray-500 truncate">{{ coachName }}</span>
+            <span class="text-[12px] text-gray-500 truncate">{{ coachName }}</span>
           </div>
-          <p class="text-[11px] text-gray-600 mt-0.5 tabular-nums">
+          <p class="text-[12px] text-gray-600 mt-0.5 tabular-nums">
             {{ students.length }} members
             <span class="text-gray-700">·</span>
             {{ reviews.length }} in queue
@@ -72,7 +72,7 @@ defineExpose({ load })
         </div>
         <button
           type="button"
-          class="rounded-lg border border-white/[0.1] px-2.5 py-1.5 text-[11px] font-semibold text-gray-300 hover:bg-white/[0.05]"
+          class="rounded-lg border border-white/[0.1] px-2.5 py-1.5 text-[12px] font-semibold text-gray-300 hover:bg-white/[0.05]"
           @click="copyInvite"
         >
           Copy invite
@@ -118,14 +118,14 @@ defineExpose({ load })
       <!-- Queue first: daily job -->
       <section class="space-y-2">
         <div class="flex items-center gap-2">
-          <h2 class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+          <h2 class="text-[12px] font-semibold text-gray-500 uppercase tracking-wider">
             Needs review
           </h2>
-          <span v-if="reviews.length" class="text-[11px] tabular-nums text-amber-300/90">{{ reviews.length }}</span>
+          <span v-if="reviews.length" class="text-[12px] tabular-nums text-amber-300/90">{{ reviews.length }}</span>
           <div class="flex-1 h-px bg-white/[0.06]" />
           <button
             type="button"
-            class="text-[11px] font-semibold text-gray-500 hover:text-gray-300"
+            class="text-[12px] font-semibold text-gray-500 hover:text-gray-300"
             @click="openReviewFeed()"
           >
             Full feed
@@ -151,10 +151,10 @@ defineExpose({ load })
       <!-- Members -->
       <section class="space-y-2">
         <div class="flex items-center gap-2">
-          <h2 class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+          <h2 class="text-[12px] font-semibold text-gray-500 uppercase tracking-wider">
             Members
           </h2>
-          <span class="text-[11px] tabular-nums text-gray-600">{{ students.length }}</span>
+          <span class="text-[12px] tabular-nums text-gray-600">{{ students.length }}</span>
           <div class="flex-1 h-px bg-white/[0.06]" />
         </div>
         <p v-if="!students.length" class="text-[12px] text-gray-500 py-1">
@@ -172,7 +172,7 @@ defineExpose({ load })
           </div>
           <div class="min-w-0 flex-1">
             <p class="text-sm font-semibold text-white truncate">{{ entry.student.name }}</p>
-            <p class="text-[11px] text-gray-500 truncate">
+            <p class="text-[12px] text-gray-500 truncate">
               <span v-if="entry.student.riot_name" class="font-mono">
                 {{ entry.student.riot_name }}#{{ entry.student.riot_tag }}
               </span>
@@ -183,7 +183,7 @@ defineExpose({ load })
           </div>
           <span
             v-if="entry.open_review_count > 0"
-            class="flex-shrink-0 text-[10px] font-semibold tabular-nums text-amber-300/90"
+            class="flex-shrink-0 text-[12px] font-semibold tabular-nums text-amber-300/90"
           >
             {{ entry.open_review_count }} open
           </span>
@@ -199,7 +199,7 @@ defineExpose({ load })
         >
           <div>
             <p class="text-[12px] font-semibold text-gray-200">Community settings</p>
-            <p class="text-[11px] text-gray-600">
+            <p class="text-[12px] text-gray-600">
               {{ membershipMode === 'paid' ? `Paid · $${priceDollars}/mo` : 'Free' }}
               · {{ includedReviews }} reviews/mo
               <template v-if="needsSetup"> · needs setup</template>
@@ -212,7 +212,7 @@ defineExpose({ load })
           <div v-if="settings.roster_enabled" class="flex gap-2">
             <button
               type="button"
-              class="rounded-md px-2.5 py-1 text-[11px] font-semibold border transition-colors"
+              class="rounded-md px-2.5 py-1 text-[12px] font-semibold border transition-colors"
               :class="membershipMode === 'paid'
                 ? 'border-white/20 bg-white/[0.08] text-white'
                 : 'border-white/[0.08] text-gray-500 hover:text-gray-300'"
@@ -222,7 +222,7 @@ defineExpose({ load })
             </button>
             <button
               type="button"
-              class="rounded-md px-2.5 py-1 text-[11px] font-semibold border transition-colors"
+              class="rounded-md px-2.5 py-1 text-[12px] font-semibold border transition-colors"
               :class="membershipMode === 'free'
                 ? 'border-white/20 bg-white/[0.08] text-white'
                 : 'border-white/[0.08] text-gray-500 hover:text-gray-300'"
@@ -233,7 +233,7 @@ defineExpose({ load })
           </div>
 
           <div v-if="settings.roster_enabled && membershipMode === 'paid'" class="grid grid-cols-2 gap-3">
-            <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-600">
+            <label class="block text-[12px] font-semibold uppercase tracking-wider text-gray-600">
               Price / month (USD)
               <input
                 v-model.number="priceDollars"
@@ -243,7 +243,7 @@ defineExpose({ load })
                 class="mt-1 w-full rounded-lg border border-white/[0.08] bg-black/40 px-2.5 py-1.5 text-sm text-white"
               />
             </label>
-            <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-600">
+            <label class="block text-[12px] font-semibold uppercase tracking-wider text-gray-600">
               Reviews / month
               <input
                 v-model.number="includedReviews"
@@ -255,7 +255,7 @@ defineExpose({ load })
             </label>
           </div>
 
-          <label v-if="settings.roster_enabled" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-600">
+          <label v-if="settings.roster_enabled" class="block text-[12px] font-semibold uppercase tracking-wider text-gray-600">
             Welcome message
             <textarea
               v-model="welcome"
@@ -270,7 +270,7 @@ defineExpose({ load })
             <button
               v-if="settings.roster_enabled"
               type="button"
-              class="rounded-lg bg-white/[0.08] hover:bg-white/[0.12] px-3 py-1.5 text-[11px] font-semibold text-white disabled:opacity-40"
+              class="rounded-lg bg-white/[0.08] hover:bg-white/[0.12] px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-40"
               :disabled="saving"
               @click="savePricing"
             >
@@ -278,7 +278,7 @@ defineExpose({ load })
             </button>
             <button
               type="button"
-              class="rounded-lg border border-white/[0.08] px-3 py-1.5 text-[11px] font-semibold text-gray-400 hover:text-gray-200"
+              class="rounded-lg border border-white/[0.08] px-3 py-1.5 text-[12px] font-semibold text-gray-400 hover:text-gray-200"
               @click="openPayouts"
             >
               Open on web

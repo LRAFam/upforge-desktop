@@ -146,30 +146,30 @@ watch(
   <div
     v-if="hasStructuredContent || brief.improvements.length"
     class="vod-intel-brief rounded-xl border border-white/[0.08] bg-black/35 overflow-hidden"
-    :class="compact ? 'text-[10px]' : ''"
+    :class="compact ? 'text-[12px]' : ''"
   >
     <div class="flex items-center gap-2 px-3 py-2 border-b border-white/[0.06] bg-white/[0.02]">
       <span
         v-if="brief.severity"
-        class="inline-flex items-center rounded-md border px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.18em]"
+        class="inline-flex items-center rounded-md border px-2 py-0.5 text-[12px] font-black uppercase tracking-[0.18em]"
         :class="severityClasses"
       >{{ severityLabel(brief.severity) }}</span>
       <span
         v-else-if="brief.source === 'heatmap'"
-        class="inline-flex items-center rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.16em] text-gray-500"
+        class="inline-flex items-center rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[12px] font-bold uppercase tracking-[0.16em] text-gray-500"
       >Pattern</span>
-      <span class="text-[9px] font-semibold uppercase tracking-[0.2em] text-gray-600">AI synthesis</span>
+      <span class="text-[12px] font-semibold uppercase tracking-[0.2em] text-gray-600">AI synthesis</span>
     </div>
 
     <div class="px-3 py-2.5 space-y-2.5">
       <p
         v-if="brief.headline"
         class="font-semibold text-gray-100 leading-relaxed"
-        :class="compact ? 'text-[11px]' : 'text-[13px]'"
+        :class="compact ? 'text-[12px]' : 'text-[13px]'"
       >{{ brief.headline }}</p>
 
       <div v-if="brief.evidence.length" class="space-y-1.5">
-        <p class="text-[9px] font-semibold uppercase tracking-[0.18em] text-gray-600">Evidence</p>
+        <p class="text-[12px] font-semibold uppercase tracking-[0.18em] text-gray-600">Evidence</p>
         <ul class="space-y-1.5 overflow-y-auto scrollbar-hide pr-0.5" :class="compact ? 'max-h-44' : 'max-h-none'">
           <li
             v-for="(item, index) in brief.evidence"
@@ -183,17 +183,17 @@ watch(
                 @click="emit('seekEvidence', item)"
               >
                 <div class="flex items-center gap-2 mb-1">
-                  <span class="inline-flex items-center gap-1 rounded-md border border-red-500/25 bg-red-500/10 px-1.5 py-px text-[10px] font-bold tabular-nums text-red-200">
+                  <span class="inline-flex items-center gap-1 rounded-md border border-red-500/25 bg-red-500/10 px-1.5 py-px text-[12px] font-bold tabular-nums text-red-200">
                     {{ item.roundLabel }}
                     <span class="text-red-300/70 font-mono">{{ item.timeLabel }}</span>
                   </span>
-                  <span class="text-[9px] text-gray-600 group-hover:text-gray-400">Watch</span>
+                  <span class="text-[12px] text-gray-600 group-hover:text-gray-400">Watch</span>
                 </div>
-                <p class="text-[11px] text-gray-400 leading-snug group-hover:text-gray-300">{{ item.text }}</p>
+                <p class="text-[12px] text-gray-400 leading-snug group-hover:text-gray-300">{{ item.text }}</p>
               </button>
               <button
                 type="button"
-                class="mt-1.5 rounded-md px-2 py-1 text-[10px] font-medium transition-colors"
+                class="mt-1.5 rounded-md px-2 py-1 text-[12px] font-medium transition-colors"
                 :class="submittedEvidenceKey === evidenceKey(item)
                   ? 'bg-emerald-500/[0.08] text-emerald-300/80'
                   : 'text-gray-500 hover:bg-white/[0.04] hover:text-amber-300'"
@@ -209,13 +209,13 @@ watch(
                   v-for="reason in feedbackReasons"
                   :key="reason.id"
                   type="button"
-                  class="rounded-md border border-white/10 px-2 py-1.5 text-[10px] text-gray-400 hover:border-amber-500/30 hover:text-amber-200 disabled:opacity-50"
+                  class="rounded-md border border-white/10 px-2 py-1.5 text-[12px] text-gray-400 hover:border-amber-500/30 hover:text-amber-200 disabled:opacity-50"
                   :disabled="feedbackStatus === 'sending'"
                   @click="submitReport(item, reason.id)"
                 >{{ reason.label }}</button>
               </div>
-              <p v-if="reportTargetKey === evidenceKey(item) && feedbackStatus === 'sending'" class="mt-1.5 text-[10px] text-gray-500">Saving correction…</p>
-              <p v-else-if="reportTargetKey === evidenceKey(item) && feedbackStatus === 'error'" class="mt-1.5 text-[10px] text-red-300/80">Could not save this correction. Please try again.</p>
+              <p v-if="reportTargetKey === evidenceKey(item) && feedbackStatus === 'sending'" class="mt-1.5 text-[12px] text-gray-500">Saving correction…</p>
+              <p v-else-if="reportTargetKey === evidenceKey(item) && feedbackStatus === 'error'" class="mt-1.5 text-[12px] text-red-300/80">Could not save this correction. Please try again.</p>
             </div>
           </li>
         </ul>
@@ -225,7 +225,7 @@ watch(
         v-if="brief.fix"
         class="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] px-2.5 py-2"
       >
-        <p class="text-[9px] font-bold uppercase tracking-[0.16em] text-emerald-400/90 mb-1">Fix</p>
+        <p class="text-[12px] font-bold uppercase tracking-[0.16em] text-emerald-400/90 mb-1">Fix</p>
         <p class="text-[12px] text-emerald-100/90 leading-snug">{{ brief.fix }}</p>
       </div>
 
@@ -238,7 +238,7 @@ watch(
             v-for="(row, index) in improvementRows"
             :key="`${index}-${row.text.slice(0, 24)}`"
             class="text-gray-500 leading-snug"
-            :class="compact ? 'text-[11px]' : 'text-[12px]'"
+            :class="compact ? 'text-[12px]' : 'text-[12px]'"
           >
             <template v-if="row.parsed.evidence.length">
               <div
@@ -252,7 +252,7 @@ watch(
                 </button>
                 <button
                   type="button"
-                  class="ml-2 rounded-md px-1.5 py-1 text-[10px] transition-colors"
+                  class="ml-2 rounded-md px-1.5 py-1 text-[12px] transition-colors"
                   :class="submittedEvidenceKey === evidenceKey(evidence)
                     ? 'text-emerald-300/80'
                     : 'text-gray-600 hover:bg-white/[0.04] hover:text-amber-300'"
@@ -268,13 +268,13 @@ watch(
                     v-for="reason in feedbackReasons"
                     :key="reason.id"
                     type="button"
-                    class="rounded-md border border-white/10 px-2 py-1.5 text-[10px] text-gray-400 hover:border-amber-500/30 hover:text-amber-200 disabled:opacity-50"
+                    class="rounded-md border border-white/10 px-2 py-1.5 text-[12px] text-gray-400 hover:border-amber-500/30 hover:text-amber-200 disabled:opacity-50"
                     :disabled="feedbackStatus === 'sending'"
                     @click="submitReport(evidence, reason.id)"
                   >{{ reason.label }}</button>
                 </div>
-                <p v-if="reportTargetKey === evidenceKey(evidence) && feedbackStatus === 'sending'" class="mt-1 text-[10px] text-gray-500">Saving correction…</p>
-                <p v-else-if="reportTargetKey === evidenceKey(evidence) && feedbackStatus === 'error'" class="mt-1 text-[10px] text-red-300/80">Could not save this correction. Please try again.</p>
+                <p v-if="reportTargetKey === evidenceKey(evidence) && feedbackStatus === 'sending'" class="mt-1 text-[12px] text-gray-500">Saving correction…</p>
+                <p v-else-if="reportTargetKey === evidenceKey(evidence) && feedbackStatus === 'error'" class="mt-1 text-[12px] text-red-300/80">Could not save this correction. Please try again.</p>
               </div>
             </template>
             <div v-else class="flex gap-2">
@@ -289,7 +289,7 @@ watch(
         <span
           v-for="tag in brief.tags.slice(0, 4)"
           :key="tag"
-          class="text-[9px] font-semibold px-1.5 py-px rounded border border-white/[0.08] bg-white/[0.03] text-gray-500 uppercase tracking-wide"
+          class="text-[12px] font-semibold px-1.5 py-px rounded border border-white/[0.08] bg-white/[0.03] text-gray-500 uppercase tracking-wide"
         >{{ tag.replace(/_/g, ' ') }}</span>
       </div>
     </div>

@@ -619,7 +619,7 @@ defineExpose({ exportPng })
     >
       <button
         type="button"
-        class="text-[9px] font-semibold px-2 py-0.5 rounded-md border shrink-0 transition-colors"
+        class="text-[12px] font-semibold px-2 py-0.5 rounded-md border shrink-0 transition-colors"
         :class="roundFilter == null
           ? 'bg-white/10 border-white/20 text-white'
           : 'bg-black/30 border-white/10 text-gray-500'"
@@ -636,12 +636,12 @@ defineExpose({ exportPng })
       />
       <span
         v-if="roundFilter != null"
-        class="text-[10px] font-bold tabular-nums text-gray-400 shrink-0 min-w-[2.5rem] text-right"
+        class="text-[12px] font-bold tabular-nums text-gray-400 shrink-0 min-w-[2.5rem] text-right"
       >R{{ sliderRound + 1 }}</span>
       <button
         v-else
         type="button"
-        class="text-[9px] font-semibold text-gray-500 hover:text-gray-300"
+        class="text-[12px] font-semibold text-gray-500 hover:text-gray-300"
         @click="emit('update:roundFilter', availableRounds[0] ?? 0)"
       >Filter round</button>
     </div>

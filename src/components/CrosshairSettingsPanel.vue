@@ -333,7 +333,7 @@ export const SliderControl = defineComponent({
 .import-input {
   flex: 1;
   font-family: 'Courier New', monospace;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.02em;
 }
 
@@ -356,7 +356,7 @@ export const SliderControl = defineComponent({
 }
 
 .import-error-msg {
-  font-size: 11px;
+  font-size: 12px;
   color: #ff6b6b;
   margin: 0;
 }
@@ -375,7 +375,7 @@ export const SliderControl = defineComponent({
 }
 
 .setting-section-header {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -429,7 +429,7 @@ export const SliderControl = defineComponent({
   padding: 3px 10px;
   border-radius: 20px;
   border: 1px solid rgba(255,255,255,0.12);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   min-width: 42px;

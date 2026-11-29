@@ -44,19 +44,19 @@ const generalShortcuts = computed(() => shortcutLegend.value.filter(s => !coachS
           </div>
           <div class="px-4 py-3 space-y-3 text-xs max-h-[min(70vh,520px)] overflow-y-auto scrollbar-hide">
             <div v-if="coachShortcuts.length" class="space-y-2">
-              <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-violet-400/80">Coach notes</p>
+              <p class="text-[12px] font-bold uppercase tracking-[0.18em] text-violet-400/80">Coach notes</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                 <div v-for="s in coachShortcuts" :key="s.key" class="flex items-center justify-between gap-2 py-1">
-                  <kbd class="font-mono text-[10px] text-gray-300 bg-white/[0.06] border border-white/[0.10] rounded px-1.5 py-0.5">{{ s.key }}</kbd>
+                  <kbd class="font-mono text-[12px] text-gray-300 bg-white/[0.06] border border-white/[0.10] rounded px-1.5 py-0.5">{{ s.key }}</kbd>
                   <span class="text-gray-500 text-right">{{ s.label }}</span>
                 </div>
               </div>
             </div>
             <div class="space-y-2">
-              <p v-if="coachShortcuts.length" class="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500">Playback</p>
+              <p v-if="coachShortcuts.length" class="text-[12px] font-bold uppercase tracking-[0.18em] text-gray-500">Playback</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                 <div v-for="s in generalShortcuts" :key="s.key" class="flex items-center justify-between gap-2 py-1">
-                  <kbd class="font-mono text-[10px] text-gray-300 bg-white/[0.06] border border-white/[0.10] rounded px-1.5 py-0.5">{{ s.key }}</kbd>
+                  <kbd class="font-mono text-[12px] text-gray-300 bg-white/[0.06] border border-white/[0.10] rounded px-1.5 py-0.5">{{ s.key }}</kbd>
                   <span class="text-gray-500 text-right">{{ s.label }}</span>
                 </div>
               </div>

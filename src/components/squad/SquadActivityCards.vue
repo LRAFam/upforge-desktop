@@ -75,7 +75,7 @@ function scoreLine(item: SquadActivityItem): string {
       <div class="relative z-10 p-3 flex flex-col h-full">
         <div class="flex items-start justify-between gap-2">
           <span
-            class="text-[8px] font-black px-1.5 py-0.5 rounded border"
+            class="text-[12px] font-black px-1.5 py-0.5 rounded border"
             :style="{
               color: gameBrand(gameFor(item)).accent,
               borderColor: `${gameBrand(gameFor(item)).accent}44`,
@@ -84,25 +84,25 @@ function scoreLine(item: SquadActivityItem): string {
           >{{ gameBrand(gameFor(item)).wordmark }}</span>
           <span
             v-if="item.result"
-            class="text-[8px] font-black uppercase px-1.5 py-0.5 rounded"
+            class="text-[12px] font-black uppercase px-1.5 py-0.5 rounded"
             :class="item.result === 'win' ? 'bg-emerald-500/15 text-emerald-400' : item.result === 'loss' ? 'bg-red-500/15 text-red-400' : 'bg-white/10 text-gray-400'"
           >{{ item.result }}</span>
         </div>
 
         <div class="mt-auto">
-          <p class="text-[10px] text-gray-500 uppercase tracking-wide">Map · {{ item.map || 'Unknown' }}</p>
+          <p class="text-[12px] text-gray-500 uppercase tracking-wide">Map · {{ item.map || 'Unknown' }}</p>
           <p class="text-lg font-black text-white tabular-nums leading-none mt-0.5">{{ scoreLine(item) }}</p>
           <div class="flex items-center gap-2 mt-2">
             <span
-              class="flex h-6 w-6 items-center justify-center rounded-md text-[9px] font-black border border-white/[0.08]"
+              class="flex h-6 w-6 items-center justify-center rounded-md text-[12px] font-black border border-white/[0.08]"
               :style="{
                 background: `${squadMemberColor(memberIndex(item.user_id))}22`,
                 color: squadMemberColor(memberIndex(item.user_id)),
               }"
             >{{ squadMemberInitials(memberName(item.user_id)) }}</span>
             <div class="min-w-0">
-              <p class="text-[11px] font-semibold text-white truncate">{{ memberName(item.user_id) }}</p>
-              <p class="text-[10px] text-gray-500 truncate">
+              <p class="text-[12px] font-semibold text-white truncate">{{ memberName(item.user_id) }}</p>
+              <p class="text-[12px] text-gray-500 truncate">
                 {{ item.agent || '—' }}<span v-if="item.created_at"> · {{ squadTimeAgo(item.created_at) }}</span>
               </p>
             </div>

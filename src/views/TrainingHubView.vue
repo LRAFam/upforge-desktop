@@ -1707,14 +1707,14 @@ const CATEGORY_ICON: Record<string, string> = {
           <div class="flex items-center gap-2.5">
             <div class="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
             <div>
-              <span class="text-[11px] font-bold text-red-400 uppercase tracking-wider">
+              <span class="text-[12px] font-bold text-red-400 uppercase tracking-wider">
                 {{ SCENARIO_META[activeDrill.scenario]?.label ?? activeDrill.scenario }} in progress
               </span>
-              <span class="ml-2 text-[10px] text-gray-500 capitalize">{{ activeDrill.difficulty }} · {{ activeDrill.duration_seconds }}s</span>
+              <span class="ml-2 text-[12px] text-gray-500 capitalize">{{ activeDrill.difficulty }} · {{ activeDrill.duration_seconds }}s</span>
             </div>
           </div>
           <button
-            class="text-[10px] font-bold text-gray-600 hover:text-red-400 border border-white/[0.07] hover:border-red-500/30 rounded-lg px-2.5 py-1 transition-all flex items-center gap-1"
+            class="text-[12px] font-bold text-gray-600 hover:text-red-400 border border-white/[0.07] hover:border-red-500/30 rounded-lg px-2.5 py-1 transition-all flex items-center gap-1"
             @click="stopDrill"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-3 h-3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -1732,7 +1732,7 @@ const CATEGORY_ICON: Record<string, string> = {
       role="status"
     >
       <span class="text-[12px] text-gray-300">{{ trainerNotice }}</span>
-      <button type="button" class="text-[10px] font-bold text-gray-500 hover:text-gray-300" @click="trainerNotice = null">Dismiss</button>
+      <button type="button" class="text-[12px] font-bold text-gray-500 hover:text-gray-300" @click="trainerNotice = null">Dismiss</button>
     </div>
 
     <!-- ── WARMUP BETWEEN-STEPS BANNER ──────────────────────────────────── -->
@@ -1745,21 +1745,21 @@ const CATEGORY_ICON: Record<string, string> = {
           <div class="flex items-center gap-2.5">
             <div class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             <div>
-              <span class="text-[11px] font-bold text-amber-300 uppercase tracking-wider">
+              <span class="text-[12px] font-bold text-amber-300 uppercase tracking-wider">
                 {{ sessionCountdown > 0 ? 'Guided Session' : 'Resume Session' }} · Step {{ structuredSessionStepIndex + 1 }}/{{ structuredSessionPlan.length }} ·
                 Next: {{ SCENARIO_META[structuredSessionPlan[structuredSessionStepIndex]?.scenario ?? 'flick']?.label }}
                 ({{ structuredSessionPlan[structuredSessionStepIndex]?.phaseLabel }})
               </span>
-              <span v-if="sessionCountdown > 0" class="ml-2 text-[10px] text-gray-500">Auto-starting in {{ sessionCountdown }}s…</span>
+              <span v-if="sessionCountdown > 0" class="ml-2 text-[12px] text-gray-500">Auto-starting in {{ sessionCountdown }}s…</span>
             </div>
           </div>
           <div class="flex items-center gap-2">
             <button
-              class="text-[10px] font-bold text-amber-400 border border-amber-500/30 hover:bg-amber-500/[0.1] rounded-lg px-2.5 py-1 transition-all"
+              class="text-[12px] font-bold text-amber-400 border border-amber-500/30 hover:bg-amber-500/[0.1] rounded-lg px-2.5 py-1 transition-all"
               @click="clearSessionTimer(); launchStructuredStep(structuredSessionStepIndex)"
             >Start Now</button>
             <button
-              class="text-[10px] font-bold text-gray-600 hover:text-red-400 border border-white/[0.07] hover:border-red-500/30 rounded-lg px-2.5 py-1 transition-all"
+              class="text-[12px] font-bold text-gray-600 hover:text-red-400 border border-white/[0.07] hover:border-red-500/30 rounded-lg px-2.5 py-1 transition-all"
               @click="cancelStructuredSession"
             >Cancel</button>
           </div>
@@ -1808,7 +1808,7 @@ const CATEGORY_ICON: Record<string, string> = {
               <span :class="['text-[64px] font-black leading-none tabular-nums', scoreColor(lastResult.score)]">
                 {{ lastResult.score }}
               </span>
-              <span class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1">{{ scoreLabel(lastResult.score) }}</span>
+              <span class="text-[12px] font-bold text-gray-500 uppercase tracking-widest mt-1">{{ scoreLabel(lastResult.score) }}</span>
               <span
                 v-if="scoreDelta(lastResult) !== null"
                 :class="['text-xs font-bold mt-1 flex items-center gap-0.5', scoreDelta(lastResult)! > 0 ? 'text-green-400' : scoreDelta(lastResult)! < 0 ? 'text-red-400' : 'text-gray-500']"
@@ -1834,16 +1834,16 @@ const CATEGORY_ICON: Record<string, string> = {
               <!-- stats grid -->
               <div class="grid grid-cols-3 gap-2 mt-3">
                 <div class="bg-white/[0.05] rounded-xl px-3 py-2 text-center border border-white/[0.07]">
-                  <div class="text-sm font-black text-white tabular-nums">{{ lastResult.accuracy_pct.toFixed(1) }}<span class="text-gray-600 text-[9px] font-normal">%</span></div>
-                  <div class="text-[8px] text-gray-500 uppercase tracking-wide mt-0.5">Acc</div>
+                  <div class="text-sm font-black text-white tabular-nums">{{ lastResult.accuracy_pct.toFixed(1) }}<span class="text-gray-600 text-[12px] font-normal">%</span></div>
+                  <div class="text-[12px] text-gray-500 uppercase tracking-wide mt-0.5">Acc</div>
                 </div>
                 <div class="bg-white/[0.05] rounded-xl px-3 py-2 text-center border border-white/[0.07]">
-                  <div class="text-sm font-black text-white tabular-nums">{{ Math.round(lastResult.avg_reaction_ms) }}<span class="text-gray-600 text-[9px] font-normal">ms</span></div>
-                  <div class="text-[8px] text-gray-500 uppercase tracking-wide mt-0.5">React</div>
+                  <div class="text-sm font-black text-white tabular-nums">{{ Math.round(lastResult.avg_reaction_ms) }}<span class="text-gray-600 text-[12px] font-normal">ms</span></div>
+                  <div class="text-[12px] text-gray-500 uppercase tracking-wide mt-0.5">React</div>
                 </div>
                 <div class="bg-white/[0.05] rounded-xl px-3 py-2 text-center border border-white/[0.07]">
                   <div class="text-sm font-black text-white tabular-nums">{{ resultHitsCell(lastResult).value }}</div>
-                  <div class="text-[8px] text-gray-500 uppercase tracking-wide mt-0.5">{{ resultHitsCell(lastResult).label }}</div>
+                  <div class="text-[12px] text-gray-500 uppercase tracking-wide mt-0.5">{{ resultHitsCell(lastResult).label }}</div>
                 </div>
               </div>
             </div>
@@ -1897,7 +1897,7 @@ const CATEGORY_ICON: Record<string, string> = {
           <div class="h-px bg-gradient-to-r from-transparent via-red-500/40 to-transparent" />
           <div class="px-5 pt-4 pb-2 flex items-center justify-between">
             <div>
-              <p class="text-[10px] font-black uppercase tracking-[0.22em] text-red-400/80">Session Complete</p>
+              <p class="text-[12px] font-black uppercase tracking-[0.22em] text-red-400/80">Session Complete</p>
               <h2 class="text-lg font-black text-white">Guided Session Summary</h2>
             </div>
             <button
@@ -1910,11 +1910,11 @@ const CATEGORY_ICON: Record<string, string> = {
 
           <div class="px-5 py-3 flex items-end gap-4">
             <div v-if="sessionSummary.focusScore !== null" class="flex-1">
-              <p class="text-[10px] text-gray-500 uppercase tracking-wide">Focus drill</p>
+              <p class="text-[12px] text-gray-500 uppercase tracking-wide">Focus drill</p>
               <p class="text-2xl font-black tabular-nums" :class="scoreColor(sessionSummary.focusScore)">
                 {{ sessionSummary.focusScore }}
               </p>
-              <p class="text-[10px] text-gray-600">
+              <p class="text-[12px] text-gray-600">
                 {{ SCENARIO_META[sessionSummary.focusScenario ?? 'flick']?.label ?? sessionSummary.focusScenario }}
                 <span v-if="sessionSummary.focusVsLast !== null" :class="sessionSummary.focusVsLast >= 0 ? 'text-green-400' : 'text-red-400'">
                   · {{ sessionSummary.focusVsLast >= 0 ? '+' : '' }}{{ sessionSummary.focusVsLast }} vs your last run on these settings
@@ -1930,14 +1930,14 @@ const CATEGORY_ICON: Record<string, string> = {
               class="rounded-xl border px-2 py-2 text-center"
               :class="sessionPhaseBorder(step.phase)"
             >
-              <p class="text-[8px] font-bold uppercase tracking-wide opacity-80">{{ step.phaseLabel }}</p>
+              <p class="text-[12px] font-bold uppercase tracking-wide opacity-80">{{ step.phaseLabel }}</p>
               <p class="text-lg font-black tabular-nums">{{ sessionSummary.results[i]?.score ?? '—' }}</p>
-              <p class="text-[8px] opacity-70 truncate">{{ SCENARIO_META[step.scenario]?.label }}</p>
-              <p class="text-[8px] opacity-60 truncate">{{ sessionStepSettings(step) }}</p>
+              <p class="text-[12px] opacity-70 truncate">{{ SCENARIO_META[step.scenario]?.label }}</p>
+              <p class="text-[12px] opacity-60 truncate">{{ sessionStepSettings(step) }}</p>
             </div>
           </div>
 
-          <p v-if="sessionSummary.aimBias" class="mx-5 mb-3 text-[11px] text-amber-200/90 bg-amber-500/[0.08] border border-amber-500/20 rounded-lg px-3 py-2">
+          <p v-if="sessionSummary.aimBias" class="mx-5 mb-3 text-[12px] text-amber-200/90 bg-amber-500/[0.08] border border-amber-500/20 rounded-lg px-3 py-2">
             {{ sessionSummary.aimBias }}
           </p>
 
@@ -2033,12 +2033,12 @@ const CATEGORY_ICON: Record<string, string> = {
         <span class="text-sm font-black tabular-nums" :class="trainingStats.streak > 0 ? 'text-orange-400' : 'text-gray-700'">
           {{ trainingStats.streak > 0 ? trainingStats.streak : '—' }}
         </span>
-        <span class="text-[8px] text-gray-600 uppercase tracking-wide">Streak</span>
+        <span class="text-[12px] text-gray-600 uppercase tracking-wide">Streak</span>
       </div>
       <div class="w-px bg-white/[0.05]" />
       <div class="flex-1 flex flex-col items-center py-2.5 gap-0.5">
         <span class="text-sm font-black tabular-nums text-white">{{ trainingStats.thisWeekCount }}</span>
-        <span class="text-[8px] text-gray-600 uppercase tracking-wide">This week</span>
+        <span class="text-[12px] text-gray-600 uppercase tracking-wide">This week</span>
       </div>
       <div class="w-px bg-white/[0.05]" />
       <div class="flex-1 flex flex-col items-center py-2.5 gap-0.5">
@@ -2047,12 +2047,12 @@ const CATEGORY_ICON: Record<string, string> = {
         >
           {{ trainingStats.improvement === null ? '—' : (trainingStats.improvement > 0 ? '+' : '') + trainingStats.improvement }}
         </span>
-        <span :title="trainingStats.comparisonLabel" class="text-[8px] text-gray-600 uppercase tracking-wide">Matched runs vs last week</span>
+        <span :title="trainingStats.comparisonLabel" class="text-[12px] text-gray-600 uppercase tracking-wide">Matched runs vs last week</span>
       </div>
       <div class="w-px bg-white/[0.05]" />
       <div class="flex-1 flex flex-col items-center py-2.5 gap-0.5">
         <span class="text-sm font-black tabular-nums text-white">{{ trainingStats.totalSessions }}</span>
-        <span class="text-[8px] text-gray-600 uppercase tracking-wide">All time</span>
+        <span class="text-[12px] text-gray-600 uppercase tracking-wide">All time</span>
       </div>
     </div>
 
@@ -2221,10 +2221,10 @@ const CATEGORY_ICON: Record<string, string> = {
 
             <!-- Share Week button row -->
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[9px] font-black uppercase tracking-[0.18em] text-gray-600">This Week</span>
+              <span class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-600">This Week</span>
               <button
                 :disabled="weekCardExporting || trainingStats.thisWeekCount === 0"
-                class="flex items-center gap-1.5 text-[10px] font-bold rounded-lg px-3 py-1.5 border transition-all disabled:opacity-40"
+                class="flex items-center gap-1.5 text-[12px] font-bold rounded-lg px-3 py-1.5 border transition-all disabled:opacity-40"
                 :class="weekCardDone
                   ? 'text-green-400 border-green-500/20 bg-green-500/[0.05]'
                   : 'text-red-400 border-red-500/25 bg-red-500/[0.04] hover:bg-red-500/[0.10]'"
@@ -2240,7 +2240,7 @@ const CATEGORY_ICON: Record<string, string> = {
             <!-- Personal Records trophy row -->
             <div v-if="hasAnyPersonalBest" class="rounded-xl border border-white/[0.07] bg-white/[0.02] overflow-hidden">
               <div class="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.09]">
-                <span class="text-[9px] font-black uppercase tracking-[0.18em] text-gray-500">Personal Records</span>
+                <span class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Personal Records</span>
                 <div class="flex-1 h-px bg-white/[0.04]" />
                 <span class="text-yellow-500/70 flex items-center" v-html="ICON_TROPHY_SM" />
               </div>
@@ -2251,7 +2251,7 @@ const CATEGORY_ICON: Record<string, string> = {
                   class="flex-1 flex flex-col items-center py-3 px-1 gap-1"
                 >
                   <div class="w-2 h-2 rounded-full flex-shrink-0" :class="SCENARIO_META[s].dot" />
-                  <span class="text-[8px] text-gray-500 font-semibold uppercase tracking-wide text-center leading-tight">{{ SCENARIO_META[s].label }}</span>
+                  <span class="text-[12px] text-gray-500 font-semibold uppercase tracking-wide text-center leading-tight">{{ SCENARIO_META[s].label }}</span>
                   <span
                     class="text-sm font-black tabular-nums"
                     :class="(apiHistory?.by_scenario[s]?.best_score ?? null) != null ? scoreColor(apiHistory!.by_scenario[s].best_score!) : 'text-gray-700'"
@@ -2263,9 +2263,9 @@ const CATEGORY_ICON: Record<string, string> = {
             <!-- Skill Radar -->
             <div class="rounded-xl border border-white/[0.07] bg-white/[0.02] overflow-hidden">
               <div class="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.09]">
-                <span class="text-[9px] font-black uppercase tracking-[0.18em] text-gray-500">Skill Radar</span>
+                <span class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Skill Radar</span>
                 <div class="flex-1 h-px bg-white/[0.04]" />
-                <span class="text-[9px] text-gray-700">personal bests</span>
+                <span class="text-[12px] text-gray-700">personal bests</span>
               </div>
               <div class="flex items-center justify-center gap-4 py-4 px-4">
                 <svg width="140" height="140" viewBox="0 0 140 140" class="flex-shrink-0">
@@ -2300,15 +2300,15 @@ const CATEGORY_ICON: Record<string, string> = {
                 <div class="flex flex-col gap-2">
                   <div v-for="(s, ri) in RADAR_SCENARIOS" :key="s" class="flex items-center gap-2">
                     <div class="w-1.5 h-1.5 rounded-full flex-shrink-0" :style="{ backgroundColor: RADAR_COLORS[s] }" />
-                    <span class="text-[9px] text-gray-500 w-14">{{ SCENARIO_META[s]?.label }}</span>
-                    <span :class="['text-[11px] font-black tabular-nums w-6 text-right', radarData.scores[ri] > 0 ? scoreColor(radarData.scores[ri]) : 'text-gray-700']">
+                    <span class="text-[12px] text-gray-500 w-14">{{ SCENARIO_META[s]?.label }}</span>
+                    <span :class="['text-[12px] font-black tabular-nums w-6 text-right', radarData.scores[ri] > 0 ? scoreColor(radarData.scores[ri]) : 'text-gray-700']">
                       {{ radarData.scores[ri] > 0 ? radarData.scores[ri] : '—' }}
                     </span>
                   </div>
                 </div>
               </div>
               <div v-if="!radarData.hasData" class="px-4 pb-3 -mt-2 text-center">
-                <p class="text-[10px] text-gray-700">Complete training sessions to build your radar.</p>
+                <p class="text-[12px] text-gray-700">Complete training sessions to build your radar.</p>
               </div>
             </div>
 
@@ -2327,7 +2327,7 @@ const CATEGORY_ICON: Record<string, string> = {
 
             <div v-else-if="!apiHistory || !apiHistory.total" class="py-8 text-center">
               <p class="text-xs text-gray-600">No training history yet.</p>
-              <p class="text-[10px] text-gray-700 mt-1">Complete some drills to see your progress.</p>
+              <p class="text-[12px] text-gray-700 mt-1">Complete some drills to see your progress.</p>
             </div>
 
             <template v-if="apiHistory && apiHistory.total">
@@ -2347,7 +2347,7 @@ const CATEGORY_ICON: Record<string, string> = {
                         <!-- Trend badge -->
                         <span
                           v-if="apiHistory.by_scenario[scenario]?.trend !== null"
-                          :class="['text-[9px] font-bold', trendColor(apiHistory.by_scenario[scenario]?.trend ?? null)]"
+                          :class="['text-[12px] font-bold', trendColor(apiHistory.by_scenario[scenario]?.trend ?? null)]"
                         >
                           {{ trendIcon(apiHistory.by_scenario[scenario]?.trend ?? null) }}
                           {{
@@ -2356,7 +2356,7 @@ const CATEGORY_ICON: Record<string, string> = {
                           pts
                         </span>
                       </div>
-                      <p class="text-[9px] text-gray-600">{{ meta.description }}</p>
+                      <p class="text-[12px] text-gray-600">{{ meta.description }}</p>
                     </div>
 
                     <!-- Best score -->
@@ -2368,7 +2368,7 @@ const CATEGORY_ICON: Record<string, string> = {
                         {{ apiHistory.by_scenario[scenario]?.best_score }}
                       </div>
                       <div v-else class="text-sm font-black text-gray-700">—</div>
-                      <div class="text-[9px] text-gray-600 mt-0.5">best</div>
+                      <div class="text-[12px] text-gray-600 mt-0.5">best</div>
                     </div>
 
                     <!-- Sparkline -->
@@ -2404,7 +2404,7 @@ const CATEGORY_ICON: Record<string, string> = {
                           :style="{ height: (sess.score / 100) * 24 + 'px' }"
                         />
                       </div>
-                      <span class="text-[7px] text-gray-700 tabular-nums">{{ sess.score }}</span>
+                      <span class="text-[12px] text-gray-700 tabular-nums">{{ sess.score }}</span>
                     </div>
                   </div>
 
@@ -2414,10 +2414,10 @@ const CATEGORY_ICON: Record<string, string> = {
                     class="px-4 pb-3 border-t border-white/[0.07] pt-2.5"
                   >
                     <div class="flex items-center justify-between mb-1.5">
-                      <span class="text-[9px] font-black uppercase tracking-[0.15em] text-gray-600">vs All Players</span>
+                      <span class="text-[12px] font-black uppercase tracking-[0.15em] text-gray-600">vs All Players</span>
                       <span
                         v-if="benchmarkData![scenario].label"
-                        class="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
+                        class="text-[12px] font-bold px-1.5 py-0.5 rounded-full"
                         :class="{
                           'bg-green-500/10 text-green-400 border border-green-500/30': (benchmarkData![scenario].percentile ?? 0) >= 75,
                           'bg-blue-500/10 text-blue-400 border border-blue-500/30': (benchmarkData![scenario].percentile ?? 0) >= 50 && (benchmarkData![scenario].percentile ?? 0) < 75,
@@ -2428,27 +2428,27 @@ const CATEGORY_ICON: Record<string, string> = {
                     <!-- Dual-bar: user best vs global avg -->
                     <div class="space-y-1">
                       <div class="flex items-center gap-2">
-                        <span class="text-[8px] text-gray-600 w-10 text-right shrink-0">You</span>
+                        <span class="text-[12px] text-gray-600 w-10 text-right shrink-0">You</span>
                         <div class="flex-1 bg-white/[0.05] rounded-full h-1.5 overflow-hidden">
                           <div
                             class="h-full rounded-full bg-red-500/70 transition-all duration-700"
                             :style="{ width: (benchmarkData![scenario].user_best ?? 0) + '%' }"
                           />
                         </div>
-                        <span class="text-[8px] tabular-nums font-bold text-red-400 w-5 shrink-0">{{ benchmarkData![scenario].user_best ?? '—' }}</span>
+                        <span class="text-[12px] tabular-nums font-bold text-red-400 w-7 shrink-0">{{ benchmarkData![scenario].user_best ?? '—' }}</span>
                       </div>
                       <div class="flex items-center gap-2">
-                        <span class="text-[8px] text-gray-600 w-10 text-right shrink-0">Avg</span>
+                        <span class="text-[12px] text-gray-600 w-10 text-right shrink-0">Avg</span>
                         <div class="flex-1 bg-white/[0.05] rounded-full h-1.5 overflow-hidden">
                           <div
                             class="h-full rounded-full bg-gray-500/50 transition-all duration-700"
                             :style="{ width: (benchmarkData![scenario].global_avg ?? 0) + '%' }"
                           />
                         </div>
-                        <span class="text-[8px] tabular-nums text-gray-500 w-5 shrink-0">{{ benchmarkData![scenario].global_avg ?? '—' }}</span>
+                        <span class="text-[12px] tabular-nums text-gray-500 w-7 shrink-0">{{ benchmarkData![scenario].global_avg ?? '—' }}</span>
                       </div>
                     </div>
-                    <p class="text-[8px] text-gray-700 mt-1">{{ benchmarkData![scenario].peers }} players · {{ benchmarkData![scenario].comparison?.difficulty }} · {{ benchmarkData![scenario].comparison?.duration_seconds }}s</p>
+                    <p class="text-[12px] text-gray-700 mt-1">{{ benchmarkData![scenario].peers }} players · {{ benchmarkData![scenario].comparison?.difficulty }} · {{ benchmarkData![scenario].comparison?.duration_seconds }}s</p>
                   </div>
                 </div>
               </div>
@@ -2458,7 +2458,7 @@ const CATEGORY_ICON: Record<string, string> = {
             <div v-if="correlationInsights.length" class="rounded-xl border border-white/[0.08] overflow-hidden">
               <div class="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.09]">
                 <div class="w-1.5 h-1.5 rounded-full bg-red-500 flex-shrink-0" />
-                <span class="text-[9px] font-black uppercase tracking-[0.18em] text-gray-400">Training Insights</span>
+                <span class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-400">Training Insights</span>
               </div>
               <div class="divide-y divide-white/[0.04]">
                 <div
@@ -2467,7 +2467,7 @@ const CATEGORY_ICON: Record<string, string> = {
                   class="flex items-start gap-3 px-4 py-2.5"
                 >
                   <div class="w-1.5 h-1.5 rounded-full bg-red-500/50 flex-shrink-0 mt-1.5" />
-                  <p class="text-[11px] text-gray-400 leading-relaxed">{{ insight }}</p>
+                  <p class="text-[12px] text-gray-400 leading-relaxed">{{ insight }}</p>
                 </div>
               </div>
             </div>
@@ -2475,9 +2475,9 @@ const CATEGORY_ICON: Record<string, string> = {
             <!-- Achievements -->
             <div class="rounded-xl border border-white/[0.07] bg-white/[0.02] overflow-hidden">
               <div class="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.09]">
-                <span class="text-[9px] font-black uppercase tracking-[0.18em] text-gray-500">Achievements</span>
+                <span class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Achievements</span>
                 <div class="flex-1 h-px bg-white/[0.04]" />
-                <span class="text-[9px] text-gray-700">{{ unlockedCount }} / {{ ACHIEVEMENTS.length }}</span>
+                <span class="text-[12px] text-gray-700">{{ unlockedCount }} / {{ ACHIEVEMENTS.length }}</span>
               </div>
               <div class="grid grid-cols-3 gap-px p-px bg-white/[0.04]">
                 <div
@@ -2491,10 +2491,10 @@ const CATEGORY_ICON: Record<string, string> = {
                     <span v-if="ach.secret && !isUnlocked(ach.id)" v-html="ICON_LOCK" />
                     <span v-else v-html="ach.icon" />
                   </span>
-                  <span class="text-[8px] font-bold leading-tight" :class="isUnlocked(ach.id) ? 'text-white' : 'text-gray-700'">
+                  <span class="text-[12px] font-bold leading-tight" :class="isUnlocked(ach.id) ? 'text-white' : 'text-gray-700'">
                     {{ ach.secret && !isUnlocked(ach.id) ? '???' : ach.name }}
                   </span>
-                  <span v-if="isUnlocked(ach.id)" class="text-[7px] text-red-400/70 font-medium">
+                  <span v-if="isUnlocked(ach.id)" class="text-[12px] text-red-400/70 font-medium">
                     {{ formatAchievementDate(achievements.unlocked.value[ach.id]) }}
                   </span>
                 </div>

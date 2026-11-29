@@ -61,9 +61,9 @@ function openSettings() {
         class="absolute -right-6 -top-6 h-32 w-32 object-contain opacity-[0.18] pointer-events-none"
       />
       <div class="relative z-10">
-      <p class="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">Active loadout</p>
+      <p class="text-[12px] font-black uppercase tracking-[0.18em] text-gray-500">Active loadout</p>
       <p class="text-sm font-bold text-white mt-1">Competitive preset</p>
-      <p class="text-[11px] text-gray-500 mt-1">Crosshair + sensitivity applied when launching drills.</p>
+      <p class="text-[12px] text-gray-500 mt-1">Crosshair + sensitivity applied when launching drills.</p>
 
       <div class="mt-4 flex items-center gap-4">
         <div
@@ -80,7 +80,7 @@ function openSettings() {
             }"
           />
         </div>
-        <div class="text-[11px] text-gray-500 space-y-1">
+        <div class="text-[12px] text-gray-500 space-y-1">
           <p v-for="fact in aimFacts" :key="fact.label">{{ fact.label }}: <span class="text-gray-300 font-semibold tabular-nums">{{ fact.value }}</span></p>
           <p>Crosshair synced to trainer</p>
         </div>
@@ -94,7 +94,7 @@ function openSettings() {
       </div>
     </div>
 
-    <p class="text-[11px] text-gray-600">Named loadout presets — save multiple crosshair + sens combos — coming in Phase 4.</p>
+    <p class="text-[12px] text-gray-600">Named loadout presets — save multiple crosshair + sens combos — coming in Phase 4.</p>
   </div>
   </template>
 </template>
