@@ -12,6 +12,7 @@ import { enrichLolTimelineForCoaching } from './lol-match-v5-enrich'
 import { getAnalysisReadiness, isTerminalAnalysisReadinessState, refreshVodProbe, type AnalysisReadiness } from './analysis-readiness'
 import { sendPostGameEventForRecording } from './post-game-session'
 import { hasRichMatchData, MATCH_DETAILS_ENRICH_MAX_MS, valorantMatchStatsPollIntervalMs } from './match-data-quality'
+import { shouldRetryOrphanRecovery } from './orphan-recording-recovery'
 import type { MainRuntimeBindings } from './main-runtime-context'
 
 export type MainReadinessContext = Pick<MainRuntimeBindings,
@@ -203,14 +204,18 @@ export function createMainReadiness(mainProcess: MainReadinessContext) {
       }
 
       let readiness = getAnalysisReadiness(rec)
-      if (isTerminalAnalysisReadinessState(readiness.state)) {
+      // A stranded recording whose Riot lookup failed only because Riot Client was closed keeps
+      // polling (with the same backoff) instead of ending as "unavailable" after one try.
+      const orphanRetrying = (r: PendingRecording) => shouldRetryOrphanRecovery(r, hasRichMatchData)
+      if (isTerminalAnalysisReadinessState(readiness.state) && !orphanRetrying(rec)) {
         finish(readiness)
         if (readiness.ready) mainProcess.maybeAutoEnqueueWhenReady(recordingId)
         release()
         return
       }
 
-      if ((readiness.state === 'syncing' || readiness.state === 'waiting_match_data') && rec.timeline) {
+      // Orphans recover through recoverOrphanedValorantMetadata above (it also fixes the clock).
+      if ((readiness.state === 'syncing' || readiness.state === 'waiting_match_data') && rec.timeline && !rec.orphanedImport) {
         try {
           if (game === 'lol') {
             await enrichLolTimelineForCoaching(rec.timeline, {
@@ -241,7 +246,7 @@ export function createMainReadiness(mainProcess: MainReadinessContext) {
       if (readiness.ready) {
         mainProcess.maybeAutoEnqueueWhenReady(recordingId)
       }
-      if (isTerminalAnalysisReadinessState(readiness.state)) {
+      if (isTerminalAnalysisReadinessState(readiness.state) && !orphanRetrying(rec)) {
         release()
         return
       }
@@ -253,6 +258,7 @@ export function createMainReadiness(mainProcess: MainReadinessContext) {
 
       if (
         (readiness.state === 'syncing' || readiness.state === 'waiting_match_data')
+        && !rec.orphanedImport
         && ageMs >= MATCH_DETAILS_ENRICH_MAX_MS
         && Date.now() - lastMilestoneLogAt >= 5 * 60_000
       ) {
@@ -284,7 +290,8 @@ export function createMainReadiness(mainProcess: MainReadinessContext) {
       if (rec.game !== 'valorant' && rec.game !== 'lol') continue
       if (rec.pipelineStatus === 'uploading' || rec.pipelineStatus === 'analysing') continue
       const readiness = getAnalysisReadiness(rec)
-      if (readiness.state !== 'waiting_match_data' && readiness.state !== 'syncing') continue
+      const waiting = readiness.state === 'waiting_match_data' || readiness.state === 'syncing'
+      if (!waiting && !shouldRetryOrphanRecovery(rec, hasRichMatchData)) continue
       const before = mainProcess.analysisReadinessRefreshGeneration.has(rec.id)
       scheduleAnalysisReadinessRefresh(rec.id, rec.game)
       if (!before && mainProcess.analysisReadinessRefreshGeneration.has(rec.id)) resumed += 1

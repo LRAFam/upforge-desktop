@@ -39,6 +39,8 @@ export interface TrainerSyncOutcome {
   stored?: boolean
   /** Saved, but the API's checks did not count it (`unranked_reason`: no_hits, reaction_floor, overlaps_run). Absent on older APIs. */
   unrankedReason?: string | null
+  /** The API's id for the saved run (`session.id`), e.g. to record it as a cold benchmark. Absent until saved. */
+  sessionId?: number
 }
 
 /** A run of the signed-in account that is in the unsaved file (main process → `trainer:get-unsaved-runs`). */

@@ -488,13 +488,24 @@ export class RiotLocalApi {
 
   private async _refreshTokens(): Promise<void> {
     if (!this.lockfileData) return
-    try {
+    const fetchTokens = async () => {
       const ent = await this._fetchLocal<{ subject: string; accessToken: string; token: string }>(
         '/entitlements/v1/token'
       )
       this.accessToken = ent.accessToken
       this.entitlementsToken = ent.token
-    } catch { /* use cached tokens */ }
+    }
+    try {
+      await fetchTokens()
+    } catch {
+      // Riot Client restarted (new port/password in the lockfile) or closed. Without re-reading,
+      // every later refresh used the old port and kept an expired token, so a match waiting
+      // from before Valorant was closed never fetched again in this app session.
+      const previous = this.lockfileData
+      const reread = this.readLockfile()
+      if (!reread || (previous && reread.port === previous.port && reread.password === previous.password)) return
+      try { await fetchTokens() } catch { /* use cached tokens */ }
+    }
   }
 
   /** Fetch the current Riot client version from valorant-api.com (non-blocking). */
@@ -1410,6 +1421,21 @@ export class RiotLocalApi {
       return { status: 'unavailable', reason: 'riot_auth_missing' }
     }
 
+    // Match id saved while it recorded: ask for that match, not the last 10 history entries
+    // (the player may have played more since). Still guarded by the recording-time checks.
+    const knownMatchId = timeline.matchId?.trim()
+    if (knownMatchId) {
+      const details = await this._fetchMatchDetails(knownMatchId)
+      if (!details) return { status: 'unavailable', reason: 'match_details_unavailable' }
+      const validation = shouldApplyRecoveredMatchDetails(timeline, details)
+      if (!validation.apply) {
+        console.warn(`[RiotLocalApi] Saved match id ${knownMatchId} does not fit this recording: ${validation.reason}`)
+        return { status: 'missing', reason: 'no_aligned_match' }
+      }
+      this._applyRecoveredMatchDetails(timeline, knownMatchId, details)
+      return { status: 'recovered', matchId: knownMatchId }
+    }
+
     const history = await this._fetchRecentMatchHistory(10)
     if (!history) return { status: 'unavailable', reason: 'match_details_unavailable' }
     if (history.every((entry) => entry.gameStartTimeMs == null)) {
@@ -1442,25 +1468,29 @@ export class RiotLocalApi {
         continue
       }
 
-      timeline.matchId = candidate.matchId
-      timeline.matchDetails = details
-      const matchInfo = details.matchInfo as Record<string, unknown>
-      // Validation above requires this canonical Riot field to be a finite number.
-      timeline.matchStartTime = matchInfo.gameStartMillis as number
-      const previous = this.matchData
-      this.matchData = timeline
-      try {
-        this._populateFromMatchDetails(details)
-      } finally {
-        this.matchData = previous
-      }
-      console.log(`[RiotLocalApi] Recovered orphan recording as match ${candidate.matchId}`)
+      this._applyRecoveredMatchDetails(timeline, candidate.matchId, details)
       return { status: 'recovered', matchId: candidate.matchId }
     }
 
     return fetchedAnyDetails
       ? { status: 'missing', reason: 'no_aligned_match' }
       : { status: 'unavailable', reason: 'match_details_unavailable' }
+  }
+
+  private _applyRecoveredMatchDetails(timeline: MatchData, matchId: string, details: Record<string, unknown>): void {
+    timeline.matchId = matchId
+    timeline.matchDetails = details
+    const matchInfo = details.matchInfo as Record<string, unknown>
+    // Validation requires this canonical Riot field to be a finite number.
+    timeline.matchStartTime = matchInfo.gameStartMillis as number
+    const previous = this.matchData
+    this.matchData = timeline
+    try {
+      this._populateFromMatchDetails(details)
+    } finally {
+      this.matchData = previous
+    }
+    console.log(`[RiotLocalApi] Recovered orphan recording as match ${matchId}`)
   }
 
   /**

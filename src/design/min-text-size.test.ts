@@ -13,11 +13,9 @@ const SRC = join(ROOT, 'src')
 
 /**
  * Files that may still use small text, with the reason. Keep this list short.
- * - OverlayView: the in-game overlay is a fixed 320×280 window drawn over the game; it needs its own layout pass.
  * - DevView / components/dev: developer-only tools, not shipped to players' screens.
  */
 const ALLOWED = [
-  /^src\/views\/OverlayView\.vue$/,
   /^src\/views\/DevView\.vue$/,
   /^src\/components\/dev\//,
 ]

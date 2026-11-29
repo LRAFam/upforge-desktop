@@ -1,5 +1,45 @@
 import fs from 'fs'
 import path from 'path'
+import type { MatchData } from './riot-types'
+
+/**
+ * What the app knew about the match while it recorded (map, agent, Riot match id …). Saved as
+ * soon as it is known, because the match-end flow keeps it in memory for up to a minute or more
+ * (Riot stats wait, file hash, file-ready wait) before the recording row exists. If the app or
+ * PC stopped in that window the file came back as an orphan with no map, agent or match id, and
+ * stayed "Unknown map" for good.
+ */
+export interface RecordingMatchContext {
+  matchId?: string | null
+  map?: string | null
+  agent?: string | null
+  gameMode?: string | null
+  queueId?: string | null
+  puuid?: string | null
+  region?: string | null
+  playerName?: string | null
+  playerTag?: string | null
+  matchStartTime?: number | null
+}
+
+const MATCH_CONTEXT_KEYS = [
+  'matchId', 'map', 'agent', 'gameMode', 'queueId', 'puuid', 'region', 'playerName', 'playerTag', 'matchStartTime',
+] as const satisfies readonly (keyof RecordingMatchContext)[]
+
+/** Match context carried by a match-end timeline (Riot ids, mode, player). */
+export function matchContextFromTimeline(timeline: MatchData | null | undefined): RecordingMatchContext {
+  if (!timeline) return {}
+  return {
+    matchId: timeline.matchId ?? null,
+    gameMode: timeline.gameMode ?? null,
+    queueId: timeline.queueId != null ? String(timeline.queueId) : null,
+    puuid: timeline.puuid ?? null,
+    region: timeline.region ?? null,
+    playerName: timeline.playerName ?? null,
+    playerTag: timeline.playerTag ?? null,
+    matchStartTime: timeline.matchStartTime ?? null,
+  }
+}
 
 /** One OBS recording UpForge owned — persisted so orphan recovery labels files by their real game. */
 export interface RecordingSessionEntry {
@@ -7,6 +47,7 @@ export interface RecordingSessionEntry {
   startedAt: number
   endedAt: number | null
   outputPath: string | null
+  match?: RecordingMatchContext
 }
 
 const MAX_ENTRIES = 20
@@ -31,16 +72,39 @@ export function resolveOrphanRecordingGame(
   file: { path: string; modifiedAtMs: number | null },
   sessions: readonly RecordingSessionEntry[],
 ): string {
+  return findOrphanRecordingSession(file, sessions)?.session.game ?? UNKNOWN_RECORDING_GAME
+}
+
+function findOrphanRecordingSession(
+  file: { path: string; modifiedAtMs: number | null },
+  sessions: readonly RecordingSessionEntry[],
+): { session: RecordingSessionEntry; byPath: boolean } | null {
   const stem = recordingStem(file.path)
   const byPath = sessions.find((s) => s.outputPath && recordingStem(s.outputPath) === stem)
-  if (byPath) return byPath.game
+  if (byPath) return { session: byPath, byPath: true }
   const modified = file.modifiedAtMs
-  if (modified == null || !Number.isFinite(modified)) return UNKNOWN_RECORDING_GAME
+  if (modified == null || !Number.isFinite(modified)) return null
   const covering = [...sessions]
     .sort((a, b) => b.startedAt - a.startedAt)
     .find((s) => s.startedAt <= modified + START_SLACK_MS
       && (s.endedAt == null || modified <= s.endedAt + END_SLACK_MS))
-  return covering?.game ?? UNKNOWN_RECORDING_GAME
+  return covering ? { session: covering, byPath: false } : null
+}
+
+/**
+ * Match context saved for the session that owned this stranded file. Only when the session is
+ * surely this file's: its stopped output is this file, or it never recorded an output (the app
+ * stopped before the match end saved it). A covering session that stopped into a different file
+ * is another match, so its map/agent must not be copied onto this one.
+ */
+export function orphanRecordingMatchContext(
+  file: { path: string; modifiedAtMs: number | null },
+  sessions: readonly RecordingSessionEntry[],
+): RecordingMatchContext | null {
+  const found = findOrphanRecordingSession(file, sessions)
+  if (!found?.session.match) return null
+  if (!found.byPath && found.session.outputPath) return null
+  return { ...found.session.match }
 }
 
 /**
@@ -104,6 +168,35 @@ export class RecordingSessionLog {
     this._write()
   }
 
+  /**
+   * Merge what is known about the match into the session begun at `startedAt` for this game
+   * (open, or just stopped while the match end is still saving). Keyed by start time so a match
+   * that never started recording cannot label the previous match's file. Empty values never
+   * erase known ones; writes only when something changed, so the 1 s overlay poll can call it.
+   */
+  noteMatch(game: string, startedAt: number | null | undefined, context: RecordingMatchContext): void {
+    if (startedAt == null || !Number.isFinite(startedAt)) return
+    let last: RecordingSessionEntry | undefined
+    for (let i = this._entries.length - 1; i >= 0; i--) {
+      const e = this._entries[i]!
+      if (e.game === game && e.startedAt === startedAt) { last = e; break }
+    }
+    if (!last) return
+    const next: RecordingMatchContext = { ...(last.match ?? {}) }
+    let changed = false
+    for (const key of MATCH_CONTEXT_KEYS) {
+      const value = context[key]
+      if (value == null || (typeof value === 'string' && !value.trim())) continue
+      const clean = typeof value === 'string' ? value.trim() : value
+      if (next[key] === clean) continue
+      ;(next as Record<string, unknown>)[key] = clean
+      changed = true
+    }
+    if (!changed) return
+    last.match = next
+    this._write()
+  }
+
   /** Game of the session still open (recording not confirmed stopped), else null. */
   activeGame(): string | null {
     const open = this._entries[this._entries.length - 1]
@@ -111,6 +204,6 @@ export class RecordingSessionLog {
   }
 
   list(): RecordingSessionEntry[] {
-    return this._entries.map((e) => ({ ...e }))
+    return this._entries.map((e) => (e.match ? { ...e, match: { ...e.match } } : { ...e }))
   }
 }

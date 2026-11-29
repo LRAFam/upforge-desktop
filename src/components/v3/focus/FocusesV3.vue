@@ -211,7 +211,7 @@ watch(() => props.game, () => {
 .fz-slots { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .fz-slot { flex: 1; height: 4px; background: rgba(236, 232, 225, 0.12); }
 .fz-slot--hit { background: var(--uf-win); }
-.fz-slot--miss { background: var(--uf-loss); }
+.fz-slot--miss { background: transparent; box-shadow: inset 0 0 0 1px var(--uf-loss); } /* outline vs filled: not colour alone */
 .fz-sub { margin: 0; color: var(--uf-muted); line-height: 1.5; }
 .fz-foot { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; color: var(--uf-faint); }
 .fz-add { align-self: flex-start; }

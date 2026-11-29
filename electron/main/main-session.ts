@@ -1,6 +1,6 @@
 import { registeredLocalRecordingPaths } from './local-media-paths'
 import { backgroundWork } from './background-work'
-import { canScanForOrphanRecordings, resolveOrphanRecordingGame } from './recording-session-log'
+import { canScanForOrphanRecordings, orphanRecordingMatchContext, resolveOrphanRecordingGame } from './recording-session-log'
 import { dialog } from 'electron'
 import fs from 'fs'
 import { showAppNotification } from './app-notifications'
@@ -16,7 +16,7 @@ import { stopActiveAnalysisPoll } from './analysis-poll'
 import { SettingsManager } from './settings-manager'
 import { isTrainerGame } from '../../src/lib/trainer-games'
 import { type PendingRecording } from './recordings-store'
-import { buildOrphanValorantTimeline, inspectOrphanRecordingTiming } from './orphan-recording-recovery'
+import { buildOrphanValorantTimeline, inspectOrphanRecordingTiming, seedOrphanValorantTimeline } from './orphan-recording-recovery'
 import log from 'electron-log'
 import { cleanupLegacyRecordingDuplicates, isLocalOnlyRecording, runRecordingStorageMaintenance } from './storage-cleanup'
 import { isOwnedRecordingFile } from './owned-recording-files'
@@ -393,22 +393,26 @@ export function createMainSession(mainProcess: MainSessionContext) {
       let modifiedAtMs: number | null = null
       try { modifiedAtMs = fs.statSync(file.path).mtimeMs } catch { /* unknown */ }
       const orphanGame = resolveOrphanRecordingGame({ path: file.path, modifiedAtMs }, sessions)
+      // Map/agent/match id saved while it recorded: the app or PC stopped before the match end
+      // registered the file (closing the game and shutting down mid-save), so they are not lost.
+      const context = orphanRecordingMatchContext({ path: file.path, modifiedAtMs }, sessions)
       const timing = inspectOrphanRecordingTiming(file.path)
       const canRecoverValorant = orphanGame === 'valorant' && timing.status === 'ok'
       const timeline = canRecoverValorant
-        ? buildOrphanValorantTimeline(timing, {
+        ? seedOrphanValorantTimeline(buildOrphanValorantTimeline(timing, {
             name: user?.riot_name ?? null,
             tag: user?.riot_tag ?? null,
-          })
+          }), context)
         : null
       const saved = mainProcess.recordingsStore.add({
         path: file.path, // already preferred (compressed when sibling exists)
-        riotName: user?.riot_name?.trim() ?? '',
-        riotTag: user?.riot_tag?.trim() ?? '',
+        riotName: (context?.playerName ?? user?.riot_name)?.trim() ?? '',
+        riotTag: (context?.playerTag ?? user?.riot_tag)?.trim() ?? '',
         game: orphanGame,
-        map: null,
-        agent: null,
-        gameMode: 'UNKNOWN',
+        map: context?.map ?? null,
+        agent: context?.agent ?? null,
+        gameMode: context?.gameMode ?? 'UNKNOWN',
+        matchId: context?.matchId ?? null,
         timeline,
         orphanedImport: true,
         orphanRecoveryError: timing.status === 'missing' ? timing.reason : null,
