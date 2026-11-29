@@ -30,7 +30,7 @@ export interface UploadState { busy: boolean; status: 'idle' | 'uploading' | 'do
 type GameSnapshot =
   | { game: 'cs2'; profile: Cs2Profile | null; faceit: Cs2Faceit | null; demos: FileList | null }
   | { game: 'deadlock'; linked: boolean; stats: DeadlockProfileStats | null; replays: FileList | null; analyses?: DeadlockAnalysisItem[] }
-  | { game: 'lol'; linked: boolean; riotLabel: string; riotSource?: 'league' | 'valorant' | null; matches: LolMatchSummary[]; analyses: LolAnalysisItem[]; rank?: LolRankPayload | null; focus?: Focus | null; matchesError?: Pick<LolRecentResult, 'error' | 'errorReason' | 'partial'> | null }
+  | { game: 'lol'; linked: boolean; riotLabel: string; riotSource?: 'league' | 'valorant' | null; matches: LolMatchSummary[]; analyses: LolAnalysisItem[]; rank?: LolRankPayload | null; focus?: Focus | null; matchesError?: Pick<LolRecentResult, 'error' | 'errorReason' | 'partial' | 'unverified'> | null }
 
 export function useGameData(game: Readonly<Ref<PrimaryGame>>) {
   const router = useRouter()
@@ -47,7 +47,7 @@ export function useGameData(game: Readonly<Ref<PrimaryGame>>) {
   const lol = reactive({
     linked: false, riotLabel: '', riotSource: null as 'league' | 'valorant' | null, matches: [] as LolMatchSummary[], analyses: [] as LolAnalysisItem[], rank: null as LolRankPayload | null, focus: null as Focus | null,
     /** Riot couldn't list games (or only some): shown instead of "no games". Null = the list is complete. */
-    matchesError: null as Pick<LolRecentResult, 'error' | 'errorReason' | 'partial'> | null,
+    matchesError: null as Pick<LolRecentResult, 'error' | 'errorReason' | 'partial' | 'unverified'> | null,
   })
 
   /** Last good data per game (per-user cache): screens draw it at once and refresh quietly. */
@@ -132,7 +132,9 @@ export function useGameData(game: Readonly<Ref<PrimaryGame>>) {
         // Riot down with nothing listed: keep the last good games on screen and say why.
         const riotFailed = recent.error !== null && !recent.matches.length
         if (!riotFailed || !lol.matches.length) lol.matches = recent.matches
-        lol.matchesError = recent.error || recent.partial ? { error: recent.error, errorReason: recent.errorReason, partial: recent.partial } : null
+        lol.matchesError = recent.error || recent.partial || recent.unverified
+          ? { error: recent.error, errorReason: recent.errorReason, partial: recent.partial, ...(recent.unverified ? { unverified: true as const } : {}) }
+          : null
         lol.analyses = analyses
         lol.rank = rank
       }
