@@ -9,8 +9,10 @@ import https from 'https'
 import log from 'electron-log'
 import {
   CRITICAL_FREE_DISK_BYTES,
+  STOP_RECORDING_FREE_DISK_BYTES,
   WARN_FREE_DISK_BYTES,
   getFreeDiskSpace,
+  getFreeDiskSpaceIfKnown,
 } from './disk-space'
 import {
   setupUpForgeScene,
@@ -188,6 +190,8 @@ export class OBSRecorder {
   private _outputPath: string | null = null
   /** File from our match after OBS confirmed idle, before the match-end caller finalized it. */
   private _releasedMatchOutputPath: string | null = null
+  /** Folder the current match records into — watched for free space while recording. */
+  private _recordingSaveDir: string | null = null
   private _finalizingOutputPath: string | null = null
   /** Player profile/scene UpForge switched away from for a match; put back after stop. */
   private _playerObsRestore: PlayerObsRestore | null = null
@@ -248,6 +252,11 @@ export class OBSRecorder {
   onObsProcessDiedDuringMatch?: () => void
   /** Every stop retry failed while OBS may still be recording — ownership is kept. */
   onStopGaveUp?: (message: string) => void
+  /**
+   * The drive ran low mid-match, so UpForge stopped the recording cleanly. `outputPath` is
+   * the footage recorded so far (kept for the match end), or null when the stop failed.
+   */
+  onDiskSpaceStop?: (info: { freeBytes: number; outputPath: string | null }) => void
 
   /** Suppress ConnectionClosed while we intentionally tear down before reconnecting. */
   private _suppressConnectionEvents = false
@@ -1222,6 +1231,7 @@ export class OBSRecorder {
     this._clipsOnlySession = config?.clipsOnly === true
 
     const saveDir = config?.savePath ?? join(app.getPath('userData'), 'recordings')
+    this._recordingSaveDir = saveDir
     try {
       prepareRecordingDirectory(saveDir)
     } catch (error) {
@@ -1594,6 +1604,35 @@ export class OBSRecorder {
     this.onStatusChange?.(false, message, this._verifyingStart ? 'start' : phase)
   }
 
+  private async _isDriveFull(): Promise<boolean> {
+    const dir = this._recordingSaveDir
+    if (!dir) return false
+    const free = await getFreeDiskSpaceIfKnown(dir)
+    return free !== null && free < STOP_RECORDING_FREE_DISK_BYTES
+  }
+
+  /**
+   * Stop cleanly while there is still room for OBS to close the file. A file cut off by a
+   * full drive may not play, so stopping a little early keeps the footage already recorded.
+   * Returns true when the progress watch must not schedule another check.
+   */
+  private async _stopIfDriveNearlyFull(generation: number): Promise<boolean> {
+    const dir = this._recordingSaveDir
+    if (!dir) return false
+    const freeBytes = await getFreeDiskSpaceIfKnown(dir)
+    if (generation !== this._progressGeneration || !this._matchOwnedRecording || this._stopInFlight || this._recordingFailure) return true
+    // Unknown free space (statfs failed) is not a reason to end a recording.
+    if (freeBytes === null || freeBytes >= STOP_RECORDING_FREE_DISK_BYTES) return false
+    log.warn(`[OBSRecorder] Drive nearly full (${Math.round(freeBytes / (1024 * 1024))} MB free) — stopping the recording to keep what is saved`)
+    const outputPath = await this._requestStop(false, true)
+    // Ownership is released by the stop; keep the file for the match end to pick up.
+    if (outputPath && !this._matchOwnedRecording && !this._recordingFailure) {
+      this._releasedMatchOutputPath = outputPath
+    }
+    this.onDiskSpaceStop?.({ freeBytes, outputPath })
+    return true
+  }
+
   private _startProgressWatch(): void {
     this._stopProgressWatch()
     const generation = this._progressGeneration
@@ -1623,10 +1662,14 @@ export class OBSRecorder {
           output_sample_failed: false,
         })
         if (!status.outputActive || Date.now() - lastProgressAt >= 60_000) {
-          this._markRecordingFailure('OBS stopped producing recording data. Restart OBS before recording another match.')
+          const driveFull = await this._isDriveFull()
+          this._markRecordingFailure(driveFull
+            ? 'Recording stopped because the drive is full. UpForge has not deleted anything. Free up space, or pick another drive in Settings → Recording, before the next match.'
+            : 'OBS stopped producing recording data. Restart OBS before recording another match.')
           await this.stop()
           return
         }
+        if (await this._stopIfDriveNearlyFull(generation)) return
       } catch {
         if (generation !== this._progressGeneration) return
         // Keep the last good sample: a status call failing as the socket drops must not

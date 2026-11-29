@@ -3,7 +3,8 @@
  */
 
 import log from 'electron-log'
-import { reportError } from './error-reporter'
+import { handleDiskFullError, reportError } from './error-reporter'
+import { isDiskFullError } from './disk-space'
 import type { RecordingBackend } from './capture-backend'
 
 /** User setup gaps — log locally and surface in UI, but not error monitoring noise. */
@@ -16,7 +17,10 @@ export function isExpectedRecordingConfigError(message: string): boolean {
     (lower.includes('obs') && lower.includes('websocket')) ||
     lower.includes('already recording') ||
     lower.includes('did not become active') ||
-    lower.includes('obs process exited')
+    lower.includes('obs process exited') ||
+    // UpForge's own free-space gates: the player already sees the storage action.
+    lower.startsWith('disk full: only') ||
+    lower.includes('drive is nearly full')
   )
 }
 
@@ -28,6 +32,11 @@ export function reportRecordingError(
   const message = error instanceof Error ? error.message : String(error)
   log.warn(`[Recording:${phase}] ${message}`, extra ?? {})
   if (isExpectedRecordingConfigError(message)) return
+  if (isDiskFullError(error)) {
+    // The recording UI already shows the storage action; report the full drive once per session.
+    handleDiskFullError(error, `recording:${phase}`, { notify: false })
+    return
+  }
   reportError({
     message: `[Recording:${phase}] ${message}`,
     stack: error instanceof Error ? error.stack : undefined,
