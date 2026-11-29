@@ -3,6 +3,7 @@ import { demoSyncMaxMsForGame, hasRichMatchData } from '../match-data-quality'
 import type { AnalyseReadiness, GameAnalyseModule, ReadinessRecording } from './types'
 import { recordingAgeMs, resolveGameMode } from './types'
 import { isValorantRemake } from '../valorant-remake'
+import { shouldRetryOrphanRecovery } from '../orphan-recording-recovery'
 
 export const COACHING_UNSUPPORTED_MODES = new Set(['DEATHMATCH', 'TEAMDEATHMATCH'])
 
@@ -22,6 +23,24 @@ export const valorantModule: GameAnalyseModule = {
     const hasMatchId = Boolean(timeline?.matchId ?? rec.matchId)
     const ageMs = recordingAgeMs(rec)
     const withinSyncWindow = ageMs < demoSyncMaxMsForGame(rec.game)
+
+    if (!hasRichMatchData(timeline) && rec.orphanedImport) {
+      // Found on disk after the app stopped before saving it: say plainly whether it will finish.
+      if (shouldRetryOrphanRecovery(rec, hasRichMatchData)) {
+        return {
+          ready: false,
+          state: 'waiting_match_data',
+          message: 'Still processing. UpForge gets the Riot match details the next time Valorant or Riot Client is open.',
+          duelMomentCount: 0,
+        }
+      }
+      return {
+        ready: false,
+        state: 'unavailable',
+        message: "Couldn't match this recording to a Riot match. Open Riot Client and tap Retry sync to try again.",
+        duelMomentCount: 0,
+      }
+    }
 
     if (!hasRichMatchData(timeline)) {
       if (withinSyncWindow && hasMatchId) {

@@ -27,7 +27,7 @@ export type AnalysisReadiness = AnalyseReadiness
 type ReadinessRecording = Pick<
   PendingRecording,
   'game' | 'recordedAt' | 'timeline' | 'clipsOnly' | 'matchId' | 'path' | 'cloudArchived' | 'archiveId' | 'gameMode' | 'fileFinalizing'
->
+> & Partial<Pick<PendingRecording, 'orphanedImport' | 'orphanRecoveryError' | 'matchStatsSyncPaused' | 'analysed'>>
 
 type VodProbeResult = { ok: boolean; reason?: string; durationMs?: number | null }
 const vodProbeCache = new Map<string, VodProbeResult & { mtimeMs: number }>()
