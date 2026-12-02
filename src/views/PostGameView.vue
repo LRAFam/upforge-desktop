@@ -9,8 +9,8 @@
       :progress="compactProgress"
       :status="compactStatus"
       :timing="compactTiming"
-      :primary-label="state === 'ready' && result?.analysis_id ? 'Review coaching' : state === 'ready' ? 'Open report' : 'Open UpForge'"
-      :secondary-label="state === 'ready' && result?.analysis_id && analysisUrl ? 'Open on upforge.gg' : null"
+      :primary-label="quotaOffer ? quotaOffer.label : state === 'ready' && result?.analysis_id ? 'Review coaching' : state === 'ready' ? 'Open report' : 'Open UpForge'"
+      :secondary-label="quotaOffer ? 'See all plans' : state === 'ready' && result?.analysis_id && analysisUrl ? 'Open on upforge.gg' : null"
       :show-expectations="['preparing', 'uploading', 'analysing'].includes(state)"
       :score="v3ScoreLine"
       :show-feedback="state === 'ready' && Boolean(result?.analysis_id)"
@@ -43,7 +43,7 @@
       @auto-analyse-choice="answerAutoAnalyse"
       @keep-cloud="handoffToMain({ path: '/cloud-storage', query: { keep: '1' } })"
       @primary="handleCompactPrimary"
-      @secondary="viewFullAnalysis"
+      @secondary="handleCompactSecondary"
       @send-to-coach="sendToCoach"
       @review-round="openReviewRound"
       @open-report="openMatchReport"
@@ -79,6 +79,8 @@ import { buildAnalysisErrorPayload, type AnalysisErrorPayload } from '../lib/ana
 import { autoAnalyseChoicePatch, shouldOfferAutoAnalyse } from '../lib/auto-analyse-choice'
 import { type DemoDownloadProgress } from '../lib/demo-download-progress'
 import PostGameV3 from './v3/PostGameV3.vue'
+import { fetchPlanCatalogue, upgradeOfferFor, type PlanCatalogue } from '../lib/plan-offer'
+import { openUpgrade } from '../lib/upgrade'
 import { matchScore } from '../lib/upforge-score'
 import { refreshStudentHub } from '../components/v3/roster-flow/useStudentHub'
 import { sendStateFor } from '../components/v3/roster-flow/roster-flow'
@@ -180,6 +182,14 @@ const clipsOnlyError = ref(false)
 const needsUpgrade = ref(false)
 const upgradeUrl = ref('https://upforge.gg/pricing')
 const userTier = ref<string>('free')
+const planCatalogue = ref<PlanCatalogue | null>(null)
+/** Out of report credits after a match: offer the next plan up, with its real price. */
+const quotaOffer = computed(() => {
+  if (state.value !== 'error' || !needsUpgrade.value || needsArchiveUpgrade.value) return null
+  if (errorDetails.value?.kind !== 'quota_required') return null
+  return upgradeOfferFor(userTier.value, planCatalogue.value)
+})
+const QUOTA_SOURCE = 'post_game_quota'
 const analysesUsed = ref<number | null>(null)
 const analysesLimit = ref<number | null>(null)
 const archiveStats = ref<ArchiveRetentionStats | null>(null)
@@ -504,6 +514,8 @@ const compactProgress = computed(() => {
 const compactTone = computed<'active' | 'paused' | 'success' | 'error' | 'neutral'>(() => {
   if (analysisDeferredReason.value === 'recording') return 'paused'
   if (state.value === 'ready' || state.value === 'archived') return 'success'
+  // Running out of reports is not a fault: no red, no troubleshooting link.
+  if (quotaOffer.value) return 'neutral'
   if (state.value === 'error') return 'error'
   if (state.value === 'pending') return 'neutral'
   return 'active'
@@ -512,6 +524,7 @@ const compactTone = computed<'active' | 'paused' | 'success' | 'error' | 'neutra
 const compactEyebrow = computed(() => {
   if (analysisDeferredReason.value === 'recording') return 'Paused for your match'
   if (state.value === 'ready') return 'Analysis ready'
+  if (quotaOffer.value) return 'Match saved'
   if (state.value === 'error') return 'Needs attention'
   if (state.value === 'pending' || state.value === 'archived') return 'Match saved'
   return 'Post-match processing'
@@ -524,6 +537,7 @@ const compactTitle = computed(() => {
     ? 'Background work will resume after your match'
     : 'Building your coaching report'
   if (state.value === 'ready') return 'Your coaching report is ready'
+  if (quotaOffer.value) return 'Out of reports'
   if (state.value === 'error') return errorTitle.value
   if (state.value === 'archived') return 'Recording saved to cloud'
   return 'Your match is saved'
@@ -541,6 +555,7 @@ const compactBody = computed(() => {
     const focus = focusHero.value?.headline
     return focus ? `Fix first: ${focus}` : `${matchHeadline.value} is ready to review.`
   }
+  if (quotaOffer.value) return `${errorMessage.value ? `${errorMessage.value.trim().replace(/\.?$/, '.')} ` : ''}${quotaOffer.value.line} Your recording is kept.`
   if (state.value === 'error') return errorMessage.value || 'Open UpForge to review the problem and retry.'
   if (state.value === 'archived') return 'The VOD is available from your dashboard.'
   return pendingAnalysisMessage.value || 'Open UpForge when you are ready to continue.'
@@ -750,6 +765,7 @@ watch(isReady, (ready) => { if (ready) scheduleFitWindow() })
 onMounted(() => {
   window.api.discord.setState('reviewing').catch(() => {})
   window.api.app.getStatus().then(s => { if (s.user?.tier) userTier.value = s.user.tier }).catch(() => {})
+  void fetchPlanCatalogue().then(c => { planCatalogue.value = c })
   window.api.profile.get().then(p => {
     subscriptionEndsAt.value = p?.user?.analysis_stats?.subscription_ends_at ?? null
     if (p?.user?.analysis_stats) {
@@ -1072,6 +1088,10 @@ function viewFullAnalysis() {
 }
 
 async function handleCompactPrimary() {
+  if (quotaOffer.value) {
+    openUpgrade(QUOTA_SOURCE, { kind: 'plan', tier: quotaOffer.value.tier })
+    return
+  }
   if (state.value === 'ready') {
     // Results open in the main window; the web report is only the secondary link.
     if (result.value?.analysis_id) await openNativeAnalysisReview()
@@ -1084,6 +1104,14 @@ async function handleCompactPrimary() {
 
 /** v3: open the match page at the round worth reviewing (analysis if there is one, else the recording). */
 /** Free data report for this match in the main window (Valorant). */
+function handleCompactSecondary(): void {
+  if (quotaOffer.value) {
+    openUpgrade(QUOTA_SOURCE, { kind: 'browse', path: `/pricing?from=${QUOTA_SOURCE}` })
+    return
+  }
+  viewFullAnalysis()
+}
+
 async function openMatchReport(): Promise<void> {
   if (matchId.value) await handoffToMain({ path: `/report/${matchId.value}` })
 }
