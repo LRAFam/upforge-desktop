@@ -1122,7 +1122,7 @@ describe('CS2 recording startup failure', () => {
     vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(true)
     Object.assign(rec, { _obsStudioVersion: '32.2.1', _obsVersion: '5.6.3' })
     const check = expect(rec.start('cs2')).rejects.toMatchObject({ code: 'obs_recording_start_timeout', technicalMessage: expect.stringContaining('did not become active'), message: expect.stringContaining('did not start recording in time') })
-    await vi.advanceTimersByTimeAsync(10_000)
+    await vi.advanceTimersByTimeAsync(20_000)
     await check
     expect(rec.onStatusChange).toHaveBeenCalledWith(false, expect.stringContaining('did not start recording in time'), 'start')
     expect(rec.onStatusChange).not.toHaveBeenCalledWith(false, expect.any(String))
