@@ -266,6 +266,21 @@
             "games": [
                 "valorant"
             ]
+        },
+        {
+            "key": "angle_route",
+            "label": "Angle Route",
+            "ui_group": "duel",
+            "categories": [
+                "crosshair_placement",
+                "positioning"
+            ],
+            "radar": false,
+            "beta": true,
+            "games": [
+                "valorant",
+                "cs2"
+            ]
         }
     ]
 }

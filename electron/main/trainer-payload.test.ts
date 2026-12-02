@@ -121,11 +121,12 @@ describe('drillGameParams', () => {
 
 describe('drillReadConfig', () => {
   it('sends every drill key this build can launch so the API never plans one it lacks', async () => {
-    const { DRILL_COPY } = await import('../../src/lib/trainer-scenarios')
+    const { DRILL_COPY, isBundledScenario } = await import('../../src/lib/trainer-scenarios')
     const config = drillReadConfig('cs2')
     expect(config.params).toEqual({ game: 'cs2' })
     const keys = config.headers['X-Trainer-Scenarios'].split(',')
-    expect(keys.sort()).toEqual(Object.keys(DRILL_COPY).sort())
+    // Every drill with desktop copy that the bundled trainer has (Angle Route only from trainer 1.19.0).
+    expect(keys.sort()).toEqual(Object.keys(DRILL_COPY).filter(isBundledScenario).sort())
     expect(drillReadConfig('apex').params).toBeUndefined()
   })
 })
