@@ -24,8 +24,10 @@ describe('waitForObsRecordArmed', () => {
     expect(result).toEqual({ armed: true })
   })
 
-  it('defaults to 5000ms', () => {
-    expect(resolveObsRecordVerifyMs()).toBe(5000)
+  it('defaults to 15000ms: a busy PC can take longer than 5s to arm the output', () => {
+    // Error reports: OBS became active a few seconds after a 5s budget, so the start was
+    // abandoned and the just-starting output was stopped (and could then hang in OBS).
+    expect(resolveObsRecordVerifyMs({ envValue: '' })).toBe(15_000)
   })
 
   it('reads env override and clamps to 15000ms max', () => {

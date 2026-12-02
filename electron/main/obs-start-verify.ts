@@ -1,6 +1,10 @@
 import { withTimeout } from './promise-timeout'
 
-const DEFAULT_TIMEOUT_MS = 5000
+/**
+ * OBS can take several seconds to arm the output on a busy PC (match loading, the previous
+ * file still closing, encoder start). Giving up early stops an output that is still starting.
+ */
+const DEFAULT_TIMEOUT_MS = 15_000
 const MIN_TIMEOUT_MS = 1000
 const MAX_TIMEOUT_MS = 15_000
 const DEFAULT_INTERVAL_MS = 250
