@@ -1,5 +1,6 @@
 /** UpForge aim trainer drills: the API manifest (trainer-scenarios.manifest.json) plus desktop copy. */
 import trainerManifest from './trainer-scenarios.manifest.json'
+import trainerPin from '../../trainer-version.json'
 
 export type TrainerScenarioKey =
   | 'flick'
@@ -23,6 +24,7 @@ export type TrainerScenarioKey =
   | 'operator_hold'
   | 'defuse_decision'
   | 'retake_crossfire'
+  | 'angle_route'
 
 export type TrainerDifficulty = 'easy' | 'medium' | 'hard' | 'pro'
 export type TrainerUiGroup = 'aim' | 'reaction' | 'precision' | 'duel'
@@ -148,6 +150,26 @@ export const DRILL_COPY: Record<TrainerScenarioKey, { description: string; tip: 
     description: 'Two defenders hold the site. Take the fights one at a time.',
     tip: 'Find the path where only one of them can see you.',
   },
+  angle_route: {
+    description: 'Walk into a site. Have your crosshair on each spot before it comes into view.',
+    tip: 'Aim where the head will be before you can see it, then keep walking.',
+  },
+}
+
+/** Drills that only exist from a trainer build on (the drill's key → first build). */
+export const SCENARIO_SINCE_TRAINER: Partial<Record<TrainerScenarioKey, readonly [number, number, number]>> = {
+  angle_route: [1, 19, 0],
+}
+
+/** True when a trainer build ("1.19.0", "v1.19.2") has this drill. A version that cannot be read counts as older. */
+export function trainerHasScenario(trainerVersion: string, key: string): boolean {
+  const since = SCENARIO_SINCE_TRAINER[key as TrainerScenarioKey]
+  if (!since) return true
+  const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(trainerVersion).trim())
+  if (!m) return false
+  const parts = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const at = parts.findIndex((n, i) => n !== since[i])
+  return at === -1 || parts[at] > since[at]
 }
 
 export const TRAINER_SCENARIOS: TrainerScenarioDef[] = TRAINER_MANIFEST.scenarios
@@ -174,10 +196,19 @@ export function isBetaScenario(key: string | null | undefined): boolean {
   return !!key && !!scenarioByKey[key as TrainerScenarioKey]?.beta
 }
 
-/** True when the drill belongs in pickers for this primary game (drills without `games` suit every game). */
+/**
+ * True when the drill belongs in pickers for this primary game (drills without `games` suit every game) and the
+ * bundled trainer has it (isBundledScenario).
+ */
 export function isScenarioForGame(key: string, game: string | null | undefined): boolean {
+  if (!isBundledScenario(key)) return false
   const games = scenarioByKey[key as TrainerScenarioKey]?.games
   return !games || (!!game && games.includes(game))
+}
+
+/** True when the trainer this app bundles (trainer-version.json) has the drill. Older builds never offer or launch it. */
+export function isBundledScenario(key: string): boolean {
+  return trainerHasScenario(trainerPin.version, key)
 }
 
 /** Drill picker list for a primary game (no retired drills). Results/history still look drills up by key regardless of game. */
@@ -189,7 +220,8 @@ export function trainerScenariosForGame(game: string | null | undefined): Traine
  * Every drill key this build's trainer can launch (retired ones included). Sent to the API as the
  * X-Trainer-Scenarios header so plans, drill lists and the rulebook never name a drill this build lacks.
  */
-export const LAUNCHABLE_SCENARIO_KEYS: readonly TrainerScenarioKey[] = Object.keys(DRILL_COPY) as TrainerScenarioKey[]
+export const LAUNCHABLE_SCENARIO_KEYS: readonly TrainerScenarioKey[] = (Object.keys(DRILL_COPY) as TrainerScenarioKey[])
+  .filter(isBundledScenario)
 
 const scenarioByKey = Object.fromEntries(TRAINER_SCENARIOS.map(s => [s.key, s])) as Record<
   TrainerScenarioKey,
