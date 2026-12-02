@@ -27,13 +27,20 @@ export interface TrainingComparisonRequest {
  *   5  trainers after 1.13.0 on the drills whose rules changed after it (CHANGED_AFTER_1_13)
  *   6  trainer 1.15.0 and later on the drills whose rules changed after 1.14.0 (CHANGED_AFTER_1_14)
  *   7  trainer 1.16.0 and later on the drills whose rules changed after 1.15.0 (CHANGED_AFTER_1_15)
+ *   8  Jiggle Peek's camera sight from trainer 1.17.0; Hold the Angle's live-lane cue and Flash & Swing's blind
+ *      from the turn only from trainer 1.19.0 (VERSION_8_SCENARIOS)
+ *   9  trainer 1.19.0 and later: Defuse Decision's two boxes and tap-bait, Clear the Site's nearest-first order,
+ *      Jiggle Peek with no rep time limit, and the new Angle Route (VERSION_9_SCENARIOS)
  */
-// 8: corrected Jiggle Peek visibility accounting; explicit result stamp only until a compatible release is pinned.
-export const COMPARED_SCORING_VERSIONS: readonly number[] = [3, 4, 5, 6, 7, 8]
+export const COMPARED_SCORING_VERSIONS: readonly number[] = [3, 4, 5, 6, 7, 8, 9]
 
 /** Drills with version-8 rules (mirrors API TrainingComparison::VERSION_8_SCENARIOS): Jiggle Peek's sight, Hold the
  * Angle's live-lane cue, Flash & Swing's blind from the turn only. Each 8 is compared only with itself. */
 export const VERSION_8_SCENARIOS: ReadonlySet<string> = new Set(['jiggle_peek', 'hold_angle', 'flash_swing'])
+
+/** Drills with version-9 rules (mirrors API TrainingComparison::VERSION_9_SCENARIOS), from trainer 1.19.0. Each 9 is
+ * compared only with itself. */
+export const VERSION_9_SCENARIOS: ReadonlySet<string> = new Set(['defuse_decision', 'clear_site', 'jiggle_peek', 'angle_route'])
 
 /**
  * Gridshot and Sixshot time to hit (and consistency), Tracking's turns below 360 fps, Strafe Aim's lane-edge
@@ -69,13 +76,18 @@ export function scoringVersionForTrainer(trainerVersion: string, scenario: strin
   const v = versionParts(trainerVersion)
   const after113 = CHANGED_AFTER_1_13.has(scenario) ? 5 : 4
   const after114 = CHANGED_AFTER_1_14.has(scenario) ? 6 : after113
-  const newest = CHANGED_AFTER_1_15.has(scenario) ? 7 : after114
+  const after115 = CHANGED_AFTER_1_15.has(scenario) ? 7 : after114
+  // Trainer 1.17.0 and 1.18.x stamp 8 on Jiggle Peek only.
+  const after116 = scenario === 'jiggle_peek' ? 8 : after115
+  const newest = VERSION_9_SCENARIOS.has(scenario) ? 9 : VERSION_8_SCENARIOS.has(scenario) ? 8 : after115
   if (!v) return newest
   const vs113 = compareVersion(v, [1, 13, 0])
   if (vs113 < 0) return 3
   if (vs113 === 0) return 4
   if (compareVersion(v, [1, 15, 0]) < 0) return after113
-  return compareVersion(v, [1, 16, 0]) < 0 ? after114 : newest
+  if (compareVersion(v, [1, 16, 0]) < 0) return after114
+  if (compareVersion(v, [1, 17, 0]) < 0) return after115
+  return compareVersion(v, [1, 19, 0]) < 0 ? after116 : newest
 }
 
 /**
@@ -100,7 +112,9 @@ export function scoringVersionOf(run: { metadata?: Record<string, unknown> } | n
 /** On a version the app compares (each only with itself); older runs stay in history uncompared. */
 export function isComparableScoringRun(run: { scenario?: string; metadata?: Record<string, unknown> } | null | undefined): boolean {
   const v = scoringVersionOf(run)
-  return v !== null && COMPARED_SCORING_VERSIONS.includes(v) && (v !== 8 || VERSION_8_SCENARIOS.has(run?.scenario ?? ''))
+  const scenario = run?.scenario ?? ''
+  return v !== null && COMPARED_SCORING_VERSIONS.includes(v) && (v !== 8 || VERSION_8_SCENARIOS.has(scenario))
+    && (v !== 9 || VERSION_9_SCENARIOS.has(scenario))
 }
 
 /** On the rules this app's trainer scores the drill by: only these runs make personal bests. */

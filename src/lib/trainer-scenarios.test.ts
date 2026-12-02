@@ -29,7 +29,7 @@ describe('resolveTrainerScenario', () => {
 describe('beta drills', () => {
   it('are registered, launchable and never auto-picked', async () => {
     const { BETA_SCENARIO_KEYS, RADAR_SCENARIO_KEYS, TRAINER_SCENARIO_KEYS, isBetaScenario, trainerScenarioDef } = await import('./trainer-scenarios')
-    const beta = ['hold_angle', 'jiggle_peek', 'trade_window', 'clear_site', 'flash_swing', 'operator_hold', 'defuse_decision', 'retake_crossfire']
+    const beta = ['hold_angle', 'jiggle_peek', 'trade_window', 'clear_site', 'flash_swing', 'operator_hold', 'defuse_decision', 'retake_crossfire', 'angle_route']
     expect(BETA_SCENARIO_KEYS).toEqual(beta)
     for (const key of beta) {
       expect(TRAINER_SCENARIO_KEYS).toContain(key)
@@ -66,6 +66,26 @@ describe('beta drills', () => {
       expect(isScenarioForGame(key, 'deadlock')).toBe(false)
     }
     expect(isScenarioForGame('strafe_track', 'deadlock')).toBe(true)
+  })
+})
+
+describe('drills that need a newer trainer', () => {
+  it('Angle Route is offered and launched only with trainer 1.19.0 or newer', async () => {
+    const { trainerHasScenario, isBundledScenario, isScenarioForGame, trainerScenariosForGame, LAUNCHABLE_SCENARIO_KEYS, trainerScenarioDef } = await import('./trainer-scenarios')
+    const trainerPin = (await import('../../trainer-version.json')).default
+    expect(['1.18.0', '1.18.9', 'not a version'].map(v => trainerHasScenario(v, 'angle_route'))).toEqual([false, false, false])
+    expect(['1.19.0', 'v1.19.0', '1.20.1', '2.0.0'].map(v => trainerHasScenario(v, 'angle_route'))).toEqual([true, true, true, true])
+    expect(trainerHasScenario('1.12.0', 'flick')).toBe(true)
+    const bundled = trainerHasScenario(trainerPin.version, 'angle_route')
+    expect(isBundledScenario('angle_route')).toBe(bundled)
+    expect(LAUNCHABLE_SCENARIO_KEYS.includes('angle_route')).toBe(bundled)
+    for (const game of ['valorant', 'cs2']) {
+      expect(isScenarioForGame('angle_route', game)).toBe(bundled)
+      expect(trainerScenariosForGame(game).some(s => s.key === 'angle_route')).toBe(bundled)
+    }
+    expect(isScenarioForGame('angle_route', 'deadlock')).toBe(false)
+    // Runs from any build still get a name.
+    expect(trainerScenarioDef('angle_route')?.label).toBe('Angle Route')
   })
 })
 

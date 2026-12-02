@@ -90,6 +90,7 @@ export function drillPicture(scenario: string | null | undefined): { clip: Drill
  */
 export const DRILL_FRAME_TARGET: Record<string, readonly [number, number] | null> = {
   angle_clearing: [0.5587, 0.4874],
+  angle_route: [0.5, 0.5],
   clear_site: null,
   defuse_decision: [0.4995, 0.5107],
   distance_switching: [0.3802, 0.4801],

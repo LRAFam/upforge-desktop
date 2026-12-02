@@ -37,7 +37,7 @@ export type TrainerScenario =
   | 'flick' | 'tracking' | 'microadjust' | 'switching' | 'duel'
   | 'gridshot' | 'sixshot' | 'microflick' | 'strafe_track' | 'strafe_aim' | 'head_height' | 'angle_clearing' | 'distance_switching'
   | 'hold_angle' | 'jiggle_peek' | 'trade_window' | 'clear_site'
-  | 'flash_swing' | 'operator_hold' | 'defuse_decision' | 'retake_crossfire'
+  | 'flash_swing' | 'operator_hold' | 'defuse_decision' | 'retake_crossfire' | 'angle_route'
 
 export interface DrillConfig {
   distances_m?: [number, number]
