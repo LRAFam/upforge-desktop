@@ -253,6 +253,7 @@ import {
   type RecordingBackend,
 } from './capture-backend'
 import { reportRecordingError } from './recording-errors'
+import { createObsDisconnectReporter } from './obs-disconnect-report'
 import { UpgradeRequiredError } from './errors'
 import { classifyActivationError } from './activation-error-codes'
 import {
@@ -1033,8 +1034,20 @@ function focusMainWindow(): void {
 }
 
 function wireRecorderStatus(rec: OBSRecorder, label: string): void {
+  // A WebSocket drop is reported only if the recording is still lost a minute later:
+  // reclaimed recordings and an OBS the player closed are not faults.
+  const disconnectReporter = createObsDisconnectReporter({
+    outcome: () => rec.hadObsProcessDiedDuringMatch()
+      ? 'obs_closed'
+      : rec.isActivelyRecording() ? 'recovered' : 'lost',
+    report: (recordingContext, extra) => {
+      if (isQuitting) return
+      reportRecordingError('mid-match', 'OBS disconnected during recording', { label, recording_context: recordingContext, ...extra })
+    },
+  })
   rec.onStatusChange = (recording, error, phase) => {
     if (isQuitting) return
+    if (phase === 'stop') disconnectReporter.resolved()
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('recording:status-changed', { recording, error: error ?? null })
     }
@@ -1051,11 +1064,12 @@ function wireRecorderStatus(rec: OBSRecorder, label: string): void {
     }
     if (!recording && error && phase !== 'start') {
       log.warn(`[Main] ${label} recording stopped with error:`, error)
-      reportRecordingError(phase === 'stop' ? 'stop' : 'mid-match', error, { label, recording_context: rec.getRecordingDiagnostics() })
+      const obsLost = phase !== 'stop' && /obs disconnected/i.test(error)
+      if (obsLost) disconnectReporter.disconnected(rec.getRecordingDiagnostics())
+      else reportRecordingError(phase === 'stop' ? 'stop' : 'mid-match', error, { label, recording_context: rec.getRecordingDiagnostics() })
       // The stop caller displays the failure. A requested stop is not a mid-match loss.
       if (phase === 'stop') return
       onRecordingLost?.(error)
-      const obsLost = /obs disconnected/i.test(error)
       const obsProcessExited = /process exited/i.test(error)
       try {
         if (tray && !tray.isDestroyed()) {
