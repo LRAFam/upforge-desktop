@@ -19,7 +19,7 @@ import { useDrillRulebook } from '../../lib/drill-rulebook'
 import UfSkeleton from '../../components/v3/UfSkeleton.vue'
 import { formatMapLabel, getAgentImage, getMapImage } from '../../lib/valorant'
 import { singleFlight } from '../../lib/single-flight'
-import { matchReportView, reportPracticeMetric, type MatchReportState } from '../../lib/match-report'
+import { matchReportView, reportPracticeMetric, valorantNotesPending, type MatchReportState } from '../../lib/match-report'
 import {
   applyGameNotes, applyMatchChecks, cs2NotesFacts, type GameNotesResult,
   cs2ReportView, deadlockReportView, lolReportView,
@@ -82,7 +82,27 @@ async function fetchReport(g: ReportGame, id: string): Promise<Loaded | null> {
   }
   const res = await window.api?.app?.getMatchReport?.(id).catch(() => null)
   if (!res) return null
+  if (res.ok && valorantNotesPending(res.report)) waitForValorantNotes(id)
   return res.ok ? { ok: true, state: { kind: 'ready', view: matchReportView(res.report) } } : res
+}
+
+/**
+ * Valorant: the API stores the report with data-only notes and writes the AI notes in the background
+ * (notes_status "pending"). Read the stored report again for ~2 minutes and swap the notes in once they're there.
+ */
+let valorantNotesAsk: (() => Promise<boolean>) | null = null
+const valorantNotesPoller = createReportPoller(NOTES_PENDING, () => valorantNotesAsk?.() ?? Promise.resolve(true))
+function waitForValorantNotes(id: string): void {
+  valorantNotesAsk = async () => {
+    const res = await window.api?.app?.getMatchReport?.(id).catch(() => null)
+    if (id !== matchId.value || game.value !== 'valorant' || state.value?.kind !== 'ready') return true
+    if (!res?.ok || valorantNotesPending(res.report)) return false
+    const next = { kind: 'ready' as const, view: matchReportView(res.report) }
+    state.value = next
+    writeCache(`match-report:valorant:${id}`, next)
+    return true
+  }
+  valorantNotesPoller.start()
 }
 
 /**
@@ -147,6 +167,7 @@ async function load(quiet = false): Promise<boolean> {
   if (!quiet) {
     reportPoller.stop()
     notesPoller.stop()
+    valorantNotesPoller.stop()
     notesFailed.value = false
     notesStillPending = false
     const cached = readCache<MatchReportState>(key)
@@ -281,7 +302,7 @@ onMounted(() => {
   for (const stop of [off, offFailed]) if (typeof stop === 'function') stopVideoWatch.push(stop)
   void window.api?.profile?.get?.().then((p) => { if (p?.user) profileUser.value = p.user }).catch(() => {})
 })
-onBeforeUnmount(() => { holdStarted(null); stopVideoWatch.forEach(stop => stop()) })
+onBeforeUnmount(() => { holdStarted(null); stopVideoWatch.forEach(stop => stop()); valorantNotesPoller.stop() })
 watch(matchId, () => { videoError.value = null; holdStarted(null) })
 
 const notFoundText = computed(() => {

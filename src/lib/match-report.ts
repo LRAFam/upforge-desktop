@@ -44,7 +44,9 @@ export interface MatchReportResponse {
   match_id: string
   played_at?: string | null
   account?: { is_main: boolean } | null
-  report?: { facts?: MatchReportFacts; notes?: MatchReportNotes | null; notes_source?: string | null } | null
+  report?: { facts?: MatchReportFacts; notes?: MatchReportNotes | null; notes_source?: string | null; notes_status?: string | null } | null
+  /** pending: the API is still writing the AI notes (data-only notes meanwhile); older APIs send none. */
+  notes_status?: string | null
   /** Did this match's main finding come up in earlier matches? Counted by the API (≥ 2026-11-07). */
   recurrence?: { finding_id: string; seen: number; of: number; streak: number } | null
   focus?: Focus | null
@@ -177,6 +179,11 @@ export function reportPracticeMetric(view: Pick<MatchReportView, 'drill' | 'next
   if (!view) return null
   const steps = view.drill ? view.nextSteps.filter(s => !s.fromFocus) : view.nextSteps
   return steps.find(s => s.drillMetric)?.drillMetric ?? null
+}
+
+/** The coach notes for this report are still being written by the API: read the stored report again shortly. */
+export function valorantNotesPending(res: Pick<MatchReportResponse, 'notes_status' | 'report'> | null | undefined): boolean {
+  return (res?.notes_status ?? res?.report?.notes_status) === 'pending'
 }
 
 export function matchReportView(res: MatchReportResponse): MatchReportView {
