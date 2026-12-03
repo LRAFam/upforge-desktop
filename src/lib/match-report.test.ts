@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchReportFactRows, matchReportPath, matchReportSupported, matchReportView, recurrenceLine, reportPracticeMetric, type MatchReportResponse } from './match-report'
+import { matchReportFactRows, matchReportPath, matchReportSupported, matchReportView, recurrenceLine, reportPracticeMetric, valorantNotesPending, type MatchReportResponse } from './match-report'
 
 const base: MatchReportResponse = {
   match_id: 'm-1',
@@ -151,3 +151,13 @@ describe('matchReportView focus checks', () => {
   })
 })
 
+describe('valorantNotesPending', () => {
+  it('waits only while the API says the AI notes are still being written', () => {
+    expect(valorantNotesPending({ notes_status: 'pending' })).toBe(true)
+    expect(valorantNotesPending({ report: { notes_status: 'pending' } })).toBe(true)
+    expect(valorantNotesPending({ notes_status: 'ready' })).toBe(false)
+    expect(valorantNotesPending({ notes_status: 'failed', report: { notes_status: 'failed' } })).toBe(false)
+    expect(valorantNotesPending({ report: { notes: null } })).toBe(false) // older APIs: notes came with the report
+    expect(valorantNotesPending(null)).toBe(false)
+  })
+})

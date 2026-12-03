@@ -51,6 +51,8 @@ export interface FocusUpdate {
   report?: {
     notes?: { headline?: NoteClaim; subline?: NoteClaim; next_action?: NoteClaim; positive?: NoteClaim | null } | null
     notes_source?: string
+    /** pending: AI notes still being written by the API (these are the data-only notes). */
+    notes_status?: string | null
   } | null
   /** Stats-based UpForge score 0–1000 from POST /api/match-report; null until scored. */
   upforge_score?: number | null

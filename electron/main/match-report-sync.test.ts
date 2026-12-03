@@ -62,6 +62,14 @@ describe('syncMatchReports', () => {
     expect(h.saved()).toEqual({ synced: ['old', 'new'], newestSyncedStartMs: 300, latest: res.latest })
   })
 
+  it('asks for queued AI notes and keeps their status with the live match', async () => {
+    const ok = () => ({ status: 200, data: { success: true, focus: null, focus_event: null, notes_status: 'pending', report: { notes: { headline: { text: 'Data notes' } }, notes_source: 'fallback' } } })
+    const h = harness(fetched([['new', 300]]), ok)
+    const res = await syncMatchReports(h.deps)
+    expect(h.posts[0].notes_async).toBe(true)
+    expect(res.latest?.report).toMatchObject({ notes_source: 'fallback', notes_status: 'pending' })
+  })
+
   it('carries the round shape derived from the uploaded match, and null when it is unclear', async () => {
     const ok = () => ({ status: 200, data: { success: true, focus: null, focus_event: null, report: { notes: {} } } })
     const h = harness(fetched([['new', 300]]), ok)

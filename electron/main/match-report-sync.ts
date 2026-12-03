@@ -105,7 +105,9 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
     }
     let res: { status: number; data: any }
     try {
-      res = await deps.post({ match_id: p.matchId, played_at_ms: p.startMs, history: p.history, match_data: matchData })
+      // notes_async: the API answers with the facts at once and writes the AI notes in the background
+      // (notes_status "pending"); the match report page reads them from GET /api/match-report/{id}.
+      res = await deps.post({ match_id: p.matchId, played_at_ms: p.startMs, history: p.history, notes_async: true, match_data: matchData })
     } catch {
       reason = 'network_error'
       break // network: retry next sync
@@ -120,7 +122,7 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
           focus_event: res.data.focus_event ?? null,
           account: typeof res.data.account?.is_main === 'boolean' ? { is_main: res.data.account.is_main } : null,
           rounds: deriveRoundFacts(matchData),
-          report: res.data.report ? { notes: res.data.report.notes ?? null, notes_source: res.data.report.notes_source } : null,
+          report: res.data.report ? { notes: res.data.report.notes ?? null, notes_source: res.data.report.notes_source, notes_status: res.data.notes_status ?? res.data.report.notes_status ?? null } : null,
           upforge_score: sanitizeUpforgeScore(res.data.upforge_score),
           upforge_score_breakdown: sanitizeUpforgeScoreBreakdown(res.data.upforge_score_breakdown),
           match_id: p.matchId,
