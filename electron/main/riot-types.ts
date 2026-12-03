@@ -59,6 +59,8 @@ export interface KillEvent extends GameEvent {
   thruSmoke?: true
   attackerBlind?: true
   assistedFlash?: true
+  /** Speed at the player's first shot of this fight (cs2-round-facts.ts shotFact). */
+  firstShot?: import('./cs2-round-facts').Cs2FirstShot
   /** Deaths only: flash left on the player at death ({seconds: 0} = measured, not blind). */
   blind?: import('./cs2-round-facts').Cs2BlindFact
   /** Deaths only: a teammate killed the killer within the game's trade window (CS2 5 s). */

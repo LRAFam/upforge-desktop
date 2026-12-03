@@ -7,7 +7,9 @@
  * Everything is measured; anything the demo didn't give stays absent (never 0, never guessed).
  * No buy intent ("eco", "force"): only money and equipment values.
  *
- * Not measured on the desktop: `firstShot` (needs every player's position at every shot tick).
+ * `firstShot`: the player's speed at the first shot of each fight, from their position change over the
+ * 2 ticks up to the shot (shot_speeds_from_positions / burst_starts / fight_first_shot / shot_fact) —
+ * same thresholds: accurate at ≤ 34 % of the weapon's run speed, "moving" only above 115 % of that.
  *
  * Pure: no parser, no electron.
  */
@@ -21,7 +23,102 @@ export const MIN_BLIND_S = 0.5
 export const PISTOL_MAX_EQUIPMENT = 1000
 /** Teammates within this many world units (~25 m, the Valorant trade radius) count as nearby. */
 export const CS2_ALLY_NEARBY_UNITS = 1000
+/** Max run speed (u/s) per weapon (CS2 item data). A shot is accurate at ≤ ACCURATE_FRACTION of it. */
+const MAX_SPEED: Record<string, number> = {
+  ak47: 215, m4a1: 225, m4a1_silencer: 225, m4a4: 225, famas: 220, galilar: 215, aug: 220,
+  sg556: 210, awp: 200, ssg08: 230, g3sg1: 215, scar20: 215, deagle: 230, revolver: 220,
+  glock: 240, hkp2000: 240, usp_silencer: 240, p250: 240, fiveseven: 240, tec9: 240,
+  cz75a: 240, elite: 240, mac10: 240, mp9: 240, mp7: 220, mp5sd: 235, ump45: 230,
+  p90: 230, bizon: 240, nova: 220, xm1014: 215, mag7: 225, sawedoff: 210, negev: 150,
+  m249: 195,
+}
+export const ACCURATE_FRACTION = 0.34
+/** "moving" only above 115 % of the accurate speed; in between is "near". */
+export const MOVING_MARGIN = 1.15
+/** The player's shots in the 2 s before a kill/death belong to that fight. */
+export const FIGHT_WINDOW_S = 2.0
+/** A shot with no earlier shot inside 0.5 s starts a burst. */
+export const BURST_GAP_S = 0.5
+/** Faster is a teleport, respawn or bad sample, not a shot to judge. */
+export const MAX_PLAUSIBLE_SPEED = 400
+/** Speed is the position change over this many ticks up to the shot. */
+export const SHOT_LAG_TICKS = 2
 const GRENADES = new Set(['flashbang', 'smokegrenade', 'molotov', 'incgrenade', 'hegrenade', 'decoy'])
+
+/** Python's round(): half to even, so desktop and AI thresholds match (225 × 0.34 = 76.5 → 76). */
+export function pyRound(x: number, digits = 0): number {
+  const f = 10 ** digits
+  const v = x * f
+  const r = Math.round(v)
+  const even = Math.abs(v % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r
+  return even / f
+}
+
+/** Speed (u/s) under which this weapon's first shot is accurate, or null for non-guns. */
+export function cs2AccurateSpeed(weapon: unknown): number | null {
+  const top = MAX_SPEED[weaponKey(weapon)]
+  return top ? pyRound(top * ACCURATE_FRACTION) : null
+}
+
+export const isCs2Gun = (weapon: unknown): boolean => cs2AccurateSpeed(weapon) != null
+
+export interface Cs2ShotSpeed { tick: number; weapon: unknown; speed: number }
+export interface Cs2FirstShot { speed: number; accurateSpeed: number; moving: boolean; near: boolean }
+
+/**
+ * Horizontal speed at each of the player's gun shots, from the position change over `lag` ticks up
+ * to the shot (positions only: demoparser2's velocity is derived between the requested ticks).
+ */
+export function shotSpeedsFromPositions(
+  fires: Row[], positions: Row[], steamId: string, tickRate: number, lag = SHOT_LAG_TICKS,
+): Cs2ShotSpeed[] {
+  const pos = new Map<string, Row>()
+  for (const r of positions) if (r.steamid === steamId) pos.set(String(r.tick), r)
+  const out: Cs2ShotSpeed[] = []
+  for (const f of fires) {
+    const t = num(f, 'tick')
+    if (t == null || f.user_steamid !== steamId || !isCs2Gun(f.weapon)) continue
+    const now = pos.get(String(Math.trunc(t)))
+    const then = pos.get(String(Math.trunc(t) - lag))
+    if (!now || !then) continue
+    const [x1, y1, x0, y0] = [num(now, 'X'), num(now, 'Y'), num(then, 'X'), num(then, 'Y')]
+    if (x1 == null || y1 == null || x0 == null || y0 == null) continue
+    const speed = Math.hypot(x1 - x0, y1 - y0) * tickRate / lag
+    if (Number.isFinite(speed) && speed <= MAX_PLAUSIBLE_SPEED) {
+      out.push({ tick: Math.trunc(t), weapon: f.weapon, speed: pyRound(speed, 1) })
+    }
+  }
+  return out
+}
+
+/** The player's gun shots that start a burst, in tick order. */
+export function burstStarts(shots: Cs2ShotSpeed[], tickRate: number): Cs2ShotSpeed[] {
+  const gap = BURST_GAP_S * tickRate
+  const out: Cs2ShotSpeed[] = []
+  let last: number | null = null
+  const sorted = shots.filter(s => Number.isFinite(s.tick) && isCs2Gun(s.weapon)).sort((a, b) => a.tick - b.tick)
+  for (const s of sorted) {
+    if (last == null || s.tick - last > gap) out.push(s)
+    last = s.tick
+  }
+  return out
+}
+
+/** The last burst start in the 2 s before (and at) a kill/death tick. */
+export function fightFirstShot(starts: Cs2ShotSpeed[], tick: number, tickRate: number): Cs2ShotSpeed | null {
+  const lo = tick - FIGHT_WINDOW_S * tickRate
+  const inside = starts.filter(s => lo <= s.tick && s.tick <= tick && Number.isFinite(s.speed))
+  return inside.length ? inside[inside.length - 1]! : null
+}
+
+export function shotFact(shot: Cs2ShotSpeed | null): Cs2FirstShot | null {
+  if (!shot) return null
+  const limit = cs2AccurateSpeed(shot.weapon)
+  if (limit == null) return null
+  const speed = pyRound(shot.speed)
+  // Just over the line costs little accuracy; only clearly faster shots count as moving.
+  return { speed, accurateSpeed: limit, moving: speed > limit * MOVING_MARGIN, near: limit < speed && speed <= limit * MOVING_MARGIN }
+}
 
 export type Cs2BlindFact = { seconds: number; by?: 'enemy' | 'teammate' | 'self' | 'unknown' }
 
@@ -45,6 +142,8 @@ export interface Cs2EventFacts {
   thruSmoke?: true
   attackerBlind?: true
   assistedFlash?: true
+  /** Speed at the first shot of this fight (kills and deaths), when the player fired in the 2 s before. */
+  firstShot?: Cs2FirstShot
   /** Deaths only. */
   blind?: Cs2BlindFact
   /** Deaths only: a teammate killed the killer within CS2_TRADE_AFTER_DEATH_MS. */
@@ -90,6 +189,8 @@ export interface Cs2RoundFactsInput {
   flashHits: Cs2FlashHit[] | null
   /** X/Y/team_num/is_alive of every player at each death tick, null when unreadable. */
   deathPositions: Row[] | null
+  /** The player's speed at each gun shot (shotSpeedsFromPositions); null or absent when not measured. */
+  shots?: Cs2ShotSpeed[] | null
 }
 
 /** Flash seconds at or above this count as "flashed" (AI service FLASH_COUNT_MIN_S). */
@@ -224,6 +325,7 @@ export function buildCs2RoundFacts(input: Cs2RoundFactsInput): Cs2RoundFactsResu
   let thrown = 0, enemies = 0, teammates = 0
   const enemySeconds: number[] = []
 
+  const shotStarts = input.shots ? burstStarts(input.shots, tickRate) : null
   const positionsAt = new Map<unknown, Row[]>()
   for (const r of input.deathPositions ?? []) {
     if (!positionsAt.has(r.tick)) positionsAt.set(r.tick, [])
@@ -306,6 +408,10 @@ export function buildCs2RoundFacts(input: Cs2RoundFactsInput): Cs2RoundFactsResu
         if (e.thrusmoke === true) fact.thruSmoke = true
         if (e.attackerblind === true) fact.attackerBlind = true
         if (e.assistedflash === true) fact.assistedFlash = true
+        if (shotStarts) {
+          const first = shotFact(fightFirstShot(shotStarts, t, tickRate))
+          if (first) fact.firstShot = first
+        }
         if (isDeath) {
           if (input.flashHits) fact.blind = blindAt(input.flashHits, steamId, t, tickRate, teamOf) ?? { seconds: 0 }
           if (attacker) {

@@ -8,6 +8,7 @@
  * Keep this file free of electron / electron-log imports — the worker bundles it.
  */
 import { parseEvent, parseHeader, parsePlayerInfo, parseTicks } from '@laihoe/demoparser2'
+import { isCs2Gun, SHOT_LAG_TICKS } from './cs2-round-facts'
 
 type Row = Record<string, unknown>
 
@@ -73,6 +74,15 @@ export const CS2_FLASH_TICK_PROPS = ['flash_duration']
 /** Everyone's position at each live death tick: teammates near the player when they died. */
 export const CS2_DEATH_TICK_PROPS = ['X', 'Y', 'team_num', 'is_alive']
 
+/** Positions at gun shots near a death: the shooter's speed at the first shot of each fight. */
+export const CS2_SHOT_TICK_PROPS = ['X', 'Y']
+/**
+ * Shots this far before a death can matter: the 2 s fight window plus the 0.5 s burst gap, counted at
+ * 128 tick so it also covers 64-tick demos. The plan runs before the local player is known, so it
+ * samples every shooter; the facts keep only the local player's rows.
+ */
+export const CS2_SHOT_LOOKBACK_TICKS = 3 * 128
+
 const finiteTick = (r: Row): number | null =>
   typeof r.tick === 'number' && Number.isFinite(r.tick) ? r.tick : null
 
@@ -93,6 +103,23 @@ export function cs2DeathTicks(deaths: Row[]): number[] {
   return [...new Set(
     deaths.filter(d => d.is_warmup_period !== true).map(finiteTick).filter((t): t is number => t != null),
   )].sort((a, b) => a - b)
+}
+
+/** Each gun weapon_fire tick (and SHOT_LAG_TICKS before it) within CS2_SHOT_LOOKBACK_TICKS before a death. */
+export function cs2ShotSampleTicks(fires: Row[], deaths: Row[]): number[] {
+  const deathTicks = cs2DeathTicks(deaths)
+  if (!deathTicks.length) return []
+  const out = new Set<number>()
+  let i = 0
+  for (const t of fires.filter(f => isCs2Gun(f.weapon)).map(finiteTick).filter((t): t is number => t != null).sort((a, b) => a - b)) {
+    const tick = Math.trunc(t)
+    while (i < deathTicks.length && deathTicks[i]! < tick) i++
+    if (i < deathTicks.length && deathTicks[i]! - tick <= CS2_SHOT_LOOKBACK_TICKS) {
+      out.add(tick)
+      if (tick - SHOT_LAG_TICKS >= 0) out.add(tick - SHOT_LAG_TICKS)
+    }
+  }
+  return [...out].sort((a, b) => a - b)
 }
 
 /** Ticks extractCs2MatchStats snapshots: every round_freeze_end + round_end tick, deduplicated. */
@@ -177,6 +204,11 @@ export function collectCs2DemoBundle(source: Cs2DemoSource): Cs2DemoBundle {
   if (deaths?.ok && Array.isArray(deaths.value)) {
     const ticks = cs2DeathTicks(deaths.value as Row[])
     if (ticks.length) run(ticksKey(CS2_DEATH_TICK_PROPS, ticks), () => source.ticks(CS2_DEATH_TICK_PROPS, ticks))
+    const fires = statsRows.weapon_fire
+    if (Array.isArray(fires)) {
+      const shotTicks = cs2ShotSampleTicks(fires as Row[], deaths.value as Row[])
+      if (shotTicks.length) run(ticksKey(CS2_SHOT_TICK_PROPS, shotTicks), () => source.ticks(CS2_SHOT_TICK_PROPS, shotTicks))
+    }
   }
   return bundle
 }

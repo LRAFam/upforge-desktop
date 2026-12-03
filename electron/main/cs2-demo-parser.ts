@@ -5,16 +5,18 @@
 import fs from 'fs'
 import { hasSource2DemoPreamble } from './source2-demo-preamble'
 import { calculateCs2MatchStats, readCs2StatsInput } from './cs2-match-stats'
-import { buildCs2RoundFacts, cs2GrenadeThrowRows, flashHitsFromSamples, humanizeCs2Place, cs2SiteFromPlace, type Cs2FlashHit, type Cs2RoundFactsResult } from './cs2-round-facts'
+import { buildCs2RoundFacts, cs2GrenadeThrowRows, flashHitsFromSamples, humanizeCs2Place, cs2SiteFromPlace, shotSpeedsFromPositions, type Cs2FlashHit, type Cs2RoundFactsResult, type Cs2ShotSpeed } from './cs2-round-facts'
 import log from 'electron-log'
 import { parseHeader } from '@laihoe/demoparser2'
 import {
   CS2_DEATH_TICK_PROPS,
   CS2_FLASH_TICK_PROPS,
+  CS2_SHOT_TICK_PROPS,
   CS2_STATS_EVENT_FIELDS,
   CS2_TIMELINE_DEATH_FIELDS,
   cs2DeathTicks,
   cs2FlashSampleTicks,
+  cs2ShotSampleTicks,
   nativeCs2DemoSource,
   type Cs2DemoSource,
 } from './cs2-demo-source'
@@ -788,6 +790,15 @@ export function cs2LocalSideByRound(deaths: JsonRow[], localSteamId: string): Ma
   return sides
 }
 
+/** The local player's speed at each gun shot near a death, or null when the positions can't be read. */
+function cs2ShotSpeeds(
+  source: Cs2DemoSource, fires: JsonRow[] | null, deaths: JsonRow[], localSteamId: string, tickRate: number,
+): Cs2ShotSpeed[] | null {
+  if (!fires) return null
+  const positions = safeTicks(source, CS2_SHOT_TICK_PROPS, cs2ShotSampleTicks(fires, deaths))
+  return positions ? shotSpeedsFromPositions(fires, positions, localSteamId, tickRate) : null
+}
+
 /**
  * Add the measured per-round facts (cs2-round-facts.ts) to the player's kill/death events and the
  * round summaries. Reads stay inside the worker plan (cs2-demo-source.ts collectCs2DemoBundle).
@@ -827,6 +838,7 @@ function applyCs2RoundFacts(args: {
     grenades,
     flashHits,
     deathPositions: safeTicks(source, CS2_DEATH_TICK_PROPS, cs2DeathTicks(args.deaths)),
+    shots: cs2ShotSpeeds(source, statsInput.fires, args.deaths, localSteamId, tickRate),
   })
 
   for (const ev of args.killEvents) {

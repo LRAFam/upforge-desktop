@@ -1,0 +1,1292 @@
+{
+ "source": "upforge-ai-service services/cs2_round_facts.py (shot_speeds_from_positions, burst_starts, fight_first_shot, shot_fact); regenerate there if a threshold changes.",
+ "speeds": {
+  "tickRate": 64,
+  "steamId": "76561190000000001",
+  "fires": [
+   {
+    "tick": 100,
+    "user_steamid": "76561190000000001",
+    "weapon": "weapon_ak47"
+   },
+   {
+    "tick": 200,
+    "user_steamid": "76561190000000001",
+    "weapon": "weapon_m4a1"
+   },
+   {
+    "tick": 300,
+    "user_steamid": "76561190000000001",
+    "weapon": "weapon_usp_silencer"
+   },
+   {
+    "tick": 400,
+    "user_steamid": "76561190000000001",
+    "weapon": "weapon_awp"
+   },
+   {
+    "tick": 500,
+    "user_steamid": "76561190000000001",
+    "weapon": "weapon_deagle"
+   },
+   {
+    "tick": 600,
+    "user_steamid": "76561190000000001",
+    "weapon": "weapon_flashbang"
+   },
+   {
+    "tick": 700,
+    "user_steamid": "76561190000000002",
+    "weapon": "weapon_ak47"
+   },
+   {
+    "tick": 800,
+    "user_steamid": "76561190000000001",
+    "weapon": "weapon_m4a1_silencer"
+   }
+  ],
+  "positions": [
+   {
+    "tick": 98,
+    "steamid": "76561190000000001",
+    "X": 0,
+    "Y": 0
+   },
+   {
+    "tick": 100,
+    "steamid": "76561190000000001",
+    "X": 0,
+    "Y": 0
+   },
+   {
+    "tick": 198,
+    "steamid": "76561190000000001",
+    "X": 0,
+    "Y": 0
+   },
+   {
+    "tick": 200,
+    "steamid": "76561190000000001",
+    "X": 2.39,
+    "Y": 0
+   },
+   {
+    "tick": 298,
+    "steamid": "76561190000000001",
+    "X": 0,
+    "Y": 0
+   },
+   {
+    "tick": 300,
+    "steamid": "76561190000000001",
+    "X": 5,
+    "Y": 6
+   },
+   {
+    "tick": 398,
+    "steamid": "76561190000000001",
+    "X": 0,
+    "Y": 0
+   },
+   {
+    "tick": 400,
+    "steamid": "76561190000000001",
+    "X": 100,
+    "Y": 0
+   },
+   {
+    "tick": 500,
+    "steamid": "76561190000000001",
+    "X": 1,
+    "Y": 1
+   },
+   {
+    "tick": 598,
+    "steamid": "76561190000000001",
+    "X": 0,
+    "Y": 0
+   },
+   {
+    "tick": 600,
+    "steamid": "76561190000000001",
+    "X": 3,
+    "Y": 0
+   },
+   {
+    "tick": 698,
+    "steamid": "76561190000000002",
+    "X": 0,
+    "Y": 0
+   },
+   {
+    "tick": 700,
+    "steamid": "76561190000000002",
+    "X": 3,
+    "Y": 0
+   },
+   {
+    "tick": 798,
+    "steamid": "76561190000000001",
+    "X": 0,
+    "Y": 0
+   },
+   {
+    "tick": 800,
+    "steamid": "76561190000000001",
+    "X": 1.2,
+    "Y": 1.6
+   }
+  ],
+  "expected": [
+   {
+    "tick": 100,
+    "weapon": "weapon_ak47",
+    "speed": 0.0
+   },
+   {
+    "tick": 200,
+    "weapon": "weapon_m4a1",
+    "speed": 76.5
+   },
+   {
+    "tick": 300,
+    "weapon": "weapon_usp_silencer",
+    "speed": 249.9
+   },
+   {
+    "tick": 800,
+    "weapon": "weapon_m4a1_silencer",
+    "speed": 64.0
+   }
+  ]
+ },
+ "fights": {
+  "note": "de_dust2 bench rows: the player's shot speeds and their kill/death ticks.",
+  "tickRate": 64,
+  "shots": [
+   {
+    "tick": 257,
+    "weapon": "weapon_ssg08",
+    "speed": 0.0
+   },
+   {
+    "tick": 5600,
+    "weapon": "weapon_usp_silencer",
+    "speed": 7.5
+   },
+   {
+    "tick": 5679,
+    "weapon": "weapon_usp_silencer",
+    "speed": 221.3
+   },
+   {
+    "tick": 5690,
+    "weapon": "weapon_usp_silencer",
+    "speed": 237.6
+   },
+   {
+    "tick": 5728,
+    "weapon": "weapon_usp_silencer",
+    "speed": 109.4
+   },
+   {
+    "tick": 14272,
+    "weapon": "weapon_usp_silencer",
+    "speed": 76.7
+   },
+   {
+    "tick": 21133,
+    "weapon": "weapon_m4a1",
+    "speed": 225.0
+   },
+   {
+    "tick": 28073,
+    "weapon": "weapon_fiveseven",
+    "speed": 80.6
+   },
+   {
+    "tick": 28084,
+    "weapon": "weapon_fiveseven",
+    "speed": 174.4
+   },
+   {
+    "tick": 28155,
+    "weapon": "weapon_fiveseven",
+    "speed": 137.8
+   },
+   {
+    "tick": 42809,
+    "weapon": "weapon_fiveseven",
+    "speed": 92.6
+   },
+   {
+    "tick": 42823,
+    "weapon": "weapon_fiveseven",
+    "speed": 47.6
+   },
+   {
+    "tick": 42839,
+    "weapon": "weapon_fiveseven",
+    "speed": 35.4
+   },
+   {
+    "tick": 42967,
+    "weapon": "weapon_fiveseven",
+    "speed": 114.0
+   },
+   {
+    "tick": 42984,
+    "weapon": "weapon_fiveseven",
+    "speed": 161.9
+   },
+   {
+    "tick": 51834,
+    "weapon": "weapon_ak47",
+    "speed": 79.6
+   },
+   {
+    "tick": 51840,
+    "weapon": "weapon_ak47",
+    "speed": 73.1
+   },
+   {
+    "tick": 51847,
+    "weapon": "weapon_ak47",
+    "speed": 73.1
+   },
+   {
+    "tick": 51853,
+    "weapon": "weapon_ak47",
+    "speed": 71.9
+   },
+   {
+    "tick": 51923,
+    "weapon": "weapon_ak47",
+    "speed": 51.1
+   },
+   {
+    "tick": 51929,
+    "weapon": "weapon_ak47",
+    "speed": 14.5
+   },
+   {
+    "tick": 51936,
+    "weapon": "weapon_ak47",
+    "speed": 18.0
+   },
+   {
+    "tick": 51942,
+    "weapon": "weapon_ak47",
+    "speed": 22.9
+   },
+   {
+    "tick": 51948,
+    "weapon": "weapon_ak47",
+    "speed": 27.8
+   },
+   {
+    "tick": 51955,
+    "weapon": "weapon_ak47",
+    "speed": 33.5
+   },
+   {
+    "tick": 51961,
+    "weapon": "weapon_ak47",
+    "speed": 20.1
+   },
+   {
+    "tick": 51968,
+    "weapon": "weapon_ak47",
+    "speed": 11.1
+   },
+   {
+    "tick": 51974,
+    "weapon": "weapon_ak47",
+    "speed": 15.4
+   },
+   {
+    "tick": 51980,
+    "weapon": "weapon_ak47",
+    "speed": 8.9
+   },
+   {
+    "tick": 51987,
+    "weapon": "weapon_ak47",
+    "speed": 7.2
+   },
+   {
+    "tick": 51993,
+    "weapon": "weapon_ak47",
+    "speed": 12.1
+   },
+   {
+    "tick": 52000,
+    "weapon": "weapon_ak47",
+    "speed": 17.8
+   },
+   {
+    "tick": 52006,
+    "weapon": "weapon_ak47",
+    "speed": 22.7
+   },
+   {
+    "tick": 52012,
+    "weapon": "weapon_ak47",
+    "speed": 27.6
+   },
+   {
+    "tick": 52019,
+    "weapon": "weapon_ak47",
+    "speed": 7.3
+   },
+   {
+    "tick": 52025,
+    "weapon": "weapon_ak47",
+    "speed": 12.2
+   },
+   {
+    "tick": 52032,
+    "weapon": "weapon_ak47",
+    "speed": 5.1
+   },
+   {
+    "tick": 52038,
+    "weapon": "weapon_ak47",
+    "speed": 8.6
+   },
+   {
+    "tick": 52044,
+    "weapon": "weapon_ak47",
+    "speed": 11.8
+   },
+   {
+    "tick": 52051,
+    "weapon": "weapon_ak47",
+    "speed": 17.3
+   },
+   {
+    "tick": 52057,
+    "weapon": "weapon_ak47",
+    "speed": 19.9
+   },
+   {
+    "tick": 52064,
+    "weapon": "weapon_ak47",
+    "speed": 25.5
+   },
+   {
+    "tick": 52070,
+    "weapon": "weapon_ak47",
+    "speed": 30.4
+   },
+   {
+    "tick": 52076,
+    "weapon": "weapon_ak47",
+    "speed": 35.2
+   },
+   {
+    "tick": 52083,
+    "weapon": "weapon_ak47",
+    "speed": 40.8
+   },
+   {
+    "tick": 52248,
+    "weapon": "weapon_ak47",
+    "speed": 67.5
+   },
+   {
+    "tick": 52254,
+    "weapon": "weapon_ak47",
+    "speed": 0.0
+   },
+   {
+    "tick": 52261,
+    "weapon": "weapon_ak47",
+    "speed": 10.1
+   },
+   {
+    "tick": 52267,
+    "weapon": "weapon_ak47",
+    "speed": 15.0
+   },
+   {
+    "tick": 52274,
+    "weapon": "weapon_ak47",
+    "speed": 20.7
+   },
+   {
+    "tick": 52280,
+    "weapon": "weapon_ak47",
+    "speed": 25.6
+   },
+   {
+    "tick": 52286,
+    "weapon": "weapon_ak47",
+    "speed": 30.5
+   },
+   {
+    "tick": 52293,
+    "weapon": "weapon_ak47",
+    "speed": 7.4
+   },
+   {
+    "tick": 52299,
+    "weapon": "weapon_ak47",
+    "speed": 12.3
+   },
+   {
+    "tick": 52306,
+    "weapon": "weapon_ak47",
+    "speed": 17.9
+   },
+   {
+    "tick": 52359,
+    "weapon": "weapon_ak47",
+    "speed": 51.4
+   },
+   {
+    "tick": 52365,
+    "weapon": "weapon_ak47",
+    "speed": 35.4
+   },
+   {
+    "tick": 52371,
+    "weapon": "weapon_ak47",
+    "speed": 37.7
+   },
+   {
+    "tick": 52378,
+    "weapon": "weapon_ak47",
+    "speed": 42.4
+   },
+   {
+    "tick": 52384,
+    "weapon": "weapon_ak47",
+    "speed": 42.8
+   },
+   {
+    "tick": 59615,
+    "weapon": "weapon_famas",
+    "speed": 63.2
+   },
+   {
+    "tick": 59620,
+    "weapon": "weapon_famas",
+    "speed": 32.0
+   },
+   {
+    "tick": 59626,
+    "weapon": "weapon_famas",
+    "speed": 26.1
+   },
+   {
+    "tick": 59632,
+    "weapon": "weapon_famas",
+    "speed": 30.7
+   },
+   {
+    "tick": 59638,
+    "weapon": "weapon_famas",
+    "speed": 35.5
+   },
+   {
+    "tick": 59643,
+    "weapon": "weapon_famas",
+    "speed": 39.6
+   },
+   {
+    "tick": 59649,
+    "weapon": "weapon_famas",
+    "speed": 0.8
+   },
+   {
+    "tick": 59655,
+    "weapon": "weapon_famas",
+    "speed": 8.9
+   },
+   {
+    "tick": 59661,
+    "weapon": "weapon_famas",
+    "speed": 5.2
+   },
+   {
+    "tick": 59666,
+    "weapon": "weapon_famas",
+    "speed": 0.6
+   },
+   {
+    "tick": 59672,
+    "weapon": "weapon_famas",
+    "speed": 8.4
+   },
+   {
+    "tick": 59678,
+    "weapon": "weapon_famas",
+    "speed": 13.2
+   },
+   {
+    "tick": 59684,
+    "weapon": "weapon_famas",
+    "speed": 18.0
+   },
+   {
+    "tick": 59689,
+    "weapon": "weapon_famas",
+    "speed": 20.2
+   },
+   {
+    "tick": 59695,
+    "weapon": "weapon_famas",
+    "speed": 8.6
+   },
+   {
+    "tick": 59701,
+    "weapon": "weapon_famas",
+    "speed": 9.4
+   },
+   {
+    "tick": 59707,
+    "weapon": "weapon_famas",
+    "speed": 8.6
+   },
+   {
+    "tick": 59712,
+    "weapon": "weapon_famas",
+    "speed": 2.3
+   },
+   {
+    "tick": 59718,
+    "weapon": "weapon_famas",
+    "speed": 8.6
+   },
+   {
+    "tick": 59724,
+    "weapon": "weapon_famas",
+    "speed": 2.9
+   },
+   {
+    "tick": 59730,
+    "weapon": "weapon_famas",
+    "speed": 0.9
+   },
+   {
+    "tick": 59735,
+    "weapon": "weapon_famas",
+    "speed": 8.7
+   },
+   {
+    "tick": 59741,
+    "weapon": "weapon_famas",
+    "speed": 7.6
+   },
+   {
+    "tick": 59747,
+    "weapon": "weapon_famas",
+    "speed": 0.5
+   },
+   {
+    "tick": 59753,
+    "weapon": "weapon_famas",
+    "speed": 51.6
+   },
+   {
+    "tick": 60011,
+    "weapon": "weapon_famas",
+    "speed": 217.9
+   },
+   {
+    "tick": 60017,
+    "weapon": "weapon_famas",
+    "speed": 54.8
+   },
+   {
+    "tick": 60023,
+    "weapon": "weapon_famas",
+    "speed": 28.1
+   },
+   {
+    "tick": 60029,
+    "weapon": "weapon_famas",
+    "speed": 1.9
+   },
+   {
+    "tick": 60034,
+    "weapon": "weapon_famas",
+    "speed": 64.1
+   },
+   {
+    "tick": 60040,
+    "weapon": "weapon_famas",
+    "speed": 129.2
+   },
+   {
+    "tick": 60046,
+    "weapon": "weapon_famas",
+    "speed": 8.0
+   },
+   {
+    "tick": 65126,
+    "weapon": "weapon_usp_silencer",
+    "speed": 9.3
+   },
+   {
+    "tick": 65139,
+    "weapon": "weapon_usp_silencer",
+    "speed": 17.7
+   },
+   {
+    "tick": 65150,
+    "weapon": "weapon_usp_silencer",
+    "speed": 118.3
+   },
+   {
+    "tick": 66061,
+    "weapon": "weapon_usp_silencer",
+    "speed": 66.4
+   },
+   {
+    "tick": 66072,
+    "weapon": "weapon_usp_silencer",
+    "speed": 77.1
+   },
+   {
+    "tick": 70075,
+    "weapon": "weapon_famas",
+    "speed": 113.3
+   },
+   {
+    "tick": 70080,
+    "weapon": "weapon_famas",
+    "speed": 145.9
+   },
+   {
+    "tick": 70086,
+    "weapon": "weapon_famas",
+    "speed": 74.2
+   },
+   {
+    "tick": 70092,
+    "weapon": "weapon_famas",
+    "speed": 2.6
+   },
+   {
+    "tick": 79781,
+    "weapon": "weapon_m4a1",
+    "speed": 64.0
+   },
+   {
+    "tick": 79786,
+    "weapon": "weapon_m4a1",
+    "speed": 110.9
+   },
+   {
+    "tick": 79792,
+    "weapon": "weapon_m4a1",
+    "speed": 161.5
+   },
+   {
+    "tick": 80535,
+    "weapon": "weapon_m4a1",
+    "speed": 61.9
+   },
+   {
+    "tick": 80541,
+    "weapon": "weapon_m4a1",
+    "speed": 5.4
+   },
+   {
+    "tick": 80546,
+    "weapon": "weapon_m4a1",
+    "speed": 9.4
+   },
+   {
+    "tick": 80552,
+    "weapon": "weapon_m4a1",
+    "speed": 14.3
+   },
+   {
+    "tick": 80558,
+    "weapon": "weapon_m4a1",
+    "speed": 19.2
+   },
+   {
+    "tick": 84329,
+    "weapon": "weapon_m4a1",
+    "speed": 73.5
+   },
+   {
+    "tick": 84335,
+    "weapon": "weapon_m4a1",
+    "speed": 38.3
+   },
+   {
+    "tick": 84341,
+    "weapon": "weapon_m4a1",
+    "speed": 27.3
+   },
+   {
+    "tick": 84347,
+    "weapon": "weapon_m4a1",
+    "speed": 0.0
+   },
+   {
+    "tick": 84352,
+    "weapon": "weapon_m4a1",
+    "speed": 1.3
+   },
+   {
+    "tick": 84358,
+    "weapon": "weapon_m4a1",
+    "speed": 11.2
+   },
+   {
+    "tick": 84364,
+    "weapon": "weapon_m4a1",
+    "speed": 16.0
+   },
+   {
+    "tick": 84755,
+    "weapon": "weapon_m4a1",
+    "speed": 0.0
+   },
+   {
+    "tick": 84761,
+    "weapon": "weapon_m4a1",
+    "speed": 0.0
+   },
+   {
+    "tick": 84767,
+    "weapon": "weapon_m4a1",
+    "speed": 22.0
+   },
+   {
+    "tick": 93755,
+    "weapon": "weapon_glock",
+    "speed": 40.7
+   },
+   {
+    "tick": 93823,
+    "weapon": "weapon_glock",
+    "speed": 124.9
+   },
+   {
+    "tick": 93842,
+    "weapon": "weapon_glock",
+    "speed": 11.6
+   },
+   {
+    "tick": 93854,
+    "weapon": "weapon_glock",
+    "speed": 62.5
+   },
+   {
+    "tick": 93868,
+    "weapon": "weapon_glock",
+    "speed": 32.4
+   },
+   {
+    "tick": 93880,
+    "weapon": "weapon_glock",
+    "speed": 26.1
+   },
+   {
+    "tick": 93892,
+    "weapon": "weapon_glock",
+    "speed": 76.4
+   },
+   {
+    "tick": 93902,
+    "weapon": "weapon_glock",
+    "speed": 122.2
+   },
+   {
+    "tick": 93911,
+    "weapon": "weapon_glock",
+    "speed": 71.8
+   },
+   {
+    "tick": 93921,
+    "weapon": "weapon_glock",
+    "speed": 122.8
+   },
+   {
+    "tick": 93931,
+    "weapon": "weapon_glock",
+    "speed": 88.2
+   },
+   {
+    "tick": 94109,
+    "weapon": "weapon_glock",
+    "speed": 236.2
+   },
+   {
+    "tick": 94121,
+    "weapon": "weapon_glock",
+    "speed": 240.0
+   },
+   {
+    "tick": 94136,
+    "weapon": "weapon_glock",
+    "speed": 240.0
+   },
+   {
+    "tick": 94176,
+    "weapon": "weapon_glock",
+    "speed": 240.0
+   },
+   {
+    "tick": 94330,
+    "weapon": "weapon_glock",
+    "speed": 32.1
+   },
+   {
+    "tick": 94341,
+    "weapon": "weapon_glock",
+    "speed": 67.0
+   },
+   {
+    "tick": 94351,
+    "weapon": "weapon_glock",
+    "speed": 47.9
+   },
+   {
+    "tick": 94360,
+    "weapon": "weapon_glock",
+    "speed": 105.0
+   },
+   {
+    "tick": 94370,
+    "weapon": "weapon_glock",
+    "speed": 186.9
+   },
+   {
+    "tick": 95031,
+    "weapon": "weapon_glock",
+    "speed": 27.5
+   },
+   {
+    "tick": 95050,
+    "weapon": "weapon_glock",
+    "speed": 28.8
+   },
+   {
+    "tick": 96016,
+    "weapon": "weapon_glock",
+    "speed": 143.5
+   },
+   {
+    "tick": 96027,
+    "weapon": "weapon_glock",
+    "speed": 129.4
+   },
+   {
+    "tick": 102825,
+    "weapon": "weapon_tec9",
+    "speed": 73.7
+   },
+   {
+    "tick": 102833,
+    "weapon": "weapon_tec9",
+    "speed": 86.1
+   },
+   {
+    "tick": 102840,
+    "weapon": "weapon_tec9",
+    "speed": 96.4
+   },
+   {
+    "tick": 102883,
+    "weapon": "weapon_tec9",
+    "speed": 57.6
+   },
+   {
+    "tick": 111126,
+    "weapon": "weapon_tec9",
+    "speed": 263.0
+   },
+   {
+    "tick": 116657,
+    "weapon": "weapon_galilar",
+    "speed": 204.7
+   },
+   {
+    "tick": 116662,
+    "weapon": "weapon_galilar",
+    "speed": 212.4
+   },
+   {
+    "tick": 116668,
+    "weapon": "weapon_galilar",
+    "speed": 215.0
+   },
+   {
+    "tick": 116674,
+    "weapon": "weapon_galilar",
+    "speed": 215.0
+   },
+   {
+    "tick": 116680,
+    "weapon": "weapon_galilar",
+    "speed": 181.8
+   },
+   {
+    "tick": 116685,
+    "weapon": "weapon_galilar",
+    "speed": 93.6
+   },
+   {
+    "tick": 116691,
+    "weapon": "weapon_galilar",
+    "speed": 10.8
+   },
+   {
+    "tick": 116697,
+    "weapon": "weapon_galilar",
+    "speed": 2.6
+   },
+   {
+    "tick": 116703,
+    "weapon": "weapon_galilar",
+    "speed": 8.7
+   },
+   {
+    "tick": 116709,
+    "weapon": "weapon_galilar",
+    "speed": 24.4
+   },
+   {
+    "tick": 116714,
+    "weapon": "weapon_galilar",
+    "speed": 76.9
+   },
+   {
+    "tick": 116720,
+    "weapon": "weapon_galilar",
+    "speed": 130.3
+   },
+   {
+    "tick": 116726,
+    "weapon": "weapon_galilar",
+    "speed": 167.4
+   },
+   {
+    "tick": 116732,
+    "weapon": "weapon_galilar",
+    "speed": 41.1
+   },
+   {
+    "tick": 116737,
+    "weapon": "weapon_galilar",
+    "speed": 30.8
+   }
+  ],
+  "events": [
+   {
+    "tick": 5737,
+    "expected": {
+     "speed": 109,
+     "accurateSpeed": 82,
+     "moving": true,
+     "near": false
+    }
+   },
+   {
+    "tick": 14346,
+    "expected": {
+     "speed": 77,
+     "accurateSpeed": 82,
+     "moving": false,
+     "near": false
+    }
+   },
+   {
+    "tick": 21134,
+    "expected": {
+     "speed": 225,
+     "accurateSpeed": 76,
+     "moving": true,
+     "near": false
+    }
+   },
+   {
+    "tick": 28164,
+    "expected": {
+     "speed": 138,
+     "accurateSpeed": 82,
+     "moving": true,
+     "near": false
+    }
+   },
+   {
+    "tick": 31095,
+    "expected": null
+   },
+   {
+    "tick": 42823,
+    "expected": {
+     "speed": 93,
+     "accurateSpeed": 82,
+     "moving": false,
+     "near": true
+    }
+   },
+   {
+    "tick": 43008,
+    "expected": {
+     "speed": 114,
+     "accurateSpeed": 82,
+     "moving": true,
+     "near": false
+    }
+   },
+   {
+    "tick": 60023,
+    "expected": {
+     "speed": 218,
+     "accurateSpeed": 75,
+     "moving": true,
+     "near": false
+    }
+   },
+   {
+    "tick": 60059,
+    "expected": {
+     "speed": 218,
+     "accurateSpeed": 75,
+     "moving": true,
+     "near": false
+    }
+   },
+   {
+    "tick": 66079,
+    "expected": {
+     "speed": 66,
+     "accurateSpeed": 82,
+     "moving": false,
+     "near": false
+    }
+   },
+   {
+    "tick": 70097,
+    "expected": {
+     "speed": 113,
+     "accurateSpeed": 75,
+     "moving": true,
+     "near": false
+    }
+   },
+   {
+    "tick": 80561,
+    "expected": {
+     "speed": 62,
+     "accurateSpeed": 76,
+     "moving": false,
+     "near": false
+    }
+   },
+   {
+    "tick": 84771,
+    "expected": {
+     "speed": 0,
+     "accurateSpeed": 76,
+     "moving": false,
+     "near": false
+    }
+   },
+   {
+    "tick": 96034,
+    "expected": {
+     "speed": 144,
+     "accurateSpeed": 82,
+     "moving": true,
+     "near": false
+    }
+   },
+   {
+    "tick": 102883,
+    "expected": {
+     "speed": 58,
+     "accurateSpeed": 82,
+     "moving": false,
+     "near": false
+    }
+   },
+   {
+    "tick": 102890,
+    "expected": {
+     "speed": 58,
+     "accurateSpeed": 82,
+     "moving": false,
+     "near": false
+    }
+   },
+   {
+    "tick": 111158,
+    "expected": {
+     "speed": 263,
+     "accurateSpeed": 82,
+     "moving": true,
+     "near": false
+    }
+   },
+   {
+    "tick": 116691,
+    "expected": {
+     "speed": 205,
+     "accurateSpeed": 73,
+     "moving": true,
+     "near": false
+    }
+   },
+   {
+    "tick": 116743,
+    "expected": {
+     "speed": 205,
+     "accurateSpeed": 73,
+     "moving": true,
+     "near": false
+    }
+   }
+  ]
+ },
+ "facts": [
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_m4a1",
+    "speed": 76.5
+   },
+   "expected": {
+    "speed": 76,
+    "accurateSpeed": 76,
+    "moving": false,
+    "near": false
+   }
+  },
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_m4a1",
+    "speed": 77.5
+   },
+   "expected": {
+    "speed": 78,
+    "accurateSpeed": 76,
+    "moving": false,
+    "near": true
+   }
+  },
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_m4a1",
+    "speed": 87.4
+   },
+   "expected": {
+    "speed": 87,
+    "accurateSpeed": 76,
+    "moving": false,
+    "near": true
+   }
+  },
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_m4a1",
+    "speed": 88.5
+   },
+   "expected": {
+    "speed": 88,
+    "accurateSpeed": 76,
+    "moving": true,
+    "near": false
+   }
+  },
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_ak47",
+    "speed": 73.0
+   },
+   "expected": {
+    "speed": 73,
+    "accurateSpeed": 73,
+    "moving": false,
+    "near": false
+   }
+  },
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_ak47",
+    "speed": 84.0
+   },
+   "expected": {
+    "speed": 84,
+    "accurateSpeed": 73,
+    "moving": true,
+    "near": false
+   }
+  },
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_ak47",
+    "speed": 84.5
+   },
+   "expected": {
+    "speed": 84,
+    "accurateSpeed": 73,
+    "moving": true,
+    "near": false
+   }
+  },
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_awp",
+    "speed": 68.0
+   },
+   "expected": {
+    "speed": 68,
+    "accurateSpeed": 68,
+    "moving": false,
+    "near": false
+   }
+  },
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_awp",
+    "speed": 79.0
+   },
+   "expected": {
+    "speed": 79,
+    "accurateSpeed": 68,
+    "moving": true,
+    "near": false
+   }
+  },
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_glock",
+    "speed": 250.0
+   },
+   "expected": {
+    "speed": 250,
+    "accurateSpeed": 82,
+    "moving": true,
+    "near": false
+   }
+  },
+  {
+   "shot": {
+    "tick": 1,
+    "weapon": "weapon_knife",
+    "speed": 10.0
+   },
+   "expected": null
+  }
+ ]
+}
