@@ -18,6 +18,8 @@ export interface RoundReview {
   replay_data?: 'on' | 'off' | null
   /** Plain sentence saying why replay data was or wasn't used. */
   replay_note?: string | null
+  /** 'game_clock': reviewed from the replay alone, so evidence_ms are game time, not recording time. */
+  timeline?: 'video' | 'game_clock' | null
   created_at: string | null
 }
 export interface RoundReviewAllowance { enabled: boolean; used: number; limit: number; remaining: number; resets_at: string }
@@ -69,4 +71,36 @@ export async function pollRoundReview(
     await sleep(opts.intervalMs ?? 4000)
   }
   return last
+}
+
+type KillLike = { timeSinceGameStartMillis?: unknown; videoOffsetMs?: unknown }
+
+/**
+ * Game time → this recording's time, from the kill nearest in game time that carries both clocks.
+ * Null when no kill has both (nothing recorded to seek to).
+ */
+export function gameToVideoMs(gameMs: number, matchData: Record<string, unknown> | null): number | null {
+  const kills = Array.isArray(matchData?.killEvents) ? (matchData!.killEvents as KillLike[]) : []
+  let best: { gap: number; offset: number } | null = null
+  for (const k of kills) {
+    const g = k?.timeSinceGameStartMillis
+    const v = k?.videoOffsetMs
+    if (typeof g !== 'number' || typeof v !== 'number' || !Number.isFinite(g) || !Number.isFinite(v)) continue
+    const gap = Math.abs(g - gameMs)
+    if (!best || gap < best.gap) best = { gap, offset: v - g }
+  }
+  return best ? Math.max(0, Math.round(gameMs + best.offset)) : null
+}
+
+/**
+ * Fixes with evidence on this recording's clock. Video reviews pass through; replay-only reviews
+ * (game clock) are converted, and a time that can't be placed on the recording is dropped.
+ */
+export function fixesOnRecording(review: Pick<RoundReview, 'fixes' | 'timeline'>, matchData: Record<string, unknown> | null): RoundReviewFix[] {
+  const fixes = review.fixes ?? []
+  if (review.timeline !== 'game_clock') return fixes
+  return fixes.map(f => ({
+    ...f,
+    evidence_ms: (f.evidence_ms ?? []).map(ms => gameToVideoMs(ms, matchData)).filter((ms): ms is number => ms != null),
+  }))
 }
