@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allowanceLine, clockLabel, jumpSeconds, pollRoundReview, roundReviewFlag, type RoundReview } from './round-review'
+import { allowanceLine, clockLabel, fixesOnRecording, gameToVideoMs, jumpSeconds, pollRoundReview, roundReviewFlag, type RoundReview } from './round-review'
 
 const review = (status: RoundReview['status']): RoundReview => ({ id: 1, round_number: 3, status, credit_returned: false, story: null, fixes: [], error: null, created_at: null })
 
@@ -28,5 +28,35 @@ describe('round review helpers', () => {
     const capped = await pollRoundReview(async () => { calls++; return review('processing') }, { maxPolls: 3, sleep: async () => {} })
     expect(calls).toBe(3)
     expect(capped?.status).toBe('processing')
+  })
+})
+
+describe('replay-only reviews (game clock)', () => {
+  const md = { killEvents: [
+    { timeSinceGameStartMillis: 100000, videoOffsetMs: 40000 },
+    { timeSinceGameStartMillis: 300000, videoOffsetMs: 241000 },
+    { timeSinceGameStartMillis: 200000 },
+  ] }
+
+  it('places game time on the recording using the nearest kill with both clocks', () => {
+    expect(gameToVideoMs(110000, md)).toBe(50000)
+    expect(gameToVideoMs(290000, md)).toBe(231000)
+  })
+
+  it('returns null when no kill carries both clocks', () => {
+    expect(gameToVideoMs(110000, { killEvents: [{ timeSinceGameStartMillis: 1 }] })).toBeNull()
+    expect(gameToVideoMs(110000, null)).toBeNull()
+  })
+
+  it('converts game-clock evidence and leaves video reviews alone', () => {
+    const fixes = [{ title: 't', detail: 'd', evidence_ms: [110000] }]
+    expect(fixesOnRecording({ fixes, timeline: 'game_clock' }, md)[0].evidence_ms).toEqual([50000])
+    expect(fixesOnRecording({ fixes, timeline: 'video' }, md)[0].evidence_ms).toEqual([110000])
+    expect(fixesOnRecording({ fixes }, md)[0].evidence_ms).toEqual([110000])
+  })
+
+  it('drops evidence it cannot place, so no Watch button seeks to the wrong moment', () => {
+    const fixes = [{ title: 't', detail: 'd', evidence_ms: [110000] }]
+    expect(fixesOnRecording({ fixes, timeline: 'game_clock' }, { killEvents: [] })[0].evidence_ms).toEqual([])
   })
 })

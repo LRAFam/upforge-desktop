@@ -7,7 +7,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useVodReview } from '../../../composables/useVodReview'
 import {
-  allowanceLine, clockLabel, isDone, jumpSeconds, pollRoundReview, roundReviewEnabled,
+  allowanceLine, clockLabel, fixesOnRecording, isDone, jumpSeconds, pollRoundReview, roundReviewEnabled,
   type RoundReview, type RoundReviewAllowance,
 } from '../../../lib/round-review'
 import UfButton from '../UfButton.vue'
@@ -112,7 +112,7 @@ const canAsk = computed(() => available.value && shownRound.value != null && !cu
         </span>
       </div>
       <!-- Round timeline, positions on the map and numbered fixes; Watch seeks this page's player. -->
-      <RoundReviewVisualV3 v-if="r.status === 'completed'" :review="{ round_number: r.round_number, story: r.story, fixes: r.fixes ?? [] }"
+      <RoundReviewVisualV3 v-if="r.status === 'completed'" :review="{ round_number: r.round_number, story: r.story, fixes: fixesOnRecording(r, matchData) }"
         :match-data="matchData" @watch="ms => seekToTime(jumpSeconds(ms))" />
     </article>
 
