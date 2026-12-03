@@ -4,9 +4,9 @@ import { allowanceLine, clockLabel, fixesOnRecording, gameToVideoMs, jumpSeconds
 const review = (status: RoundReview['status']): RoundReview => ({ id: 1, round_number: 3, status, credit_returned: false, story: null, fixes: [], error: null, created_at: null })
 
 describe('round review helpers', () => {
-  it('is on in dev, off in production unless switched on', () => {
+  it('leaves the decision to the API unless this machine switches it off', () => {
     expect(roundReviewFlag(true, null)).toBe(true)
-    expect(roundReviewFlag(false, null)).toBe(false)
+    expect(roundReviewFlag(false, null)).toBe(true)
     expect(roundReviewFlag(false, { getItem: () => '1' })).toBe(true)
     expect(roundReviewFlag(true, { getItem: () => '0' })).toBe(false)
   })

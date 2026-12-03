@@ -1,7 +1,7 @@
 /**
  * Whole-round review ("AI reviews your round") — renderer helpers.
- * Shown only when BOTH the desktop flag is on (dev builds, or `uf.roundReview` = '1') and the
- * API reports the feature enabled. Pricing isn't decided, so production builds keep it hidden.
+ * Shown when the API reports the feature enabled for this account (everyone, or named testers while
+ * it is off). `uf.roundReview` = '0' hides it on this machine; '1' forces the panel to ask the API.
  */
 export interface RoundReviewFix { title: string; detail: string; evidence_ms: number[] }
 export interface RoundReview {
@@ -24,13 +24,14 @@ export interface RoundReview {
 }
 export interface RoundReviewAllowance { enabled: boolean; used: number; limit: number; remaining: number; resets_at: string }
 
-export function roundReviewFlag(dev: boolean, storage: Pick<Storage, 'getItem'> | null): boolean {
+export function roundReviewFlag(_dev: boolean, storage: Pick<Storage, 'getItem'> | null): boolean {
   try {
     const v = storage?.getItem('uf.roundReview')
-    if (v === '1') return true
     if (v === '0') return false
+    if (v === '1') return true
   } catch { /* storage blocked */ }
-  return dev
+  // The API decides who sees it (round_review.enabled, or the tester list), in dev and production alike.
+  return true
 }
 
 export const roundReviewEnabled = (): boolean =>
