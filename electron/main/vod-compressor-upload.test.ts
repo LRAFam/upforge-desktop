@@ -4,7 +4,10 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-const ffmpeg = vi.hoisted(() => ({ calls: [] as string[][], error: null as string | null }))
+const ffmpeg = vi.hoisted(() => ({
+  calls: [] as string[][], error: null as string | null, errorCode: null as string | null,
+  exitCode: 0, stderr: '', emptyOutput: false,
+}))
 vi.mock('@electron-toolkit/utils', () => ({ is: { dev: true } }))
 vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 vi.mock('./match-priority-guard', () => ({ registerVodCompressionProc: vi.fn() }))
@@ -19,11 +22,17 @@ vi.mock('child_process', () => ({
     const proc = Object.assign(new EventEmitter(), { stderr: new EventEmitter(), kill: vi.fn(), pid: undefined })
     setTimeout(() => {
       if (ffmpeg.error) {
-        proc.emit('error', new Error(ffmpeg.error))
+        proc.emit('error', Object.assign(new Error(ffmpeg.error), ffmpeg.errorCode ? { code: ffmpeg.errorCode } : {}))
+        return
+      }
+      if (ffmpeg.exitCode !== 0) {
+        proc.stderr.emit('data', Buffer.from(ffmpeg.stderr))
+        proc.emit('close', ffmpeg.exitCode, null)
         return
       }
       const out = args[args.length - 1]
       fs.writeFileSync(out, '')
+      if (ffmpeg.emptyOutput) { proc.emit('close', 0, null); return }
       // Stream copy keeps the size; a transcode shrinks it.
       fs.truncateSync(out, args.includes('copy') ? 2 * 1024 ** 3 : 1024)
       proc.emit('close', 0, null)
@@ -36,7 +45,9 @@ import { RecordingPreparationError, resolveUploadVideoPath } from './vod-compres
 import { classifyAnalysisFailure } from '../../src/lib/analysis-failure-messages'
 
 let dir = ''
-beforeEach(() => { ffmpeg.calls = []; ffmpeg.error = null; dir = fs.mkdtempSync(path.join(os.tmpdir(), 'upforge-vod-')) })
+beforeEach(() => {
+  Object.assign(ffmpeg, { calls: [], error: null, errorCode: null, exitCode: 0, stderr: '', emptyOutput: false })
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'upforge-vod-')) })
 afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }) })
 
 describe('resolveUploadVideoPath for a large MKV', () => {
@@ -48,6 +59,64 @@ describe('resolveUploadVideoPath for a large MKV', () => {
     expect(out.path).toBe(path.join(dir, 'match_upforge.mp4'))
     expect(fs.readdirSync(dir).sort()).toEqual(['match.mkv', 'match_upforge.mp4', 'match_upforge.mp4.done'])
     expect(ffmpeg.calls).toHaveLength(1)
+  })
+
+  function bigMkv(): string {
+    const source = path.join(dir, 'match.mkv')
+    fs.writeFileSync(source, '')
+    fs.truncateSync(source, 2 * 1024 ** 3)
+    return source
+  }
+
+  it('reports the failing stage and FFmpeg exit code, and keeps the original', async () => {
+    const source = bigMkv()
+    ffmpeg.exitCode = 187
+    ffmpeg.stderr = 'Error initializing output stream: encoder busy'
+    const error = await resolveUploadVideoPath(source).catch(err => err)
+    expect(error).toBeInstanceOf(RecordingPreparationError)
+    expect(error.diagnostics).toMatchObject({
+      stage: 'prepare', prepare_stage: 'transcode', source_kept: true,
+      ffmpeg: { exit_code: 187, signal: null, error_code: null, timed_out: false },
+    })
+    expect(error.diagnostics.attempts.length).toBe(ffmpeg.calls.length)
+    expect(error.diagnostics.attempts.every((a: { stage: string; encoder: string | null }) => a.stage === 'transcode' && a.encoder)).toBe(true)
+    expect(JSON.stringify(error.diagnostics)).not.toContain(dir)
+    expect(fs.existsSync(source)).toBe(true)
+  })
+
+  it('records the spawn error code when FFmpeg cannot start', async () => {
+    const source = bigMkv()
+    ffmpeg.error = 'spawn ffmpeg ENOENT'
+    ffmpeg.errorCode = 'ENOENT'
+    const error = await resolveUploadVideoPath(source).catch(err => err)
+    expect(error.diagnostics).toMatchObject({ reason: 'missing_tool', prepare_stage: 'transcode', ffmpeg: { exit_code: null, error_code: 'ENOENT' } })
+  })
+
+  it('names the promote step when FFmpeg exits cleanly but writes nothing', async () => {
+    const source = bigMkv()
+    ffmpeg.emptyOutput = true
+    const error = await resolveUploadVideoPath(source).catch(err => err)
+    expect(error.diagnostics).toMatchObject({ prepare_stage: 'promote', ffmpeg: { exit_code: 0 }, source_kept: true })
+    expect(fs.existsSync(source)).toBe(true)
+    expect(fs.existsSync(path.join(dir, 'match_upforge.mp4'))).toBe(false)
+  })
+
+  it('reports an unreadable recording from the remux step with the incomplete-file message', async () => {
+    const source = path.join(dir, 'match.mkv')
+    fs.writeFileSync(source, 'not really a video')
+    ffmpeg.exitCode = 1
+    ffmpeg.stderr = 'moov atom not found'
+    const error = await resolveUploadVideoPath(source).catch(err => err)
+    expect(error).toBeInstanceOf(RecordingPreparationError)
+    expect(error.message).toMatch(/^Recording file is incomplete/)
+    expect(error.diagnostics).toMatchObject({ reason: 'incomplete_recording', prepare_stage: 'remux', ffmpeg: { exit_code: 1 }, source_kept: true })
+    expect(fs.readFileSync(source, 'utf8')).toBe('not really a video')
+  })
+
+  it('says the source check failed when the recording is gone', async () => {
+    const error = await resolveUploadVideoPath(path.join(dir, 'gone.mkv')).catch(err => err)
+    expect(error.message).toMatch(/^Recording file not found/)
+    expect(error.diagnostics).toMatchObject({ reason: 'missing_source', prepare_stage: 'source_check', ffmpeg: null, source_kept: false })
   })
 
   it.each([

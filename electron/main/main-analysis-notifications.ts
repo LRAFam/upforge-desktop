@@ -183,7 +183,11 @@ export function createMainAnalysisNotifications(mainProcess: MainAnalysisNotific
       recoveryAction: classified.definition.recoveryAction,
       ...(classified.code !== 'unknown'
         ? {
-            message: opts.preparationDiagnostics ? rawError : classified.definition.userMessage,
+            // The generic prepare failure already names its recovery step; other prepare failures
+            // (missing / incomplete file) keep their own friendly copy.
+            message: opts.preparationDiagnostics && classified.code === 'preparation_worker_failed'
+              ? rawError
+              : classified.definition.userMessage,
             title: presentation.title === 'Analysis could not complete'
               ? titleForActivationCode(classified.code, presentation.title)
               : presentation.title,

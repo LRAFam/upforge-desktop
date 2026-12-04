@@ -59,6 +59,7 @@ import type { RecorderConfig } from './recorder'
 import { assessCaptureFrame, type CaptureFrameQuality } from './capture-frame-quality'
 import { withTimeout } from './promise-timeout'
 import { waitForRecordingProgress, waitForRecordingStopped } from './obs-record-progress'
+import { OutputBytesTrail, classifyOutputStall, fileGrew, type OutputSample, type OutputStallKind } from './obs-output-stall'
 import { clearObsTestRecording, isObsTestRecording, withObsRecordingOperation } from './obs-recording-operation'
 import { isRegisteredObsScene, type ObsSceneIdentity } from './obs-scene-identity'
 
@@ -140,6 +141,16 @@ type RecordingDiagnostics = {
   /** How long the WebSocket had been up, and when UpForge last launched or closed OBS (null = never). */
   obs_connected_for_ms: number | null;
   obs_launched_by_upforge_ms_ago: number | null; obs_closed_by_upforge_ms_ago: number | null;
+  /** Recording file size on disk at the last progress check (null = unknown). */
+  file_bytes: number | null;
+  /** OBS byte counter and file size around a stall, oldest first (numbers only). */
+  output_bytes_trail: OutputSample[] | null;
+  /** Why the recording was declared stalled; null when it was not. */
+  output_stall_kind: OutputStallKind | null;
+  /** OBS's counter went flat while the file kept growing, so the recording was kept going. */
+  status_stale_while_file_grew: boolean | null;
+  /** Bytes of the partial recording left on disk after a stall (it is never deleted). */
+  partial_file_bytes: number | null;
 }
 
 function emptyRecordingDiagnostics(game: string | null): RecordingDiagnostics {
@@ -148,6 +159,8 @@ function emptyRecordingDiagnostics(game: string | null): RecordingDiagnostics {
     output_paused: null, no_progress_ms: null, output_sample_age_ms: null, output_sample_failed: null,
     obs_close_code: null, obs_close_reason: null,
     obs_connected_for_ms: null, obs_launched_by_upforge_ms_ago: null, obs_closed_by_upforge_ms_ago: null,
+    file_bytes: null, output_bytes_trail: null, output_stall_kind: null,
+    status_stale_while_file_grew: null, partial_file_bytes: null,
   }
 }
 
@@ -1633,28 +1646,88 @@ export class OBSRecorder {
     return true
   }
 
+  /** Size of the current recording file on disk; null when the path is unknown or unreadable. */
+  private _outputFileBytes(): number | null {
+    const filePath = this._outputPath
+    if (!filePath) return null
+    try {
+      return existsSync(filePath) ? statSync(filePath).size : null
+    } catch { return null }
+  }
+
+  /**
+   * Mark a mid-match stall with its evidence. The partial file is left where OBS wrote it:
+   * nothing on this path deletes it, and the report says how much of it survived.
+   */
+  private async _failStalledRecording(
+    trail: OutputBytesTrail,
+    sample: { outputActive: boolean | null; statusFailed: boolean; fileBytes: number | null },
+  ): Promise<void> {
+    const driveFull = await this._isDriveFull()
+    const kind = classifyOutputStall({ driveFull, ...sample })
+    const partialBytes = sample.fileBytes !== null && sample.fileBytes > 0 ? sample.fileBytes : null
+    Object.assign(this._startDiagnostics, {
+      output_stall_kind: kind,
+      output_bytes_trail: trail.list(),
+      partial_file_bytes: partialBytes,
+    })
+    log.warn(`[OBSRecorder] Recording stalled (${kind}); output trail:`, JSON.stringify(trail.list()))
+    const kept = partialBytes !== null ? ' What was recorded so far stays on your drive.' : ''
+    this._markRecordingFailure(
+      kind === 'drive_full'
+        ? 'Recording stopped because the drive is full. UpForge has not deleted anything. Free up space, or pick another drive in Settings → Recording, before the next match.'
+        : kind === 'status_unavailable'
+          ? `OBS recording is unresponsive. Restart OBS before recording another match.${kept}`
+          : `OBS stopped producing recording data. Restart OBS before recording another match.${kept}`,
+    )
+    if (partialBytes !== null) log.info(`[OBSRecorder] Partial recording kept on disk (${partialBytes} bytes)`)
+  }
+
   private _startProgressWatch(): void {
     this._stopProgressWatch()
     const generation = this._progressGeneration
     let lastBytes: number | undefined
+    let lastFileBytes: number | null = this._outputFileBytes()
     let lastProgressAt = Date.now()
     let lastSampleAt: number | null = null
+    let staleStatusLogged = false
+    const trail = new OutputBytesTrail()
+    const owned = () => generation === this._progressGeneration && this._matchOwnedRecording && !this._stopInFlight && !this._recordingFailure
+    // The file on disk growing is progress even when OBS's counter (or status call) is stuck.
+    const noteFile = (counterMoved: boolean): number | null => {
+      const fileBytes = this._outputFileBytes()
+      if (fileGrew(lastFileBytes, fileBytes)) {
+        lastProgressAt = Date.now()
+        if (!counterMoved) {
+          this._startDiagnostics.status_stale_while_file_grew = true
+          if (!staleStatusLogged) {
+            staleStatusLogged = true
+            log.warn('[OBSRecorder] OBS status counter is not moving but the recording file is growing — keeping the recording')
+          }
+        }
+      }
+      if (fileBytes !== null) lastFileBytes = fileBytes
+      this._startDiagnostics.file_bytes = fileBytes
+      return fileBytes
+    }
     const check = async () => {
-      if (generation !== this._progressGeneration || !this._matchOwnedRecording || this._stopInFlight || this._recordingFailure) return
+      if (!owned()) return
       try {
         const status = await withTimeout(this._obs.call('GetRecordStatus'), 3000, 'OBS recording status timed out')
-        if (generation !== this._progressGeneration || !this._matchOwnedRecording || this._stopInFlight || this._recordingFailure) return
-        if (status.outputPaused || (Number.isFinite(status.outputBytes) &&
-          (lastBytes === undefined || status.outputBytes !== lastBytes))) {
-          lastProgressAt = Date.now()
-        }
+        if (!owned()) return
+        const counterMoved = !!status.outputPaused || (Number.isFinite(status.outputBytes) &&
+          (lastBytes === undefined || status.outputBytes !== lastBytes))
+        if (counterMoved) lastProgressAt = Date.now()
         // A missing sample must not reset the last known counter: seeing that
         // same counter again is not evidence that the file grew.
         if (Number.isFinite(status.outputBytes)) lastBytes = status.outputBytes
         lastSampleAt = Date.now()
+        const fileBytes = noteFile(counterMoved)
+        const outputActive = typeof status.outputActive === 'boolean' ? status.outputActive : null
+        trail.push({ obs_bytes: Number.isFinite(status.outputBytes) ? status.outputBytes : null, file_bytes: fileBytes, output_active: outputActive, status_failed: false })
         Object.assign(this._startDiagnostics, {
           stage: 'recording',
-          output_active: typeof status.outputActive === 'boolean' ? status.outputActive : null,
+          output_active: outputActive,
           output_bytes: Number.isFinite(status.outputBytes) ? status.outputBytes : null,
           output_paused: typeof status.outputPaused === 'boolean' ? status.outputPaused : null,
           no_progress_ms: Date.now() - lastProgressAt,
@@ -1662,16 +1735,15 @@ export class OBSRecorder {
           output_sample_failed: false,
         })
         if (!status.outputActive || Date.now() - lastProgressAt >= 60_000) {
-          const driveFull = await this._isDriveFull()
-          this._markRecordingFailure(driveFull
-            ? 'Recording stopped because the drive is full. UpForge has not deleted anything. Free up space, or pick another drive in Settings → Recording, before the next match.'
-            : 'OBS stopped producing recording data. Restart OBS before recording another match.')
+          await this._failStalledRecording(trail, { outputActive, statusFailed: false, fileBytes })
           await this.stop()
           return
         }
         if (await this._stopIfDriveNearlyFull(generation)) return
       } catch {
         if (generation !== this._progressGeneration) return
+        const fileBytes = noteFile(false)
+        trail.push({ obs_bytes: null, file_bytes: fileBytes, output_active: null, status_failed: true })
         // Keep the last good sample: a status call failing as the socket drops must not
         // erase the evidence of whether OBS was still writing.
         Object.assign(this._startDiagnostics, {
@@ -1681,13 +1753,13 @@ export class OBSRecorder {
           output_sample_failed: true,
         })
         // Connection recovery owns disconnects. A connected but unresponsive OBS is unhealthy.
-        if (this._connected && Date.now() - lastProgressAt >= 60_000) {
-          this._markRecordingFailure('OBS recording is unresponsive. Restart OBS before recording another match.')
+        if (this._connected && owned() && Date.now() - lastProgressAt >= 60_000) {
+          await this._failStalledRecording(trail, { outputActive: null, statusFailed: true, fileBytes })
           await this.stop()
           return
         }
       }
-      if (generation === this._progressGeneration && this._matchOwnedRecording && !this._stopInFlight && !this._recordingFailure) {
+      if (owned()) {
         this._progressTimer = setTimeout(() => { void check() }, 10_000)
       }
     }

@@ -22,6 +22,25 @@ describe('CS2 Progress from measured match stats', () => {
     expect(items.find(i => i.caption === 'Opening duels won')).toMatchObject({ value: '60%', sub: '6 of 10', tone: 'win' })
   })
 
+  it('adds "Lobby x · n games" from 5 matches, naming your number over those matches when it differs', () => {
+    const averages = {
+      kd: { value: 1.1, matches: 8 }, adr: { value: 82.4, matches: 8 },
+      headshot_pct: { value: 47.6, matches: 8 }, kast_pct: { value: 71, matches: 8 },
+    }
+    const items = cs2Stats(profile({
+      matches_tracked: 8, avg_kd: 1.1, averages,
+      lobby: {
+        adr: { you: 82.2, lobby: 76.5, matches: 5 },
+        headshot_pct: { you: 52, lobby: 40, matches: 5 },
+        kast_pct: { you: 70, lobby: 72, matches: 4 },
+      },
+    }), null)
+    expect(items.find(i => i.caption === 'ADR')?.sub).toBe('Lobby 77 · 5 games')
+    expect(items.find(i => i.caption === 'Headshot kills')?.sub).toBe('Lobby 40% (you 52%) · 5 games')
+    // Under five matches the lobby line stays off.
+    expect(items.find(i => i.caption === 'KAST')?.sub).toBe('Over 8 matches')
+  })
+
   it('keeps working against an older API that sends only K/D and map counts', () => {
     expect(cs2Stats(profile({ matches_tracked: 2, avg_kd: 0.9 }), null).map(i => i.caption)).toEqual(['Matches tracked', 'Average K/D'])
     expect(cs2MapsHaveWinRate([{ map: 'de_nuke', matches: 2 }])).toBe(false)

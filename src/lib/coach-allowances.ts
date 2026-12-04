@@ -40,7 +40,7 @@ function resetLabel(iso: string, now = new Date()): string {
   if (Number.isNaN(d.getTime())) return 'soon'
   const days = Math.ceil((d.getTime() - now.getTime()) / 86_400_000)
   if (days <= 1) return 'tomorrow'
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 }
 
 /** "2 of 3 coach notes left today" / "Today's coach notes are used. They return tomorrow." */

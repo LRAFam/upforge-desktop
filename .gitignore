@@ -16,3 +16,6 @@ scripts/.cache/
 .DS_Store
 /tmp-*.png
 .worktrees/
+
+# Riot API probe output (local only, may hold account data)
+scripts/riot-api-probe/probe-output-*/

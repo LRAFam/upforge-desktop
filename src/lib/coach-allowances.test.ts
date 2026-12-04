@@ -16,6 +16,9 @@ describe('allowance lines', () => {
     expect(notesLine(a(0, 3), now)).toBe("Today's coach notes are used. They return tomorrow.")
     expect(momentsLine(a(0, 4, '2026-12-01T00:00:00Z'), now)).toMatch(/^This month's key-moment reviews are used\. They reset on /)
   })
+  it('writes reset dates in one fixed English format, whatever the system locale', () => {
+    expect(momentsLine(a(0, 4, '2026-12-05T12:00:00Z'), now)).toBe("This month's key-moment reviews are used. They reset on 5 Dec.")
+  })
   it('hides disabled or zero allowances', () => {
     expect(notesLine({ ...a(3, 3), enabled: false }, now)).toBeNull()
     expect(roundReviewsLine(a(0, 0), now)).toBeNull()

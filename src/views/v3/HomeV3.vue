@@ -396,7 +396,7 @@ async function runPrimary() {
 .home3-wl { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .home3-wl li { width: 14px; height: 14px; background: rgba(236, 232, 225, 0.18); }
 .home3-wl li.is-w { background: var(--uf-win); }
-.home3-wl li.is-l { background: rgba(232, 80, 91, 0.55); }
+.home3-wl li.is-l { background: #e8505b; }
 .home3-steps { display: flex; margin: 0 -24px; padding: 0; list-style: none; }
 .home3-step { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 0 24px; border-left: 1px solid var(--uf-line); }
 .home3-step:first-child { border-left: 0; }
@@ -414,7 +414,7 @@ async function runPrimary() {
 .home3-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .home3-legend i { display: inline-block; width: 9px; height: 9px; }
 .home3-legend i.is-w { background: var(--uf-win); }
-.home3-legend i.is-l { background: rgba(236, 232, 225, 0.22); }
+.home3-legend i.is-l { background: rgba(236, 232, 225, 0.4); }
 .home3-legend i.is-df { width: 12px; height: 3px; background: var(--uf-red); }
 .home3-decided { margin-top: 14px; }
 .home3-coach-skel { display: flex; flex-direction: column; gap: 10px; }

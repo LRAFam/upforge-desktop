@@ -81,7 +81,7 @@ export function cs2FocusCheckBody(rec: Cs2FocusRecording, now = Date.now()): Rec
   // Only the demo parser sets timeline.match_stats with player_stats.
   if (!stats || typeof stats !== 'object' || !stats.player_stats || typeof stats.player_stats !== 'object') return null
   const match_stats: Record<string, unknown> = { player_stats: stats.player_stats }
-  for (const key of ['score', 'rounds', 'round_stats', 'utility_stats', 'economy_stats'] as const) {
+  for (const key of ['score', 'rounds', 'round_stats', 'utility_stats', 'economy_stats', 'lobby_stats'] as const) {
     if (stats[key] != null) match_stats[key] = stats[key]
   }
   const won = t?.finalStats?.won

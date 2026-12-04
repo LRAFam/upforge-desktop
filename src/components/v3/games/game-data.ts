@@ -14,6 +14,9 @@ export interface DemoFile { name: string; path: string; sizeBytes: number; modif
 export interface FileList { files: DemoFile[]; dir: string | null; exists: boolean }
 
 export interface Cs2Average { value: number | null; matches: number }
+export interface Cs2LobbyCompare { you: number; lobby: number; matches: number }
+/** Fewest matches a lobby line needs (same floor as League's "Lobby x · n games"). */
+export const CS2_LOBBY_MIN_MATCHES = 5
 export interface Cs2Profile {
   identity: { steam_display_name: string | null; steam_id: string | null; linked: boolean }
   valve_stats: {
@@ -26,6 +29,11 @@ export interface Cs2Profile {
     opening_duels?: { won: number; lost: number; win_rate: number | null; matches: number }
     clutches?: { won: number; attempted: number; matches: number }
     recent?: Array<{ at: string; map: string | null; kd: number | null; adr: number | null; won: boolean | null }>
+    /**
+     * You vs your lobby (WEB1127-I18): your average next to the median of the other players in the
+     * same matches, over the matches that measured both. Absent on older API builds.
+     */
+    lobby?: Partial<Record<'adr' | 'kast_pct' | 'headshot_pct', Cs2LobbyCompare | null>>
   }
   faceit?: { connected: boolean; elo?: number | null; elo_change?: number | null; synced_at?: string | null }
 }
@@ -318,14 +326,24 @@ export function cs2Stats(profile: Cs2Profile | null, faceit: Cs2Faceit | null): 
   const v = profile?.valve_stats
   const out: StatItem[] = []
   const over = (n: number) => `Over ${n} match${n === 1 ? '' : 'es'}`
+  // "Lobby x · n games" when enough matches measured the lobby too; your own number over those same
+  // matches is named when it differs from the tile, so the two are never compared across different games.
+  const sub = (key: 'adr' | 'kast_pct' | 'headshot_pct', avg: Cs2Average, fmt: (n: number) => string): string => {
+    const c = v?.lobby?.[key]
+    if (!c || c.matches < CS2_LOBBY_MIN_MATCHES) return over(avg.matches)
+    const you = avg.value == null || fmt(c.you) === fmt(avg.value) ? '' : ` (you ${fmt(c.you)})`
+    return `Lobby ${fmt(c.lobby)}${you} · ${c.matches} games`
+  }
+  const adr = (n: number) => n.toFixed(0)
+  const pct = (n: number) => `${Math.round(n)}%`
   if (v?.matches_tracked) {
     out.push({ value: String(v.matches_tracked), caption: 'Matches tracked', sub: 'In UpForge' })
     if (v.avg_kd != null) out.push({ value: v.avg_kd.toFixed(2), caption: 'Average K/D' })
     const a = v.averages
     // ADR 0 next to kills is an old web demo where damage wasn't parsed (the API now skips those), not a measurement.
-    if (a?.adr.value != null && !(a.adr.value <= 0 && (v.avg_kd ?? 0) > 0)) out.push({ value: a.adr.value.toFixed(0), caption: 'ADR', sub: over(a.adr.matches) })
-    if (a?.headshot_pct.value != null) out.push({ value: `${Math.round(a.headshot_pct.value)}%`, caption: 'Headshot kills', sub: over(a.headshot_pct.matches) })
-    if (a?.kast_pct.value != null) out.push({ value: `${Math.round(a.kast_pct.value)}%`, caption: 'KAST', sub: over(a.kast_pct.matches) })
+    if (a?.adr.value != null && !(a.adr.value <= 0 && (v.avg_kd ?? 0) > 0)) out.push({ value: adr(a.adr.value), caption: 'ADR', sub: sub('adr', a.adr, adr) })
+    if (a?.headshot_pct.value != null) out.push({ value: pct(a.headshot_pct.value), caption: 'Headshot kills', sub: sub('headshot_pct', a.headshot_pct, pct) })
+    if (a?.kast_pct.value != null) out.push({ value: pct(a.kast_pct.value), caption: 'KAST', sub: sub('kast_pct', a.kast_pct, pct) })
     const o = v.opening_duels
     if (o?.win_rate != null) {
       out.push({ value: `${Math.round(o.win_rate)}%`, caption: 'Opening duels won', sub: `${o.won} of ${o.won + o.lost}`, tone: o.win_rate >= 50 ? 'win' : 'loss' })

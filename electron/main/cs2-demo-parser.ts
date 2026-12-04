@@ -4,7 +4,7 @@
  */
 import fs from 'fs'
 import { hasSource2DemoPreamble } from './source2-demo-preamble'
-import { calculateCs2MatchStats, readCs2StatsInput } from './cs2-match-stats'
+import { calculateCs2LobbyStats, calculateCs2MatchStats, readCs2StatsInput } from './cs2-match-stats'
 import { buildCs2RoundFacts, cs2GrenadeThrowRows, flashHitsFromSamples, humanizeCs2Place, cs2SiteFromPlace, shotSpeedsFromPositions, type Cs2FlashHit, type Cs2RoundFactsResult, type Cs2ShotSpeed } from './cs2-round-facts'
 import log from 'electron-log'
 import { parseHeader } from '@laihoe/demoparser2'
@@ -674,6 +674,14 @@ export function buildCs2TimelineFromDemo(
     if (localSteamId) {
       const statsInput = readCs2StatsInput(localSteamId, tickRate, source)
       timeline.match_stats = statsInput ? calculateCs2MatchStats(statsInput) : null
+      if (timeline.match_stats && statsInput) {
+        try {
+          timeline.match_stats.lobby_stats = calculateCs2LobbyStats(statsInput)
+        } catch (error) {
+          log.warn('[CS2Stats] Lobby medians unavailable', String(error))
+          timeline.match_stats.lobby_stats = null
+        }
+      }
       if (statsInput) {
         const facts = applyCs2RoundFacts({
           source, localSteamId, tickRate, statsInput, deaths, bombPlants,
