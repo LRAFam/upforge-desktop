@@ -164,8 +164,7 @@
             "radar": false,
             "beta": false,
             "games": [
-                "valorant",
-                "cs2"
+                "valorant"
             ],
             "role": "free_play"
         },
