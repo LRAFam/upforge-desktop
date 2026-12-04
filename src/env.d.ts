@@ -924,7 +924,7 @@ declare global {
       accountUsage: { get: () => Promise<{ ok: true; data: unknown } | { ok: false; error: string }>; buyReports: (consent: import('./lib/purchase-consent').PurchaseConsentBody) => Promise<import('./lib/review-notebook').NotebookResult<{ checkout_url: string }>> }
       roundReview: {
         allowance: () => Promise<{ ok: true; allowance: import('./lib/round-review').RoundReviewAllowance } | { ok: false; error: string; status?: number }>
-        list: (jobId: string) => Promise<{ ok: true; reviews: import('./lib/round-review').RoundReview[]; allowance: import('./lib/round-review').RoundReviewAllowance } | { ok: false; error: string; status?: number }>
+        list: (jobId: string) => Promise<{ ok: true; reviews: import('./lib/round-review').RoundReview[]; allowance: import('./lib/round-review').RoundReviewAllowance; available?: boolean } | { ok: false; error: string; status?: number }>
         get: (jobId: string, round: number) => Promise<{ ok: true; review: import('./lib/round-review').RoundReview } | { ok: false; error: string; status?: number }>
         request: (jobId: string, round: number) => Promise<{ ok: true; review: import('./lib/round-review').RoundReview; charged: boolean; allowance: import('./lib/round-review').RoundReviewAllowance } | { ok: false; error: string; status?: number; allowance?: import('./lib/round-review').RoundReviewAllowance }>
       }

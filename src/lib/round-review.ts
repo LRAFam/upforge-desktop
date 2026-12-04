@@ -24,6 +24,19 @@ export interface RoundReview {
 }
 export interface RoundReviewAllowance { enabled: boolean; used: number; limit: number; remaining: number; resets_at: string }
 
+/** Games the API can review a round of: Valorant (recording or replay) and CS2 (from the demo alone). */
+export type RoundReviewGame = 'valorant' | 'cs2'
+export function roundReviewGame(game: unknown): RoundReviewGame | null {
+  return game === 'valorant' || game === 'cs2' ? game : null
+}
+
+/** What the confirm dialog says the coach looks at. CS2 reviews read the demo; there is no video model. */
+export function reviewSourceLine(game: RoundReviewGame | null, round: number | null): string {
+  return game === 'cs2'
+    ? `The coach reads round ${round} from the match demo and tells you what happened and what to change.`
+    : `The coach watches round ${round} and tells you what happened and what to change.`
+}
+
 export function roundReviewFlag(_dev: boolean, storage: Pick<Storage, 'getItem'> | null): boolean {
   try {
     const v = storage?.getItem('uf.roundReview')

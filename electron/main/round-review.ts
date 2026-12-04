@@ -45,11 +45,13 @@ export async function getRoundReviewAllowance(api: AxiosInstance): Promise<Resul
   try { return { ok: true, allowance: (await api.get('/api/round-reviews/allowance')).data } } catch (e) { return failure(e) }
 }
 
-export async function listRoundReviews(api: AxiosInstance, jobId: unknown): Promise<Result<{ reviews: RoundReview[]; allowance: RoundReviewAllowance }>> {
+export async function listRoundReviews(api: AxiosInstance, jobId: unknown): Promise<Result<{ reviews: RoundReview[]; allowance: RoundReviewAllowance; available?: boolean }>> {
   if (!validJobId(jobId)) return { ok: false, error: 'Invalid match' }
   try {
     const d = (await api.get(`/api/analysis-jobs/${jobId}/round-reviews`)).data
-    return { ok: true, reviews: Array.isArray(d?.reviews) ? d.reviews : [], allowance: d.allowance }
+    // available: whether this match can be reviewed at all (game, recording / replay / demo rounds). Older APIs omit it.
+    return { ok: true, reviews: Array.isArray(d?.reviews) ? d.reviews : [], allowance: d.allowance,
+      ...(typeof d?.available === 'boolean' ? { available: d.available } : {}) }
   } catch (e) { return failure(e) }
 }
 
