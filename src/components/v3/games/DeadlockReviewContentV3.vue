@@ -6,7 +6,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import UfSkeleton from '../UfSkeleton.vue'
-import { abilityRows, deathRows, fightFacts, itemRows, lobbyLines, midBossRows, soulsCurve, type DeadlockReviewDetail } from './deadlock-review'
+import { abilityRows, deathMoments, deathRows, fightFacts, itemRows, lobbyLines, midBossRows, soulsCurve, type DeadlockReviewDetail } from './deadlock-review'
 import { deadlockDrills } from './deadlock-drills'
 
 const props = defineProps<{ active: boolean; jobId: string | null; hero?: string | null }>()
@@ -40,6 +40,7 @@ const items = computed(() => itemRows(detail.value))
 const abilities = computed(() => abilityRows(detail.value))
 const midBoss = computed(() => midBossRows(detail.value))
 const deaths = computed(() => deathRows(detail.value))
+const moments = computed(() => deathMoments(detail.value))
 const coaching = computed(() => detail.value?.coaching ?? null)
 const drills = computed(() => deadlockDrills(detail.value))
 const ps = computed(() => detail.value?.match_stats?.player_stats ?? null)
@@ -148,6 +149,17 @@ defineExpose({ openWeb })
           <span class="uf-t3 uf-num">{{ f.value }}</span>
         </div>
         <span class="uf-t4">Nearby means within fighting distance of you when you died. Map side is measured against where each team started.</span>
+      </section>
+
+      <section v-if="moments.length" class="dlr-block">
+        <span class="uf-label">Deaths to review · from the replay</span>
+        <div v-for="m in moments" :key="m.key" class="dlr-issue">
+          <span class="uf-t3"><span class="uf-num">{{ m.at }}</span> · {{ m.title }}<span v-if="m.size" class="uf-t4"> · {{ m.size }}</span><span v-if="m.lost" class="uf-t4"> · {{ m.lost }}</span></span>
+          <span class="uf-t4">{{ m.facts }}</span>
+          <span v-if="m.coaching" class="uf-t3">{{ m.coaching }}</span>
+          <span v-if="m.next" class="uf-t2">Next time: {{ m.next }}</span>
+        </div>
+        <span class="uf-t4">Measured from positions and health once a second. Nearby means within fighting distance when you died.</span>
       </section>
 
       <section v-if="coaching?.key_issues?.length" class="dlr-block">
