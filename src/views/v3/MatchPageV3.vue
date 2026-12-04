@@ -200,11 +200,11 @@ const coachMatchLabel = computed(() => {
         <template v-if="timeline?.game === 'valorant'">
           <!-- Enemy habits this match, from Riot position snapshots. Renders nothing without enough data. -->
           <EnemyHabitsV3 :recording-id="timeline?.id ?? null" data-summary="enemy habits" />
-          <!-- AI round review: hidden unless enabled (flag + API) and the match was analysed. -->
-          <RoundReviewV3 :auto-round="autoReviewRound" data-summary="AI round review" />
           <!-- 2D round viewer from the match replay (only when the app uploaded and the server parsed it). -->
           <ReplayViewerV3 data-summary="2D replay" />
         </template>
+        <!-- AI round review (Valorant; CS2 from the demo): hidden unless enabled (flag + API) and the match was analysed. -->
+        <RoundReviewV3 v-if="timeline?.game === 'valorant' || timeline?.game === 'cs2'" :auto-round="autoReviewRound" data-summary="AI round review" />
       </div>
     </section>
     <CloudVodActions v-if="route.query.archiveId && !timelineLoading && !timelineError" v-show="!comparisonActive && !accessOpen" />

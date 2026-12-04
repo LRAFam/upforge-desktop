@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * "AI reviews your round" on the v3 match page (Valorant, analysed matches only).
+ * "AI reviews your round" on the v3 match page (analysed Valorant matches; CS2 matches from the demo).
  * Review the round you're on → confirm (uses 1 round review) → progress → story + fixes with
  * jump-to-time. Hidden unless the desktop flag is on AND the API says the feature is enabled.
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useVodReview } from '../../../composables/useVodReview'
 import {
-  allowanceLine, clockLabel, fixesOnRecording, isDone, jumpSeconds, pollRoundReview, roundReviewEnabled,
-  type RoundReview, type RoundReviewAllowance,
+  allowanceLine, clockLabel, fixesOnRecording, isDone, jumpSeconds, pollRoundReview, reviewSourceLine, roundReviewEnabled,
+  roundReviewGame, type RoundReview, type RoundReviewAllowance,
 } from '../../../lib/round-review'
 import UfButton from '../UfButton.vue'
 import UfDialog from '../UfDialog.vue'
@@ -21,14 +21,17 @@ const matchData = computed(() => (timeline.value ?? null) as unknown as Record<s
 // The review uses on-screen numbering (R1 = round 1); the player's round state is 0-based.
 const shownRound = computed(() => (activeRoundNumber.value == null ? null : activeRoundNumber.value + 1))
 
-const jobId = computed(() => (timeline.value?.game === 'valorant' ? timeline.value?.jobId ?? null : null))
+const game = computed(() => roundReviewGame(timeline.value?.game))
+const jobId = computed(() => (game.value ? timeline.value?.jobId ?? null : null))
 const flagOn = roundReviewEnabled()
 const allowance = ref<RoundReviewAllowance | null>(null)
 const reviews = ref<RoundReview[]>([])
 const confirmRound = ref<number | null>(null)
 const busy = ref(false)
 const message = ref('')
-const available = computed(() => flagOn && !!jobId.value && !!allowance.value?.enabled)
+// The API says per match whether it can be reviewed (e.g. a CS2 match needs its demo rounds); older APIs omit it.
+const matchAvailable = ref(true)
+const available = computed(() => flagOn && !!jobId.value && !!allowance.value?.enabled && matchAvailable.value)
 
 const reviewFor = (round: number | null) => reviews.value.find(r => r.round_number === round) ?? null
 const current = computed(() => reviewFor(shownRound.value))
@@ -44,6 +47,7 @@ async function load() {
   if (res?.ok) {
     reviews.value = res.reviews
     allowance.value = res.allowance
+    matchAvailable.value = res.available !== false
     for (const r of res.reviews) if (!isDone(r)) void follow(r.round_number)
   }
   if (props.autoRound != null && available.value && !reviewFor(props.autoRound)) confirmRound.value = props.autoRound
@@ -117,7 +121,7 @@ const canAsk = computed(() => available.value && shownRound.value != null && !cu
     </article>
 
     <UfDialog :open="confirmRound != null" title="Review this round?" @close="confirmRound = null">
-      <p class="uf-t2">The coach watches round {{ confirmRound }} and tells you what happened and what to change.</p>
+      <p class="uf-t2">{{ reviewSourceLine(game, confirmRound) }}</p>
       <p class="uf-t4">This uses 1 round review. {{ allowanceLine(allowance) }}. If the review fails, you get it back.</p>
       <template #actions>
         <UfButton variant="link" @click="confirmRound = null">Cancel</UfButton>
