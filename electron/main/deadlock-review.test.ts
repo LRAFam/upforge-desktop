@@ -87,6 +87,17 @@ describe('pollDeadlockReplayReview', () => {
     expect(tl.map).toBe('Cursed Apple')
   })
 
+  it('carries the recording match id so the post-game review gets the match facts', async () => {
+    const updateTimeline = vi.fn((_id: string, _t: unknown) => true)
+    const r = rec({ deadlockReviewJobId: 'job-12345678', matchId: '136745267' })
+    await linkReviewTimeline({ getDetail: async () => ({ match_stats: { kill_events: events } }), updateTimeline, notify: () => {} }, r, 'job-12345678')
+    expect((updateTimeline.mock.calls[0][1] as unknown as { matchId: string | null }).matchId).toBe('136745267')
+
+    const bad = rec({ deadlockReviewJobId: 'job-12345678', matchId: 'not-a-match' })
+    await linkReviewTimeline({ getDetail: async () => ({ match_stats: { kill_events: events } }), updateTimeline, notify: () => {} }, bad, 'job-12345678')
+    expect((updateTimeline.mock.calls[1][1] as unknown as { matchId: string | null }).matchId).toBeFalsy()
+  })
+
   it('replay kill rows clear the live console-log marker so Analyse can unlock', async () => {
     const updateTimeline = vi.fn((_id: string, _t: unknown) => true)
     const r = rec({ deadlockReviewJobId: 'job-12345678', timeline: { recordingStartTime: 5, killRowsSource: 'live_log' } as never })

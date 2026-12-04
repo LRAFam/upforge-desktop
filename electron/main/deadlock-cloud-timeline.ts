@@ -38,6 +38,8 @@ export interface DeadlockCloudTimelineInput {
   matchStartTime: number | null
   durationMinutes?: number | null
   result?: string | null
+  /** Deadlock match id the recording knows (Steam cache / match watcher). The API loads Valve's match facts by it. */
+  matchId?: string | null
 }
 
 const MAX_EVENTS = 200
@@ -66,6 +68,8 @@ export function deadlockTimelineFromCloud(input: DeadlockCloudTimelineInput): Ma
   timeline.gameplayStartTime = input.matchStartTime
   timeline.gameMode = 'COMPETITIVE'
   timeline.agent = input.hero ?? null
+  // Without a match id the API cannot load Valve's match facts for the post-game review.
+  if (typeof input.matchId === 'string' && /^[1-9]\d{0,19}$/.test(input.matchId)) timeline.matchId = input.matchId
 
   const kills: KillEvent[] = []
   const deaths: KillEvent[] = []

@@ -16,6 +16,7 @@ export interface DeadlockReviewRecording {
   recordedAt: number
   timeline: MatchData | null
   deadlockReviewJobId?: string
+  matchId?: string | null
 }
 
 export type StartReviewResult =
@@ -114,6 +115,7 @@ export async function linkReviewTimeline(
     matchStartTime: rec.timeline?.matchStartTime ?? null,
     durationMinutes: detail.duration_minutes ?? null,
     result: detail.match_result ?? null,
+    matchId: rec.timeline?.matchId ?? rec.matchId ?? null,
   })
   if (!built) return 'no_events'
   // Keep what the recording already knew (map, ids) and add the replay's kills on top.
