@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abilityRows, clock, deathRows, fightFacts, itemRows, lobbyLines, midBossRows, soulsCurve, type DeadlockReviewDetail } from './deadlock-review'
+import { abilityRows, clock, deathMoments, deathRows, MAX_DEATH_MOMENTS, fightFacts, itemRows, lobbyLines, midBossRows, soulsCurve, type DeadlockReviewDetail } from './deadlock-review'
 
 const detail: DeadlockReviewDetail = {
   match_stats: {
@@ -132,5 +132,27 @@ describe('Mid Boss side from a real replay', () => {
     const rows = midBossRows({ match_stats: { player_team: 2, mid_boss: [{ time_seconds: 1500, team: 4 }, { time_seconds: 2400, team: 4 }] } })
     expect(rows.map(r => r.who)).toEqual(['Taken', 'Taken'])
     expect(rows.some(r => r.ours)).toBe(false)
+  })
+})
+
+describe('death moments', () => {
+  const moment = (death: number, extra: Record<string, unknown> = {}) => ({
+    death, clock: '4:39', killer: 'Viscous', allies_nearby: 0, enemies_nearby: 2, objectives_lost: ['Guardian'],
+    what_the_data_shows: ' No teammate within 1,500 units. ', coaching: 'Isolated.', next_time: 'Group first.', ...extra,
+  })
+
+  it('shapes each coached death with fight size and what fell after', () => {
+    const rows = deathMoments({ match_stats: { death_moments: [moment(2)] } })
+    expect(rows).toEqual([{ key: 2, at: '4:39', title: 'Killed by Viscous', size: '1v2 nearby', lost: 'Then lost Guardian',
+      facts: 'No teammate within 1,500 units.', coaching: 'Isolated.', next: 'Group first.' }])
+  })
+
+  it('is empty on older reviews, drops rows without facts and caps the list', () => {
+    expect(deathMoments(null)).toEqual([])
+    expect(deathMoments({ match_stats: {} })).toEqual([])
+    const many = Array.from({ length: 9 }, (_, i) => moment(i + 1, { killer: null, clock: null, time_seconds: 61, allies_nearby: null }))
+    const rows = deathMoments({ match_stats: { death_moments: [moment(0, { what_the_data_shows: '  ' }), ...many] } })
+    expect(rows).toHaveLength(MAX_DEATH_MOMENTS)
+    expect(rows[0]).toMatchObject({ key: 1, at: '1:01', title: 'Died', size: '' })
   })
 })

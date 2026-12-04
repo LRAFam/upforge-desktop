@@ -18,6 +18,13 @@ export interface DeadlockFight {
   deaths?: Array<{ time_seconds: number; killer?: string; allies_nearby?: number | null; enemies_nearby?: number | null; alone?: boolean; outnumbered?: boolean; side?: 'own' | 'middle' | 'enemy'; traded?: boolean; abilities_used?: string[] | null }>
 }
 
+/** One coached death from the replay positions (AI `death_moments`, at most 6); absent on older reviews. */
+export interface DeadlockDeathMoment {
+  death: number; clock?: string | null; time_seconds?: number | null; killer?: string | null; time_to_kill_s?: number | null
+  allies_nearby?: number | null; enemies_nearby?: number | null; health_before_5s?: number | null; killer_health?: number | null
+  objectives_lost?: string[]; what_the_data_shows: string; coaching?: string; next_time?: string
+}
+
 export interface DeadlockReviewDetail {
   hero?: string | null
   match_result?: string | null
@@ -40,6 +47,7 @@ export interface DeadlockReviewDetail {
     player_team?: number | null
     claims_removed?: number
     fight?: DeadlockFight | null
+    death_moments?: DeadlockDeathMoment[] | null
   } | null
 }
 
@@ -187,4 +195,25 @@ export function fightFacts(detail: DeadlockReviewDetail | null): Array<{ label: 
     if (measured < total) out.push({ label: 'Positions measured', value: `${measured} of ${total} deaths` })
   }
   return out
+}
+
+export const MAX_DEATH_MOMENTS = 6
+
+/** Coached deaths, in match order: "4:39 · Killed by Viscous", the measured line, the coaching and one action. */
+export function deathMoments(detail: DeadlockReviewDetail | null) {
+  const rows = detail?.match_stats?.death_moments
+  if (!Array.isArray(rows)) return []
+  return rows
+    .filter(m => m && typeof m.what_the_data_shows === 'string' && m.what_the_data_shows.trim())
+    .slice(0, MAX_DEATH_MOMENTS)
+    .map(m => ({
+      key: m.death,
+      at: m.clock || clock(m.time_seconds),
+      title: m.killer ? `Killed by ${m.killer}` : 'Died',
+      size: typeof m.allies_nearby === 'number' && typeof m.enemies_nearby === 'number' ? `${m.allies_nearby + 1}v${m.enemies_nearby} nearby` : '',
+      lost: (m.objectives_lost ?? []).length ? `Then lost ${(m.objectives_lost ?? []).join(', ')}` : '',
+      facts: m.what_the_data_shows.trim(),
+      coaching: (m.coaching ?? '').trim(),
+      next: (m.next_time ?? '').trim(),
+    }))
 }
