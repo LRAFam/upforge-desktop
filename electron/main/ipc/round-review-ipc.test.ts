@@ -45,4 +45,9 @@ describe('round review IPC', () => {
     expect(f.get).toHaveBeenCalledWith('/api/analysis-jobs/job1/rounds/3/review')
     expect(f.post).toHaveBeenCalledWith('/api/analysis-jobs/job1/rounds/3/review')
   })
+  it('passes on whether the API can review this match', async () => {
+    const f = fixture()
+    f.get.mockResolvedValueOnce({ data: { reviews: [], allowance: { remaining: 2 }, available: false } } as unknown as Awaited<ReturnType<typeof f.get>>)
+    expect(await f.call('round-review:list')).toEqual({ ok: true, reviews: [], allowance: { remaining: 2 }, available: false })
+  })
 })

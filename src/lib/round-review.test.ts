@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allowanceLine, clockLabel, fixesOnRecording, gameToVideoMs, jumpSeconds, pollRoundReview, roundReviewFlag, type RoundReview } from './round-review'
+import { allowanceLine, clockLabel, fixesOnRecording, gameToVideoMs, jumpSeconds, pollRoundReview, reviewSourceLine, roundReviewFlag, roundReviewGame, type RoundReview } from './round-review'
 
 const review = (status: RoundReview['status']): RoundReview => ({ id: 1, round_number: 3, status, credit_returned: false, story: null, fixes: [], error: null, created_at: null })
 
@@ -58,5 +58,18 @@ describe('replay-only reviews (game clock)', () => {
   it('drops evidence it cannot place, so no Watch button seeks to the wrong moment', () => {
     const fixes = [{ title: 't', detail: 'd', evidence_ms: [110000] }]
     expect(fixesOnRecording({ fixes, timeline: 'game_clock' }, { killEvents: [] })[0].evidence_ms).toEqual([])
+  })
+})
+
+describe('which games get round reviews', () => {
+  it('offers Valorant and CS2 only', () => {
+    expect(roundReviewGame('valorant')).toBe('valorant')
+    expect(roundReviewGame('cs2')).toBe('cs2')
+    expect(roundReviewGame('deadlock')).toBeNull()
+    expect(roundReviewGame(undefined)).toBeNull()
+  })
+  it('says a CS2 review reads the demo, not a video', () => {
+    expect(reviewSourceLine('cs2', 4)).toBe('The coach reads round 4 from the match demo and tells you what happened and what to change.')
+    expect(reviewSourceLine('valorant', 4)).toBe('The coach watches round 4 and tells you what happened and what to change.')
   })
 })
