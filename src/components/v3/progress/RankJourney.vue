@@ -54,7 +54,7 @@ const focusX = computed(() => {
   if (!Number.isFinite(t) || t < first.value.t || t > last.value.t) return null
   return geo.value.xAt(t)
 })
-const fmtDate = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const fmtDate = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 const days = computed(() => (first.value && last.value ? Math.max(1, Math.round((last.value.t - first.value.t) / 86_400_000)) : 0))
 const sentence = computed(() => {
   if (delta.value == null || !first.value || !last.value) return ''

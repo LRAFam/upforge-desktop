@@ -12,6 +12,7 @@ import { useAchievements } from './useAchievements'
 import { useLifetime } from './useLifetime'
 import { useWindowAttention, windowIsBackground } from '../lib/window-attention'
 import type { CarouselPanel } from '../components/PanelCarousel.vue'
+import { homeVerdictGame } from '../components/v3/home/home-v3'
 import type { SkillProfileSnapshot } from '../lib/skill-profile'
 import { buildSessionReview } from '../lib/session-review'
 import { buildWeeklyFocusPlan } from '../lib/weekly-focus'
@@ -815,6 +816,9 @@ function createDashboard(opts: DashboardOptions = {}) {
   }
 
   async function loadCoachingSnippets(items: AnalysisItem[]) {
+    // Only Home's verdict reads these, and only for Valorant (homeVerdictGame). Other games skip the
+    // detail calls: each one opens the report on the API and records a report view (#1306).
+    if (!homeVerdictGame(primaryGame.value)) return
     // Snippets for every row; the verdict only for the newest (Home's hero match), so a cache
     // without verdicts costs one extra detail call, not ten.
     const newestId = items[0]?.id

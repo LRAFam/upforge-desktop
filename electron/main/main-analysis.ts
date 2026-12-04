@@ -473,7 +473,8 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
     try {
       const readable = await mainProcess.clipExtractor.probeWithRetry(videoPath)
       if (!readable.ok) {
-        throw new Error(readable.reason ?? 'Recording file is incomplete')
+        const reason = readable.reason ?? 'Recording file is incomplete'
+        throw new RecordingPreparationError(reason, [videoPath], { prepareStage: 'probe', reason: 'incomplete_recording', message: reason })
       }
 
       mainProcess.activeMatchTelemetry?.startSector('remux_compress')

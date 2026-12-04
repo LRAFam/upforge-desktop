@@ -2,7 +2,7 @@
  * Pure helpers for the UI v3 Practice screen (no Vue, no IPC) so they can be unit-tested.
  * All numbers come from the training API via TrainingHubView; nothing here invents data.
  */
-import { isBetaScenario, TRAINER_SCENARIOS, type TrainerScenarioKey } from '../../../lib/trainer-scenarios'
+import { isBetaScenario, TRAINER_SCENARIOS, trainerScenarioRole, type TrainerScenarioKey, type TrainerScenarioRole } from '../../../lib/trainer-scenarios'
 import { coachingStatLine, isMatchStatsDrill, type CoachingDrillSourceFields, type CoachingStatLine } from '../../../lib/coaching-drill-stat'
 import { accuracyMetricLabel, isCurrentScoringRun, isTrackingScenario, reactionMetricLabel } from '../../../lib/training-result-metrics'
 import { drillHasMoments } from '../../../lib/drill-moments'
@@ -452,7 +452,7 @@ export function routineFromDrills(
 // ── Drills, grouped by what they are for ──────────────────────────────────────
 export type DrillGroupId = 'yours' | 'warmup' | 'beta' | 'more'
 
-/** The loosen-up drills (training-suite review, Nov 2026). */
+/** The loosen-up drills (training-suite review, Nov 2026): first in the recommended group, in this order. */
 export const WARM_UP_SCENARIOS: readonly string[] = ['microflick', 'strafe_track', 'gridshot']
 
 export interface DrillGroup<T> {
@@ -461,24 +461,29 @@ export interface DrillGroup<T> {
 }
 
 /**
- * One group per job, in reading order, each drill in exactly one group:
- * yours (picked from the player's matches or focus) → warm-up → beta → everything else.
+ * One group per job, in reading order, each drill in at most one group:
+ * yours (picked from the player's matches or focus) → recommended (`warmup`: the warm-ups first) → beta →
+ * everything else (free play and variants). An unlisted drill (left discovery, history kept) shows only when it
+ * is picked for the player. Roles come from the API manifest (trainerScenarioRole).
  * Empty groups are left out, except `yours`, which the screen explains when it is empty.
  */
 export function groupDrills<T extends { scenario: string; beta?: boolean }>(
   drills: readonly T[],
   yours: readonly string[],
+  roleOf: (key: string) => TrainerScenarioRole = trainerScenarioRole,
 ): Array<DrillGroup<T>> {
   const mine = new Set(yours)
   const groups: Record<DrillGroupId, T[]> = { yours: [], warmup: [], beta: [], more: [] }
   for (const d of drills) {
+    const role = roleOf(d.scenario)
     if (mine.has(d.scenario)) groups.yours.push(d)
-    else if (WARM_UP_SCENARIOS.includes(d.scenario)) groups.warmup.push(d)
-    else if (d.beta) groups.beta.push(d)
-    else groups.more.push(d)
+    else if (d.beta || role === 'beta') groups.beta.push(d)
+    else if (role === 'recommended') groups.warmup.push(d)
+    else if (role !== 'unlisted') groups.more.push(d)
   }
+  const order = (s: string) => (WARM_UP_SCENARIOS.includes(s) ? WARM_UP_SCENARIOS.indexOf(s) : WARM_UP_SCENARIOS.length)
   groups.yours.sort((a, b) => yours.indexOf(a.scenario) - yours.indexOf(b.scenario))
-  groups.warmup.sort((a, b) => WARM_UP_SCENARIOS.indexOf(a.scenario) - WARM_UP_SCENARIOS.indexOf(b.scenario))
+  groups.warmup.sort((a, b) => order(a.scenario) - order(b.scenario))
   return (['yours', 'warmup', 'beta', 'more'] as const)
     .map(id => ({ id, drills: groups[id] }))
     .filter(g => g.id === 'yours' || g.drills.length > 0)

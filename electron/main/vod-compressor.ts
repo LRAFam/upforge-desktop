@@ -125,17 +125,77 @@ export function needsTranscodeForCloudUpload(sourcePath: string): boolean {
   return !/\.(mp4|webm|m4v|mov)$/i.test(normalized)
 }
 
+/** Which part of preparing a recording failed. */
+export type PrepareStage = 'source_check' | 'probe' | 'remux' | 'transcode' | 'promote'
+
+/** How one FFmpeg run (or the promote step after it) ended. Numbers and codes only, no paths. */
+export interface PrepareAttempt {
+  stage: 'remux' | 'transcode' | 'promote'
+  encoder: string | null
+  exit_code: number | null
+  signal: string | null
+  /** Node error code (ENOENT, ENOSPC, EPERM …) when FFmpeg could not run or the file step failed. */
+  error_code: string | null
+  timed_out: boolean
+}
+
 export interface CompressVodResult {
   ok: boolean
   outputPath: string
   outputSizeBytes: number
   error?: string
+  /** Every failed run, oldest first (one per encoder tried). */
+  attempts?: PrepareAttempt[]
+}
+
+/** FFmpeg's own result, kept apart from the message so reports do not parse text. */
+export class FfmpegRunError extends Error {
+  constructor(
+    message: string,
+    readonly result: { exit_code: number | null; signal: string | null; error_code: string | null; timed_out: boolean },
+  ) {
+    super(message)
+    this.name = 'FfmpegRunError'
+  }
+}
+
+function errorCodeOf(err: unknown): string | null {
+  const code = (err as { code?: unknown } | null)?.code
+  return typeof code === 'string' && /^[A-Z0-9_]{2,32}$/.test(code) ? code : null
+}
+
+function attemptFromError(stage: PrepareAttempt['stage'], encoder: string | null, err: unknown): PrepareAttempt {
+  if (err instanceof FfmpegRunError) return { stage, encoder, ...err.result }
+  // Anything thrown after FFmpeg exited cleanly is the promote (rename / size check) step.
+  return { stage: 'promote', encoder, exit_code: 0, signal: null, error_code: errorCodeOf(err), timed_out: false }
+}
+
+export interface RecordingPreparationContext {
+  prepareStage: PrepareStage
+  attempts?: readonly PrepareAttempt[]
+  /** Replace the generic "could not prepare" text (e.g. the incomplete-recording message). */
+  message?: string
+  /** Replace the reason guessed from the FFmpeg text. */
+  reason?: string
+}
+
+export interface RecordingPreparationDiagnostics {
+  stage: 'prepare'
+  reason: string
+  detail: string
+  /** The part of preparation that failed; null when the caller did not say. */
+  prepare_stage: PrepareStage | null
+  /** Result of the last FFmpeg run, or null when FFmpeg never ran. */
+  ffmpeg: Omit<PrepareAttempt, 'stage'> | null
+  attempts: PrepareAttempt[]
+  /** The original recording is still on disk after the failure. */
+  source_kept: boolean | null
 }
 
 export class RecordingPreparationError extends Error {
-  readonly diagnostics: { stage: 'prepare'; reason: string; detail: string }
+  readonly diagnostics: RecordingPreparationDiagnostics
 
-  constructor(detail: string, recordingPaths: readonly string[]) {
+  constructor(detail: string, recordingPaths: readonly string[], context?: RecordingPreparationContext) {
     const [reason, recovery] = /ENOENT|ffmpeg.*not found/i.test(detail)
       ? ['missing_tool', 'The video tool is missing. Please reinstall UpForge, then try again.']
       : /ENOSPC|no space left/i.test(detail)
@@ -166,10 +226,33 @@ export class RecordingPreparationError extends Error {
       safeDetail = safeDetail.replace(new RegExp(escaped, /^[A-Za-z]:|^[/\\]{2}/.test(knownPath) ? 'gi' : 'g'), '[redacted-path]')
     }
     safeDetail = redactSensitiveString(safeDetail).slice(-1000)
-    super(`Could not prepare recording for upload. ${recovery} Your original recording is still saved.`, { cause: new Error(safeDetail) })
+    super(context?.message ?? `Could not prepare recording for upload. ${recovery} Your original recording is still saved.`, { cause: new Error(safeDetail) })
     this.name = 'RecordingPreparationError'
-    this.diagnostics = { stage: 'prepare', reason, detail: safeDetail }
+    const attempts = (context?.attempts ?? []).slice(-6).map(a => ({ ...a }))
+    const last = attempts.at(-1)
+    const sourcePath = recordingPaths[0]
+    let sourceKept: boolean | null = null
+    if (sourcePath) {
+      try { sourceKept = existsSync(sourcePath) } catch { sourceKept = null }
+    }
+    this.diagnostics = {
+      stage: 'prepare',
+      reason: context?.reason ?? reason,
+      detail: safeDetail,
+      prepare_stage: context?.prepareStage ?? null,
+      ffmpeg: last ? { encoder: last.encoder, exit_code: last.exit_code, signal: last.signal, error_code: last.error_code, timed_out: last.timed_out } : null,
+      attempts,
+      source_kept: sourceKept,
+    }
   }
+}
+
+const INCOMPLETE_RECORDING_MESSAGE = 'Recording file is incomplete — OBS may have stopped before the file finished saving.'
+
+/** The prepared copy must never land on (and so replace) the original recording. */
+function overwritesSource(sourcePath: string, outputPath: string): boolean {
+  const norm = (p: string) => p.replace(/\\/g, '/').toLowerCase()
+  return norm(sourcePath) === norm(outputPath)
 }
 
 export interface ResolveUploadVideoPathOptions {
@@ -186,7 +269,9 @@ export async function resolveUploadVideoPath(
 ): Promise<{ path: string; sizeBytes: number; compressed: boolean }> {
   const forAnalysis = options?.forAnalysis === true
   if (!existsSync(sourcePath)) {
-    throw new Error(`Recording file not found: ${sourcePath}`)
+    throw new RecordingPreparationError('source recording not found', [sourcePath], {
+      prepareStage: 'source_check', reason: 'missing_source', message: `Recording file not found: ${sourcePath}`,
+    })
   }
 
   const sizeBytes = statSync(sourcePath).size
@@ -204,14 +289,18 @@ export async function resolveUploadVideoPath(
   }
 
   // MKV/MOV → MP4 via stream copy when codecs are already browser/S3 compatible (seconds, not minutes).
+  const attempts: PrepareAttempt[] = []
   if (mustTranscode && !shouldCompressVod(sizeBytes, forAnalysis)) {
     onCompressStart?.('remux')
     const remuxed = await remuxVodForUpload(sourcePath, options?.onProgress)
     if (remuxed.ok) {
       return { path: remuxed.outputPath, sizeBytes: remuxed.outputSizeBytes, compressed: true }
     }
+    attempts.push(...(remuxed.attempts ?? []))
     if (/moov atom|invalid data/i.test(remuxed.error ?? '')) {
-      throw new Error('Recording file is incomplete — OBS may have stopped before the file finished saving.')
+      throw new RecordingPreparationError(remuxed.error ?? '', [sourcePath, remuxed.outputPath], {
+        prepareStage: attempts.at(-1)?.stage ?? 'remux', attempts, reason: 'incomplete_recording', message: INCOMPLETE_RECORDING_MESSAGE,
+      })
     }
     log.warn('[VodCompressor] Remux failed, falling back to full transcode:', remuxed.error)
   }
@@ -232,10 +321,14 @@ export async function resolveUploadVideoPath(
     if (/compression cancelled/i.test(detail)) {
       throw new Error(detail)
     }
+    attempts.push(...(result.attempts ?? []))
+    const prepareStage = attempts.at(-1)?.stage ?? 'transcode'
     if (/moov atom|invalid data/i.test(detail)) {
-      throw new Error('Recording file is incomplete — OBS may have stopped before the file finished saving.')
+      throw new RecordingPreparationError(detail, [sourcePath, result.outputPath], {
+        prepareStage, attempts, reason: 'incomplete_recording', message: INCOMPLETE_RECORDING_MESSAGE,
+      })
     }
-    throw new RecordingPreparationError(detail, [sourcePath, result.outputPath])
+    throw new RecordingPreparationError(detail, [sourcePath, result.outputPath], { prepareStage, attempts })
   }
 
   return { path: sourcePath, sizeBytes, compressed: false }
@@ -246,6 +339,9 @@ export async function remuxVodForUpload(
   onProgress?: (percent: number) => void,
 ): Promise<CompressVodResult> {
   const outputPath = compressedPathFor(sourcePath)
+  if (overwritesSource(sourcePath, outputPath)) {
+    return { ok: false, outputPath, outputSizeBytes: 0, error: 'Prepared output would replace the original recording', attempts: [] }
+  }
   const partialPath = partialPathFor(outputPath)
   mkdirSync(dirname(outputPath), { recursive: true })
   clearPreparedOutput(outputPath)
@@ -269,7 +365,7 @@ export async function remuxVodForUpload(
     clearPreparedOutput(outputPath)
     if (err instanceof BackgroundWorkCancelledError) throw err
     const msg = err instanceof Error ? err.message : String(err)
-    return { ok: false, outputPath, outputSizeBytes: 0, error: msg }
+    return { ok: false, outputPath, outputSizeBytes: 0, error: msg, attempts: [attemptFromError('remux', null, err)] }
   }
 }
 
@@ -278,6 +374,9 @@ export async function compressVodForUpload(
   onProgress?: (percent: number) => void,
 ): Promise<CompressVodResult> {
   const outputPath = compressedPathFor(sourcePath)
+  if (overwritesSource(sourcePath, outputPath)) {
+    return { ok: false, outputPath, outputSizeBytes: 0, error: 'Prepared output would replace the original recording', attempts: [] }
+  }
   const partialPath = partialPathFor(outputPath)
   mkdirSync(dirname(outputPath), { recursive: true })
   clearPreparedOutput(outputPath)
@@ -296,6 +395,7 @@ export async function compressVodForUpload(
     : [process.platform === 'darwin' ? 'h264_videotoolbox' : 'libx264']
 
   let lastError = 'Compression failed'
+  const attempts: PrepareAttempt[] = []
   for (const encoder of encoders) {
     const videoArgs = encoder === 'libx264'
       ? ['-c:v', encoder, '-preset', 'veryfast', '-crf', '23', '-threads', '4']
@@ -328,11 +428,12 @@ export async function compressVodForUpload(
       clearPreparedOutput(outputPath)
       if (err instanceof BackgroundWorkCancelledError) throw err
       lastError = err instanceof Error ? err.message : String(err)
+      attempts.push(attemptFromError('transcode', encoder, err))
       log.warn(`[VodCompressor] ${encoder} failed:`, lastError)
     }
   }
 
-  return { ok: false, outputPath, outputSizeBytes: 0, error: lastError }
+  return { ok: false, outputPath, outputSizeBytes: 0, error: lastError, attempts }
 }
 
 function runFfmpeg(args: string[], onProgress?: (percent: number) => void): Promise<void> {
@@ -352,7 +453,7 @@ function runFfmpegOnce(args: string[], signal: AbortSignal, onProgress?: (percen
     const timeoutMs = 90 * 60 * 1000
     const timer = setTimeout(() => {
       proc.kill('SIGKILL')
-      settle(() => reject(new Error('Compression timed out after 90 minutes')))
+      settle(() => reject(new FfmpegRunError('Compression timed out after 90 minutes', { exit_code: null, signal: 'SIGKILL', error_code: null, timed_out: true })))
     }, timeoutMs)
 
     const settle = (fn: () => void) => {
@@ -372,7 +473,7 @@ function runFfmpegOnce(args: string[], signal: AbortSignal, onProgress?: (percen
         onProgress?.(progress)
       }
     })
-    proc.on('error', (err) => settle(() => reject(err)))
+    proc.on('error', (err) => settle(() => reject(new FfmpegRunError(err.message, { exit_code: null, signal: null, error_code: errorCodeOf(err), timed_out: false }))))
     const pause = () => proc.kill('SIGKILL')
     signal.addEventListener('abort', pause, { once: true })
     proc.on('close', (code, exitSignal) => {
@@ -380,7 +481,7 @@ function runFfmpegOnce(args: string[], signal: AbortSignal, onProgress?: (percen
       if (signal.aborted) settle(() => reject(signal.reason))
       else if (code === 0) settle(() => resolve())
       else if (exitSignal === 'SIGKILL') settle(() => reject(new Error('Compression cancelled — match in progress')))
-      else settle(() => reject(new Error(`ffmpeg exited ${code}: ${stderr.slice(-400)}`)))
+      else settle(() => reject(new FfmpegRunError(`ffmpeg exited ${code}: ${stderr.slice(-400)}`, { exit_code: code, signal: exitSignal ?? null, error_code: null, timed_out: false })))
     })
 
     if (proc.pid) {

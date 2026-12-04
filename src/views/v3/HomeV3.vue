@@ -39,6 +39,7 @@ import { GAME_NAME, type DemoGame } from '../../components/v3/games/game-data'
 import DashboardDevTools from '../../components/dashboard/DashboardDevTools.vue'
 import {
   analysedThisWeek,
+  homeVerdictGame,
   liveStatus,
   PRIMARY_LABEL, agentFullPortrait, analysedMatch, coachLine, dedupeByMatch, formSquareLabel, heroMetaParts, heroMismatchNote, heroScore, homeMapLabel, homeStateNote,
   insightMatch, matchTime, pickPrimaryAction, recentWhen, resultTone, resultWord, shortDate, syncedMatch,
@@ -98,9 +99,8 @@ const heroStats = computed(() => {
   return out
 })
 
-// The AI verdict of the hero match ("what decided it"). Valorant/League analyses only: CS2 and
-// Deadlock ids belong to other tables, so the shared detail call can't be trusted for them.
-const verdictGame = computed(() => d.primaryGame.value === 'valorant' || d.primaryGame.value === 'lol')
+// The AI verdict of the hero match ("what decided it"). Valorant only (homeVerdictGame).
+const verdictGame = computed(() => homeVerdictGame(d.primaryGame.value))
 const lastVerdict = computed(() => (last.value && verdictGame.value ? d.coachingVerdicts.value[last.value.id] : undefined))
 const coach = computed(() => coachLine(focusLatest.value, d.lastInsight.value, last.value
   ? { verdict: lastVerdict.value ?? null }
@@ -179,7 +179,7 @@ const formSquares = computed(() => formMatches.value.map(a => ({
   label: formSquareLabel(a, m => mapLabel(m)),
 })))
 const formStats = computed(() => recentFormStats(formMatches.value, {
-  game: d.primaryGame.value, acs: d.displayAcs, coachRatingFallback: verdictGame.value,
+  game: d.primaryGame.value, acs: d.displayAcs, coachRatingFallback: verdictGame.value || d.primaryGame.value === 'lol',
 }))
 
 // Game switch keeps this view mounted: start the new game's Home at the top (the hero), not
@@ -396,7 +396,7 @@ async function runPrimary() {
 .home3-wl { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .home3-wl li { width: 14px; height: 14px; background: rgba(236, 232, 225, 0.18); }
 .home3-wl li.is-w { background: var(--uf-win); }
-.home3-wl li.is-l { background: rgba(232, 80, 91, 0.55); }
+.home3-wl li.is-l { background: #e8505b; }
 .home3-steps { display: flex; margin: 0 -24px; padding: 0; list-style: none; }
 .home3-step { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 0 24px; border-left: 1px solid var(--uf-line); }
 .home3-step:first-child { border-left: 0; }
@@ -414,7 +414,7 @@ async function runPrimary() {
 .home3-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .home3-legend i { display: inline-block; width: 9px; height: 9px; }
 .home3-legend i.is-w { background: var(--uf-win); }
-.home3-legend i.is-l { background: rgba(236, 232, 225, 0.22); }
+.home3-legend i.is-l { background: rgba(236, 232, 225, 0.4); }
 .home3-legend i.is-df { width: 12px; height: 3px; background: var(--uf-red); }
 .home3-decided { margin-top: 14px; }
 .home3-coach-skel { display: flex; flex-direction: column; gap: 10px; }

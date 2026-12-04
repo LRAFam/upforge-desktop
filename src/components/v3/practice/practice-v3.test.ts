@@ -248,8 +248,19 @@ describe('drills grouped by what they are for', () => {
   it('a warm-up or beta drill picked for the player shows under Your drill only, in the order picked', () => {
     const groups = groupDrills(all, ['jiggle_peek', 'microflick'])
     expect(groups[0].drills.map(x => x.scenario)).toEqual(['jiggle_peek', 'microflick'])
-    expect(groups.find(g => g.id === 'warmup')!.drills.map(x => x.scenario)).toEqual(['strafe_track', 'gridshot'])
+    expect(groups.find(g => g.id === 'warmup')!.drills.map(x => x.scenario)).toEqual(['strafe_track', 'gridshot', 'head_height'])
     expect(groups.find(g => g.id === 'beta')!.drills.map(x => x.scenario)).toEqual(['hold_angle'])
+  })
+
+  it('follows the recommended list (4 Dec 2026): unlisted drills only when picked, variants and free play by hand', () => {
+    const list = [d('tracking'), d('microadjust'), d('distance_switching'), d('sixshot'), d('angle_clearing'), d('duel'), d('strafe_aim'), d('head_height'), d('microflick')]
+    const groups = groupDrills(list, [])
+    expect(groups.map(g => [g.id, g.drills.map(x => x.scenario)])).toEqual([
+      ['yours', []],
+      ['warmup', ['microflick', 'head_height']],
+      ['more', ['sixshot', 'angle_clearing', 'duel', 'strafe_aim']],
+    ])
+    expect(groupDrills(list, ['tracking'])[0].drills.map(x => x.scenario)).toEqual(['tracking'])
   })
 
   it('keeps an empty Your drill group (the screen says why) and drops other empty groups', () => {

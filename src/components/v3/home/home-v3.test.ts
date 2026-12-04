@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agentFullPortrait, recentWhen, analysedMatch, heroMismatchNote, insightMatch, syncedMatch, analysedThisWeek, coachLine, daysAgo, dedupeByMatch, focusTitleParts, formSquareLabel, heroMetaParts, heroScore, homeMapLabel, homeStateNote, liveStatus, pickPrimaryAction, relativeDay, resultTone, resultWord } from './home-v3'
+import { agentFullPortrait, recentWhen, analysedMatch, heroMismatchNote, insightMatch, syncedMatch, analysedThisWeek, coachLine, daysAgo, dedupeByMatch, focusTitleParts, formSquareLabel, heroMetaParts, heroScore, homeMapLabel, homeVerdictGame, homeStateNote, liveStatus, pickPrimaryAction, relativeDay, resultTone, resultWord } from './home-v3'
 
 describe('pickPrimaryAction', () => {
   it('opens the last match whenever there is one', () => {
@@ -220,5 +220,12 @@ describe('Recent list order and dates', () => {
     expect(recentWhen('2026-11-24T12:00:00Z', NOW)).toBe('yesterday')
     expect(recentWhen('2026-10-05T12:00:00Z', NOW)).toBe('5 Oct')
     expect(recentWhen(null, NOW)).toBe('')
+  })
+})
+
+describe('homeVerdictGame', () => {
+  it('shows the hero verdict for Valorant only; League no longer loads it (#1306)', () => {
+    expect(homeVerdictGame('valorant')).toBe(true)
+    expect(['lol', 'cs2', 'deadlock', null, undefined].map(homeVerdictGame)).toEqual([false, false, false, false, false])
   })
 })

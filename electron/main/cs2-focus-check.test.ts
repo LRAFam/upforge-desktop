@@ -70,6 +70,12 @@ describe('cs2FocusCheckBody', () => {
       job_id: JOB,
     })
   })
+  it('sends the lobby medians so the API can show you vs your lobby', () => {
+    const lobby_stats = { players: 9, adr: 78.5, kast_pct: 70, headshot_pct: 41 }
+    const withLobby = { ...stats, lobby_stats }
+    const body = cs2FocusCheckBody(rec({ timeline: { recordingStartTime: START, match_stats: withLobby, finalStats: { won: true } } }), NOW)
+    expect((body?.facts as { match_stats: Record<string, unknown> }).match_stats.lobby_stats).toEqual(lobby_stats)
+  })
   it('is null until a demo was parsed (no measured player_stats)', () => {
     expect(cs2FocusCheckBody(rec({ timeline: { recordingStartTime: START } }), NOW)).toBeNull()
     expect(cs2FocusCheckBody(rec({ timeline: null }), NOW)).toBeNull()

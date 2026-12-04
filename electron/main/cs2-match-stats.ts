@@ -19,7 +19,24 @@ export interface Cs2MatchStats {
   round_stats: Metrics
   utility_stats: Metrics
   economy_stats: Metrics
+  /** Medians of the other players in this match (added after calculateCs2MatchStats; see calculateCs2LobbyStats). */
+  lobby_stats?: Cs2LobbyStats | null
 }
+
+/**
+ * "You vs your lobby": medians of the other players in the same demo, measured exactly like the
+ * player's own numbers. `players` is how many of them were measured; a key is null when fewer
+ * than CS2_LOBBY_MIN_PLAYERS measured it.
+ */
+export interface Cs2LobbyStats {
+  players: number
+  adr: number | null
+  kast_pct: number | null
+  headshot_pct: number | null
+}
+
+/** Same floor as the League lobby medians: below this a "median" is one or two players. */
+export const CS2_LOBBY_MIN_PLAYERS = 5
 export interface Cs2StatsInput {
   steamId: string
   tickRate: number
@@ -399,4 +416,46 @@ export function extractCs2MatchStats(
 ): Cs2MatchStats | null {
   const input = readCs2StatsInput(steamId, tickRate, source)
   return input ? calculateCs2MatchStats(input) : null
+}
+
+const LOBBY_KEYS = ['adr', 'kast_pct', 'headshot_pct'] as const
+
+function median(xs: number[]): number {
+  const sorted = [...xs].sort((a, b) => a - b)
+  const mid = sorted.length >> 1
+  return rounded(sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2)
+}
+
+/**
+ * Medians of every other player's ADR, KAST and headshot % in this demo. Each player goes
+ * through calculateCs2MatchStats, so a player it cannot measure (joined late, left, unknown
+ * side) is left out rather than guessed. null when fewer than CS2_LOBBY_MIN_PLAYERS are measured.
+ */
+export function calculateCs2LobbyStats(input: Cs2StatsInput): Cs2LobbyStats | null {
+  const others = new Set<string>()
+  const freezeTicks = new Set(input.starts.map((s) => num(s, 'tick')).filter((t): t is number => t !== null))
+  for (const snap of input.snapshots) {
+    if (!freezeTicks.has(snap.tick as number)) continue
+    if (snap.team_num !== 2 && snap.team_num !== 3) continue
+    if (typeof snap.steamid === 'string' && snap.steamid && snap.steamid !== input.steamId) others.add(snap.steamid)
+  }
+  const values: Record<(typeof LOBBY_KEYS)[number], number[]> = { adr: [], kast_pct: [], headshot_pct: [] }
+  let players = 0
+  for (const steamId of others) {
+    const stats = calculateCs2MatchStats({ ...input, steamId })
+    if (!stats) continue
+    let measured = false
+    for (const key of LOBBY_KEYS) {
+      const v = stats.player_stats[key]
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        values[key].push(v)
+        measured = true
+      }
+    }
+    if (measured) players++
+  }
+  if (players < CS2_LOBBY_MIN_PLAYERS) return null
+  const pick = (key: (typeof LOBBY_KEYS)[number]) =>
+    values[key].length >= CS2_LOBBY_MIN_PLAYERS ? median(values[key]) : null
+  return { players, adr: pick('adr'), kast_pct: pick('kast_pct'), headshot_pct: pick('headshot_pct') }
 }

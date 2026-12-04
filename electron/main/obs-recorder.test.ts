@@ -603,6 +603,63 @@ describe('mid-match progress watchdog', () => {
     expect(rec.stop).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps recording when OBS\'s byte counter is stale but the file keeps growing', async () => {
+    mock.call.mockImplementation(async () => { mock.fileSize += 1000; return { outputActive: true, outputBytes: 2500 } })
+    const rec = recorder()
+    rec.resetRecordingDiagnostics('valorant')
+    watch(rec)
+    await vi.advanceTimersByTimeAsync(150_000)
+    expect(rec.hasRecordingFailure()).toBe(false)
+    expect(rec.isRecording()).toBe(true)
+    expect(rec.getRecordingDiagnostics()).toMatchObject({ status_stale_while_file_grew: true, output_stall_kind: null })
+  })
+
+  it('names an encoder/disk stall, reports the bytes trail and keeps the partial file', async () => {
+    mock.fileSize = 4096
+    mock.call.mockResolvedValue({ outputActive: true, outputPaused: false, outputBytes: 2500 })
+    const rec = recorder()
+    rec.resetRecordingDiagnostics('valorant')
+    vi.spyOn(rec, 'stop').mockResolvedValue('/tmp/match.mp4')
+    const deleteRecording = vi.spyOn(rec, 'deleteRecording')
+    let diagnostics: Record<string, unknown> | undefined
+    rec.onStatusChange = vi.fn((_active, error) => { if (error) diagnostics = rec.getRecordingDiagnostics() })
+    watch(rec)
+    await vi.advanceTimersByTimeAsync(70_000)
+    expect(rec.onStatusChange).toHaveBeenCalledWith(false, expect.stringContaining('stays on your drive'), undefined)
+    expect(diagnostics).toMatchObject({
+      output_stall_kind: 'encoder_or_disk_stall', file_bytes: 4096, partial_file_bytes: 4096,
+      status_stale_while_file_grew: null,
+    })
+    const trail = diagnostics?.output_bytes_trail as Array<Record<string, unknown>>
+    expect(trail.length).toBeGreaterThanOrEqual(6)
+    expect(trail.every(s => s.obs_bytes === 2500 && s.file_bytes === 4096 && s.status_failed === false)).toBe(true)
+    expect(JSON.stringify(diagnostics)).not.toContain('/tmp/')
+    expect(deleteRecording).not.toHaveBeenCalled()
+  })
+
+  it('says a stall is unverified when the recording file cannot be read', async () => {
+    mock.call.mockResolvedValue({ outputActive: true, outputBytes: 2500 })
+    const rec = recorder()
+    Object.assign(rec, { _outputPath: null })
+    rec.resetRecordingDiagnostics('cs2')
+    vi.spyOn(rec, 'stop').mockResolvedValue(null)
+    watch(rec)
+    await vi.advanceTimersByTimeAsync(70_000)
+    expect(rec.getRecordingDiagnostics()).toMatchObject({ output_stall_kind: 'unverified_stall', partial_file_bytes: null })
+    expect(rec.getLastError()).not.toContain('stays on your drive')
+  })
+
+  it('tells an unresponsive OBS apart from a stalled encoder', async () => {
+    mock.call.mockRejectedValue(new Error('OBS recording status timed out'))
+    const rec = recorder()
+    rec.resetRecordingDiagnostics('valorant')
+    vi.spyOn(rec, 'stop').mockResolvedValue(null)
+    watch(rec)
+    await vi.advanceTimersByTimeAsync(70_000)
+    expect(rec.getLastError()).toMatch(/unresponsive/)
+    expect(rec.getRecordingDiagnostics()).toMatchObject({ output_stall_kind: 'status_unavailable', output_sample_failed: true })
+  })
+
   it('captures the failing status rather than stale startup diagnostics', async () => {
     const rec = recorder()
     rec.resetRecordingDiagnostics('valorant')

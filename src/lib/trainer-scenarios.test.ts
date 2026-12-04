@@ -58,13 +58,15 @@ describe('beta drills', () => {
     expect(trainerScenariosForGame('valorant').map(s => s.key)).toEqual(expect.arrayContaining(valorantOnly))
   })
 
-  it('hides Head Height and Strafe Aim for Deadlock (Valorant / CS2 only, as on the API)', async () => {
+  it('hides Head Height for Deadlock and keeps Strafe Aim Valorant-only, as on the API', async () => {
     const { isScenarioForGame } = await import('./trainer-scenarios')
-    for (const key of ['head_height', 'strafe_aim']) {
-      expect(isScenarioForGame(key, 'valorant')).toBe(true)
-      expect(isScenarioForGame(key, 'cs2')).toBe(true)
-      expect(isScenarioForGame(key, 'deadlock')).toBe(false)
-    }
+    expect(isScenarioForGame('head_height', 'valorant')).toBe(true)
+    expect(isScenarioForGame('head_height', 'cs2')).toBe(true)
+    expect(isScenarioForGame('head_height', 'deadlock')).toBe(false)
+    // Strafe Aim's counter-strafe model is fitted to Valorant movement; CS2 waits until its movement is measured.
+    expect(isScenarioForGame('strafe_aim', 'valorant')).toBe(true)
+    expect(isScenarioForGame('strafe_aim', 'cs2')).toBe(false)
+    expect(isScenarioForGame('strafe_aim', 'deadlock')).toBe(false)
     expect(isScenarioForGame('strafe_track', 'deadlock')).toBe(true)
   })
 })
@@ -140,5 +142,16 @@ describe('drillDisplayName', () => {
     expect(drillDisplayName('flick')).toBe(trainerScenarioDef('flick')!.label)
     expect(drillDisplayName('flick')).not.toBe('flick')
     expect(drillDisplayName('some_new_drill')).toBe('Some New Drill')
+  })
+})
+
+describe('drill roles (the recommended list, 4 Dec 2026)', () => {
+  it('reads each drill\'s role from the bundled API manifest', async () => {
+    const { trainerScenarioRole } = await import('./trainer-scenarios')
+    expect(['microflick', 'strafe_track', 'gridshot', 'head_height'].map(trainerScenarioRole)).toEqual(['recommended', 'recommended', 'recommended', 'recommended'])
+    expect(['sixshot', 'angle_clearing'].map(trainerScenarioRole)).toEqual(['variant', 'variant'])
+    expect(['flick', 'switching', 'duel', 'strafe_aim'].map(trainerScenarioRole)).toEqual(['free_play', 'free_play', 'free_play', 'free_play'])
+    expect(['tracking', 'microadjust', 'distance_switching'].map(trainerScenarioRole)).toEqual(['unlisted', 'unlisted', 'unlisted'])
+    expect(trainerScenarioRole('hold_angle')).toBe('beta')
   })
 })
