@@ -39,7 +39,7 @@ export const WEB_EXPLORE_LINKS: readonly WebExploreLink[] = [
   { label: 'My playbooks', path: '/my-playbooks', href: `${WEB_BASE}/my-playbooks`, hint: 'Your saved playbooks', embed: true, sidebar: false },
   { label: 'Insights', path: '/insights', href: `${WEB_BASE}/insights`, hint: 'Pro and match insights hub', embed: true, sidebar: false },
   { label: 'Mental', path: '/mental-performance', href: `${WEB_BASE}/mental-performance`, hint: 'Tilt, focus, and routines', embed: true, sidebar: false },
-  { label: 'Pregame brief', path: '/valorant/pregame-brief', href: `${WEB_BASE}/valorant/pregame-brief`, hint: 'Warm-up brief before ranked', embed: true, sidebar: false },
+  // Pregame brief: dropped — Home has the native pre-game brief, and the web page moved into the companion's Practice screen
   { label: 'Player brain', path: '/brain', href: `${WEB_BASE}/brain`, hint: 'Your coaching knowledge hub', embed: true, sidebar: false },
   { label: 'Coaches', path: '/coaches', href: `${WEB_BASE}/coaches`, hint: 'Book a human coach', embed: true, sidebar: false },
   { label: 'Leaderboard', path: '/leaderboard', href: `${WEB_BASE}/leaderboard`, hint: 'Community rankings', embed: true, sidebar: false },
