@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { webMoreLinks } from './web-explore-links'
+import { WEB_EXPLORE_LINKS, webMoreLinks } from './web-explore-links'
 
 describe('webMoreLinks', () => {
   it('shows the Valorant improvement loop and libraries', () => {
@@ -18,6 +18,10 @@ describe('webMoreLinks', () => {
 
   it('never links the retired /valorant/playstyle redirect', () => {
     expect(webMoreLinks('valorant').some(l => l.path === '/valorant/playstyle')).toBe(false)
+  })
+
+  it('never links the retired /valorant/pregame-brief page (Home has the native brief)', () => {
+    expect(WEB_EXPLORE_LINKS.some(l => l.path === '/valorant/pregame-brief')).toBe(false)
   })
 
   // When the web repo sits next to the desktop (monorepo checkout), every link must be a real page.
