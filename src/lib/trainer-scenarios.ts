@@ -56,6 +56,10 @@ export interface TrainerManifestScenario {
   games: string[] | null
   /** Only present (true) on retired drills. */
   retired?: boolean
+  /** Place in the catalogue (API TrainerScenarios::role): recommended, variant, free_play, unlisted or beta. */
+  role?: string
+  /** For a variant: the recommended drill it is a version of. */
+  variant_of?: string
 }
 
 /**
@@ -191,6 +195,24 @@ export const TRAINER_SCENARIO_KEYS = TRAINER_SCENARIOS.map(s => s.key)
 export const RADAR_SCENARIO_KEYS = TRAINER_SCENARIOS.filter(s => s.radar && !s.beta).map(s => s.key)
 
 export const BETA_SCENARIO_KEYS = TRAINER_SCENARIOS.filter(s => s.beta).map(s => s.key)
+
+export type TrainerScenarioRole = 'recommended' | 'variant' | 'free_play' | 'unlisted' | 'beta'
+
+/** The suggested warm-ups, read as recommended when an older manifest has no roles. */
+const LEGACY_RECOMMENDED: readonly string[] = ['microflick', 'strafe_track', 'gridshot']
+
+/**
+ * A drill's place in the catalogue, from the API manifest (owner decision 4 Dec 2026): recommended drills are
+ * suggested, variants and free-play drills are played by hand, unlisted drills only show where already picked.
+ * A manifest without roles reads the old suggested warm-ups as recommended and everything else as free play.
+ */
+export function trainerScenarioRole(key: string): TrainerScenarioRole {
+  const row = TRAINER_MANIFEST.scenarios.find(s => s.key === key)
+  if (row?.beta) return 'beta'
+  const role = row?.role
+  if (role === 'recommended' || role === 'variant' || role === 'free_play' || role === 'unlisted') return role
+  return LEGACY_RECOMMENDED.includes(key) ? 'recommended' : 'free_play'
+}
 
 export function isBetaScenario(key: string | null | undefined): boolean {
   return !!key && !!scenarioByKey[key as TrainerScenarioKey]?.beta

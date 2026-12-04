@@ -142,3 +142,14 @@ describe('drillDisplayName', () => {
     expect(drillDisplayName('some_new_drill')).toBe('Some New Drill')
   })
 })
+
+describe('drill roles (the recommended list, 4 Dec 2026)', () => {
+  it('reads each drill\'s role from the bundled API manifest', async () => {
+    const { trainerScenarioRole } = await import('./trainer-scenarios')
+    expect(['microflick', 'strafe_track', 'gridshot', 'head_height'].map(trainerScenarioRole)).toEqual(['recommended', 'recommended', 'recommended', 'recommended'])
+    expect(['sixshot', 'angle_clearing'].map(trainerScenarioRole)).toEqual(['variant', 'variant'])
+    expect(['flick', 'switching', 'duel', 'strafe_aim'].map(trainerScenarioRole)).toEqual(['free_play', 'free_play', 'free_play', 'free_play'])
+    expect(['tracking', 'microadjust', 'distance_switching'].map(trainerScenarioRole)).toEqual(['unlisted', 'unlisted', 'unlisted'])
+    expect(trainerScenarioRole('hold_angle')).toBe('beta')
+  })
+})

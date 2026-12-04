@@ -234,7 +234,7 @@ const groups = computed(() => groupDrills(props.drills, yourScenarios.value)
   .filter(g => g.id !== 'yours' || g.drills.length > 0 || matchCoaching.value))
 const GROUP_COPY: Record<DrillGroupId, { label: string; what: string }> = {
   yours: { label: 'Your drill', what: 'Picked from your matches and your focus.' },
-  warmup: { label: 'Warm-up', what: 'A loosen-up before you queue.' },
+  warmup: { label: 'Recommended', what: 'Warm-ups first, then the drills to build on.' },
   beta: { label: 'Beta lab', what: 'Experiments you start by hand. Still being tuned.' },
   more: { label: 'More drills', what: 'Every other drill in the trainer.' },
 }
