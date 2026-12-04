@@ -39,6 +39,7 @@ import { GAME_NAME, type DemoGame } from '../../components/v3/games/game-data'
 import DashboardDevTools from '../../components/dashboard/DashboardDevTools.vue'
 import {
   analysedThisWeek,
+  homeVerdictGame,
   liveStatus,
   PRIMARY_LABEL, agentFullPortrait, analysedMatch, coachLine, dedupeByMatch, formSquareLabel, heroMetaParts, heroMismatchNote, heroScore, homeMapLabel, homeStateNote,
   insightMatch, matchTime, pickPrimaryAction, recentWhen, resultTone, resultWord, shortDate, syncedMatch,
@@ -98,9 +99,8 @@ const heroStats = computed(() => {
   return out
 })
 
-// The AI verdict of the hero match ("what decided it"). Valorant/League analyses only: CS2 and
-// Deadlock ids belong to other tables, so the shared detail call can't be trusted for them.
-const verdictGame = computed(() => d.primaryGame.value === 'valorant' || d.primaryGame.value === 'lol')
+// The AI verdict of the hero match ("what decided it"). Valorant only (homeVerdictGame).
+const verdictGame = computed(() => homeVerdictGame(d.primaryGame.value))
 const lastVerdict = computed(() => (last.value && verdictGame.value ? d.coachingVerdicts.value[last.value.id] : undefined))
 const coach = computed(() => coachLine(focusLatest.value, d.lastInsight.value, last.value
   ? { verdict: lastVerdict.value ?? null }
@@ -179,7 +179,7 @@ const formSquares = computed(() => formMatches.value.map(a => ({
   label: formSquareLabel(a, m => mapLabel(m)),
 })))
 const formStats = computed(() => recentFormStats(formMatches.value, {
-  game: d.primaryGame.value, acs: d.displayAcs, coachRatingFallback: verdictGame.value,
+  game: d.primaryGame.value, acs: d.displayAcs, coachRatingFallback: verdictGame.value || d.primaryGame.value === 'lol',
 }))
 
 // Game switch keeps this view mounted: start the new game's Home at the top (the hero), not

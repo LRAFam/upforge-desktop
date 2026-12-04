@@ -18,6 +18,15 @@ export const PRIMARY_LABEL: Record<HomePrimaryAction, string> = {
 }
 
 /** "13–9" from the rounds the player's team won/lost, or null when the match has no round score. */
+/**
+ * Games whose Home hero shows the AI verdict of the last analysed match. Valorant only:
+ * CS2/Deadlock ids live in other tables, and the League verdict was dropped (#1306) because it
+ * could describe a different game than the hero and loading it records a report view.
+ */
+export function homeVerdictGame(game: string | null | undefined): boolean {
+  return game === 'valorant'
+}
+
 export function heroScore(a: Pick<AnalysisItem, 'rounds_won' | 'rounds_lost'> | null | undefined): { won: number; lost: number } | null {
   if (!a || a.rounds_won == null || a.rounds_lost == null) return null
   return { won: a.rounds_won, lost: a.rounds_lost }
