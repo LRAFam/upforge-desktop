@@ -31,8 +31,10 @@ export interface TrainingComparisonRequest {
  *      from the turn only from trainer 1.19.0 (VERSION_8_SCENARIOS)
  *   9  trainer 1.19.0 and later: Defuse Decision's two boxes and tap-bait, Clear the Site's nearest-first order,
  *      Jiggle Peek with no rep time limit, and the new Angle Route (VERSION_9_SCENARIOS)
+ *  10  trainer 1.20.0 and later: no enemy runs faster than the game allows, Strafe Aim rewards the shot on the
+ *      stop, Angle Route scores a capped or abandoned pass 0 (VERSION_10_SCENARIOS)
  */
-export const COMPARED_SCORING_VERSIONS: readonly number[] = [3, 4, 5, 6, 7, 8, 9]
+export const COMPARED_SCORING_VERSIONS: readonly number[] = [3, 4, 5, 6, 7, 8, 9, 10]
 
 /** Drills with version-8 rules (mirrors API TrainingComparison::VERSION_8_SCENARIOS): Jiggle Peek's sight, Hold the
  * Angle's live-lane cue, Flash & Swing's blind from the turn only. Each 8 is compared only with itself. */
@@ -41,6 +43,11 @@ export const VERSION_8_SCENARIOS: ReadonlySet<string> = new Set(['jiggle_peek', 
 /** Drills with version-9 rules (mirrors API TrainingComparison::VERSION_9_SCENARIOS), from trainer 1.19.0. Each 9 is
  * compared only with itself. */
 export const VERSION_9_SCENARIOS: ReadonlySet<string> = new Set(['defuse_decision', 'clear_site', 'jiggle_peek', 'angle_route'])
+
+/** Drills with version-10 rules (mirrors API TrainingComparison::VERSION_10_SCENARIOS), from trainer 1.20.0. Each 10
+ * is compared only with itself. */
+export const VERSION_10_SCENARIOS: ReadonlySet<string> = new Set(['hold_angle', 'flash_swing', 'operator_hold', 'trade_window',
+  'defuse_decision', 'duel', 'strafe_aim', 'angle_route'])
 
 /**
  * Gridshot and Sixshot time to hit (and consistency), Tracking's turns below 360 fps, Strafe Aim's lane-edge
@@ -79,7 +86,8 @@ export function scoringVersionForTrainer(trainerVersion: string, scenario: strin
   const after115 = CHANGED_AFTER_1_15.has(scenario) ? 7 : after114
   // Trainer 1.17.0 and 1.18.x stamp 8 on Jiggle Peek only.
   const after116 = scenario === 'jiggle_peek' ? 8 : after115
-  const newest = VERSION_9_SCENARIOS.has(scenario) ? 9 : VERSION_8_SCENARIOS.has(scenario) ? 8 : after115
+  const at119 = VERSION_9_SCENARIOS.has(scenario) ? 9 : VERSION_8_SCENARIOS.has(scenario) ? 8 : after115
+  const newest = VERSION_10_SCENARIOS.has(scenario) ? 10 : at119
   if (!v) return newest
   const vs113 = compareVersion(v, [1, 13, 0])
   if (vs113 < 0) return 3
@@ -87,7 +95,8 @@ export function scoringVersionForTrainer(trainerVersion: string, scenario: strin
   if (compareVersion(v, [1, 15, 0]) < 0) return after113
   if (compareVersion(v, [1, 16, 0]) < 0) return after114
   if (compareVersion(v, [1, 17, 0]) < 0) return after115
-  return compareVersion(v, [1, 19, 0]) < 0 ? after116 : newest
+  if (compareVersion(v, [1, 19, 0]) < 0) return after116
+  return compareVersion(v, [1, 20, 0]) < 0 ? at119 : newest
 }
 
 /**
@@ -114,7 +123,7 @@ export function isComparableScoringRun(run: { scenario?: string; metadata?: Reco
   const v = scoringVersionOf(run)
   const scenario = run?.scenario ?? ''
   return v !== null && COMPARED_SCORING_VERSIONS.includes(v) && (v !== 8 || VERSION_8_SCENARIOS.has(scenario))
-    && (v !== 9 || VERSION_9_SCENARIOS.has(scenario))
+    && (v !== 9 || VERSION_9_SCENARIOS.has(scenario)) && (v !== 10 || VERSION_10_SCENARIOS.has(scenario))
 }
 
 /** On the rules this app's trainer scores the drill by: only these runs make personal bests. */
@@ -166,6 +175,9 @@ export function trainingComparisonModel(metadata: Record<string, unknown> | null
     const value = metadata?.[key]
     if (typeof value === 'number' && Number.isFinite(value)) parts.push(`${key}=${modelNumber(value)}`)
   }
+  // A Learn or Test run (Head Height, Angle Clearing, Angle Route) is never compared with Practise runs: Test has a
+  // held-out layout and order, Learn does not count. Other drills send mode "3d". Mirrors the API's model().
+  if (metadata?.mode === 'learn' || metadata?.mode === 'test') parts.push(`mode=${metadata.mode}`)
   if (metadata?.layout === PERSONAL_DISTANCE_LAYOUT || metadata?.distances_m !== undefined) {
     if (game !== 'valorant' || metadata.layout !== PERSONAL_DISTANCE_LAYOUT || !isPersonalDistancePair(metadata.distances_m)) return null
     parts.push(`layout=${PERSONAL_DISTANCE_LAYOUT}`, `distances_m=${metadata.distances_m.join(',')}`)

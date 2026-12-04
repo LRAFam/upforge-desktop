@@ -12,6 +12,7 @@ describe('scoring versions: a run is only compared with runs scored by the same 
   const CHANGED_AFTER_1_15 = ['head_height', 'angle_clearing', 'retake_crossfire', 'flash_swing']
   const VERSION_8 = ['jiggle_peek', 'hold_angle', 'flash_swing']
   const VERSION_9 = ['defuse_decision', 'clear_site', 'jiggle_peek', 'angle_route']
+  const VERSION_10 = ['hold_angle', 'flash_swing', 'operator_hold', 'trade_window', 'defuse_decision', 'duel', 'strafe_aim', 'angle_route']
   const run = (scenario: string, stamp: Record<string, unknown>, completed_at = '2026-11-22T12:00:00Z', score = 50) =>
     ({ scenario, duration_seconds: 60, score, completed_at, metadata: { difficulty: 'medium', game: 'valorant', ...stamp } })
   const v4 = { scoring_version: 4 }
@@ -38,8 +39,10 @@ describe('scoring versions: a run is only compared with runs scored by the same 
       for (const later of ['1.16.0', 'v1.16.0', '1.16.3']) expect(scoringVersionForTrainer(later, drill)).toBe(after115)
       const after116 = drill === 'jiggle_peek' ? 8 : after115
       for (const later of ['1.17.0', '1.17.2', '1.18.0', 'v1.18.4']) expect(scoringVersionForTrainer(later, drill)).toBe(after116)
-      const newest = VERSION_9.includes(drill) ? 9 : VERSION_8.includes(drill) ? 8 : after115
-      for (const later of ['1.19.0', 'v1.19.0', '1.20.1', '2.0.0', 'not a version']) expect(scoringVersionForTrainer(later, drill)).toBe(newest)
+      const at119 = VERSION_9.includes(drill) ? 9 : VERSION_8.includes(drill) ? 8 : after115
+      for (const later of ['1.19.0', 'v1.19.0', '1.19.3']) expect(scoringVersionForTrainer(later, drill)).toBe(at119)
+      const newest = VERSION_10.includes(drill) ? 10 : at119
+      for (const later of ['1.20.0', '1.20.1', '2.0.0', 'not a version']) expect(scoringVersionForTrainer(later, drill)).toBe(newest)
     }
     // Defuse Decision changed after both 1.13 and 1.14: 5 on trainer 1.14.0, 6 from 1.15.0, and still 6 on 1.16.0.
     expect(['1.14.0', '1.15.0', '1.16.0'].map((b) => scoringVersionForTrainer(b, 'defuse_decision'))).toEqual([5, 6, 6])
@@ -99,6 +102,34 @@ describe('scoring versions: a run is only compared with runs scored by the same 
     // 9 is only a rule set on those drills.
     for (const scenario of ['flick', 'hold_angle', 'flash_swing']) expect(isComparableScoringRun(run(scenario, { scoring_version: 9 }))).toBe(false)
     for (const scenario of ['defuse_decision', 'clear_site', 'angle_route']) expect(isComparableScoringRun(run(scenario, { scoring_version: 8 }))).toBe(false)
+  })
+
+  it('trainer 1.20.0 moves the fairness-fix drills to 10, compared only with themselves', () => {
+    const v10 = ['hold_angle', 'flash_swing', 'operator_hold', 'trade_window', 'defuse_decision', 'duel', 'strafe_aim', 'angle_route']
+    const at = (b: string) => Object.fromEntries(v10.map((d) => [d, scoringVersionForTrainer(b, d)]))
+    expect(at('1.19.0')).toEqual({ hold_angle: 8, flash_swing: 8, operator_hold: 4, trade_window: 6, defuse_decision: 9, duel: 6, strafe_aim: 5, angle_route: 9 })
+    expect(at('1.20.0')).toEqual(Object.fromEntries(v10.map((d) => [d, 10])))
+    // Drills whose rules did not change keep their version.
+    expect(['jiggle_peek', 'clear_site', 'head_height', 'strafe_track', 'flick'].map((d) => scoringVersionForTrainer('1.20.0', d))).toEqual([9, 9, 7, 4, 4])
+    for (const scenario of v10) {
+      const next = run(scenario, { scoring_version: 10 }, '2026-12-05T12:00:00Z')
+      const same = run(scenario, { scoring_version: 10 }, '2026-12-04T12:00:00Z')
+      const older = run(scenario, { scoring_version: scoringVersionForTrainer('1.19.0', scenario) }, '2026-12-03T12:00:00Z')
+      expect(isComparableScoringRun(next)).toBe(true)
+      expect(priorTrainingSessions([same, older], next)).toEqual([same])
+    }
+    for (const scenario of ['flick', 'head_height', 'jiggle_peek']) expect(isComparableScoringRun(run(scenario, { scoring_version: 10 }))).toBe(false)
+  })
+
+  it('keeps Learn and Test runs apart from Practise runs (mode in the comparison model, as the API)', () => {
+    expect(trainingComparisonModel({ game: 'valorant', mode: 'practise' })).toBe('game=valorant')
+    expect(trainingComparisonModel({ game: 'valorant', mode: '3d' })).toBe('game=valorant')
+    expect(trainingComparisonModel({ game: 'valorant', mode: 'test' })).toBe('game=valorant;mode=test')
+    expect(trainingComparisonModel({ game: 'valorant', mode: 'learn' })).toBe('game=valorant;mode=learn')
+    const test = run('head_height', { scoring_version: 7, mode: 'test' })
+    const practise = run('head_height', { scoring_version: 7, mode: 'practise' })
+    expect(comparableTrainingRuns(test, practise)).toBe(false)
+    expect(comparableTrainingRuns(test, run('head_height', { scoring_version: 7, mode: 'test' }))).toBe(true)
   })
 
   it('compares Hold the Angle and Flash & Swing version-eight runs only with each other', () => {
