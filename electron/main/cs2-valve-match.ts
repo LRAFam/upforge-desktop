@@ -10,6 +10,8 @@ export interface ValveMatchSummary {
   mapName: string
   demoUrl: string
   fileName: string
+  /** COMPETITIVE / WINGMAN from the GC game type; null when the mode id is not one we know. */
+  gameMode?: string | null
 }
 
 type GameMode = 8 | 10
@@ -59,6 +61,14 @@ export function cs2MapNameFromGameType(gameType: number): string {
   return 'Unknown'
 }
 
+/** Queue from the GC game type's low byte: 8 = Competitive / Premier (5v5 ranked), 10 = Wingman. */
+export function cs2GameModeFromGameType(gameType: number): 'COMPETITIVE' | 'WINGMAN' | null {
+  const mode = gameType & 0xff
+  if (mode === 8) return 'COMPETITIVE'
+  if (mode === 10) return 'WINGMAN'
+  return null
+}
+
 export function buildValveDemoFileName(
   reservationId: bigint,
   tvPort: number,
@@ -91,6 +101,7 @@ export function valveMatchFromProtobuf(matchInfo: CDataGCCStrike15_v2_MatchInfo)
     mapName: cs2MapNameFromGameType(gameType),
     demoUrl,
     fileName: buildValveDemoFileName(reservationId, tvPort, serverIp),
+    gameMode: cs2GameModeFromGameType(gameType),
   }
 }
 
@@ -101,7 +112,7 @@ function normalizeMapName(map: string | null | undefined): string | null {
   return trimmed.startsWith('de_') || trimmed.startsWith('cs_') ? trimmed : `de_${trimmed}`
 }
 
-const SESSION_WINDOW_SEC = 15 * 60
+export const SESSION_WINDOW_SEC = 15 * 60
 
 /**
  * Pick the GC match that best fits a recorded session (time + optional map).

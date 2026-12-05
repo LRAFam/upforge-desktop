@@ -58,7 +58,7 @@ import { startAnalysisPoll, stopActiveAnalysisPoll, getActiveAnalysisPollJobId }
 import { buildAnalysisPipelineDiagnostics } from './analysis-pipeline-diagnostics'
 import { SettingsManager } from './settings-manager'
 import { setupIpcHandlers, setupClipHandlers } from './ipc-handlers'
-import { initFunnelEvents, trackAppOpened, trackLogin, trackFirstMatchSynced } from './funnel-events'
+import { initFunnelEvents, trackAppOpened, trackLogin, trackFirstMatchSynced, trackCs2DemoImport } from './funnel-events'
 import { UpgradeRequiredError } from './errors'
 import { RecordingsStore, riotAccountRole, type PendingRecording } from './recordings-store'
 import { rowTimelineSummary } from './recordings-store-files'
@@ -88,6 +88,11 @@ import { setupCoachFlowDemoHandlers } from './ipc/coach-flow-demo-ipc'
 import { setupCoachFlowLiveHandlers } from './ipc/coach-flow-live-ipc'
 import { resendMatchDataForRetry } from './retry-match-data'
 import { cs2StartingReportMatches } from './cs2-starting-report'
+import { createCs2ImportScheduler, cs2ImportFunnelProps, cs2ImportMessage, cs2ImportNeeded, importRecentCs2Demos, CS2_IMPORT_TARGET } from './cs2-recent-demo-import'
+import { downloadValveMatchDemoForImport, listRecentValveMatchesForImport } from './cs2-valve-demo-downloader'
+import { buildTimelineFromDemo } from './demo-timeline'
+import { resolveCs2LocalPlayerName } from './cs2-player-identity'
+import { shouldDeferHeavyBackgroundWork } from './match-priority-guard'
 import { registerEnemyHabitsIpc } from './ipc/enemy-habits-ipc'
 import { setupGameDataCaptureHandlers } from './ipc/game-data-capture-ipc'
 import { pregameQuery, sanitizePregameContext } from './pregame-view'
@@ -1161,7 +1166,8 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       if (r?.status !== 200 || !r.data?.success) return { ok: false, error: 'unavailable' }
       return { ok: true, report: r.data }
     })
-    ipcMain.handle('starting-report:generate', async (_event, game: unknown) => {
+    ipcMain.handle('starting-report:generate', (_event, game: unknown) => generateStartingReport(game))
+    async function generateStartingReport(game: unknown): Promise<{ ok: true; report: unknown } | { ok: false; error: string }> {
       if (!startingGame(game)) return { ok: false, error: 'invalid_game' }
       if (!mainProcess.authManager.isAuthenticated()) return { ok: false, error: 'signed_out' }
       let body: Record<string, unknown> = {}
@@ -1169,13 +1175,107 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         // CS2: only matches whose demo was parsed on this PC (newest first, max 10).
         // Full match_stats + game_mode per match; known unranked modes (Wingman, Casual…) are left out.
         const matches = cs2StartingReportMatches(mainProcess.recordingsStore.getAll())
-        if (matches.length < 3) return { ok: true, report: { success: true, game, status: 'insufficient', matches_available: matches.length, report: null } }
+        if (matches.length < 3) {
+          // Not enough parsed demos yet: read the player's recent matches from Steam (no recording needed).
+          void cs2Import.run('startup')
+          return { ok: true, report: { success: true, game, status: 'insufficient', matches_available: matches.length, report: null } }
+        }
         body = { matches }
       }
       const r = await mainProcess.authManager.getApi().post(`/api/starting-report/${game}`, body, { validateStatus: () => true, timeout: 120000 }).catch(() => null)
       if (r?.status !== 200 || !r.data?.success) return { ok: false, error: 'unavailable' }
       return { ok: true, report: r.data }
+    }
+
+    // ── CS2 first run: read the player's recent Steam matches (no recording needed) ──
+    // Without this a new CS2 player had no match until they recorded 3 (cs2-recent-demo-import.ts).
+    const cs2Import = createCs2ImportScheduler({
+      userId: () => (mainProcess.authManager.isAuthenticated() ? getActiveUserId() : null),
+      recordings: () => mainProcess.recordingsStore.getAll(),
+      deferHeavy: () => shouldDeferHeavyBackgroundWork(mainProcess.matchPriorityDeps()),
+      runImport: async (shouldStop) => {
+        const customReplayDir = mainProcess.settingsManager.get().cs2DemoDir
+        const localPlayerName = await resolveCs2LocalPlayerName(mainProcess.settingsManager, mainProcess.authManager)
+        const store = mainProcess.recordingsStore
+        return importRecentCs2Demos({
+          list: listRecentValveMatchesForImport,
+          recordings: () => store.getAll(),
+          download: (m) => downloadValveMatchDemoForImport(m, customReplayDir),
+          parse: (demoPath, m) => buildTimelineFromDemo({
+            game: 'cs2', demoPath, localPlayerName,
+            map: m.mapName && m.mapName !== 'Unknown' ? m.mapName : null,
+            gameMode: m.gameMode ?? null,
+            matchStartTime: m.matchTimeSec * 1000,
+            recordingStartTime: m.matchTimeSec * 1000,
+          }),
+          save: (m, timeline) => {
+            // Demo-only row: no video, so nothing to upload or analyse; its stats feed the starting
+            // report, and updateTimeline() runs the focus check that writes the match history.
+            const user = mainProcess.authManager.getUser()
+            const saved = store.add({
+              path: '', clipsOnly: true, clipOnlyReason: 'demo_import', clipCount: 0,
+              riotName: timeline.playerName?.trim() || user?.name?.trim() || '', riotTag: '',
+              game: 'cs2', map: timeline.map ?? (m.mapName !== 'Unknown' ? m.mapName : null), agent: null,
+              gameMode: m.gameMode ?? timeline.gameMode ?? 'COMPETITIVE',
+              matchId: m.matchId, timeline: null,
+              captureRecordingStartTime: m.matchTimeSec * 1000,
+            }, m.matchTimeSec * 1000)
+            store.clearAnalysisPipeline(saved.id)
+            store.updateTimeline(saved.id, { ...timeline, matchId: m.matchId })
+          },
+          shouldStop,
+        })
+      },
+      onResult: (res, trigger) => {
+        log.info(`[CS2Import] ${trigger}: ok=${res.ok} listed=${res.listed} imported=${res.imported} failed=${res.failed}${res.code ? ` code=${res.code}` : ''}`)
+        trackCs2DemoImport(cs2ImportFunnelProps(res, trigger))
+        mainProcess.mainWindow?.webContents.send('cs2:import-status', { running: false, ok: res.ok, imported: res.imported, message: cs2ImportMessage(res) })
+        if (res.imported <= 0) return
+        trackFirstMatchSynced(res.imported, 'cs2')
+        mainProcess.notifyRecordingsUpdated()
+        if (cs2ImportNeeded(mainProcess.recordingsStore.getAll())) return
+        // Enough matches: build the starting report now and tell the player.
+        void (async () => {
+          const gen = await generateStartingReport('cs2')
+          if (!gen.ok) { log.info(`[CS2Import] starting report not generated: ${gen.error}`); return }
+          // The API writes it on its queue: wait until it is stored before telling the player. Asked
+          // again with POST (not GET): the API answers a stored report as is and its job is unique per
+          // player, while a GET would count as the player having opened the report.
+          const isReady = (g: Awaited<ReturnType<typeof generateStartingReport>>) => g.ok && (g.report as { status?: string } | null)?.status === 'ready'
+          let ready = isReady(gen)
+          for (let i = 0; i < 8 && !ready; i++) {
+            await new Promise(r => setTimeout(r, 15_000))
+            if (!mainProcess.authManager.isAuthenticated()) return
+            ready = isReady(await generateStartingReport('cs2'))
+          }
+          if (!ready) { log.info('[CS2Import] starting report not ready after 2 minutes'); return }
+          mainProcess.mainWindow?.webContents.send('starting-report:updated', 'cs2')
+          showAppNotification({
+            title: 'Your CS2 starting report',
+            body: `UpForge read your last ${res.imported >= CS2_IMPORT_TARGET ? res.imported : 'few'} matches from Steam. Open it to see your habits and first focus.`,
+            silent: mainProcess.notifySilent(),
+            deferWhileRecording: true,
+            onClick: () => {
+              mainProcess.focusMainWindow()
+              mainProcess.mainWindow?.webContents.send('app:navigate', '/starting-report/cs2')
+            },
+          })
+        })()
+      },
     })
+    ipcMain.handle('cs2:import-recent', async () => {
+      if (!mainProcess.authManager.isAuthenticated()) return { ok: false, imported: 0, message: 'Sign in first.' }
+      mainProcess.mainWindow?.webContents.send('cs2:import-status', { running: true, ok: true, imported: 0, message: 'Reading your last matches from Steam…' })
+      const res = await cs2Import.run('manual')
+      if (!res) return { ok: true, imported: 0, message: cs2Import.isRunning() ? 'Already reading your matches from Steam…' : 'Your matches are already read.' }
+      return { ok: res.ok, imported: res.imported, message: cs2ImportMessage(res) }
+    })
+    // After the focus sync's first run, so the two don't compete for the network at start. Only for
+    // CS2 players (Steam demos are large); the CS2 starting-report card also starts it when it opens.
+    setTimeout(() => {
+      if (normalizePrimaryGame(mainProcess.settingsManager.get().primaryGame) === 'cs2') void cs2Import.run('startup')
+    }, 90_000)
+
     ipcMain.handle('starting-report:dismiss', async (_event, game: unknown) => {
       if (!startingGame(game) || !mainProcess.authManager.isAuthenticated()) return { ok: false }
       const r = await mainProcess.authManager.getApi().post(`/api/starting-report/${game}/dismiss`, {}, { validateStatus: () => true }).catch(() => null)

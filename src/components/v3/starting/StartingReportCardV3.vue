@@ -10,6 +10,7 @@ import UfButton from '../UfButton.vue'
 import UfSkeleton from '../UfSkeleton.vue'
 import { loadingLine, showStartingCard, startingReportView, type StartingGame } from '../../../lib/starting-report'
 import { useStartingReport } from './useStartingReport'
+import Cs2SteamImportV3 from './Cs2SteamImportV3.vue'
 
 const props = defineProps<{ game: StartingGame; mode: 'home' | 'onboarding' }>()
 const router = useRouter()
@@ -45,6 +46,7 @@ function open() { void router.push(`/starting-report/${props.game}`) }
     <template v-else-if="view.kind === 'insufficient'">
       <p class="uf-t3">Play {{ view.needed - view.available === 1 ? '1 more match' : `${view.needed - view.available} more matches` }} and your starting report appears here.</p>
       <p class="uf-t4">It reads your last matches and shows how you play right now, the habits that showed up most and your first focus.</p>
+      <Cs2SteamImportV3 v-if="game === 'cs2'" @imported="load({ generate: true, retry: true })" />
     </template>
     <template v-else>
       <p class="uf-t4">Your starting report appears here once your recent matches are synced.</p>

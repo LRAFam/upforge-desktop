@@ -9,6 +9,7 @@ import UfButton from '../../components/v3/UfButton.vue'
 import UfSkeleton from '../../components/v3/UfSkeleton.vue'
 import { canStartFocus, insufficientLine, loadingLine, startingReportView, type StartingGame } from '../../lib/starting-report'
 import { useStartingReport } from '../../components/v3/starting/useStartingReport'
+import Cs2SteamImportV3 from '../../components/v3/starting/Cs2SteamImportV3.vue'
 import { ofN } from '../../components/v3/coach-flow/coach-visuals'
 
 const route = useRoute()
@@ -108,6 +109,7 @@ function back() { if (window.history.length > 1) router.back(); else void router
     <template v-else-if="view.kind === 'insufficient'">
       <h1 class="uf-d3">Not enough matches yet</h1>
       <p class="uf-t2" style="max-width: 760px">{{ insufficientLine(game, view.available, view.needed) }}</p>
+      <Cs2SteamImportV3 v-if="game === 'cs2'" @imported="load({ generate: true, retry: true })" />
     </template>
 
     <template v-else>

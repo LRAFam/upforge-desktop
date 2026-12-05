@@ -60,6 +60,8 @@ export type FunnelEventName =
   | 'warmup_prompt_shown'
   | 'warmup_prompt_started'
   | 'warmup_prompt_declined'
+  // CS2 first run: recent Steam matches read without recording (cs2-recent-demo-import.ts)
+  | 'cs2_demo_import'
 
 export async function trackFunnelEvent(
   event: FunnelEventName,
@@ -259,8 +261,13 @@ export function trackPostgameOpened(game: string): void {
 }
 
 /** Board 11b: the first free match note synced (server keeps it once per user). */
-export function trackFirstMatchSynced(uploaded: number): void {
-  if (uploaded > 0) void trackFunnelEvent('first_match_synced', { uploaded })
+export function trackFirstMatchSynced(uploaded: number, game?: string): void {
+  if (uploaded > 0) void trackFunnelEvent('first_match_synced', game ? { uploaded, game } : { uploaded })
+}
+
+/** CS2 first run: one import run from Steam's recent matches (counts and a known code only). */
+export function trackCs2DemoImport(props: Record<string, string | number>): void {
+  void trackFunnelEvent('cs2_demo_import', props)
 }
 
 const MATCH_REPORT_GAMES = new Set(['valorant', 'lol', 'cs2', 'deadlock'])

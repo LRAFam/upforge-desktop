@@ -416,7 +416,7 @@ export interface PendingRecording {
   pipelineDeferReason?: 'recording' | null
   pipelineArchiveOnly?: boolean
   clipsOnly?: boolean
-  clipOnlyReason?: 'clips_only_mode' | 'no_recording'
+  clipOnlyReason?: 'clips_only_mode' | 'no_recording' | 'demo_import'
   clipCount?: number
   matchId?: string | null
   onboardingBonus?: boolean
@@ -1058,6 +1058,10 @@ declare global {
         generateStartingReport: (game: import('./lib/starting-report').StartingGame) => Promise<{ ok: true; report: import('./lib/starting-report').StartingReportResponse } | { ok: false; error: string }>
         dismissStartingReport: (game: import('./lib/starting-report').StartingGame) => Promise<{ ok: boolean }>
         startStartingFocus: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => Promise<{ ok: boolean; focus?: unknown }>
+        /** CS2 first run: read the player's recent Steam matches (no recording needed). */
+        importCs2Recent?: () => Promise<{ ok: boolean; imported: number; message: string }>
+        onCs2ImportStatus?: (cb: (status: { running: boolean; ok: boolean; imported: number; message: string }) => void) => () => void
+        onStartingReportUpdated?: (cb: (game: string) => void) => () => void
         /** Stored match reports, newest first. Ranked only unless `everyQueue` (adds Unrated, Swiftplay…). */
         listMatchReports: (limit?: number, opts?: { everyQueue?: boolean }) => Promise<{ ok: true; reports: Array<{ match_id: string; played_at: string | null; map: string | null; agent: string | null; won: boolean | null; score: { ally: number; enemy: number } | null; headline: string | null; notes_source: string | null; game_mode?: string | null; queue?: string | null; upforge_score?: number | null }> } | { ok: false; error: string }>
         syncFocus: () => Promise<import('./lib/focus').FocusSyncResult | null>

@@ -48,7 +48,7 @@ function preferRecordingEntry(a: PendingRecording, b: PendingRecording): Pending
 
 export type RecordingPipelineStatus = 'pending' | 'uploading' | 'analysing'
 export type PipelineDeferReason = 'recording'
-export type ClipOnlyReason = 'clips_only_mode' | 'no_recording'
+export type ClipOnlyReason = 'clips_only_mode' | 'no_recording' | 'demo_import'
 
 export interface PendingRecording {
   id: string
