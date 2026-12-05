@@ -301,3 +301,18 @@ describe('email verification at sign-in', () => {
     expect(await auth.resendVerificationEmail('ada@example.com')).toEqual({ ok: false, error: 'Too many requests. Wait a few minutes, then try again.' })
   })
 })
+
+describe('desktop client headers', () => {
+  it('marks every API call as the desktop app (report views count as desktop, not web)', async () => {
+    const auth = new AuthManager()
+    let headers: Record<string, unknown> = {}
+    auth.getApi().defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      headers = { client: config.headers?.get?.('X-Client'), version: config.headers?.get?.('X-Client-Version') }
+      return { status: 200, statusText: '', data: { success: true }, headers: {}, config }
+    }
+    await auth.getApi().get('/api/starting-report/valorant')
+    expect(headers.client).toBe('desktop')
+    expect(typeof headers.version).toBe('string')
+    expect(headers.version).not.toBe('')
+  })
+})

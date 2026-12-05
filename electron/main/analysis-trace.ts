@@ -13,9 +13,13 @@ export interface AnalysisJobTrace {
 
 let lastJob: AnalysisJobTrace | null = null
 
-/** Header the API stores on the job (`client_version`). */
+/**
+ * Headers on every desktop API call: the app version the API stores on the job (`client_version`), and
+ * `X-Client: desktop` so the API counts report views and results from the app as desktop, not web
+ * (main-process calls carry no Electron user agent).
+ */
 export function clientVersionHeaders(): Record<string, string> {
-  return { 'X-Client-Version': APP_VERSION }
+  return { 'X-Client': 'desktop', 'X-Client-Version': APP_VERSION }
 }
 
 /** Remember the job a presign just created. */
