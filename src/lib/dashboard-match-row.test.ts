@@ -56,3 +56,11 @@ describe('recordingRowStats', () => {
     })
   })
 })
+
+describe('recordingPipelineLabel (CS2 Steam import)', () => {
+  it('labels a CS2 match read from Steam as stats only', async () => {
+    const { recordingPipelineLabel } = await import('./dashboard-match-row')
+    const rec = { id: 'a', game: 'cs2', path: '', clipsOnly: true, clipOnlyReason: 'demo_import' } as unknown as PendingRecording
+    expect(recordingPipelineLabel(rec, {})).toBe('From Steam · stats only')
+  })
+})

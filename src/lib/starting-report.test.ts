@@ -112,8 +112,9 @@ describe('shares in the coach sentences (audit 2 Nov)', () => {
 
 describe('insufficientLine', () => {
   it('tells CS2 players the report needs demos parsed on this PC', () => {
-    expect(insufficientLine('cs2', 0, 3)).toBe('Your CS2 report reads match demos parsed on this PC, and it needs 3. None are ready yet. Record 3 more CS2 matches with UpForge open; each demo is read after the match.')
-    expect(insufficientLine('cs2', 2, 3)).toContain('2 are ready. Record 1 more CS2 match')
+    // No recording needed: the app reads the recent matches Steam still has (Steam open, CS2 closed).
+    expect(insufficientLine('cs2', 0, 3)).toBe('Your CS2 report reads the demos of your last ranked matches, and it needs 3. None are ready yet. UpForge reads your recent matches from Steam while Steam is open and CS2 is closed, and every match you play with UpForge open adds one.')
+    expect(insufficientLine('cs2', 2, 3)).toContain('2 are ready.')
   })
   it('keeps the plain line for the other games', () => {
     expect(insufficientLine('valorant', 1, 3)).toBe('We found 1 match. Play 2 more and your starting report is written automatically.')

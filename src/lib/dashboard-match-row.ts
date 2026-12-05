@@ -97,6 +97,8 @@ export function recordingPipelineLabel(
 ): string | null {
   if (rec.clipsOnly) {
     if (rec.clipOnlyReason === 'clips_only_mode') return 'Highlights only'
+    // CS2 match read from Steam's recent matches (no recording): stats only.
+    if (rec.clipOnlyReason === 'demo_import') return 'From Steam · stats only'
     return 'Highlights saved'
   }
   if (isAnalyseDeferredForMatch(rec)) {

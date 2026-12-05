@@ -154,6 +154,18 @@ const api = {
     generateStartingReport: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => ipcRenderer.invoke('starting-report:generate', game),
     dismissStartingReport: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => ipcRenderer.invoke('starting-report:dismiss', game),
     startStartingFocus: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => ipcRenderer.invoke('starting-report:start-focus', game),
+    /** CS2 first run: read the player's recent Steam matches (no recording needed). */
+    importCs2Recent: () => ipcRenderer.invoke('cs2:import-recent'),
+    onCs2ImportStatus: (cb: (status: { running: boolean; ok: boolean; imported: number; message: string }) => void) => {
+      const listener = (_e: unknown, status: { running: boolean; ok: boolean; imported: number; message: string }) => cb(status)
+      ipcRenderer.on('cs2:import-status', listener)
+      return () => { ipcRenderer.removeListener('cs2:import-status', listener) }
+    },
+    onStartingReportUpdated: (cb: (game: string) => void) => {
+      const listener = (_e: unknown, game: string) => cb(game)
+      ipcRenderer.on('starting-report:updated', listener)
+      return () => { ipcRenderer.removeListener('starting-report:updated', listener) }
+    },
     syncFocus: () => ipcRenderer.invoke('focus:sync'),
     onFocusUpdated: (cb: (payload: unknown) => void) => {
       const listener = (_e: unknown, payload: unknown) => cb(payload)

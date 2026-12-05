@@ -1,4 +1,4 @@
-import { ref, watch, type Ref } from 'vue'
+import { getCurrentInstance, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import type { StartingGame, StartingReportResponse } from '../../../lib/starting-report'
 import { readCache, writeCache } from '../../../lib/stale-cache'
 
@@ -45,6 +45,10 @@ export function useStartingReport(game: Ref<StartingGame>) {
     if (data.value) data.value = { ...data.value, dismissed: true }
     await window.api?.app?.dismissStartingReport?.(game.value).catch(() => null)
   }
+
+  // Main built a report on its own (CS2: after reading recent matches from Steam): show it.
+  const off = window.api?.app?.onStartingReportUpdated?.((g) => { if (g === game.value) void load() })
+  if (off && getCurrentInstance()) onBeforeUnmount(off)
 
   return { data, loading, generating, load, dismiss }
 }

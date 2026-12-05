@@ -279,6 +279,15 @@ export async function downloadCs2ValveDemoForSession(opts: {
     return { ok: false, error: CS2_DEMO_NO_MATCH_MESSAGE, code }
   }
 
+  return downloadValveMatchDemo(match, downloadDir, opts.onProgress)
+}
+
+/** Download one GC-listed match's demo into `downloadDir` (kept if it is already there). */
+async function downloadValveMatchDemo(
+  match: ValveMatchSummary,
+  downloadDir: string,
+  onProgress?: ValveDemoDownloadProgressHandler,
+): Promise<ValveDemoDownloadResult> {
   const demoPath = path.join(downloadDir, `${match.fileName}.dem`)
   if (fs.existsSync(demoPath)) {
     return { ok: true, demoPath, match }
@@ -286,7 +295,7 @@ export async function downloadCs2ValveDemoForSession(opts: {
 
   try {
     log.info('[CS2ValveDemo] Downloading', match.demoUrl, '→', demoPath)
-    await downloadValveDemoArchive(match.demoUrl, demoPath, opts.onProgress)
+    await downloadValveDemoArchive(match.demoUrl, demoPath, onProgress)
     return { ok: true, demoPath, match }
   } catch (err) {
     const message = err instanceof Error && err.name === 'TimeoutError'
@@ -297,4 +306,38 @@ export async function downloadCs2ValveDemoForSession(opts: {
     try { fs.unlinkSync(demoPath) } catch { /* ignore */ }
     return { ok: false, error: message, code: 'download_failed' }
   }
+}
+
+/**
+ * The account's recent Valve matchmaking matches (newest demos Steam still serves), with no
+ * recorded session needed. Used by the first-run import (cs2-recent-demo-import.ts).
+ */
+export async function listRecentValveMatchesForImport(): Promise<
+  { ok: true; matches: ValveMatchSummary[] } | { ok: false; code: ValveDemoFailureCode; error: string }
+> {
+  if (!IS_WIN) return { ok: false, error: 'Valve demo download is only supported on Windows.', code: 'unsupported' }
+  if (!(await isSteamRunning())) return { ok: false, error: 'Open Steam and sign in to allow demo retrieval.', code: 'steam_offline' }
+  try {
+    return { ok: true, matches: await listRecentValveMatches() }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    const code = err instanceof ValveDemoError ? err.code : 'gc_failed'
+    // boiler's NoMatchesFound: the account has no recent MM matches — nothing to import, not an error.
+    if (code === 'no_match') return { ok: true, matches: [] }
+    log.warn('[CS2ValveDemo] GC list for import failed:', code, message)
+    return { ok: false, error: message, code }
+  }
+}
+
+/** Download a listed match's demo into the CS2 replay folder (first-run import). */
+export async function downloadValveMatchDemoForImport(
+  match: ValveMatchSummary,
+  customReplayDir?: string,
+  onProgress?: ValveDemoDownloadProgressHandler,
+): Promise<ValveDemoDownloadResult> {
+  if (!IS_WIN) return { ok: false, error: 'Valve demo download is only supported on Windows.', code: 'unsupported' }
+  const downloadDir = await getCs2ValveDemoDownloadDir(customReplayDir)
+  if (!downloadDir) return { ok: false, error: 'CS2 install folder not found.', code: 'no_cs2_dir' }
+  fs.mkdirSync(downloadDir, { recursive: true })
+  return downloadValveMatchDemo(match, downloadDir, onProgress)
 }

@@ -170,12 +170,12 @@ export function loadingLine(game: StartingGame): string {
 
 /**
  * "Not enough matches" line. CS2 is different: the API can't fetch CS2 matches, so the report reads
- * demos parsed on this PC (main sends at most 10), and only recorded matches get a parsed demo.
+ * demos parsed on this PC (main sends at most 10): recent matches read from Steam plus recorded ones.
  */
 export function insufficientLine(game: StartingGame, available: number, needed: number): string {
   const more = Math.max(1, needed - available)
   if (game === 'cs2') {
-    return `Your CS2 report reads match demos parsed on this PC, and it needs ${needed}. ${available === 0 ? 'None are ready yet' : `${available} ${available === 1 ? 'is' : 'are'} ready`}. Record ${more === 1 ? '1 more CS2 match' : `${more} more CS2 matches`} with UpForge open; each demo is read after the match.`
+    return `Your CS2 report reads the demos of your last ranked matches, and it needs ${needed}. ${available === 0 ? 'None are ready yet' : `${available} ${available === 1 ? 'is' : 'are'} ready`}. UpForge reads your recent matches from Steam while Steam is open and CS2 is closed, and every match you play with UpForge open adds one.`
   }
   return `We found ${plural(available, 'match', 'matches')}. Play ${more === 1 ? '1 more' : `${more} more`} and your starting report is written automatically.`
 }

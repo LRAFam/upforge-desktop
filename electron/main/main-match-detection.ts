@@ -2400,7 +2400,8 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
 
       mainProcess.logActivity(`Match detected (${gameMode}${modeConfident ? '' : '?'}) — starting recording`)
       log.info(`[GameDetector] Match confirmed! gameMode=${gameMode} confident=${modeConfident} matchStartTime=${matchStartTime}`)
-      if (game === 'valorant') trackMatchDetected('valorant')
+      // Every game: CS2 / League / Deadlock detection was not measured before.
+      trackMatchDetected(game)
       mainProcess.beginMatchPerformanceMode({ holdPostMatch: true })
 
       if (isStale() || mainProcess.matchHandled) return
