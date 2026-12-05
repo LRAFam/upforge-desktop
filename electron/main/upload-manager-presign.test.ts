@@ -78,12 +78,14 @@ it('carries the exact focus through completion, archive analysis and retry witho
   expect(calls.at(-1)?.body).not.toHaveProperty('focus_areas')
 })
 
-it('sends X-Client-Version on desktop submission API calls', async () => {
+it('sends X-Client-Version and X-Client on desktop submission API calls', async () => {
   const http = await import('node:http')
   const { APP_VERSION } = await import('./app-version')
   const seen: Array<string | undefined> = []
+  const client: Array<string | undefined> = []
   const server = http.createServer((req, res) => {
     seen.push(req.headers['x-client-version'] as string | undefined)
+    client.push(req.headers['x-client'] as string | undefined)
     req.resume()
     req.on('end', () => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"job_id":"job-v"}') })
   })
@@ -94,6 +96,7 @@ it('sends X-Client-Version on desktop submission API calls', async () => {
     const internal = manager as unknown as { _apiPostOnce: (url: string, body: string, token: string) => Promise<unknown> }
     await internal._apiPostOnce(`http://127.0.0.1:${port}/api/desktop-submissions/presign`, '{}', 'test')
     expect(seen).toEqual([APP_VERSION])
+    expect(client).toEqual(['desktop'])
   } finally {
     server.close()
   }

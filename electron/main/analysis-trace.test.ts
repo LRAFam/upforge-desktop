@@ -11,8 +11,8 @@ import {
 afterEach(() => resetAnalysisTraceForTests())
 
 describe('analysis trace ids', () => {
-  it('sends the app version on API calls', () => {
-    expect(clientVersionHeaders()).toEqual({ 'X-Client-Version': APP_VERSION })
+  it('sends the app version and the desktop client on API calls', () => {
+    expect(clientVersionHeaders()).toEqual({ 'X-Client': 'desktop', 'X-Client-Version': APP_VERSION })
   })
 
   it('remembers only the latest analysis job', () => {
