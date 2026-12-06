@@ -2,7 +2,7 @@
  * Progress v3 "Your playstyle": rows built only from numbers the API already computed
  * (GET /api/progress/playstyle-profile, GET /api/skill-profile). Nothing is estimated here.
  */
-import { gamesCheckedLabel } from '../../../lib/count-defs'
+import { gamesCheckedLabel } from '../../../lib/count-labels'
 
 export interface PlaystyleProfileLike {
   matches_tracked: number
