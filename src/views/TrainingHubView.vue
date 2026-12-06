@@ -2580,6 +2580,7 @@ const CATEGORY_ICON: Record<string, string> = {
       <template v-if="activeTab === 'leaderboards'">
         <TrainingLeaderboardsTab
           @play="(p) => launchDrill({ scenario: p.scenario, difficulty: p.difficulty as AssignedDrill['difficulty'], duration_seconds: p.duration_seconds, weakness: '', weakness_score: 0, reason: '' })"
+          :sessions="apiHistory?.sessions ?? null"
         />
       </template>
 

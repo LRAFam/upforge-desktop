@@ -10,6 +10,7 @@ import * as practice from '../v3/practice/practice-v3'
 import * as focusDrills from '../v3/practice/focus-drills'
 import * as focusHelpers from '../../lib/focus'
 import * as metrics from '../../lib/training-result-metrics'
+import * as lbStart from './leaderboard-start'
 import * as rankUpLib from '../../lib/rank-up-challenge'
 import { useManualTrainerLaunch } from '../../composables/useManualTrainerLaunch'
 import { launchTrainer } from '../../lib/trainer-launch'
@@ -36,6 +37,7 @@ function component(file: string, props: Record<string, unknown> = {}, emit: (...
       if (id.endsWith('/trainer-scenarios')) return scenarios
       if (id.endsWith('/practice-v3')) return practice
       if (id.endsWith('/training-result-metrics')) return metrics
+      if (id.endsWith('/leaderboard-start')) return lbStart
       if (id.endsWith('/training-icons')) return { scenarioIconUrl: () => '', TRAINING_ARTWORK: {} }
       if (id.endsWith('/usePrimaryGame')) return { usePrimaryGame: () => ({ primaryGame: vue.ref('valorant') }) }
       if (id.endsWith('/stale-cache')) return { readCache: () => null }

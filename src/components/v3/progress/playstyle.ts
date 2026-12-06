@@ -26,7 +26,8 @@ const rec = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 const PCT_ROWS: Array<{ key: string; label: string; of: string; combat?: boolean }> = [
   { key: 'first_blood_got_rate_pct', label: 'Opening duels won', of: 'of opening duels you took part in', combat: true },
   { key: 'first_death_rate_pct', label: 'First to die', of: 'of rounds' },
-  { key: 'untraded_death_rate_pct', label: 'Deaths with no trade', of: 'of your deaths', combat: true },
+  // isolated deaths: no teammate close enough to trade. Not the same as "Deaths traded" (a teammate killed your killer).
+  { key: 'untraded_death_rate_pct', label: 'Died with no teammate close', of: 'of your deaths', combat: true },
   { key: 'eco_sheriff_rate_pct', label: 'Sheriff on eco rounds', of: 'of eco rounds' },
 ]
 

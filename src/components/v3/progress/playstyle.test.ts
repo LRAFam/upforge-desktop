@@ -18,7 +18,7 @@ describe('playstyle rows', () => {
     expect(playstyleRows(profile).map(r => [r.label, r.value, r.pct])).toEqual([
       ['Opening duels won', '48%', 48],
       ['First to die', '14%', 14],
-      ['Deaths with no trade', '36%', 36],
+      ['Died with no teammate close', '36%', 36],
       ['Sheriff on eco rounds', '25%', 25],
       ['K/D', '0.93', null],
       ['Utility per round', '2.0', null],

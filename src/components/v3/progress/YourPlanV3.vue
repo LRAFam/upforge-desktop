@@ -47,7 +47,7 @@ const openRoadmap = () => void openWebFeature('/improvement-roadmap')
       <span v-if="plan.focusTopic" class="uf-t3">This week: {{ plan.focusTopic }}</span>
       <span v-if="plan.whyItMatters" class="uf-t4 yp3-why">{{ plan.whyItMatters }}</span>
       <template v-if="plan.goals.length">
-        <span class="uf-t4">{{ done }} of {{ plan.goals.length }} goals done this week</span>
+        <span class="uf-t4">{{ done }} of {{ plan.goals.length }} goals done this week · numbers in a goal are from when your plan was made</span>
         <ul class="yp3-goals">
           <li v-for="(g, i) in plan.goals" :key="i" class="yp3-goal" :class="{ 'is-done': g.done }">
             <span class="yp3-mark" aria-hidden="true"><UfIcon v-if="g.done" name="check" :size="12" /></span>

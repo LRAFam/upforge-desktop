@@ -4,7 +4,8 @@ import { trainerScenariosForGame, type TrainerScenarioKey } from '../../lib/trai
 import { TRAINER_BOARD_DIFFICULTIES, TRAINER_BOARD_DURATIONS } from '../../lib/manual-trainer-options'
 import { usePrimaryGame } from '../../composables/usePrimaryGame'
 import { TRAINING_ARTWORK } from '../../lib/training-icons'
-import type { ProfileData, TrainerLeaderboardEntry } from '../../env.d.ts'
+import type { ProfileData, TrainerLeaderboardEntry, TrainingHistory } from '../../env.d.ts'
+import { leaderboardStart } from './leaderboard-start'
 import { playerIdentity, type PlayerIdentity } from '../../lib/player-identity'
 import { readCache } from '../../lib/stale-cache'
 import { leaderboardStatLine } from '../../lib/training-result-metrics'
@@ -23,6 +24,8 @@ import '../v3/practice/practice-v3.css'
 /** Play the drill with exactly the difficulty and length the board is filtered to. */
 export interface LeaderboardPlay { scenario: TrainerScenarioKey; difficulty: string; duration_seconds: number }
 const emit = defineEmits<{ play: [settings: LeaderboardPlay] }>()
+/** The player's runs (newest decides which board opens: leaderboard-start.ts). */
+const props = defineProps<{ sessions?: TrainingHistory['sessions'] | null }>()
 function playTheseSettings() {
   emit('play', { scenario: activeScenario.value, difficulty: difficulty.value, duration_seconds: durationSeconds.value })
 }
@@ -32,13 +35,14 @@ const RANKING_RULE = 'Ranked by each player’s best score with these settings. 
 
 const PERIOD_TABS = [{ key: 'week', label: 'This week' }, { key: 'month', label: 'This month' }, { key: 'all', label: 'All time' }]
 
-const activeScenario = ref<TrainerScenarioKey>('flick')
 // Valorant-only drills are left out of the picker for other primary games.
 const { primaryGame } = usePrimaryGame()
 const pickerScenarios = computed(() => trainerScenariosForGame(primaryGame.value))
+const start = leaderboardStart(props.sessions, pickerScenarios.value.map(s => s.key))
+const activeScenario = ref<TrainerScenarioKey>(start.scenario as TrainerScenarioKey)
 const activePeriod = ref<'week' | 'month' | 'all'>('week')
-const difficulty = ref('medium')
-const durationSeconds = ref(60)
+const difficulty = ref(start.difficulty)
+const durationSeconds = ref(start.duration_seconds)
 const entries = ref<TrainerLeaderboardEntry[]>([])
 const loading = ref(false)
 const you = ref<LeaderboardYouRow | null>(null)
