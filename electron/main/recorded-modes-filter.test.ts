@@ -163,3 +163,14 @@ describe('Other modes switch', () => {
     expect(migrateRecordedModesByGame(undefined, { valorant: named }).valorant).not.toContain('OTHER')
   })
 })
+
+describe('isWarmupMode (no "not recorded" banner for the Range)', () => {
+  it('is true only for the VALORANT Range', async () => {
+    const { isWarmupMode } = await import('./recorded-modes-filter')
+    expect(isWarmupMode('valorant', 'SHOOTING_RANGE')).toBe(true)
+    expect(isWarmupMode('valorant', 'shooting_range')).toBe(true)
+    expect(isWarmupMode('valorant', 'DEATHMATCH')).toBe(false)
+    expect(isWarmupMode('cs2', 'SHOOTING_RANGE')).toBe(false)
+    expect(isWarmupMode('valorant', null)).toBe(false)
+  })
+})

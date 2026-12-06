@@ -19,7 +19,7 @@ import { resolveReadyRecordingPath, resolveReadyRecordingPathDetailed } from './
 import { shouldRelaunchAfterFinalize } from './obs-watchdog-policy'
 import { isObsProcessRunning } from './obs-process'
 import { decideRiotAccountSwitch, riotSwitchNotice } from './riot-account-switch'
-import { isModeFilteredOut, getRecordedModesForGame, recordableModesForGame, normalizeCs2GameMode, modeSkippedMessage } from './recorded-modes-filter'
+import { isModeFilteredOut, getRecordedModesForGame, recordableModesForGame, normalizeCs2GameMode, modeSkippedMessage, isWarmupMode } from './recorded-modes-filter'
 import type { LolCaptureContext } from './lol-account-identity'
 import { probeLolLcu, resolveLolFilterMode } from './lol-lcu-api'
 import { gameLabel, idleTooltip, normalizeGameId as normalizePrimaryGame, resolveGameMode, resolveMapLabel } from './game-config'
@@ -2326,8 +2326,10 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
       if (isModeFilteredOut(recordedModes, gameMode, allRecordableModes)) {
         log.info(`[GameDetector] Skipping recording — mode is ${gameMode} (recordedModes=${recordedModes.join(',')})`)
         mainProcess.logActivity(`Mode ${gameMode} not in recorded modes (${recordedModes.join(', ')}) — skipped`)
-        mainProcess.notifyRecordingUx(modeSkippedMessage(game, gameMode ?? ''))
-        mainProcess.rememberSkippedMatch(game, modeSkippedMessage(game, gameMode ?? ''))
+        if (!isWarmupMode(game, gameMode)) {
+          mainProcess.notifyRecordingUx(modeSkippedMessage(game, gameMode ?? ''))
+          mainProcess.rememberSkippedMatch(game, modeSkippedMessage(game, gameMode ?? ''))
+        }
         mainProcess.tray?.setToolTip(idleTooltip(game))
         await rearmGameDetection(game, true)
         return

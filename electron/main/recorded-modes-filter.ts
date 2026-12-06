@@ -155,6 +155,14 @@ export function isOtherMode(game: string, gameMode: string): boolean {
   return all.includes(OTHER_MODES) && !all.includes(gameMode)
 }
 
+/**
+ * Warm-up modes (VALORANT's Range) are never coached, and Practice sends players there on purpose,
+ * so skipping them is expected: no "not recorded" banner or notification for these.
+ */
+export function isWarmupMode(game: string, gameMode: string | null | undefined): boolean {
+  return game === 'valorant' && (gameMode ?? '').toUpperCase() === 'SHOOTING_RANGE'
+}
+
 /** @deprecated Prefer isModeFilteredOut with VALORANT_RECORDABLE_MODES */
 export function isValorantModeFilteredOut(
   recordedModes: string[],

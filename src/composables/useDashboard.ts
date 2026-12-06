@@ -254,9 +254,18 @@ function createDashboard(opts: DashboardOptions = {}) {
   const warning = ref<string | null>(null)
   const warningAction = ref<{ label: string; route: string } | null>(null)
   /** Why the latest match was not recorded — stays until dismissed (saved in settings). */
-  const skippedMatchNotice = ref<{ game: string; message: string; at: number } | null>(null)
+  // Seeded from the screen cache so the banner is there on first paint instead of dropping in after
+  // settings load and pushing the page down under the player's cursor.
+  const SKIPPED_KEY = 'home:skipped-match'
+  const skippedMatchNotice = ref<{ game: string; message: string; at: number } | null>(
+    readCache<{ game: string; message: string; at: number } | null>(SKIPPED_KEY)?.value ?? null,
+  )
+  function setSkippedMatchNotice(n: { game: string; message: string; at: number } | null) {
+    skippedMatchNotice.value = n
+    writeCache(SKIPPED_KEY, n)
+  }
   function dismissSkippedMatchNotice() {
-    skippedMatchNotice.value = null
+    setSkippedMatchNotice(null)
     void window.api.settings.save({ lastSkippedMatch: null }).catch(() => {})
   }
   const bulkUploading = ref(false)
@@ -1612,7 +1621,7 @@ function createDashboard(opts: DashboardOptions = {}) {
       lastSkippedMatch?: { game: string; message: string; at: number } | null
     } | null)
     if (savedSettings?.lastInsight) savedLastInsight.value = normalizeLastInsight(savedSettings.lastInsight)
-    skippedMatchNotice.value = savedSettings?.lastSkippedMatch ?? null
+    setSkippedMatchNotice(savedSettings?.lastSkippedMatch ?? null)
     skillProfile.value = savedSettings?.skillProfile ?? null
     skillProfilePrevious.value = savedSettings?.skillProfilePrevious ?? null
     void maybeShowDiskMigrationHint()
@@ -1780,7 +1789,7 @@ function createDashboard(opts: DashboardOptions = {}) {
     life.own(window.api.on('recording:match-skipped', (...args: unknown[]) => {
       const data = args[0] as { game?: string; message?: string; at?: number } | null
       if (data?.message && data.game && typeof data.at === 'number') {
-        skippedMatchNotice.value = { game: data.game, message: data.message, at: data.at }
+        setSkippedMatchNotice({ game: data.game, message: data.message, at: data.at })
       }
     }))
     life.own(window.api.on('recording:starting', (...args: unknown[]) => {
