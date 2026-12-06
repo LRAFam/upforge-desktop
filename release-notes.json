@@ -1,41 +1,81 @@
 [
   {
-    "version": "3.4.48",
-    "date": "2026-12-08",
+    "version": "3.4.49",
+    "date": "2026-12-09",
     "kind": "highlight",
     "headline": "Your peak rank, faster reviews and drills you can pick back up.",
-    "hero": "3.4.48/hero.webp",
+    "hero": "3.4.49/hero.webp",
     "highlights": [
       {
         "label": "Progress",
         "title": "See how far you are from your peak",
         "line": "Your best rank stays on the chart, so you always know how close you are. Games we didn't track show as a dashed line.",
-        "media": { "image": "3.4.48/TODO-capture-progress.webp" },
-        "action": { "label": "Open Progress", "route": "/stats" }
+        "media": {
+          "image": "3.4.49/TODO-capture-progress.webp"
+        },
+        "action": {
+          "label": "Open Progress",
+          "route": "/stats"
+        }
       },
       {
         "label": "Match review",
         "title": "Jump straight to the round that mattered",
         "line": "Round jumps land on the right round. Ask AI about the whole match or just that one round.",
-        "media": { "image": "3.4.48/TODO-capture-match-review.webp" },
-        "action": { "label": "Review a match", "route": "/recordings" }
+        "media": {
+          "image": "3.4.49/TODO-capture-match-review.webp"
+        },
+        "action": {
+          "label": "Review a match",
+          "route": "/recordings"
+        }
       },
       {
         "label": "Practice",
         "title": "Pick a drill back up after you tab out",
         "line": "Switched windows mid-drill? Restart it from Practice. The pause screen shows which keys resume or quit.",
-        "media": { "image": "3.4.48/practice.webp" },
-        "action": { "label": "Start a drill", "route": "/training" }
+        "media": {
+          "image": "3.4.49/practice.webp"
+        },
+        "action": {
+          "label": "Start a drill",
+          "route": "/training"
+        }
       }
     ],
     "alsoTitle": "Fixes from player feedback",
     "also": [
-      { "area": "Matches", "text": "Every row says what to do next. Search finds older games by map or date." },
-      { "area": "Storage", "text": "A warning before your disk fills up. Nothing is deleted without asking." },
-      { "area": "Cloud", "text": "See the size before saving, and live progress while it uploads." },
-      { "area": "Replays", "text": "Replay sync shows its status in Settings → Recording, with Try now." },
-      { "area": "Help", "text": "New Help page in the sidebar. Open this window from there any time." }
+      {
+        "area": "Practice",
+        "text": "New Spray Control drill (beta) in the aim group."
+      },
+      {
+        "area": "Matches",
+        "text": "Every row says what to do next. Search finds older games by map or date."
+      },
+      {
+        "area": "Storage",
+        "text": "A warning before your disk fills up. Nothing is deleted without asking."
+      },
+      {
+        "area": "Cloud",
+        "text": "See the size before saving, and live progress while it uploads."
+      },
+      {
+        "area": "Replays",
+        "text": "Replay sync shows its status in Settings → Recording, with Try now."
+      },
+      {
+        "area": "Help",
+        "text": "New Help page in the sidebar. Open this window from there any time."
+      }
     ]
+  },
+  {
+    "version": "3.4.48",
+    "date": "2026-12-06",
+    "kind": "minor",
+    "summary": "New Spray Control drill (beta) in Practice."
   },
   {
     "version": "3.4.47",
