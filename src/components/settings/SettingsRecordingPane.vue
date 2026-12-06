@@ -192,9 +192,12 @@ const statusItems = computed<StatusItem[]>(() => {
       <SettingsRow label="Record full match VODs" hint="Off = replay-buffer kill clips only. No AI match coaching without a VOD.">
         <SettingsToggle label="Record full match VODs" :on="settings.fullMatchRecording !== false" @click="toggleFullMatchRecording()" />
       </SettingsRow>
-      <SettingsRow label="Use VALORANT match replays" hint="After a match, UpForge downloads the match replay from Riot (like the in-game Replay button) and uploads it so coaching can see every player's movement and utility. Competitive, Unrated, Swiftplay and Premier.">
+      <SettingsRow label="Use VALORANT match replays" hint="After a match, UpForge downloads the match replay from Riot (like the in-game Replay button) and uploads it so coaching can see every player's movement and utility. Competitive and Premier.">
         <template #below><ValorantReplaySyncStatus :enabled="settings.valorantReplayUpload !== false" /></template>
         <SettingsToggle label="Use VALORANT match replays" :on="settings.valorantReplayUpload !== false" @click="settings.valorantReplayUpload = settings.valorantReplayUpload === false; debouncedSave()" />
+      </SettingsRow>
+      <SettingsRow v-if="settings.valorantReplayUpload !== false" label="Also sync Unrated and Swiftplay replays" hint="Off by default. These count toward your monthly replay limit.">
+        <SettingsToggle label="Also sync Unrated and Swiftplay replays" :on="settings.valorantReplayOtherModes === true" @click="settings.valorantReplayOtherModes = settings.valorantReplayOtherModes !== true; debouncedSave()" />
       </SettingsRow>
     </SettingsSection>
 
