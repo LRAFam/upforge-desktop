@@ -6,13 +6,16 @@
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { usePrimaryGame } from '../../../composables/usePrimaryGame'
-import { switcherView, type SwitcherInput } from './account-switcher'
+import { switcherView, withTimeout, type SwitcherInput } from './account-switcher'
+import { readCache, writeCache } from '../../../lib/stale-cache'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; manage: [] }>()
 
 const { primaryGame } = usePrimaryGame()
-const input = ref<SwitcherInput>({})
+// Last answer per game draws at once; the request then refreshes it.
+const cacheKey = (game: string) => `accounts-menu:${game}`
+const input = ref<SwitcherInput>(readCache<SwitcherInput>(cacheKey(primaryGame.value))?.value ?? {})
 const loading = ref(false)
 const failed = ref(false)
 const actingId = ref<number | null>(null)
@@ -20,33 +23,47 @@ const actionError = ref<string | null>(null)
 const view = computed(() => switcherView(primaryGame.value, input.value))
 const root = ref<HTMLElement | null>(null)
 
+/** Only the newest load may change the menu: an older, slower answer (other game, earlier open) is dropped. */
+let loadGen = 0
+const LOAD_TIMEOUT_MS = 10_000
+
+async function fetchInput(game: string): Promise<SwitcherInput> {
+  if (game === 'valorant') {
+    const res = await window.api.auth.listRiotAccounts()
+    return { valorant: res?.accounts ?? [] }
+  }
+  if (game === 'lol') {
+    const res = await window.api.lol.listAccounts()
+    if (!res?.ok) throw new Error('unavailable')
+    return { lol: res.accounts }
+  }
+  if (game === 'cs2') {
+    const [s, faceit] = await Promise.all([
+      window.api.settings.get().catch(() => null),
+      window.api.cs2.getFaceitConnection().catch(() => null),
+    ])
+    return { cs2: { steamName: (s as { cs2SteamName?: string } | null)?.cs2SteamName ?? null, faceitNickname: faceit?.connected ? faceit.nickname ?? null : null } }
+  }
+  const user = await window.api.auth.getUser().catch(() => null)
+  return { deadlock: { linked: Boolean((user as { deadlock_account_id?: number | null } | null)?.deadlock_account_id) } }
+}
+
 async function load(): Promise<void> {
+  const gen = ++loadGen
+  const game = primaryGame.value
   loading.value = true
   failed.value = false
   actionError.value = null
   try {
-    const game = primaryGame.value
-    if (game === 'valorant') {
-      const res = await window.api.auth.listRiotAccounts()
-      input.value = { valorant: res?.accounts ?? [] }
-    } else if (game === 'lol') {
-      const res = await window.api.lol.listAccounts()
-      if (!res?.ok) throw new Error('unavailable')
-      input.value = { lol: res.accounts }
-    } else if (game === 'cs2') {
-      const [s, faceit] = await Promise.all([
-        window.api.settings.get().catch(() => null),
-        window.api.cs2.getFaceitConnection().catch(() => null),
-      ])
-      input.value = { cs2: { steamName: (s as { cs2SteamName?: string } | null)?.cs2SteamName ?? null, faceitNickname: faceit?.connected ? faceit.nickname ?? null : null } }
-    } else {
-      const user = await window.api.auth.getUser().catch(() => null)
-      input.value = { deadlock: { linked: Boolean((user as { deadlock_account_id?: number | null } | null)?.deadlock_account_id) } }
-    }
+    // A request that never answers (app busy, network stall) used to leave "Loading…" up for good.
+    const next = await withTimeout(fetchInput(game), LOAD_TIMEOUT_MS)
+    if (gen !== loadGen) return
+    input.value = next
+    writeCache(cacheKey(game), next)
   } catch {
-    failed.value = true
+    if (gen === loadGen) failed.value = true
   } finally {
-    loading.value = false
+    if (gen === loadGen) loading.value = false
   }
 }
 
@@ -83,7 +100,10 @@ watch(() => props.open, (on) => {
     window.removeEventListener('mousedown', onDown, true)
   }
 })
-watch(primaryGame, () => { if (props.open) void load() })
+watch(primaryGame, (game) => {
+  input.value = readCache<SwitcherInput>(cacheKey(game))?.value ?? {}
+  if (props.open) void load()
+})
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('mousedown', onDown, true)
@@ -94,7 +114,7 @@ onBeforeUnmount(() => {
   <div v-if="open" ref="root" class="uf-acc-menu -webkit-no-drag uf-rise" role="dialog" aria-label="Linked accounts">
     <p class="uf-label">Linked accounts</p>
     <p v-if="loading && !view.rows.length" class="uf-t4">Loading…</p>
-    <p v-else-if="failed" class="uf-t4">Couldn't load your accounts. <button type="button" class="uf-link" @click="load">Retry</button></p>
+    <p v-else-if="failed && !view.rows.length" class="uf-t4">Couldn't load your accounts. <button type="button" class="uf-link" @click="load">Retry</button></p>
     <template v-else>
       <div v-for="(r, i) in view.rows" :key="r.id ?? `${r.label}-${i}`" class="uf-acc-row">
         <span class="uf-acc-text">
@@ -108,6 +128,7 @@ onBeforeUnmount(() => {
       <p v-if="!view.rows.length" class="uf-t4">{{ view.empty }}</p>
       <p v-if="view.multi && view.rows.length > 1" class="uf-t4 uf-acc-hint">Your main is the account the coach follows. Matches on alts are coached but don't count for your focus.</p>
     </template>
+    <p v-if="failed && view.rows.length" class="uf-t4">Showing your last known accounts. <button type="button" class="uf-link" @click="load">Retry</button></p>
     <p v-if="actionError" class="uf-t4 uf-acc-err" role="alert">{{ actionError }}</p>
     <button type="button" class="uf-link uf-acc-manage" @click="emit('manage')">Manage accounts</button>
   </div>
