@@ -678,8 +678,15 @@ export class RecordingsStore {
   resetInterruptedUploads(activeUploadIds: ReadonlySet<string> = new Set(), onReset?: (id: string) => void): number {
     let reset = 0
     for (const rec of this.recordings) {
-      if (rec.pipelineStatus !== 'uploading') continue
       if (activeUploadIds.has(rec.id)) continue
+      // A cloud save cut off by a crash or quit: show "Save to cloud" again.
+      if (rec.pipelineArchiveOnly && rec.pipelineStatus !== 'uploading') {
+        rec.pipelineArchiveOnly = undefined
+        reset++
+        onReset?.(rec.id)
+        continue
+      }
+      if (rec.pipelineStatus !== 'uploading') continue
       rec.pipelineStatus = 'pending'
       rec.uploadProgress = undefined
       reset++

@@ -72,11 +72,30 @@ describe('interrupted preparation is never reused', () => {
     expect(isVerifiedPreparedSibling(source, resolved.path)).toBe(true)
   })
 
-  it('FFmpeg writes to a .partial path, not the sibling the next save reads', async () => {
+  it('FFmpeg writes to a per-run .partial path, not the sibling the next save reads', async () => {
     await remuxVodForUpload(source)
-    const target = ffmpeg.calls[0][ffmpeg.calls[0].length - 1]
-    expect(target).toBe(path.join(dir, 'match_upforge.mp4.partial'))
+    await remuxVodForUpload(source)
+    const first = ffmpeg.calls[0][ffmpeg.calls[0].length - 1]
+    const second = ffmpeg.calls[1][ffmpeg.calls[1].length - 1]
+    expect(path.dirname(first)).toBe(dir)
+    expect(path.basename(first)).toMatch(/^match_upforge\.mp4\..+\.partial$/)
+    expect(second).not.toBe(first)
     expect(ffmpeg.calls[0]).toContain('-f')
+    expect(fs.readdirSync(dir).filter(f => f.endsWith('.partial'))).toEqual([])
+  })
+
+  it('two saves of the same recording at once run FFmpeg once and share the prepared file', async () => {
+    const [a, b] = await Promise.all([resolveUploadVideoPath(source), resolveUploadVideoPath(source)])
+    expect(ffmpeg.calls).toHaveLength(1)
+    expect(a.path).toBe(b.path)
+    expect(isVerifiedPreparedSibling(source, a.path)).toBe(true)
+  })
+
+  it('a partial left behind by a crash is cleaned up by the next preparation', async () => {
+    fs.writeFileSync(path.join(dir, 'match_upforge.mp4.123-old-1.partial'), 'junk')
+    fs.writeFileSync(path.join(dir, 'match_upforge.mp4.partial'), 'junk')
+    await resolveUploadVideoPath(source)
+    expect(fs.readdirSync(dir).filter(f => f.endsWith('.partial'))).toEqual([])
   })
 
   it('a newer, smaller sibling without a completion marker (crash / older build) is not trusted', async () => {

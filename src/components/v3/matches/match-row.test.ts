@@ -61,6 +61,10 @@ describe('rowCloudAction', () => {
     expect(rowCloudAction({ hasLocalFile: true, pipelineStatus: 'uploading' }, null)).toBeNull()
     expect(rowCloudAction({ hasLocalFile: false }, null)).toBeNull()
   })
+  it('a cloud save running in the app shows as saving, not as a fresh Save to cloud', () => {
+    expect(rowCloudAction({ hasLocalFile: true, pipelineArchiveOnly: true }, null)).toEqual({ kind: 'saving', text: 'Saving to cloud…' })
+    expect(rowCloudAction({ hasLocalFile: true, pipelineArchiveOnly: true, archiveId: 'a' }, null)).toBeNull()
+  })
   it('removed: says so unless the PC copy still plays', () => {
     const removed = line({ text: 'Full video no longer stored', countdown: false, removed: true, tone: 'gone' })
     expect(rowCloudAction({ archiveId: 'a', hasLocalFile: false }, removed)).toEqual({ kind: 'removed', text: 'Full video no longer stored' })

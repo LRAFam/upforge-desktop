@@ -111,9 +111,10 @@ export function storageSummary(opts: { count: number; noun: [string, string]; re
 export type RowCloudAction =
   | { kind: 'keep'; text: string; warn: boolean; detail: string | null }
   | { kind: 'save'; text: string }
+  | { kind: 'saving'; text: string }
   | { kind: 'removed'; text: string }
 export function rowCloudAction(
-  rec: Pick<PendingRecording, 'hasLocalFile' | 'archiveId' | 'cloudUploaded' | 'pipelineStatus'> & { cloudOnly?: boolean },
+  rec: Pick<PendingRecording, 'hasLocalFile' | 'archiveId' | 'cloudUploaded' | 'pipelineStatus' | 'pipelineArchiveOnly'> & { cloudOnly?: boolean },
   line: import('../../../lib/cloud-retention').RetentionLine | null,
 ): RowCloudAction | null {
   // A keep time (no removal date yet) is said softly, with the action in the same line.
@@ -122,6 +123,8 @@ export function rowCloudAction(
   // Removed with a copy on this PC: the PC copy still plays, so the row stays quiet.
   if (line?.removed) return rec.hasLocalFile ? null : { kind: 'removed', text: line.text }
   const inCloud = !!rec.archiveId || !!rec.cloudUploaded || !!rec.cloudOnly
+  // The save runs in the app, not the page: the row keeps saying so after you navigate away.
+  if (rec.pipelineArchiveOnly && !inCloud) return { kind: 'saving', text: 'Saving to cloud…' }
   if (rec.hasLocalFile && !inCloud && !rec.pipelineStatus) return { kind: 'save', text: 'Save to cloud' }
   return null
 }

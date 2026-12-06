@@ -163,6 +163,7 @@ async function startReview() {
       <span v-if="hint" class="uf-t4 uf-trunc" style="color: var(--uf-gold)" :title="hint">{{ hint }}</span>
       <button v-else-if="cloudAction?.kind === 'keep'" type="button" class="uf-link uf-t4 uf-trunc uf-cloud" :class="{ 'is-warn': cloudAction.warn }" :title="cloudAction.detail ?? 'Keep it in the cloud or download a copy'" @click.stop="keepInCloud">{{ cloudAction.text }}</button>
       <button v-else-if="cloudAction?.kind === 'save'" type="button" class="uf-link uf-t4 uf-trunc uf-cloud" :class="{ 'is-warn': !!expiryText }" :title="expiryText ? `${expiryText} — save to cloud or analyse to keep it. Change auto-delete in Settings → Recording.` : undefined" :disabled="saving || busy" @click.stop="saveToCloud">{{ saving ? 'Saving to cloud…' : expiryText ? `${expiryText} · Save to cloud` : cloudAction.text }}</button>
+      <span v-else-if="cloudAction?.kind === 'saving'" class="uf-t4 uf-trunc uf-cloud" role="status">{{ cloudAction.text }}</span>
       <span v-else-if="cloudAction?.kind === 'removed'" class="uf-t4 uf-trunc" style="color: var(--uf-faint)">{{ cloudAction.text }}</span>
     </div>
     <div v-if="!selecting" class="uf-actions" @click.stop>

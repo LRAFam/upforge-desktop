@@ -203,19 +203,37 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
   }
 
   /** Save a recording to cloud only (archive quota — no analysis). */
-  async function doUploadArchiveOnly(...args: Parameters<typeof uploadArchiveOnlyImpl>): Promise<{ archiveId: string | null; lastError: AnalysisErrorPayload | null }> {
+  // One cloud save per recording: a second click (e.g. after leaving and reopening Matches)
+  // gets the running save back instead of starting a duplicate that fights over the same file.
+  const archiveJobs = new Map<string, Promise<{ archiveId: string | null; lastError: AnalysisErrorPayload | null }>>()
+
+  function doUploadArchiveOnly(...args: Parameters<typeof uploadArchiveOnlyImpl>): Promise<{ archiveId: string | null; lastError: AnalysisErrorPayload | null }> {
     const recordingId = args[0]
-    if (recordingId && mainProcess.recordingsStore.getById(recordingId)?.fileFinalizing) {
-      return { archiveId: null, lastError: buildAnalysisErrorPayload('Recording is still finalizing. Try again when it is ready.') }
+    if (!recordingId) return uploadArchiveOnlyImpl(...args)
+    const running = archiveJobs.get(recordingId)
+    if (running) {
+      log.info(`[CloudSave] Save already running for ${recordingId} — returning that job`)
+      return running
     }
-    if (recordingId) mainProcess.activeUploadRecordingIds.add(recordingId)
-    try { return await uploadArchiveOnlyImpl(...args) }
-    finally {
-      if (recordingId) {
-        mainProcess.activeUploadRecordingIds.delete(recordingId)
-        mainProcess.recordingsStore.clearPipelineDeferReason(recordingId)
-      }
+    if (mainProcess.recordingsStore.getById(recordingId)?.fileFinalizing) {
+      return Promise.resolve({ archiveId: null, lastError: buildAnalysisErrorPayload('Recording is still finalizing. Try again when it is ready.') })
     }
+    if (mainProcess.activeUploadRecordingIds.has(recordingId)) {
+      return Promise.resolve({ archiveId: null, lastError: buildAnalysisErrorPayload('This match is already uploading. It will be saved when that finishes.') })
+    }
+    mainProcess.activeUploadRecordingIds.add(recordingId)
+    // Row state lives here, not in the page, so "Saving to cloud…" survives navigation.
+    mainProcess.recordingsStore.setPipelineArchiveOnly(recordingId, true)
+    mainProcess.notifyRecordingsUpdated()
+    const job = uploadArchiveOnlyImpl(...args).finally(() => {
+      archiveJobs.delete(recordingId)
+      mainProcess.activeUploadRecordingIds.delete(recordingId)
+      mainProcess.recordingsStore.clearPipelineDeferReason(recordingId)
+      mainProcess.recordingsStore.setPipelineArchiveOnly(recordingId, false)
+      mainProcess.notifyRecordingsUpdated()
+    })
+    archiveJobs.set(recordingId, job)
+    return job
   }
 
   async function uploadArchiveOnlyImpl(
@@ -281,11 +299,6 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
       return { archiveId: null, lastError }
     }
 
-    if (recordingId) {
-      mainProcess.recordingsStore.setPipelineArchiveOnly(recordingId, true)
-      mainProcess.notifyRecordingsUpdated()
-    }
-
     send('post-game:upload-start', { game, map, agent, archiveOnly: true })
     if (game === 'valorant') trackUploadStarted('valorant')
     send('post-game:upload-progress', 3)
@@ -347,11 +360,6 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
         game,
       })
       return { archiveId: null, lastError }
-    } finally {
-      if (recordingId) {
-        mainProcess.recordingsStore.setPipelineArchiveOnly(recordingId, false)
-        mainProcess.notifyRecordingsUpdated()
-      }
     }
   }
 
