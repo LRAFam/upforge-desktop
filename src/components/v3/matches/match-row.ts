@@ -67,6 +67,22 @@ export function rowStateLine(badge: string, hasLocalFile: boolean, inCloud: bool
   return `${capture} · ${ANALYSIS_WORDS[badge] ?? 'Not analysed'}`
 }
 
+/**
+ * The state line split into its two facts, one per line, so the narrow status column never truncates
+ * ("Video on this PC · Not …" on every row).
+ */
+export function rowStateParts(line: string): string[] {
+  return line.split(' · ').map(p => p.trim()).filter(Boolean)
+}
+
+/**
+ * What a row that needs the player must have done, said plainly ("To do: Run AI coaching"). The Action
+ * required filter used to list rows that looked the same as All. null when nothing is needed.
+ */
+export function rowTodoLine(actionLabel: string | null): string | null {
+  return actionLabel ? `To do: ${actionLabel}` : null
+}
+
 /** "Deletes from this PC in 3 days" for a local-only recording auto-delete will remove, or null. */
 export function localExpiryLine(localExpiresAt: number | null | undefined, now = Date.now()): string | null {
   if (!localExpiresAt) return null

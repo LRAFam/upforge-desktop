@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchRowSummary, relativeTime, rowCloudAction, rowOpenAction, rowStateLine, storageSummary } from './match-row'
+import { matchRowSummary, relativeTime, rowCloudAction, rowOpenAction, rowStateLine, rowStateParts, rowTodoLine, storageSummary } from './match-row'
 
 describe('matchRowSummary', () => {
   it('uses the final score and stats when present', () => {
@@ -100,5 +100,15 @@ describe('storageSummary with unrecorded matches', () => {
   it('counts every match shown and says how many were recorded', () => {
     expect(storageSummary({ count: 79, noun: ['match', 'matches'], recorded: 61 })).toBe('79 matches · 61 recorded')
     expect(storageSummary({ count: 3, noun: ['recording', 'recordings'] })).toBe('3 recordings')
+  })
+})
+
+describe('row status lines', () => {
+  it('splits the state into two short lines so it never truncates', () => {
+    expect(rowStateParts(rowStateLine('Ready', true, false))).toEqual(['Video on this PC', 'Not analysed'])
+  })
+  it('says what a row needs', () => {
+    expect(rowTodoLine('Run AI coaching')).toBe('To do: Run AI coaching')
+    expect(rowTodoLine(null)).toBeNull()
   })
 })

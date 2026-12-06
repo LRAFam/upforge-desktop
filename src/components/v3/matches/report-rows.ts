@@ -66,11 +66,29 @@ export function matchListGroups(
   recordingDate: (rec: LibraryRecording) => number,
   now = Date.now(),
 ): MatchDateGroup<MatchListItem>[] {
+  // One row per key: a recording listed twice (e.g. while an upload state reloads) made Vue's keyed list
+  // render stale rows, so a group's count and its rows disagreed ("This week 2" above 3 rows).
+  const seen = new Set<string>()
   const items: MatchListItem[] = [
     ...recordings.map((rec): MatchListItem => ({ kind: 'recording', key: `rec:${rec.id}`, rec })),
     ...reports.map((report): MatchListItem => ({ kind: 'report', key: `report:${report.match_id}`, report })),
-  ]
+  ].filter((item) => { if (seen.has(item.key)) return false; seen.add(item.key); return true })
   return groupByMatchDate(items, item => (item.kind === 'recording' ? recordingDate(item.rec) : reportPlayedAt(item.report)), now)
+}
+
+/** Rows the list will draw: the header count is this number, never a separate tally. */
+export function matchListCount(groups: ReadonlyArray<{ items: readonly unknown[] }>): number {
+  return groups.reduce((n, g) => n + g.items.length, 0)
+}
+
+/** The coach's one-line headline for a recorded match (its free report), shown as the row's insight line. */
+export function insightByMatchId(reports: readonly MatchReportRow[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const r of reports) {
+    const line = typeof r?.headline === 'string' ? r.headline.trim() : ''
+    if (line && typeof r.match_id === 'string' && !out.has(r.match_id)) out.set(r.match_id, line)
+  }
+  return out
 }
 
 export interface ReportRowView {

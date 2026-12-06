@@ -13,7 +13,7 @@ import { useRoute, useRouter } from 'vue-router'
 import MatchesTabsV3 from '../../components/v3/matches/MatchesTabsV3.vue'
 import MatchRowV3 from '../../components/v3/matches/MatchRowV3.vue'
 import ReportRowV3 from '../../components/v3/matches/ReportRowV3.vue'
-import { matchListGroups, notRecordedReason, reportOnlyRows, showReportRows, type MatchReportRow, type RecordingSettingsLike } from '../../components/v3/matches/report-rows'
+import { insightByMatchId, matchListCount, matchListGroups, notRecordedReason, reportOnlyRows, showReportRows, type MatchReportRow, type RecordingSettingsLike } from '../../components/v3/matches/report-rows'
 import { statusFilters, useFootageLibrary } from '../../components/v3/matches/useFootageLibrary'
 import UfButton from '../../components/v3/UfButton.vue'
 import UfIcon from '../../components/v3/UfIcon.vue'
@@ -107,6 +107,14 @@ onMounted(() => {
   stopReports = window.api?.app?.onFocusUpdated?.(() => { void loadReports() }) ?? null
 })
 onBeforeUnmount(() => { stopReports?.() })
+// The coach's headline per Valorant match: a recorded match shows it as its row's one insight line.
+const insights = computed(() => insightByMatchId(reports.value))
+function insightFor(rec: LibraryRecording): string | null {
+  const id = (rec as { matchId?: string | null }).matchId
+  return id ? insights.value.get(id) ?? null : null
+}
+/** Unrecorded matches exist at all (any filter): keeps the "Recorded or not" filter in place when a status is picked. */
+const hasUnrecorded = computed(() => reportOnlyRows(reports.value, recordings.value).length > 0)
 const reportRows = computed(() => showReportRows({ game: gameFilter.value, status: statusChip.value, account: accountFilter.value, selecting: selecting.value })
   ? reportOnlyRows(reports.value, recordings.value)
   : [])
@@ -145,15 +153,20 @@ function reportFacts(r: MatchReportRow): SearchableRow {
 }
 const searchedRecordings = computed(() => chipFiltered.value.filter(rec => matchesSearch({ ...recordingFacts(rec), recorded: true }, search.value)))
 const searchedReports = computed(() => reportRows.value.filter(r => matchesSearch({ ...reportFacts(r), recorded: false }, search.value)))
-/** Modes present in the current game/status view, for the Mode filter. */
+/**
+ * Modes present for this game (any status), for the Mode filter. Built from the game view, not the
+ * status view, so the dropdown stays put when a status filter is picked.
+ */
 const modeItems = computed(() => {
   const modes = new Set<string>()
-  for (const rec of chipFiltered.value) { const m = recordingFacts(rec).mode; if (m) modes.add(m) }
-  for (const r of reportRows.value) { const m = reportFacts(r).mode; if (m) modes.add(m) }
+  for (const rec of filtered.value) { const m = recordingFacts(rec).mode; if (m) modes.add(m) }
+  for (const r of reports.value) { const m = reportFacts(r).mode; if (m) modes.add(m) }
   if (search.value.mode) modes.add(search.value.mode)
   return [...modes].sort((a, b) => a.localeCompare(b))
 })
 const isSearching = computed(() => searchActive(search.value))
+// "Not recorded" rows only show under All: picking them switches the status back to All instead of an empty list.
+watch(() => search.value.recorded, (recorded) => { if (recorded === 'not_recorded' && statusChip.value !== 'all') setStatus('all') })
 
 const hasRows = computed(() => searchedRecordings.value.length > 0 || searchedReports.value.length > 0)
 const dateGroups = computed(() => matchListGroups(searchedRecordings.value, searchedReports.value, playedAt))
@@ -183,7 +196,7 @@ const countLine = computed(() => {
   const cloud = usage.value?.cloud_storage
   return storageSummary({
     // The list can hold matches that weren't recorded: count what's shown, and say how many were recorded.
-    count: searchedRecordings.value.length + searchedReports.value.length,
+    count: matchListCount(dateGroups.value),
     noun: searchedReports.value.length
       ? (gameName.value ? [`${gameName.value} match`, `${gameName.value} matches`] : ['match', 'matches'])
       : (gameName.value ? [`${gameName.value} recording`, `${gameName.value} recordings`] : ['recording', 'recordings']),
@@ -224,13 +237,15 @@ const countLine = computed(() => {
           <option value="">All modes</option>
           <option v-for="m in modeItems" :key="m" :value="m">{{ m }}</option>
         </select>
-        <select v-if="reportRows.length > 0 || search.recorded !== 'all'" v-model="search.recorded" class="uf-select is-inline is-compact" aria-label="Recording">
+        <select v-if="hasUnrecorded || search.recorded !== 'all'" v-model="search.recorded" class="uf-select is-inline is-compact" aria-label="Recording">
           <option value="all">Recorded or not</option>
           <option value="recorded">Recorded</option>
           <option value="not_recorded">Not recorded</option>
         </select>
         <button v-if="isSearching" type="button" class="uf-link" @click="clearSearch">Clear search</button>
       </div>
+
+      <p v-if="statusChip === 'action_required' && !selecting" class="uf-t4 uf-filter-help">Matches waiting on you: each row says what to do (run AI coaching, retry a step, or attach a demo).</p>
 
       <div v-if="gameFilter === 'lol'" class="uf-note">
         <p class="uf-t3" style="margin: 0">League recordings play here even before your Riot ID is linked.</p>
@@ -283,7 +298,7 @@ const countLine = computed(() => {
           <section v-for="(group, gi) in dateGroups" :key="group.label" class="uf-group uf-rise" :class="`uf-d${Math.min(gi + 1, 6)}s`">
             <button type="button" class="uf-group-head" :aria-expanded="lib.isGroupExpanded(group.label)" @click="lib.toggleGroup(group.label)">
               <span class="uf-label">{{ group.label }}</span>
-              <span class="uf-t4">{{ group.items.length }}</span>
+              <span class="uf-t4">{{ group.items.length }}<template v-if="!lib.isGroupExpanded(group.label)"> · hidden, click to show</template></span>
             </button>
             <template v-if="lib.isGroupExpanded(group.label)">
               <template v-for="item in lib.groupVisibility(group).shown" :key="item.key">
@@ -297,6 +312,7 @@ const countLine = computed(() => {
                   :hint="lib.attentionHint(item.rec)"
                   :analysis="item.rec.analysisId != null ? analysisById.get(item.rec.analysisId) ?? (analysesSettled ? null : undefined) : null"
                   :played-at="playedAt(item.rec)"
+                  :insight="insightFor(item.rec)"
                   @open="lib.openBest(item.rec)"
                   @prefetch="lib.prefetchRow(item.rec)"
                   @watch="lib.watchRecording(item.rec)"
@@ -360,6 +376,7 @@ const countLine = computed(() => {
 .uf-search-box { flex: 1 1 320px; max-width: 460px; height: 32px; font-size: 13px; }
 .uf-filter-opt { display: inline-flex; align-items: baseline; gap: 10px; }
 /* Filters are secondary to the view tabs above: muted, and the active one is bone with a thin bone line (no red). */
+.uf-filter-help { margin: 6px 40px 0; color: var(--uf-muted); }
 .uf-note { margin: 12px 40px 0; padding: 12px 0; border-top: 1px solid var(--uf-line); border-bottom: 1px solid var(--uf-line); }
 .uf-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 40px 32px; }
 .uf-msg { margin: 10px 0; color: var(--uf-gold); }
