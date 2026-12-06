@@ -250,7 +250,7 @@ const trendLast = computed(() => (chartData.value ? matchScore({ overall_score: 
             {{ timelineLoadingId === selectedAnalysis.id ? 'Opening VOD…' : 'Review match' }}
           </UfButton>
           <UfButton v-if="coachReviewSummary?.status === 'completed'" icon="chat" :disabled="timelineLoadingId === selectedAnalysis.id" @click="openCoachNotes(selectedAnalysis.id)">Coach notes</UfButton>
-          <span v-if="selectedScore?.kind === 'stats'" class="uf-t4">{{ selectedScore.label }}</span>
+          <span v-if="selectedScore?.kind === 'stats'" class="uf-t4">UpForge score {{ selectedScore.text }} · {{ selectedScore.label }}</span>
           <span v-if="cs2StatsSourceNote(selectedAnalysis)" class="uf-t4">{{ cs2StatsSourceNote(selectedAnalysis) }}</span>
         </div>
 

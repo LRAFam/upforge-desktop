@@ -43,11 +43,13 @@ async function load() {
 watch(() => md.value?.matchId, load, { immediate: true })
 
 const t = computed(() => (follow.value && canFollow.value ? currentTime.value * 1000 + (offset.value as number) : ownT.value))
+// Replay rounds are 1-based (n = 1 is round 1); activeRoundNumber is 0-based.
+const shownRound = computed(() => (activeRoundNumber.value == null ? null : activeRoundNumber.value + 1))
 const round = computed<ReplayRound | null>(() => {
   const c = replay.value
   if (!c) return null
-  if (follow.value && canFollow.value) return roundAt(c, t.value) ?? c.rounds.find((r) => r.n === activeRoundNumber.value) ?? null
-  return c.rounds.find((r) => r.n === (pickedRound.value ?? activeRoundNumber.value ?? 1)) ?? c.rounds[0] ?? null
+  if (follow.value && canFollow.value) return roundAt(c, t.value) ?? c.rounds.find((r) => r.n === shownRound.value) ?? null
+  return c.rounds.find((r) => r.n === (pickedRound.value ?? shownRound.value ?? 1)) ?? c.rounds[0] ?? null
 })
 const window_ = computed(() => (round.value ? roundWindow(round.value) : { from: 0, to: 1 }))
 const clock = computed(() => (round.value ? roundClock(round.value, t.value) : null))

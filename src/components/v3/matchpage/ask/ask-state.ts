@@ -28,7 +28,7 @@ export interface AskPanelState {
 
 const states = new WeakMap<object, AskPanelState>()
 
-/** The header's underlined tab. In theater mode only the video shows, so it reads "Replay". */
+/** The header's underlined tab. In theater mode only the video shows, so it reads "Video". */
 export function headerTab(s: { theater: boolean; notes: boolean; map: boolean; ask: boolean }): MatchHeaderTab {
   if (s.theater) return 'replay'
   if (s.map) return 'map'

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { uiV3 } from '../lib/ui-v3'
 import type { CoachingEvidence, TacticalIntelBrief } from '../lib/coaching-brief'
-import { parseCoachingEvidence, severityLabel } from '../lib/coaching-brief'
+import { briefLabel, parseCoachingEvidence, severityLabel } from '../lib/coaching-brief'
 
 const props = defineProps<{
   brief: TacticalIntelBrief
@@ -86,9 +86,9 @@ watch(
 
 <template>
 <template v-if="uiV3">
-  <section v-if="hasStructuredContent || brief.improvements.length" class="vod-intel-brief tb3" :class="{ 'tb3--compact': compact }" aria-label="AI synthesis">
+  <section v-if="hasStructuredContent || brief.improvements.length" class="vod-intel-brief tb3" :class="{ 'tb3--compact': compact }" :aria-label="briefLabel(brief)">
     <div class="tb3-head">
-      <span class="uf-label">AI synthesis</span>
+      <span class="uf-label">{{ briefLabel(brief) }}</span>
       <span v-if="brief.severity" class="uf-label" :style="{ color: brief.severity === 'high' || brief.severity === 'critical' ? 'var(--uf-loss)' : 'var(--uf-bone)' }">· {{ severityLabel(brief.severity) }}</span>
       <span v-else-if="brief.source === 'heatmap'" class="uf-label">· Pattern</span>
     </div>
@@ -158,7 +158,7 @@ watch(
         v-else-if="brief.source === 'heatmap'"
         class="inline-flex items-center rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[12px] font-bold uppercase tracking-[0.16em] text-gray-500"
       >Pattern</span>
-      <span class="text-[12px] font-semibold uppercase tracking-[0.2em] text-gray-600">AI synthesis</span>
+      <span class="text-[12px] font-semibold uppercase tracking-[0.2em] text-gray-600">{{ briefLabel(brief) }}</span>
     </div>
 
     <div class="px-3 py-2.5 space-y-2.5">
