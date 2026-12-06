@@ -70,3 +70,11 @@ export function switcherView(game: PrimaryGame, input: SwitcherInput): SwitcherV
 function mainFirst(rows: SwitcherRow[]): SwitcherRow[] {
   return [...rows].sort((a, b) => Number(b.isMain) - Number(a.isMain))
 }
+
+/** Reject after `ms` so a request that never answers ends in an error state with Retry, not "Loading…" forever. */
+export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms)
+    p.then((v) => { clearTimeout(t); resolve(v) }, (e) => { clearTimeout(t); reject(e) })
+  })
+}

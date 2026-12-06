@@ -7,6 +7,17 @@ import { useRouter } from 'vue-router'
 import { DISCORD_LINK_ROUTE } from './discord-link'
 import SettingsSection from './SettingsSection.vue'
 import { uiV3 } from '../../lib/ui-v3'
+import { readCache, writeCache } from '../../lib/stale-cache'
+import SettingsRow from './SettingsRow.vue'
+import SettingsToggle from './SettingsToggle.vue'
+
+/** Last loaded preferences: drawn at once on the next visit, then refreshed (was "Loading…" for seconds). */
+const CACHE_KEY = 'settings:coaching-preferences'
+function cachedPreferences(): CoachingPreferences | null {
+  const v = readCache<CoachingPreferences>(CACHE_KEY)?.value as Partial<CoachingPreferences> | undefined
+  return v && typeof v.mode === 'string' && typeof v.daily_limit === 'number'
+    && typeof v.pregame_enabled === 'boolean' && typeof v.postgame_enabled === 'boolean' ? v as CoachingPreferences : null
+}
 
 const preferences = ref<CoachingPreferences | null>(null)
 const busy = ref(false)
@@ -25,12 +36,19 @@ const saver = createAutoSaver<CoachingPreferences>({
   valid: validLimit,
 })
 watch(preferences, value => { if (value) saver.schedule(value) }, { deep: true })
+watch(saveState, (state) => { if (state === 'saved' && preferences.value) writeCache(CACHE_KEY, plainCopy(preferences.value)) })
 onMounted(async () => {
+  const cached = cachedPreferences()
+  if (cached) { saver.markSaved(cached); preferences.value = plainCopy(cached) }
   try {
     const loaded = await window.api.coaching.preferences()
-    saver.markSaved(loaded)
-    preferences.value = loaded
-  } catch { message.value = 'Could not load coaching preferences. Reopen Settings to try again.' }
+    writeCache(CACHE_KEY, plainCopy(loaded))
+    // Keep anything changed while the fresh copy loaded (it is saving); otherwise show the fresh copy.
+    if (!cached || !preferences.value || JSON.stringify(plainCopy(preferences.value)) === JSON.stringify(cached)) {
+      saver.markSaved(loaded)
+      preferences.value = loaded
+    }
+  } catch { if (!cached) message.value = 'Could not load coaching preferences. Reopen Settings to try again.' }
 })
 onBeforeUnmount(() => { void saver.flush(); saver.dispose() })
 async function save() {
@@ -70,8 +88,13 @@ async function pregame() {
           </select>
         </div>
       </div>
-      <label class="uf-checkrow"><input v-model="preferences.pregame_enabled" type="checkbox" class="uf-check"><span class="uf-t3">Pre-game briefs in Discord</span></label>
-      <label class="uf-checkrow"><input v-model="preferences.postgame_enabled" type="checkbox" class="uf-check"><span class="uf-t3">Post-game AI debriefs in the app and Discord</span></label>
+      <!-- Same switch as every other on/off setting (no checkboxes mixed in). -->
+      <SettingsRow label="Pre-game briefs in Discord">
+        <SettingsToggle label="Pre-game briefs in Discord" :on="preferences.pregame_enabled" @click="preferences.pregame_enabled = !preferences.pregame_enabled" />
+      </SettingsRow>
+      <SettingsRow label="Post-game AI debriefs in the app and Discord">
+        <SettingsToggle label="Post-game AI debriefs in the app and Discord" :on="preferences.postgame_enabled" @click="preferences.postgame_enabled = !preferences.postgame_enabled" />
+      </SettingsRow>
       <div class="uf-set-row">
         <div class="uf-set-row-text"><p class="uf-t3">Automatic briefs per day, per type (UTC)</p></div>
         <div class="uf-set-ctl"><input v-model.number="preferences.daily_limit" type="number" min="1" max="5" class="uf-input" style="width: 72px" aria-label="Automatic briefs per day"></div>
@@ -107,7 +130,7 @@ async function pregame() {
       </div>
       <p class="text-gray-500">Request a post-game debrief from the match screen. Pre-game briefs use saved advice and do not spend AI credits.</p>
     </fieldset>
-    <p v-else-if="!message" :class="uiV3 ? 'uf-t4' : 'text-xs text-gray-500'">Loading preferences...</p>
+    <p v-else-if="!message" :class="uiV3 ? 'uf-t4' : 'text-xs text-gray-500'" aria-busy="true">Loading preferences…</p>
     <p v-if="message && uiV3" role="status" class="uf-note">{{ message }}<template v-if="needsDiscord"> <button type="button" class="uf-link" @click="openDiscordRow">Link Discord →</button></template></p>
     <p v-else-if="message" role="status" class="mt-2 text-xs text-gray-300">{{ message }}</p>
   </SettingsSection>

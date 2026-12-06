@@ -22,6 +22,7 @@ import {
   purgeCloudBackedLocals,
   buildStorageUsage,
   purgeUntrackedRecordingFiles,
+  listFreeUpCandidates,
 } from '../storage-cleanup'
 import { buildStorageEstimate } from '../storage-stats'
 
@@ -69,6 +70,10 @@ export function setupStorageHandlers(ipcMain: IpcMain, deps: StorageIpcDeps): vo
       linkedRiotFromAuth(),
       recordingSavePath(),
     )
+  })
+
+  ipcMain.handle('storage:free-up-candidates', () => {
+    return listFreeUpCandidates(recordingsStore, linkedRiotFromAuth())
   })
 
   ipcMain.handle('storage:get-usage', async () => {

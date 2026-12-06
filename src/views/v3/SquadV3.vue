@@ -112,7 +112,8 @@ const stats = computed(() => {
   const t = props.team
   if (!t) return []
   const items: Array<{ value: string; caption: string; sub?: string }> = [
-    { value: `${props.onlineMembers}/${t.members.length}`, caption: 'Online now', sub: gameMix.value ?? `${props.maxSlots} seats` },
+    // Seats are said once, by the Members list ("4 of 6 seats"); this stat is only who is online.
+    { value: `${props.onlineMembers}/${t.members.length}`, caption: 'Online now', sub: gameMix.value ?? undefined },
     { value: weekCountLabel(props.weekActivityCount, props.activity.length), caption: 'Analysed this week', sub: 'Across the squad' },
   ]
   if (props.weekRecord.wins + props.weekRecord.losses > 0) {
@@ -239,7 +240,7 @@ function kda(a: SquadActivityItem): string | null {
         <div class="uf-squad-cols">
           <div class="uf-squad-main">
             <section>
-              <div class="uf-sec-head"><span class="uf-label">Members</span><span class="uf-t4">{{ members.length }} of {{ maxSlots }}</span></div>
+              <div class="uf-sec-head"><span class="uf-label">Members</span><span class="uf-t4">{{ members.length }} of {{ maxSlots }} seats</span></div>
               <button v-for="m in members" :key="m.id" type="button" class="uf-member" :class="{ 'is-on': selectedMemberId === m.id }"
                 :aria-pressed="selectedMemberId === m.id" @click="emit('select', m)">
                 <PlayerAvatar :identity="memberIdentity(m.id, m.name)" :size="48" />
@@ -270,7 +271,7 @@ function kda(a: SquadActivityItem): string | null {
             </section>
 
             <section v-if="compareRows.length">
-              <div class="uf-sec-head"><span class="uf-label">Member compare</span><span class="uf-t4">Analyses (all time) · win rate (last 20 matches)</span></div>
+              <div class="uf-sec-head"><span class="uf-label">Member compare</span><span class="uf-t4">AI analyses (all games, all time) · win rate (last 20 matches)</span></div>
               <div v-for="r in compareRows" :key="r.userId" class="uf-cmp">
                 <span class="uf-cmp-who"><PlayerAvatar :identity="memberIdentity(r.userId, r.name)" :size="24" /><span class="uf-t3">{{ r.name }}</span></span>
                 <span class="uf-cmp-bar"><span class="uf-fill" :style="{ width: `${(r.analysesCount / maxAnalyses) * 100}%` }" /></span>

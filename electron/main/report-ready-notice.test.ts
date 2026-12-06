@@ -70,3 +70,30 @@ describe('reportReadyNotice', () => {
     expect(reportReadyNotice({ ...base, latest: latest({ match_id: '' }) })).toBeNull()
   })
 })
+
+describe('focus "hit" claims', () => {
+  const focus = (hit: boolean) => ({
+    id: 1, metric: 'zero_damage_round_rate', label: 'Zero-damage rounds', better: 'lower' as const, baseline: 0.41, target: 0.2,
+    checks: [{ match_id: 'match-1', value: 0.3, hit, played_at: null }],
+    progress: { games_played: 1, hits: hit ? 1 : 0, games_required: 3, hits_required: 2, status: 'active' },
+    started_at: null, completed_at: null,
+  })
+  const claim = { report: { notes: { headline: { finding_id: 'focus', text: 'You hit your focus: zero-damage 41% → 30%' } } } }
+
+  it('never says the focus was hit when this match missed the target', () => {
+    const notice = reportReadyNotice({ ...base, latest: latest({ ...claim, focus: focus(false), focus_event: 'checked' }) })
+    expect(notice?.body).toBe('See what decided your last match.')
+  })
+  it('keeps the claim when the check met the target', () => {
+    const notice = reportReadyNotice({ ...base, latest: latest({ ...claim, focus: focus(true), focus_event: 'checked' }) })
+    expect(notice?.body).toBe('You hit your focus: zero-damage 41% → 30%')
+  })
+  it('drops a hit claim on a missed focus', () => {
+    const notice = reportReadyNotice({ ...base, latest: latest({ ...claim, focus: focus(true), focus_event: 'missed' }) })
+    expect(notice?.body).toBe('See what decided your last match.')
+  })
+  it('leaves headlines that make no focus claim alone', () => {
+    const notice = reportReadyNotice({ ...base, latest: latest({ report: { notes: { headline: { finding_id: 'x', text: 'You died first in 8 rounds.' } } }, focus: focus(false) }) })
+    expect(notice?.body).toBe('You died first in 8 rounds.')
+  })
+})

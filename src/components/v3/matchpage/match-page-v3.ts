@@ -108,6 +108,8 @@ export function statsOnlyNotice(detail: {
   }
 }
 
+/** The video-only tab (side panel closed). Not "Replay": that name belongs to the 2D round replay. */
+export const VIDEO_TAB_LABEL = 'Video'
 /** The side-panel tab is called this wherever the match was opened from (Home, Matches, a coach link). */
 export const NOTES_TAB_LABEL = 'Coach notes'
 /** The docked map panel (heatmap, death spots, filters). The small map on the video is the "minimap". */

@@ -64,3 +64,15 @@ describe('saved match filters', () => {
     expect(readMatchSearch(null)).toEqual(DEFAULT_MATCH_SEARCH)
   })
 })
+
+describe('date search', () => {
+  const played = new Date(2026, 10, 22, 20, 15).getTime()
+  const hay = searchHaystack({ map: 'Bind', agent: 'Jett', playedMs: played })
+  it('finds a match by day and month as the placeholder suggests', () => {
+    for (const q of ['22 Nov', 'Bind Jett 22 Nov', 'nov 22', '22 November', '22/11', '22nd Nov', '22 Nov, 2026']) expect(matchesQuery(hay, q)).toBe(true)
+  })
+  it('does not match another day', () => {
+    expect(matchesQuery(hay, '23 Nov')).toBe(false)
+    expect(matchesQuery(hay, '22 Oct')).toBe(false)
+  })
+})

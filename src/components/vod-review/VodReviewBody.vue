@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { habitDrillRoute, habitLines } from '../analysis/habit-history'
 import { uiV3 } from '../../lib/ui-v3'
@@ -16,6 +16,7 @@ import AnalysisReviewDetails from '../analysis/AnalysisReviewDetails.vue'
 import AskMatchPanelV3 from '../v3/matchpage/ask/AskMatchPanelV3.vue'
 import { askAnalysisId } from '../v3/matchpage/ask/ask-match'
 import { MAP_TAB_LABEL, NOTES_TAB_LABEL } from '../v3/matchpage/match-page-v3'
+import { videoTimeLoading } from '../v3/matchpage/loading-copy'
 import { askPanelState } from '../v3/matchpage/ask/ask-state'
 import { getAgentImage, getAbilityIcon } from '../../lib/valorant'
 import { valorantTierIcon } from '../../lib/player-identity'
@@ -168,6 +169,12 @@ function v3MarkerClass(kind: string) {
   if (kind === 'death') return 'vb3-mk vb3-mk--death'
   return 'vb3-mk vb3-mk--obj'
 }
+
+// Cloud footage can take seconds to report its length: say it's loading instead of "0:00 / --:--".
+const videoLoading = computed(() => videoTimeLoading(!!videoSrc.value, duration.value, playbackError.value))
+
+// Event timing (the −5s … +5s marker sync) is a fix-up tool: hidden under the player until asked for.
+const eventTimingOpen = ref(false)
 
 // v3 review panel: lead with 1–2 moments, fold the rest (see review-panel.ts).
 // v3 "Ask about this match" (AI) tab. Local state on top of the notes panel: the composable only knows notes/map.
@@ -619,7 +626,8 @@ const noVideoHint = computed((): string => {
               <svg v-if="isMuted" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="1.75" d="M11 5 6 9H3v6h3l5 4V5Z"/><path stroke-width="1.75" d="m22 9-6 6m0-6 6 6"/></svg>
               <svg v-else width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="1.75" d="M11 5 6 9H3v6h3l5 4V5Z"/><path stroke-width="1.75" d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
             </button>
-            <span class="vb3-time uf-num">{{ formatSeconds(currentTime) }} <span style="color: var(--uf-faint)">/ {{ formatSeconds(duration, true) }}</span></span>
+            <span v-if="videoLoading" class="vb3-time uf-t4" role="status">Loading video…</span>
+            <span v-else class="vb3-time uf-num">{{ formatSeconds(currentTime) }} <span style="color: var(--uf-faint)">/ {{ formatSeconds(duration, true) }}</span></span>
             <span style="flex: 1" />
             <span v-if="aiCoachingMarkers.length" class="vb3-key uf-t4"><i class="vb3-key-dot vb3-key-dot--ai" />AI note</span>
             <span class="vb3-key uf-t4"><i class="vb3-key-dot vb3-key-dot--kill" />Kill</span>
@@ -627,9 +635,11 @@ const noVideoHint = computed((): string => {
             <span class="uf-hair-v" />
             <button v-if="selectedRound && isRoundBased" type="button" class="vb3-tb" :class="{ 'vb3-tb--on': roundDetailExpanded }" :aria-expanded="roundDetailExpanded" @click="roundDetailExpanded = !roundDetailExpanded">R{{ selectedRound.roundNumber + 1 }} events <span class="uf-num" style="color: var(--uf-faint)">{{ selectedRound.events.length }}</span></button>
             <button type="button" class="vb3-tb" :class="{ 'vb3-tb--on': showScoreboard }" :aria-pressed="showScoreboard" @click="showScoreboard = !showScoreboard">Scoreboard</button>
+            <button v-if="recordingId && timeline && !theaterMode && !spatialMapVisible" type="button" class="vb3-tb" :class="{ 'vb3-tb--on': eventTimingOpen }" :aria-expanded="eventTimingOpen" title="Markers out of sync with the video? Shift them here." @click="eventTimingOpen = !eventTimingOpen">Event timing</button>
           </div>
         </div>
-        <VodEventTimingControl v-if="recordingId && timeline && !theaterMode" />
+        <!-- Map intel has its own copy, so this one stays off while that panel shows (never twice on screen). -->
+        <VodEventTimingControl v-if="eventTimingOpen && recordingId && timeline && !theaterMode && !spatialMapVisible" />
 </template>
 <template v-else>
         <!-- Transport deck -->
@@ -1371,7 +1381,7 @@ const noVideoHint = computed((): string => {
           </p>
         </div>
         <div v-if="uiV3 && askMounted && askId" v-show="askOpen" class="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-5 py-4">
-          <AskMatchPanelV3 :analysis-id="askId" :position="currentTime" :round="activeRoundNumber" />
+          <AskMatchPanelV3 :analysis-id="askId" :position="currentTime" :round="activeRoundNumber" :habits="habitRows.map(h => h.title)" />
         </div>
       </aside>
 

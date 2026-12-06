@@ -29,6 +29,9 @@ export interface SendCoach {
   can_request_review?: boolean
   can_request_code?: string | null
   can_request_reason?: string | null
+  /** Send sheet facts: reviews left this month and typical reply time (absent on older APIs). */
+  review_limits?: { active_reviews: number; active_reviews_limit: number; reviews_this_month: number; reviews_month_limit: number } | null
+  roster_metrics?: { avg_response_hours?: number | null; completed_reviews?: number | null } | null
 }
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -107,6 +110,8 @@ export function sendCoaches(hub: StudentHub | null | undefined): SendCoach[] {
       can_request_review: typeof c.can_request_review === 'boolean' ? c.can_request_review : undefined,
       can_request_code: str(c.can_request_code),
       can_request_reason: str(c.can_request_reason),
+      ...(c.review_limits && typeof c.review_limits === 'object' ? { review_limits: c.review_limits as SendCoach['review_limits'] } : {}),
+      ...(c.roster_metrics && typeof c.roster_metrics === 'object' ? { roster_metrics: c.roster_metrics as SendCoach['roster_metrics'] } : {}),
     }]
   })
 }

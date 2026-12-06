@@ -8,7 +8,7 @@ import { ReviewComparison, validComparisonLoop, comparisonPlayerLabel, type Comp
 
 import { resolveNotebookFootage } from '../../lib/review-recovery'
 import VodWorkspaceDivider from './VodWorkspaceDivider.vue'
-import { comparisonPanelWidths, nearbyReviewEvent } from '../../lib/review-workspace'
+import { comparisonPanelWidths, defaultSecondMoment, nearbyReviewEvent } from '../../lib/review-workspace'
 import { reviewNoteMarkers, groupReviewNoteMarkers, type ReviewNoteMarker, type ReviewNoteMarkerGroup } from '../../lib/review-note-markers'
 import VodReviewNotebook from './VodReviewNotebook.vue'
 import VodWorkspaceCoach from './VodWorkspaceCoach.vue'
@@ -20,7 +20,7 @@ import { killSourceLabel } from '../../lib/match-kill-display'
 
 const props = defineProps<{ initialComparisonId?: string; trial?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
-const { comparisonEventShift, currentTime, ownPuuid, eventVideoSeconds, formatSeconds, timeline } = useVodReview()
+const { comparisonEventShift, currentTime, ownPuuid, eventVideoSeconds, formatSeconds, timeline, refreshPlaybackUrl, videoEl: mainVideo } = useVodReview()
 const notebookOpen = ref(true)
 const sidePanel = ref<'notebook' | 'coach'>('notebook')
 const coachMoments = computed<CoachMoment[] | null>(() => {
@@ -164,7 +164,11 @@ function loaded(side: ComparisonSide) {
     message.value = 'Saved position is outside this recording. Your notes are unchanged.'
     return
   }
-  player.currentTime = pending ? pending.position : Math.min(sourceKeys.value[side] === 'current' ? initialTime : 0, player.duration)
+  // Same match on both sides: B opens on another of your deaths, not A's frame.
+  const second = !pending && side === 1 && !secondPicked && sourceKeys.value[0] === 'current' && sourceKeys.value[1] === 'current'
+    ? defaultSecondMoment(momentsBySide.value[1].filter(m => m.seekSeconds <= player.duration), initialTime) : null
+  if (second) { secondPicked = true; selectedIds.value[1] = String(second.id) }
+  player.currentTime = pending ? pending.position : second ? second.seekSeconds : Math.min(sourceKeys.value[side] === 'current' ? initialTime : 0, player.duration)
   player.playbackRate = speed.value
   times.value[side] = player.currentTime
   starts.value[side] = pending ? pending.start : player.currentTime
@@ -177,6 +181,31 @@ function loaded(side: ComparisonSide) {
     loopEnabled.value = linked.value && context.loop.enabled && loopValid.value
     message.value = 'Saved moments restored. Playback is paused.'
   }
+}
+let secondPicked = false
+// The match page's own video keeps playing behind Compare otherwise (two streams of the same file).
+mainVideo.value?.pause()
+// A cloud link can expire while the match page is open: "current" panes follow the page's refreshed link,
+// and a failed cloud pane asks for a fresh one once instead of staying black.
+watch(() => timeline.value?.videoPath, (path) => {
+  if (!path || !timeline.value) return
+  for (const side of [0, 1] as const) {
+    if (sourceKeys.value[side] !== 'current' || sources.value[side].videoPath === path) continue
+    sources.value[side] = timeline.value
+    durations.value[side] = 0
+    errors.value[side] = false
+    sourceRevision.value[side]++
+  }
+})
+const refreshTried = ref(false)
+function videoError(side: ComparisonSide) {
+  const path = sources.value[side].videoPath ?? ''
+  if (sourceKeys.value[side] === 'current' && /^https?:\/\//i.test(path) && !refreshTried.value) {
+    refreshTried.value = true
+    void refreshPlaybackUrl().then(ok => { if (!ok) interrupt(side, true) })
+    return
+  }
+  interrupt(side, true)
 }
 function seek(side: ComparisonSide, seconds: number) {
   restartingLoop = false
@@ -510,7 +539,8 @@ const cleanupAccount = [window.api.on('session:user-changed', () => { restoreGen
         <p class="moment-context" :title="momentContext(side)" aria-live="polite">{{ momentContext(side) }}</p>
         <video :key="`${side}:${sourceRevision[side]}`" :ref="el => setPlayer(side, el)" :src="reviewVideoUrl(sources[side].videoPath)" :muted="audio !== side" :volume="volume" preload="metadata" playsinline
           @loadedmetadata="loaded(side)" @timeupdate="updateTime(side)" @seeked="resumeLoop" @canplay="resumeLoop"
-          @play="playing[side] = true" @pause="playing[side] = false" @waiting="interrupt(side)" @ended="ended(side)" @error="interrupt(side, true)" />
+          @play="playing[side] = true" @pause="playing[side] = false" @waiting="interrupt(side)" @ended="ended(side)" @error="videoError(side)" />
+        <p v-if="!durations[side] && !errors[side] && sources[side].videoPath" class="comparison-message" role="status">Loading video…</p>
         <p v-if="errors[side]" class="comparison-message" role="alert">Footage unavailable. Use Change footage to retry or select another recording.</p>
         <div class="player-controls">
           <button type="button" class="play-control" :aria-label="`${playing[side] ? 'Pause' : 'Play'} moment ${side === 0 ? 'A' : 'B'}`" :disabled="!durations[side] || errors[side]" @click="toggle(side)">

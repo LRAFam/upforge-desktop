@@ -10,6 +10,7 @@ import {
   rosterMapLabel,
   type RosterMatchVisual,
 } from '../lib/roster-match-display'
+import { preferredSendCoachId } from '../components/v3/coaches/coach-format'
 import { openWebFeature, WEB_BASE } from '../lib/web-explore-links'
 import { openAnalysisInApp } from '../lib/open-analysis-in-app'
 import { getRankIconUrl } from '../lib/valorant'
@@ -43,6 +44,8 @@ type RosterCoach = {
     reviews_this_month: number
     reviews_month_limit: number
   }
+  /** Last 90 days: average reply time (send sheet shows "usually replies …"). */
+  roster_metrics?: { avg_response_hours?: number | null; completed_reviews?: number | null } | null
 }
 
 type HubReview = {
@@ -179,6 +182,11 @@ const sendEligibleCoaches = computed(() => {
   const allowed = new Set(ids)
   return pool.filter(c => allowed.has(c.coach_id))
 })
+
+/** The coach you're actually working with: the latest finished review, never an overdue one. */
+const preferredCoachId = computed(() => preferredSendCoachId(
+  sendEligibleCoaches.value.map(c => c.coach_id), completedReviews.value, pendingReviews.value,
+))
 
 const sendMatchLabel = computed(() => {
   const m = sendTarget.value
@@ -494,7 +502,7 @@ onMounted(() => {
         :open="sendSheetOpen"
         :match-label="sendMatchLabel"
         :coaches="sendEligibleCoaches"
-        :preferred-coach-id="sendTarget?.available_coach_ids?.[0] ?? null"
+        :preferred-coach-id="preferredCoachId"
         :busy="sendingId != null"
         @close="closeSendSheet"
         @send="confirmSend"

@@ -6,13 +6,14 @@ import { backgroundWork, BackgroundWorkCancelledError } from './background-work'
 
 import { spawn } from 'child_process'
 import { dirname, join, basename } from 'path'
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'fs'
 import { is } from '@electron-toolkit/utils'
 import log from 'electron-log'
 import { UPLOAD_COMPRESSION_PRESET } from './recording-preset'
 import { registerVodCompressionProc } from './match-priority-guard'
 import { FfmpegProgressParser } from './ffmpeg-progress'
 import { redactSensitiveString } from './error-redaction'
+import { detectHardwareEncoders, type HardwareEncoderFamily } from './obs-encoder-select'
 
 const IS_WIN = process.platform === 'win32'
 
@@ -44,9 +45,45 @@ export function sourcePathForCompressed(compressedPath: string): string | null {
 /**
  * FFmpeg writes here (forced `-f mp4`); the file is promoted to the real sibling only after a
  * clean exit. The non-video extension keeps recording scans from ever picking it up.
+ * `runId` makes each run's file its own, so two runs can never rename the same partial.
  */
-export function partialPathFor(outputPath: string): string {
-  return `${outputPath}.partial`
+export function partialPathFor(outputPath: string, runId?: string): string {
+  return runId ? `${outputPath}.${runId}.partial` : `${outputPath}.partial`
+}
+
+let partialRunSeq = 0
+function nextPartialRunId(): string {
+  partialRunSeq = (partialRunSeq + 1) % 1_000_000
+  return `${process.pid}-${Date.now().toString(36)}-${partialRunSeq}`
+}
+
+/**
+ * One preparation at a time per key (normalised path). A second save of the same recording
+ * waits for the first, then reuses its verified output instead of writing the same file.
+ */
+const prepareLocks = new Map<string, Promise<unknown>>()
+function lockKey(kind: string, p: string): string {
+  const norm = p.replace(/\\/g, '/')
+  return `${kind}:${IS_WIN ? norm.toLowerCase() : norm}`
+}
+export async function withPrepareLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const previous = prepareLocks.get(key)
+  let release!: () => void
+  const mine = new Promise<void>(r => { release = r })
+  const chained = (previous ?? Promise.resolve()).catch(() => {}).then(() => mine)
+  prepareLocks.set(key, chained)
+  try {
+    if (previous) await previous.catch(() => {})
+    return await fn()
+  } finally {
+    release()
+    if (prepareLocks.get(key) === chained) prepareLocks.delete(key)
+  }
+}
+
+/** True while a preparation for this recording is running or queued (tests / diagnostics). */
+export function isPreparingRecording(sourcePath: string): boolean {
+  return prepareLocks.has(lockKey('src', sourcePath))
 }
 
 /** Sidecar proving that a prepared sibling was fully written from the current source. */
@@ -102,6 +139,13 @@ function clearPreparedOutput(outputPath: string): void {
   removeQuietly(outputPath)
   removeQuietly(partialPathFor(outputPath))
   removeQuietly(preparedMarkerPathFor(outputPath))
+  // Per-run partials left by a crash. Callers hold the output lock, so none of these is live.
+  const prefix = `${basename(outputPath)}.`
+  try {
+    for (const name of readdirSync(dirname(outputPath))) {
+      if (name.startsWith(prefix) && name.endsWith('.partial')) removeQuietly(join(dirname(outputPath), name))
+    }
+  } catch { /* folder gone or unreadable */ }
 }
 
 /** Raw + compressed paths for the same match recording. */
@@ -207,9 +251,11 @@ export class RecordingPreparationError extends Error {
         ? ['disk_full', 'Free up disk space on the recording drive, then try again.']
         : /EACCES|EPERM|permission denied/i.test(detail)
           ? ['permission', 'Check write permission for your recording folder, then try again.']
-          : /timed out|timeout/i.test(detail)
-            ? ['timeout', 'Video preparation timed out. Close other video apps, then try again.']
-            : ['encoder', 'Close other video apps, then try again.']
+          : /EBUSY|resource busy or locked/i.test(detail)
+            ? ['file_busy', 'The video file was still in use. Wait a minute, then try again.']
+            : /timed out|timeout/i.test(detail)
+              ? ['timeout', 'Video preparation timed out. Please try again when your PC is less busy.']
+              : ['encoder', 'The video could not be converted. Please try again, and restart UpForge if it keeps failing.']
     // Recordings may live on external disks or NAS shares, outside standard user
     // directories. Remove known input/output paths before attaching FFmpeg output.
     let safeDetail = detail
@@ -267,7 +313,70 @@ export interface ResolveUploadVideoPathOptions {
   onProgress?: (percent: number) => void
 }
 
-export async function resolveUploadVideoPath(
+/** What a cloud save will do before uploading, so the player can confirm size and steps first. */
+export interface UploadPreparationPlan {
+  sizeBytes: number
+  /** none = upload as is (or a verified prepared copy); remux = quick container change; compress = re-encode. */
+  step: 'none' | 'remux' | 'compress'
+  /** Size that will be uploaded when known now (no preparation, or a prepared copy exists). */
+  uploadBytes: number | null
+}
+
+export function planUploadPreparation(sourcePath: string, forAnalysis = false): UploadPreparationPlan | null {
+  let sizeBytes: number
+  try { sizeBytes = statSync(sourcePath).size } catch { return null }
+  const mustTranscode = needsTranscodeForCloudUpload(sourcePath)
+  if (!mustTranscode && isPreparedUploadPath(sourcePath)) return { sizeBytes, step: 'none', uploadBytes: sizeBytes }
+  const sibling = compressedPathFor(sourcePath)
+  if (sibling !== sourcePath && isVerifiedPreparedSibling(sourcePath, sibling)) {
+    try {
+      const siblingSize = statSync(sibling).size
+      if (siblingSize < sizeBytes) return { sizeBytes, step: 'none', uploadBytes: siblingSize }
+      if (!mustTranscode) return { sizeBytes, step: 'none', uploadBytes: sizeBytes }
+    } catch { /* fall through */ }
+  }
+  const compress = shouldCompressVod(sizeBytes, forAnalysis)
+  if (!compress && !mustTranscode) return { sizeBytes, step: 'none', uploadBytes: sizeBytes }
+  return { sizeBytes, step: compress ? 'compress' : 'remux', uploadBytes: null }
+}
+
+/**
+ * FFmpeg H.264 encoders to try, fastest first. On Windows only the GPU vendors this PC has are
+ * tried (an NVIDIA PC skips AMF and Quick Sync, which fail there after minutes of probing).
+ * `available` null = detection failed: try every vendor, as before.
+ */
+export function ffmpegEncoderOrder(
+  available: readonly HardwareEncoderFamily[] | null,
+  platform: NodeJS.Platform = process.platform,
+): string[] {
+  if (platform === 'darwin') return ['h264_videotoolbox']
+  if (platform !== 'win32') return ['libx264']
+  const byFamily: Array<[HardwareEncoderFamily, string]> = [['nvenc', 'h264_nvenc'], ['amd', 'h264_amf'], ['qsv', 'h264_qsv']]
+  const hw = byFamily.filter(([family]) => available == null || available.includes(family)).map(([, enc]) => enc)
+  return [...hw, 'libx264']
+}
+
+let hardwareEncoders: Promise<HardwareEncoderFamily[] | null> | null = null
+function detectedHardwareEncoders(): Promise<HardwareEncoderFamily[] | null> {
+  hardwareEncoders ??= detectHardwareEncoders()
+    .then(d => (d ? d.available : null))
+    .catch(() => null)
+  return hardwareEncoders
+}
+
+/**
+ * The file to upload for `sourcePath`, preparing (remux / compress) it first when needed.
+ * Runs one at a time per recording: a duplicate save waits and then reuses the first result.
+ */
+export function resolveUploadVideoPath(
+  sourcePath: string,
+  onCompressStart?: (sizeGB: string) => void,
+  options?: ResolveUploadVideoPathOptions,
+): Promise<{ path: string; sizeBytes: number; compressed: boolean }> {
+  return withPrepareLock(lockKey('src', sourcePath), () => resolveUploadVideoPathUnlocked(sourcePath, onCompressStart, options))
+}
+
+async function resolveUploadVideoPathUnlocked(
   sourcePath: string,
   onCompressStart?: (sizeGB: string) => void,
   options?: ResolveUploadVideoPathOptions,
@@ -355,7 +464,14 @@ export async function resolveUploadVideoPath(
   return { path: sourcePath, sizeBytes, compressed: false }
 }
 
-export async function remuxVodForUpload(
+export function remuxVodForUpload(
+  sourcePath: string,
+  onProgress?: (percent: number) => void,
+): Promise<CompressVodResult> {
+  return withPrepareLock(lockKey('out', compressedPathFor(sourcePath)), () => remuxVodForUploadUnlocked(sourcePath, onProgress))
+}
+
+async function remuxVodForUploadUnlocked(
   sourcePath: string,
   onProgress?: (percent: number) => void,
 ): Promise<CompressVodResult> {
@@ -363,7 +479,7 @@ export async function remuxVodForUpload(
   if (overwritesSource(sourcePath, outputPath)) {
     return { ok: false, outputPath, outputSizeBytes: 0, error: 'Prepared output would replace the original recording', attempts: [] }
   }
-  const partialPath = partialPathFor(outputPath)
+  const partialPath = partialPathFor(outputPath, nextPartialRunId())
   mkdirSync(dirname(outputPath), { recursive: true })
   clearPreparedOutput(outputPath)
 
@@ -390,7 +506,14 @@ export async function remuxVodForUpload(
   }
 }
 
-export async function compressVodForUpload(
+export function compressVodForUpload(
+  sourcePath: string,
+  onProgress?: (percent: number) => void,
+): Promise<CompressVodResult> {
+  return withPrepareLock(lockKey('out', compressedPathFor(sourcePath)), () => compressVodForUploadUnlocked(sourcePath, onProgress))
+}
+
+async function compressVodForUploadUnlocked(
   sourcePath: string,
   onProgress?: (percent: number) => void,
 ): Promise<CompressVodResult> {
@@ -398,7 +521,7 @@ export async function compressVodForUpload(
   if (overwritesSource(sourcePath, outputPath)) {
     return { ok: false, outputPath, outputSizeBytes: 0, error: 'Prepared output would replace the original recording', attempts: [] }
   }
-  const partialPath = partialPathFor(outputPath)
+  const partialPath = partialPathFor(outputPath, nextPartialRunId())
   mkdirSync(dirname(outputPath), { recursive: true })
   clearPreparedOutput(outputPath)
 
@@ -411,9 +534,8 @@ export async function compressVodForUpload(
   const videoFilters = `scale=${scale}:force_original_aspect_ratio=decrease,pad=${scale}:(ow-iw)/2:(oh-ih)/2,fps=${fps}`
 
   // Post-match only — use GPU encoders when available (5–10× faster than libx264 at 2 threads).
-  const encoders = IS_WIN
-    ? ['h264_nvenc', 'h264_amf', 'h264_qsv', 'libx264']
-    : [process.platform === 'darwin' ? 'h264_videotoolbox' : 'libx264']
+  const encoders = ffmpegEncoderOrder(IS_WIN ? await detectedHardwareEncoders() : null)
+  if (IS_WIN) log.info(`[VodCompressor] Encoder order: ${encoders.join(' → ')}`)
 
   let lastError = 'Compression failed'
   const attempts: PrepareAttempt[] = []

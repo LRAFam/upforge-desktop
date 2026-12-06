@@ -147,7 +147,7 @@ const api = {
     addFocus: (game: string, metric: string, target?: number | null) => ipcRenderer.invoke('focuses:add', { game, metric, target: target ?? null }),
     dropFocus: (id: number) => ipcRenderer.invoke('focuses:drop', id),
     getMatchReport: (matchId: string) => ipcRenderer.invoke('match-report:get', matchId),
-    listMatchReports: (limit?: number, opts?: { everyQueue?: boolean }) => ipcRenderer.invoke('match-report:list', limit, opts),
+    listMatchReports: (limit?: number, opts?: { everyQueue?: boolean; before?: string }) => ipcRenderer.invoke('match-report:list', limit, opts),
     getGameMatchReport: (game: 'lol' | 'deadlock', matchId: string) => ipcRenderer.invoke('match-report:get-game', game, matchId),
     getGameMatchNotes: (game: 'lol' | 'deadlock' | 'cs2', matchId: string, facts?: unknown) => ipcRenderer.invoke('match-report:game-notes', game, matchId, facts),
     getStartingReport: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => ipcRenderer.invoke('starting-report:get', game),
@@ -241,6 +241,8 @@ const api = {
     retryMatchStats: (id: string) => ipcRenderer.invoke('recordings:retry-match-stats', { id }),
     saveToCloud: (id: string) =>
       ipcRenderer.invoke('recordings:save-to-cloud', { id }) as Promise<import('../../src/env').SaveToCloudResult>,
+    saveToCloudPlan: (id: string) =>
+      ipcRenderer.invoke('recordings:save-to-cloud-plan', { id }) as Promise<import('../../src/env').SaveToCloudPlan | null>,
     dismiss: (id: string, opts?: { deleteLocal?: boolean; mode?: 'remove' | 'localOnly' }) =>
       ipcRenderer.invoke('recordings:dismiss', {
         id,
@@ -310,6 +312,10 @@ const api = {
   valorantReplay: {
     /** The parsed replay of one of the player's matches (for the 2D round viewer). */
     get: (matchId: string) => ipcRenderer.invoke('valorant-replay:get', { matchId }),
+    /** Background replay sync health for Settings (status, last upload, reason when stuck). */
+    syncStatus: () => ipcRenderer.invoke('valorant-replay:sync-status'),
+    /** Run a sync pass now (Retry) and return the new status. */
+    syncNow: () => ipcRenderer.invoke('valorant-replay:sync-now'),
   },
   window: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
@@ -345,6 +351,8 @@ const api = {
     getUsage: () => ipcRenderer.invoke('storage:get-usage'),
     getEstimate: () => ipcRenderer.invoke('storage:get-estimate'),
     getBreakdown: () => ipcRenderer.invoke('storage:get-breakdown'),
+    /** Biggest unanalysed recordings on this PC, for "Free up space". Read-only. */
+    freeUpCandidates: () => ipcRenderer.invoke('storage:free-up-candidates') as Promise<import('../../src/env').FreeUpCandidate[]>,
     purgeCloudBacked: () => ipcRenderer.invoke('storage:purge-cloud-backed'),
     purgeOrphans: () => ipcRenderer.invoke('storage:purge-orphans'),
     uploadPending: () => ipcRenderer.invoke('storage:upload-pending'),

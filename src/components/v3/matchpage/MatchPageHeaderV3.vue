@@ -15,7 +15,7 @@ import { deadlockRecordingHero, loadDeadlockHeroesOnce } from '../../../lib/dead
 import { matchReportPath } from '../../../lib/match-report'
 import { mapDisplayName } from '../games/display-names'
 import { matchMapArt } from '../matches/match-meta'
-import { coachLine, coachReplied, firstDeathEvent, MAP_TAB_LABEL, matchResult, NOTES_TAB_LABEL, roundsForLine, showRoundRecord, statsOnlyNotice } from './match-page-v3'
+import { coachLine, coachReplied, firstDeathEvent, MAP_TAB_LABEL, matchResult, NOTES_TAB_LABEL, roundsForLine, showRoundRecord, statsOnlyNotice, VIDEO_TAB_LABEL } from './match-page-v3'
 import { askAnalysisId } from './ask/ask-match'
 import { askPanelState, headerTab, type MatchHeaderTab } from './ask/ask-state'
 
@@ -66,7 +66,7 @@ const heroArt = computed(() => mapPosterUrl.value || (timeline.value?.game === '
 const meta = computed(() => [mapText.value, displayGameMode.value, agentLabel.value].filter(Boolean).join(' · '))
 const stats = computed(() => timeline.value?.finalStats ?? null)
 
-// Header tabs mirror the side panel (Replay = panel closed). Ask AI gets its own tab so "Coach notes"
+// Header tabs mirror the side panel (Video = panel closed; not "Replay", which is the 2D round replay). Ask AI gets its own tab so "Coach notes"
 // isn't underlined while the Ask panel shows, and so it is reachable from theater mode.
 const ask = askPanelState(review)
 const askId = computed(() => askAnalysisId(timeline.value?.analysisId))
@@ -76,7 +76,7 @@ const tab = computed<MatchHeaderTab>(() => headerTab({
 // One label wherever the match was opened from. "new" only once a coach actually replied —
 // the student's own question doesn't count, and the label never changes while data loads.
 const tabs = computed(() => [
-  { key: 'replay', label: 'Replay' },
+  { key: 'replay', label: VIDEO_TAB_LABEL },
   { key: 'notes', label: NOTES_TAB_LABEL, count: coachReplied(coachReview.value) && !showInsightsPanel.value ? 'new' : null },
   ...(hasSpatialIntel.value ? [{ key: 'map', label: MAP_TAB_LABEL }] : []),
   ...(askId.value ? [{ key: 'ask', label: 'Ask AI' }] : []),

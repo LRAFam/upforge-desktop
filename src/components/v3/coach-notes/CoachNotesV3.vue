@@ -33,9 +33,11 @@ const done = ref(false)
 const unsent = computed(() => draft.value.notes.filter(n => n.postedId == null).length)
 const total = computed(() => draft.value.notes.length + onServer.value)
 const blocker = computed(() => submitBlocker(draft.value, onServer.value))
+// activeRoundNumber is 0-based (Riot); notes and their labels use the round shown on screen (R1 = 1).
+const shownRound = computed(() => (activeRoundNumber.value == null ? null : activeRoundNumber.value + 1))
 const here = computed(() => {
   const t = clock(Math.round(currentTime.value * 1000))
-  return activeRoundNumber.value != null ? `${t} · Round ${activeRoundNumber.value}` : t
+  return shownRound.value != null ? `${t} · Round ${shownRound.value}` : t
 })
 
 function persist(d: CoachNotesDraft) {
@@ -45,7 +47,7 @@ function persist(d: CoachNotesDraft) {
 
 function add() {
   error.value = null
-  const res = addNote(draft.value, input.value, { offsetMs: Math.round(currentTime.value * 1000), round: activeRoundNumber.value })
+  const res = addNote(draft.value, input.value, { offsetMs: Math.round(currentTime.value * 1000), round: shownRound.value })
   if (res.error) { error.value = res.error; return }
   persist(res.draft)
   input.value = ''

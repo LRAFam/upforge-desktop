@@ -203,19 +203,37 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
   }
 
   /** Save a recording to cloud only (archive quota — no analysis). */
-  async function doUploadArchiveOnly(...args: Parameters<typeof uploadArchiveOnlyImpl>): Promise<{ archiveId: string | null; lastError: AnalysisErrorPayload | null }> {
+  // One cloud save per recording: a second click (e.g. after leaving and reopening Matches)
+  // gets the running save back instead of starting a duplicate that fights over the same file.
+  const archiveJobs = new Map<string, Promise<{ archiveId: string | null; lastError: AnalysisErrorPayload | null }>>()
+
+  function doUploadArchiveOnly(...args: Parameters<typeof uploadArchiveOnlyImpl>): Promise<{ archiveId: string | null; lastError: AnalysisErrorPayload | null }> {
     const recordingId = args[0]
-    if (recordingId && mainProcess.recordingsStore.getById(recordingId)?.fileFinalizing) {
-      return { archiveId: null, lastError: buildAnalysisErrorPayload('Recording is still finalizing. Try again when it is ready.') }
+    if (!recordingId) return uploadArchiveOnlyImpl(...args)
+    const running = archiveJobs.get(recordingId)
+    if (running) {
+      log.info(`[CloudSave] Save already running for ${recordingId} — returning that job`)
+      return running
     }
-    if (recordingId) mainProcess.activeUploadRecordingIds.add(recordingId)
-    try { return await uploadArchiveOnlyImpl(...args) }
-    finally {
-      if (recordingId) {
-        mainProcess.activeUploadRecordingIds.delete(recordingId)
-        mainProcess.recordingsStore.clearPipelineDeferReason(recordingId)
-      }
+    if (mainProcess.recordingsStore.getById(recordingId)?.fileFinalizing) {
+      return Promise.resolve({ archiveId: null, lastError: buildAnalysisErrorPayload('Recording is still finalizing. Try again when it is ready.') })
     }
+    if (mainProcess.activeUploadRecordingIds.has(recordingId)) {
+      return Promise.resolve({ archiveId: null, lastError: buildAnalysisErrorPayload('This match is already uploading. It will be saved when that finishes.') })
+    }
+    mainProcess.activeUploadRecordingIds.add(recordingId)
+    // Row state lives here, not in the page, so "Saving to cloud…" survives navigation.
+    mainProcess.recordingsStore.setPipelineArchiveOnly(recordingId, true)
+    mainProcess.notifyRecordingsUpdated()
+    const job = uploadArchiveOnlyImpl(...args).finally(() => {
+      archiveJobs.delete(recordingId)
+      mainProcess.activeUploadRecordingIds.delete(recordingId)
+      mainProcess.recordingsStore.clearPipelineDeferReason(recordingId)
+      mainProcess.recordingsStore.setPipelineArchiveOnly(recordingId, false)
+      mainProcess.notifyRecordingsUpdated()
+    })
+    archiveJobs.set(recordingId, job)
+    return job
   }
 
   async function uploadArchiveOnlyImpl(
@@ -255,12 +273,25 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
     await waitUntilBackgroundWorkAllowed(mainProcess.matchPriorityDeps(), { logActivity: mainProcess.logActivity, shouldStop: () => !owner.stillOwned() })
     if (!owner.stillOwned()) return accountChanged()
 
+    // Stage + percent for the Matches row ("Compressing 34%" → "Uploading 12%"), in memory only.
+    let lastArchiveProgress = ''
+    const archiveProgress = (stage: 'preparing' | 'uploading', pct: number | null) => {
+      if (!recordingId) return
+      const percent = pct == null ? null : Math.min(100, Math.max(0, Math.round(pct)))
+      const key = `${stage}:${percent}`
+      if (key === lastArchiveProgress) return
+      lastArchiveProgress = key
+      mainProcess.recordingsStore.setArchiveProgress(recordingId, stage, percent)
+      mainProcess.mainWindow?.webContents.send('recordings:archive-progress', { recordingId, stage, percent })
+    }
+
     let effectivePath = videoPath
     try {
       const resolved = await resolveUploadVideoPath(videoPath, (sizeGB) => {
         mainProcess.logActivity(`Recording is ${sizeGB} GB — compressing for cloud upload…`)
         send('post-game:compress-start', { sizeGB })
-      }, { onProgress: (pct) => send('post-game:compress-progress', pct) })
+        archiveProgress('preparing', 0)
+      }, { onProgress: (pct) => { send('post-game:compress-progress', pct); archiveProgress('preparing', pct) } })
       if (!owner.stillOwned()) return accountChanged()
       effectivePath = resolved.path
       if (resolved.compressed && recordingId && effectivePath !== videoPath) {
@@ -281,14 +312,10 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
       return { archiveId: null, lastError }
     }
 
-    if (recordingId) {
-      mainProcess.recordingsStore.setPipelineArchiveOnly(recordingId, true)
-      mainProcess.notifyRecordingsUpdated()
-    }
-
     send('post-game:upload-start', { game, map, agent, archiveOnly: true })
     if (game === 'valorant') trackUploadStarted('valorant')
     send('post-game:upload-progress', 3)
+    archiveProgress('uploading', 0)
 
     let coachingExtras: CoachingSubmissionExtras | undefined
     if (timeline && game === 'valorant') {
@@ -308,7 +335,7 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
         agent,
         timeline,
         coachingExtras,
-        onProgress: (pct) => send('post-game:upload-progress', pct),
+        onProgress: (pct) => { send('post-game:upload-progress', pct); archiveProgress('uploading', pct) },
       })
 
       if (!owner.stillOwned()) {
@@ -347,11 +374,6 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
         game,
       })
       return { archiveId: null, lastError }
-    } finally {
-      if (recordingId) {
-        mainProcess.recordingsStore.setPipelineArchiveOnly(recordingId, false)
-        mainProcess.notifyRecordingsUpdated()
-      }
     }
   }
 

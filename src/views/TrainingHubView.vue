@@ -48,7 +48,7 @@ import UfButton from '../components/v3/UfButton.vue'
 import UfDialog from '../components/v3/UfDialog.vue'
 import PracticeAnalyticsV3 from '../components/v3/practice/PracticeAnalyticsV3.vue'
 import { deltaTone, pct, signed, toneColor } from '../components/v3/practice/practice-session-v3'
-import { coachingDrillExtras, drillsForGame, matchDrillRows, oldScoringBests, oldScoringNote, planForGame, practiceOwnsTab, type PracticeTab } from '../components/v3/practice/practice-v3'
+import { coachingDrillExtras, drillsForGame, matchDrillRows, oldScoringBests, oldScoringNote, planForGame, planWithFocusDrill, practiceOwnsTab, type PracticeTab } from '../components/v3/practice/practice-v3'
 
 const ICON_LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
 const ICON_TROPHY_SM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M6 9H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2"/><path d="M18 9h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>`
@@ -1522,8 +1522,8 @@ async function launchStructuredStep(stepIndex: number) {
   }, { guidedStep: true, nextScenario: guidedNextScenario(structuredSession.value?.plan, stepIndex) })
 }
 
-async function startStructuredSession() {
-  const plan = sharedTrainingPlan.value?.steps.map(step => ({
+async function startStructuredSession(focusScenario?: string) {
+  const steps = sharedTrainingPlan.value?.steps.map(step => ({
     phase: step.phase,
     phaseLabel: step.phase_label,
     scenario: step.scenario as TrainerScenarioKey,
@@ -1535,7 +1535,10 @@ async function startStructuredSession() {
     user_drill_id: step.user_drill_id ?? undefined,
     ...(step.distances_m !== undefined ? { distances_m: [...step.distances_m] as [number, number] } : {}),
   }))
-  if (!plan?.length) return
+  if (!steps?.length) return
+  // Started from a "Do this next" hero: the focus step is the drill the player was shown.
+  const known = typeof focusScenario === 'string' && focusScenario in SCENARIO_META
+  const plan = known ? planWithFocusDrill(steps, focusScenario as TrainerScenarioKey) : steps
 
   structuredSession.value = { active: true, stepIndex: 0, plan, results: [] }
   showSessionSummary.value = false
@@ -2045,6 +2048,7 @@ const CATEGORY_ICON: Record<string, string> = {
       :rank-up-ran-today="rankUpRanToday"
       :rank-up-notice="rankUpNotice"
       :expired-drills="expiredDrillList"
+      :launching="launching"
       @rank-up-step="startRankUpStep"
       @open-web="openRankUpWeb"
       @start-session="startStructuredSession"
@@ -2580,6 +2584,7 @@ const CATEGORY_ICON: Record<string, string> = {
       <template v-if="activeTab === 'leaderboards'">
         <TrainingLeaderboardsTab
           @play="(p) => launchDrill({ scenario: p.scenario, difficulty: p.difficulty as AssignedDrill['difficulty'], duration_seconds: p.duration_seconds, weakness: '', weakness_score: 0, reason: '' })"
+          :sessions="apiHistory?.sessions ?? null"
         />
       </template>
 

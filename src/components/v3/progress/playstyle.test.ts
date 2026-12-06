@@ -18,7 +18,7 @@ describe('playstyle rows', () => {
     expect(playstyleRows(profile).map(r => [r.label, r.value, r.pct])).toEqual([
       ['Opening duels won', '48%', 48],
       ['First to die', '14%', 14],
-      ['Deaths with no trade', '36%', 36],
+      ['Died with no teammate close', '36%', 36],
       ['Sheriff on eco rounds', '25%', 25],
       ['K/D', '0.93', null],
       ['Utility per round', '2.0', null],
@@ -29,7 +29,7 @@ describe('playstyle rows', () => {
     expect(playstyleRows(null)).toEqual([])
   })
   it('says the main role and agent pool with whole-number counts', () => {
-    expect(roleSentence(profile)).toBe('Duelist in 56 of 100 tracked matches')
+    expect(roleSentence(profile)).toBe('Duelist in 56 of 100 games checked')
     expect(agentPoolLine(profile)).toBe('Jett 45 · Fade 29 · Reyna 11')
     expect(roleSentence({ matches_tracked: 0, metrics: {} })).toBeNull()
     expect(agentPoolLine({ matches_tracked: 0, metrics: {} })).toBeNull()

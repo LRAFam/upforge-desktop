@@ -14,7 +14,8 @@ import UfSkeleton from '../components/v3/UfSkeleton.vue'
 import { readCache, writeCache } from '../lib/stale-cache'
 import UfTabs from '../components/v3/UfTabs.vue'
 import UfDialog from '../components/v3/UfDialog.vue'
-import { capacityFacts, capacitySentence, cloudFileDates, libraryCountLabel } from '../components/v3/matches/cloud-storage-v3'
+import { capacityFacts, capacitySentence, cloudFileDates, libraryCountLabel, uploadQueueRows } from '../components/v3/matches/cloud-storage-v3'
+import { useArchiveProgress } from '../composables/useArchiveProgress'
 import { formatMatchDate, matchMapArt, matchMapLabel } from '../components/v3/matches/match-meta'
 import { useCloudRetention } from '../composables/useCloudRetention'
 import { parseRetention, retentionLine, retentionRulesLine } from '../lib/cloud-retention'
@@ -73,10 +74,9 @@ function hideMapImage(map: string) { failedMapImages.value = new Set([...failedM
 const full = computed(() => usage.value?.cloud_storage?.remaining_bytes === 0)
 /** Admin and no-cap accounts: "No storage cap", so no storage upsell (UX1124-32). */
 const noStorageCap = computed(() => usage.value?.cloud_storage ? usage.value.cloud_storage.included_bytes === null : !!retentionSummary.value && retentionSummary.value.capacity_bytes === null)
-const queue = computed(() => [
-  ...recordings.value.filter(r => r.pipelineStatus === 'uploading' || !!r.lastAnalysisError).map(r => ({ id: `r:${r.id}`, title: `${r.map || 'Recording'}`, status: r.pipelineStatus === 'uploading' ? 'Uploading' : 'Needs attention', progress: r.pipelineStatus === 'uploading' && typeof r.uploadProgress === 'number' && Number.isFinite(r.uploadProgress) ? r.uploadProgress : null, path: '/recordings' })),
-  ...clips.value.filter(c => c.uploadStatus === 'uploading' || c.uploadStatus === 'failed').map(c => ({ id: `c:${c.id}`, title: c.title || 'Clip', status: c.uploadStatus === 'uploading' ? 'Uploading' : 'Upload failed', progress: null, path: '/clips' })),
-])
+const archiveProgress = useArchiveProgress()
+const queue = computed(() => uploadQueueRows(recordings.value, clips.value, archiveProgress, (g, m) => matchMapLabel(g, m)))
+const uploadingNow = computed(() => queue.value.filter(item => item.status !== 'Needs attention' && item.status !== 'Upload failed').length)
 let lastLoaded = 0
 function cloudCacheKey() { const s = search.value ?? {}; return `cloud:${game.value}:${kind.value}:${sort.value}:${page.value}:${s.q ?? ''}:${s.from ?? ''}:${s.to ?? ''}` }
 async function load() {
@@ -246,7 +246,7 @@ onBeforeUnmount(() => { closePlayback(); clearTimeout(updateTimer); clearTimeout
     <div class="uf-cs-layout">
       <div class="uf-cs-main">
         <section v-if="queue.length || queueError" class="uf-cs-sec" aria-label="Uploads on this device">
-          <span class="uf-label">On this device</span>
+          <span class="uf-label">{{ uploadingNow ? `Uploading now · ${uploadingNow}` : 'On this device' }}</span>
           <p v-if="queueError" class="uf-t4">{{ queueError }}</p>
           <div v-for="item in queue" :key="item.id" class="uf-cs-row">
             <div class="uf-cs-row-text"><span class="uf-t3">{{ item.title }}</span><span class="uf-t4">{{ item.status }}<span v-if="item.progress !== null" class="uf-num"> · {{ Math.round(item.progress) }}%</span></span></div>

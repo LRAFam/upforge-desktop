@@ -125,6 +125,7 @@ describe('resolveUploadVideoPath for a large MKV', () => {
     ['EACCES: permission denied', 'permission', 'write permission'],
     ['ffmpeg timed out after 90 minutes', 'timeout', 'timed out'],
     ['unknown encoder failure token=secret', 'encoder', 'try again'],
+    ['EBUSY: resource busy or locked', 'file_busy', 'still in use'],
   ])('preserves the source and a bounded diagnostic for %s', async (detail, reason, recovery) => {
     const source = path.join(dir, 'match.mkv')
     fs.writeFileSync(source, '')
@@ -160,6 +161,15 @@ it('redacts Windows paths when FFmpeg changes separator or drive-letter case', (
     ['D:/PrivateDisk/SecretMatches/match.mkv', 'D:/PrivateDisk/SecretMatches/match_upforge.mp4'],
   )
   expect(error.diagnostics.detail).not.toMatch(/PrivateDisk|SecretMatches|match_upforge/)
+})
+
+it('a busy file is named as such, without telling the player to close their apps', () => {
+  const error = new RecordingPreparationError("EBUSY: resource busy or locked, rename 'x.partial' -> 'x'", ['/r/match.mkv'])
+  expect(error.diagnostics.reason).toBe('file_busy')
+  expect(error.message).toMatch(/still in use/)
+  for (const detail of ['EBUSY: resource busy', 'ffmpeg exited 1: Invalid argument', 'Compression timed out after 90 minutes']) {
+    expect(new RecordingPreparationError(detail, ['/r/match.mkv']).message).not.toMatch(/close other/i)
+  }
 })
 
 // A retried upload must send the same file as the interrupted one: the server resumes the

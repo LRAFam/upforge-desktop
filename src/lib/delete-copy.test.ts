@@ -30,7 +30,8 @@ describe('delete buttons look like delete', () => {
   it('uses a trash icon, never the close X, on rows and clips', () => {
     const row = read('../components/v3/matches/MatchRowV3.vue')
     const tile = read('../components/v3/matches/ClipTileV3.vue')
-    expect(row).toMatch(/aria-label="Delete recording"[^>]*>\s*<UfIcon name="trash"/)
+    // Rows: Delete lives in the "More" menu (away from the main button), still with the trash icon.
+    expect(row).toMatch(/role="menuitem" class="uf-more-del" @click="deleteFromMenu"><UfIcon name="trash" :size="14" \/>Delete from this PC…<\/button>/)
     expect(tile).toMatch(/<UfIcon name="trash" :size="14" \/>Delete<\/button>/)
     expect(tile).not.toMatch(/aria-label="Delete clip"[^>]*><UfIcon name="close"/)
   })

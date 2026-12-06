@@ -42,10 +42,10 @@ export function usePracticeFocus(api: FocusApi | undefined) {
 
   onMounted(() => {
     void load()
-    off = api?.onFocusUpdated?.(update => {
-      focus.value = update.focus && update.focus.progress?.status === 'active' ? update.focus : null
-      writeCache(FOCUS_CACHE_KEY, focus.value)
-    }) ?? null
+    // A match sync's payload carries the focus that match was checked against, which with several
+    // focuses is not always the newest active one that GET /api/focus returns: re-read so "In your
+    // matches" keeps one topic instead of switching between visits.
+    off = api?.onFocusUpdated?.(() => { void load() }) ?? null
   })
   onUnmounted(() => {
     disposed = true

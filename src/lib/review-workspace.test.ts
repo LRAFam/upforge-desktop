@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boundedPanelWidth, draggedPanelWidth } from './review-workspace'
+import { boundedPanelWidth, draggedPanelWidth, defaultSecondMoment } from './review-workspace'
 
 describe('workspace panel sizing', () => {
   it('keeps both panels bounded so the video retains space', () => {
@@ -29,4 +29,19 @@ it('only identifies unambiguous nearby events, without assigning a round across 
   expect(nearbyReviewEvent(events, 365, 10)?.label).toBe('R4 kill')
   expect(nearbyReviewEvent(events, 350, 10)).toBeNull()
   expect(nearbyReviewEvent([{ seconds: 360 }, { seconds: 370 }], 365, 10)).toBeNull()
+})
+
+describe('defaultSecondMoment', () => {
+  const ev = (seconds: number, type: string) => ({ seconds, type })
+  it('opens B on your previous death, else the next one, never on A', () => {
+    const events = [ev(100, 'kill'), ev(120, 'death'), ev(300, 'death'), ev(305, 'kill'), ev(420, 'death')]
+    expect(defaultSecondMoment(events, 300)).toEqual(ev(120, 'death'))
+    expect(defaultSecondMoment(events, 50)).toEqual(ev(120, 'death'))
+    expect(defaultSecondMoment([ev(300, 'death'), ev(420, 'death')], 300)).toEqual(ev(420, 'death'))
+  })
+  it('falls back to the nearest other event, or null', () => {
+    expect(defaultSecondMoment([ev(200, 'kill'), ev(500, 'plant')], 300)).toEqual(ev(200, 'kill'))
+    expect(defaultSecondMoment([ev(302, 'kill')], 300)).toBeNull()
+    expect(defaultSecondMoment([], Number.NaN)).toBeNull()
+  })
 })

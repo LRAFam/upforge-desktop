@@ -22,6 +22,7 @@ import { cs2AccountHint, cs2SteamNameToShow, followSelectedGame } from '../compo
 import { isTrainerGame, switchTrainerGame } from '../lib/trainer-games'
 import { TRAINER_MAX_FPS_DEFAULT } from '../lib/trainer-display'
 import { DEFAULT_CROSSHAIR } from '../lib/crosshair'
+import { localStorageBytes } from '../lib/count-defs'
 
 export type RiotAccountRow = {
   id: number
@@ -590,14 +591,18 @@ function createSettings() {
   
   const toggles: Array<{ key: keyof Pick<AppSettings, 'launchOnStartup' | 'autoDelete' | 'autoAnalyse' | 'notificationSound' | 'autoOpenBrowser' | 'discordRichPresence' | 'autoSwitchGameTab'>; label: string; hint: string | null }> = [
     { key: 'launchOnStartup', label: 'Launch on startup', hint: null },
-    { key: 'autoDelete', label: 'Auto-delete after analysis', hint: 'Removes the local file once coaching finishes successfully — kept on failure for review and retry' },
-    { key: 'autoAnalyse', label: 'Auto-analyse after game', hint: 'Upload and run AI coaching automatically when a match ends (uses your shared analysis pool across all games)' },
     { key: 'autoOpenBrowser', label: 'Also open results on the website', hint: 'Results always open here in the app. Turn on to also open upforge.gg when an analysis finishes' },
     { key: 'notificationSound', label: 'Notification sound', hint: 'Play a sound for F8/F9 hotkey actions' },
     { key: 'autoSwitchGameTab', label: 'Switch game tab when a game starts', hint: 'Only when nothing is recording — a running recording keeps its game' },
     { key: 'discordRichPresence', label: 'Show status in Discord', hint: 'Advertises UpForge on your profile. Buttons only appear when someone else opens your full profile — not on your own.' },
   ]
   
+  /** After-match automation: lives in Settings → Recording, next to the auto-delete rules. */
+  const recordingAutomationToggles: Array<{ key: keyof Pick<AppSettings, 'autoDelete' | 'autoAnalyse'>; label: string; hint: string }> = [
+    { key: 'autoAnalyse', label: 'Auto-analyse after game', hint: 'Upload and run AI coaching automatically when a match ends (uses your shared analysis pool across all games)' },
+    { key: 'autoDelete', label: 'Auto-delete after analysis', hint: 'Removes the local file once coaching finishes successfully — kept on failure for review and retry' },
+  ]
+
   const inGameFeedbackOptions: Array<{ value: AppSettings['inGameFeedback']; label: string; hint: string }> = [
     { value: 'notifications', label: 'Notifications', hint: 'Toast on F9/F8 — works in fullscreen' },
     { value: 'overlay', label: 'Overlay only', hint: 'Needs Windowed Fullscreen' },
@@ -1158,7 +1163,7 @@ function createSettings() {
         window.api.storage.getBreakdown(),
         window.api.storage.getEstimate(),
       ])
-      storageBytes.value = usage.bytes
+      storageBytes.value = localStorageBytes(usage)
       storageCount.value = usage.count
       freeDiskBytes.value = usage.freeDiskBytes
       storageBreakdown.value = breakdown
@@ -1598,6 +1603,7 @@ function createSettings() {
     aiTrainingError,
     aiTrainingLoaded,
     toggles,
+    recordingAutomationToggles,
     upToDateTimer,
     updatePercent,
     updatePhase,

@@ -4,7 +4,7 @@ import { getRankIconUrl } from '../../lib/valorant'
 import { uiV3 } from '../../lib/ui-v3'
 import UfDialog from '../v3/UfDialog.vue'
 import UfButton from '../v3/UfButton.vue'
-import { initial } from '../v3/coaches/coach-format'
+import { initial, sendCoachFacts, type CoachLimits } from '../v3/coaches/coach-format'
 
 export type SendSheetCoach = {
   coach_id: number
@@ -14,6 +14,8 @@ export type SendSheetCoach = {
   can_request_review?: boolean
   can_request_code?: string | null
   can_request_reason?: string | null
+  review_limits?: CoachLimits | null
+  roster_metrics?: { avg_response_hours?: number | null; completed_reviews?: number | null } | null
 }
 
 const props = defineProps<{
@@ -110,6 +112,7 @@ function submit() {
                 <img v-if="coach.current_rank && getRankIconUrl(coach.current_rank)" :src="getRankIconUrl(coach.current_rank)!" alt="">
                 <span class="uf-t4">{{ coach.current_rank || 'Rank n/a' }}</span>
               </span>
+              <span v-if="sendCoachFacts(coach)" class="uf-t4">{{ sendCoachFacts(coach) }}</span>
             </span>
             <span class="uf-send-dot" aria-hidden="true" />
           </button>

@@ -203,10 +203,12 @@
 
 /* ---- Controls shared by every screen (one switch, one checkbox) ----
    "On" is bone, not red: red means the one primary action or an error. */
-.ui-v3 .uf-switch { position: relative; width: 38px; height: 20px; flex: none; padding: 0; border: 1px solid var(--uf-line-2); border-radius: 2px; background: transparent; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
-.ui-v3 .uf-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 1px; background: var(--uf-muted); transition: transform 0.15s ease, background 0.15s ease; }
+/* Off reads as a switch too: a filled track with a visible border and a full-height knob on the left. */
+.ui-v3 .uf-switch { position: relative; width: 38px; height: 20px; flex: none; padding: 0; border: 1px solid var(--uf-faint); border-radius: 2px; background: var(--uf-hover); cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.ui-v3 .uf-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 1px; background: var(--uf-muted); transition: transform 0.15s ease, background 0.15s ease; }
 .ui-v3 .uf-switch[aria-checked='true'] { background: var(--uf-bone); border-color: var(--uf-bone); }
 .ui-v3 .uf-switch[aria-checked='true']::after { transform: translateX(18px); background: var(--uf-bg); }
+.ui-v3 .uf-switch:hover:not(:disabled) { border-color: var(--uf-muted); }
 .ui-v3 .uf-switch:disabled { opacity: 0.45; cursor: not-allowed; }
 .ui-v3 .uf-switch:focus-visible { outline: 2px solid var(--uf-red); outline-offset: 2px; }
 .ui-v3 input[type='checkbox'].uf-check { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; flex: none; border: 1px solid var(--uf-line-2); border-radius: 2px; background: transparent; display: inline-grid; place-content: center; cursor: pointer; }

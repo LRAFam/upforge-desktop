@@ -17,7 +17,6 @@ import { readCache, writeCache } from '../../lib/stale-cache'
 import type { ProfileData } from '../../env.d.ts'
 import UfIcon from './UfIcon.vue'
 import WebLinksMenuV3 from './shell/WebLinksMenuV3.vue'
-import { openHelp } from '../../lib/help-links'
 // Human coaching: one badge per job (Coaches = notes ready for you, Students = matches waiting for your notes).
 import { useCoachBadges } from './roster-flow/useCoachBadges'
 import { useCoachReplyWatch } from './roster-flow/useCoachReplyWatch'
@@ -38,7 +37,7 @@ const { count: readyAnalyses } = useReadyAnalyses()
 interface Item { to: string; label: string; icon: UfIconName; match: (p: string) => boolean; needs?: string }
 const items: Item[] = [
   { to: '/dashboard', label: 'Coach', icon: 'home', match: p => p === '/dashboard' },
-  { to: '/recordings', label: 'Matches', icon: 'matches', match: p => ['/recordings', '/matches', '/history', '/vod-review', '/clips'].includes(p) },
+  { to: '/recordings', label: 'Matches', icon: 'matches', match: p => ['/recordings', '/matches', '/history', '/vod-review', '/clips', '/cloud-storage'].includes(p) },
   { to: '/training', label: 'Practice', icon: 'practice', match: p => p.startsWith('/training'), needs: '/training' },
   { to: '/stats', label: 'Progress', icon: 'progress', match: p => p === '/stats' },
   { to: '/rosters', label: 'Coaches', icon: 'chat', match: p => p === '/rosters' },
@@ -60,8 +59,9 @@ function badge(to: string): number {
   if (to === '/recordings') return readyAnalyses.value
   return 0
 }
-// Performance (PC booster) and cloud storage are settings-like tools, so they light up Settings.
-const settingsOn = computed(() => ['/settings', '/performance', '/cloud-storage'].includes(route.path))
+// Performance (PC booster) is a settings-like tool, so it lights up Settings. Cloud storage holds
+// your match videos, so it lights up Matches.
+const settingsOn = computed(() => ['/settings', '/performance'].includes(route.path))
 const planLine = computed(() => {
   const u = profileUser.value
   if (!u) return ''
@@ -113,8 +113,8 @@ onUnmounted(() => { if (typeof stopSettingsWatch === 'function') stopSettingsWat
     <button v-if="devMode" type="button" class="uf-side-item" :class="{ 'is-on': route.path === '/overstep' }" @click="go('/overstep')">
       <UfIcon name="lab" :size="17" />Overstep
     </button>
-    <!-- Help lives on upforge.gg (troubleshooting, stat glossary); opens in the browser. -->
-    <button type="button" class="uf-side-item" title="Opens upforge.gg/help in your browser" @click="openHelp()">
+    <!-- In-app Help (how UpForge works); it links to the web help pages, marked as opening in the browser. -->
+    <button type="button" class="uf-side-item" :class="{ 'is-on': route.path === '/help' }" :aria-current="route.path === '/help' ? 'page' : undefined" @click="go('/help', $event)">
       <UfIcon name="help" :size="17" />Help
     </button>
     <button type="button" class="uf-side-item" :class="{ 'is-on': settingsOn }" @click="go('/settings', $event)">

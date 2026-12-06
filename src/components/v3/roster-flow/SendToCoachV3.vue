@@ -9,7 +9,7 @@ import { useRoute } from 'vue-router'
 import RosterSendSheet from '../../rosters/RosterSendSheet.vue'
 import UfButton from '../UfButton.vue'
 import { sendLabel, sendStateFor } from './roster-flow'
-import { blockedLine } from '../coaches/coach-format'
+import { blockedLine, preferredSendCoachId } from '../coaches/coach-format'
 import { useStudentHub } from './useStudentHub'
 
 const props = defineProps<{ analysisId: number | null; matchLabel: string }>()
@@ -22,6 +22,12 @@ const message = ref<string | null>(null)
 const autoOpened = ref(false)
 
 const state = computed(() => sendStateFor(hub.value, props.analysisId))
+/** Same pick as Coaches: the coach who last finished a review, never one with an overdue request. */
+const preferredCoachId = computed(() => state.value.kind !== 'ready' ? null : preferredSendCoachId(
+  state.value.coaches.filter(c => c.can_request_review !== false).map(c => c.coach_id),
+  (hub.value?.recent_completed ?? []) as Array<{ coach?: { id: number } | null; completed_at?: string | null }>,
+  (hub.value?.pending_reviews ?? []) as Array<{ coach?: { id: number } | null; overdue?: boolean }>,
+))
 const statusText = (s: string, name: string) => (s === 'completed' ? 'notes ready' : s === 'in_progress' ? `${name} is reviewing it` : `waiting for ${name}`)
 const buttonLabel = computed(() => (state.value.kind === 'ready' ? sendLabel(state.value.coaches) : ''))
 const blockedText = computed(() => (state.value.kind === 'blocked'
@@ -64,6 +70,7 @@ onMounted(() => { void refresh() })
       :open="open"
       :match-label="matchLabel"
       :coaches="state.coaches"
+      :preferred-coach-id="preferredCoachId"
       :busy="busy"
       @close="open = false"
       @send="send"

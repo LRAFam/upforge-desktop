@@ -136,7 +136,7 @@ onBeforeUnmount(() => {
 .uf-bell-row.is-unread { box-shadow: inset 2px 0 0 var(--uf-red); }
 .uf-bell-row:not(.is-unread) .uf-t3 { color: var(--uf-muted); }
 .uf-bell-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.uf-bell-text .uf-t4 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.uf-bell-text .uf-t4 { overflow-wrap: anywhere; }
 .uf-bell-age { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--uf-faint); padding-right: 4px; }
 .uf-bell-new { color: var(--uf-red); font-weight: 600; }
 .uf-bell-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

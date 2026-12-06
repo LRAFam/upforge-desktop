@@ -13,8 +13,9 @@ import { rankForecast, valorantDivisionName } from '../../lib/ideas/rank-forecas
 import RecurringHabitsV3 from '../../components/v3/progress/RecurringHabitsV3.vue'
 import YourPlanV3 from '../../components/v3/progress/YourPlanV3.vue'
 import PlaystyleV3 from '../../components/v3/progress/PlaystyleV3.vue'
-import { rankHistoryInRange, formatMetric, habitTone, halfDelta, inRange, metricLabel, sparkline, type RankSnapshot, type TrendTone } from '../../components/v3/progress/progress-chart'
+import { RANGE_WINDOW_DAYS, rankHistoryInRange, rankTimeline, formatMetric, habitTone, halfDelta, inRange, metricLabel, sparkline, type RankSnapshot, type TrendTone } from '../../components/v3/progress/progress-chart'
 import { progressCountLine, analysedEmptyLine, rangeScope } from '../../components/v3/progress/progress-counts'
+import { heroWinRate } from '../../components/v3/progress/progress-stats'
 import type { FocusResponse } from '../../lib/focus'
 import GameProgress from '../../components/v3/games/GameProgress.vue'
 import FocusesV3 from '../../components/v3/focus/FocusesV3.vue'
@@ -131,7 +132,8 @@ const focusSlots = computed(() => {
 
 const delta = (v: number | null, suffix = '') => (v == null ? 'Early read' : Math.abs(v) < 0.05 ? 'Steady' : `${v > 0 ? 'Up' : 'Down'} ${Math.abs(Math.abs(v) >= 10 ? Math.round(v) : Number(v.toFixed(1)))}${suffix}`)
 const stats = computed(() => [
-  { value: props.gameCount && props.winRate != null ? `${props.winRate}%` : '—', caption: 'Win rate', sub: delta(props.deltas.winRate, '%') },
+  // A 1–2 game win rate is not shown as a headline number (progress-stats.ts heroWinRate).
+  { value: heroWinRate(props.winRate, props.gameCount).value, caption: 'Win rate', sub: heroWinRate(props.winRate, props.gameCount).sub ?? delta(props.deltas.winRate, '%') },
   // Stats-based UpForge score (0–1000) when any match is scored; else the coach rating /10 under its own name.
   { value: props.scoreStat?.value ?? '—', caption: props.scoreStat?.caption ?? 'UpForge score', sub: delta(props.scoreStat?.delta ?? null) },
   { value: props.avgKda, caption: 'K/D', sub: delta(props.deltas.kda) },
@@ -147,14 +149,12 @@ const countLine = computed(() => {
 const scope = computed(() => rangeScope(props.range))
 const analysedEmpty = computed(() => analysedEmptyLine(props.lastAnalysedAt ?? null))
 const form = computed(() => [...props.recentForm].reverse().filter(r => r !== '-').map(r => ({ won: r === 'W' })))
-const hasRank = computed(() => props.rankHistory.filter(h => Number.isFinite(h.elo) && h.elo > 0).length >= 2)
+const hasRank = computed(() => rankTimeline(props.rankHistory).length >= 2)
 // The rank line follows the range tabs; with too few rank games in the range it shows the whole history and says so.
 const rankInRange = computed(() => rankHistoryInRange(props.rankHistory, props.range))
 const rankForChart = computed(() => rankInRange.value ?? props.rankHistory)
 // Rank pace (P6): only with ≥20 rank updates over ≥14 days and a clearly upward trend; whole history.
-const forecastSource = computed(() => props.rankHistory
-  .map(h => ({ t: new Date(h.date).getTime(), value: h.elo }))
-  .filter(p => Number.isFinite(p.t) && Number.isFinite(p.value) && p.value > 0))
+const forecastSource = computed(() => rankTimeline(props.rankHistory).map(p => ({ t: p.t, value: p.elo })))
 const forecastPoints = computed(() => forecastSource.value.length)
 const forecast = computed(() => rankForecast(forecastSource.value, 100, valorantDivisionName))
 </script>
@@ -165,8 +165,10 @@ const forecast = computed(() => rankForecast(forecastSource.value, 100, valorant
       <div class="pv3-headl">
         <h1 class="uf-d2" style="margin: 0">Progress</h1>
         <UfSkeleton v-if="loading" :w="220" :h="14" />
-        <span v-else class="uf-t4 pv3-count">{{ countLine }} · <RouterLink :to="`/starting-report/${primaryGame}`" class="uf-link">Your starting report →</RouterLink></span>
+        <span v-else class="uf-t4 pv3-count">{{ countLine }}</span>
       </div>
+      <!-- The starting report ("how you play right now") gets a real entry point, not a tiny trailing link. -->
+      <RouterLink :to="`/starting-report/${primaryGame}`" class="uf-btn-secondary pv3-start">Your starting report</RouterLink>
       <UfTabs :items="rangeItems" :model-value="range" size="filter" label="Range" @update:model-value="setRange" />
     </header>
 
@@ -188,7 +190,7 @@ const forecast = computed(() => rankForecast(forecastSource.value, 100, valorant
       <GameProgress v-if="demoGame" :key="demoGame" :game="demoGame" />
       <div v-if="demoGame && hasFocusLoop(demoGame)" class="pv3-focuses"><FocusesV3 :game="demoGame" show-recent /></div>
       <template v-else-if="isValorant && hasRank">
-        <RankJourney :history="rankForChart" :focus-started-at="focus?.started_at" :focus-label="focus?.label" />
+        <RankJourney :history="rankForChart" :window-days="rankInRange ? RANGE_WINDOW_DAYS[range] ?? null : null" :focus-started-at="focus?.started_at" :focus-label="focus?.label" />
         <p v-if="forecast" class="uf-t4 pv3-forecast" :title="'Based on the trend of your last ' + forecastPoints + ' rank updates. A range, not a promise.'">{{ forecast.sentence }}</p>
       </template>
       <section v-else class="pv3-empty">
@@ -258,7 +260,7 @@ const forecast = computed(() => rankForecast(forecastSource.value, 100, valorant
             <div v-for="r in t.rows" :key="r.name" class="pv3-row">
               <span class="uf-t3">{{ r.name }}</span>
               <span class="uf-t4 uf-num">{{ r.games }}</span>
-              <span class="pv3-bar"><span v-if="r.wr != null" class="uf-fill" :style="{ width: `${r.wr}%`, background: r.wr >= 50 ? 'var(--uf-win)' : 'var(--uf-loss)' }" /><b class="uf-d4">{{ r.wr != null ? `${r.wr}%` : '—' }}</b></span>
+              <span class="pv3-bar" :title="r.wr == null ? 'No result recorded for these matches' : undefined"><span v-if="r.wr != null" class="uf-fill" :style="{ width: `${r.wr}%`, background: r.wr >= 50 ? 'var(--uf-win)' : 'var(--uf-loss)' }" /><b class="uf-t3 uf-num">{{ r.wr != null ? `${r.wr}%` : '—' }}</b></span>
               <span class="uf-t4 uf-num">{{ r.kda }}</span>
             </div>
             <span v-if="t.rows.every(r => r.games < 5)" class="uf-t4">Fewer than 5 games each is an early read.</span>
@@ -299,9 +301,11 @@ const forecast = computed(() => rankForecast(forecastSource.value, 100, valorant
 .pv3-form { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
 .pv3-row { display: grid; grid-template-columns: 1.3fr 0.5fr 1.4fr 0.5fr; gap: 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--uf-line); }
 .pv3-row--head { border-top: 0; padding: 0 0 4px; }
-.pv3-bar { position: relative; height: 24px; display: flex; align-items: center; }
+.pv3-row > * { min-width: 0; }
+.pv3-bar { position: relative; height: 24px; display: flex; align-items: center; overflow: hidden; }
 .pv3-bar > span { position: absolute; left: 0; top: 3px; bottom: 3px; opacity: 0.25; }
 .pv3-bar > b { position: relative; padding-left: 8px; }
 .pv3-forecast { margin: 8px 0 0; color: var(--uf-muted); }
 .pv3-count a { font: inherit; }
+.pv3-start { margin-left: auto; text-decoration: none; }
 </style>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchRowSummary, relativeTime, rowCloudAction, rowOpenAction, rowStateLine, storageSummary } from './match-row'
+import { matchRowSummary, relativeTime, rowCloudAction, rowOpenAction, rowStateLine, rowStateParts, rowTodoLine, storageSummary, cloudSaveConfirmText, cloudSavingText } from './match-row'
 
 describe('matchRowSummary', () => {
   it('uses the final score and stats when present', () => {
@@ -61,6 +61,21 @@ describe('rowCloudAction', () => {
     expect(rowCloudAction({ hasLocalFile: true, pipelineStatus: 'uploading' }, null)).toBeNull()
     expect(rowCloudAction({ hasLocalFile: false }, null)).toBeNull()
   })
+  it('a cloud save running in the app shows as saving, not as a fresh Save to cloud', () => {
+    expect(rowCloudAction({ hasLocalFile: true, pipelineArchiveOnly: true }, null)).toEqual({ kind: 'saving', text: 'Saving to cloud…' })
+    expect(rowCloudAction({ hasLocalFile: true, pipelineArchiveOnly: true, archiveId: 'a' }, null)).toBeNull()
+  })
+  it('the saving row names the stage and percent', () => {
+    expect(cloudSavingText(null)).toBe('Saving to cloud…')
+    expect(cloudSavingText({ stage: 'preparing', percent: 34 })).toBe('Compressing for cloud 34%')
+    expect(cloudSavingText({ stage: 'uploading', percent: null })).toBe('Uploading to cloud…')
+  })
+  it('the save confirmation gives the size and says compression comes first', () => {
+    const fmt = (n: number) => `${n} B`
+    expect(cloudSaveConfirmText({ sizeBytes: 9, step: 'compress', uploadBytes: null }, fmt)).toMatch(/^This recording is 9 B\. UpForge compresses it first/)
+    expect(cloudSaveConfirmText({ sizeBytes: 9, step: 'remux', uploadBytes: null }, fmt)).toMatch(/converts it to MP4 first/)
+    expect(cloudSaveConfirmText({ sizeBytes: 9, step: 'none', uploadBytes: 5 }, fmt)).toBe('UpForge uploads 5 B to your cloud storage.')
+  })
   it('removed: says so unless the PC copy still plays', () => {
     const removed = line({ text: 'Full video no longer stored', countdown: false, removed: true, tone: 'gone' })
     expect(rowCloudAction({ archiveId: 'a', hasLocalFile: false }, removed)).toEqual({ kind: 'removed', text: 'Full video no longer stored' })
@@ -74,7 +89,7 @@ describe('rowCloudAction', () => {
 
 describe('rowOpenAction', () => {
   it('labels coached matches as AI coaching', () => {
-    expect(rowOpenAction({ analysisId: 5 }, { unavailable: false, timeline: true })).toMatchObject({ label: 'AI coaching', ai: true, icon: 'notes' })
+    expect(rowOpenAction({ analysisId: 5 }, { unavailable: false, timeline: true })).toMatchObject({ label: 'Open AI coaching', ai: true, icon: 'notes' })
   })
   it('names what the button opens for recordings without coaching', () => {
     expect(rowOpenAction({ analysisId: null }, { unavailable: false, timeline: true }).label).toBe('Open timeline')
@@ -100,5 +115,24 @@ describe('storageSummary with unrecorded matches', () => {
   it('counts every match shown and says how many were recorded', () => {
     expect(storageSummary({ count: 79, noun: ['match', 'matches'], recorded: 61 })).toBe('79 matches · 61 recorded')
     expect(storageSummary({ count: 3, noun: ['recording', 'recordings'] })).toBe('3 recordings')
+  })
+})
+
+describe('row status lines', () => {
+  it('splits the state into two short lines so it never truncates', () => {
+    expect(rowStateParts(rowStateLine('Ready', true, false))).toEqual(['Video on this PC', 'Not analysed'])
+  })
+  it('says what a row needs', () => {
+    expect(rowTodoLine('Run AI coaching')).toBe('To do: Run AI coaching')
+    expect(rowTodoLine(null)).toBeNull()
+  })
+})
+
+describe('Stats report is the main button for a match without AI coaching', () => {
+  it('row template puts Stats report in the primary button when not coached', async () => {
+    const { readFileSync } = await import('node:fs')
+    const row = readFileSync(new URL('./MatchRowV3.vue', import.meta.url), 'utf8')
+    expect(row).toMatch(/const reportPrimary = computed\(\(\) => !!reportPath\.value && !openAction\.value\.ai\)/)
+    expect(row).toMatch(/class="uf-btn-secondary uf-open uf-open--report"[^>]*>\s*<UfIcon name="progress" :size="15" \/>Stats report/)
   })
 })

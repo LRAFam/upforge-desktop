@@ -1,4 +1,5 @@
 import { FirstSessionRecovery } from './first-session-recovery'
+import { planUploadPreparation } from './vod-compressor'
 import { setupFirstSessionRecoveryHandlers } from './ipc/first-session-recovery-ipc'
 import { PracticeAppointments } from './practice-appointment'
 import { setupPracticeAppointmentHandlers } from './ipc/practice-appointment-ipc'
@@ -41,7 +42,7 @@ import { POST_MATCH_COPY } from '../../src/lib/post-match-copy'
 import { startObsHealthMonitor } from './obs-health'
 import { canHardRecoverObs } from './obs-watchdog-policy'
 import { readRecentMatchReport, saveRecentMatchExports } from './recent-match-export'
-import { shouldRetryFocusSync, syncMatchReports, type SyncResult } from './match-report-sync'
+import { matchReportsBefore, shouldRetryFocusSync, syncMatchReports, type SyncResult } from './match-report-sync'
 import { focusReportDiagnostic, readFocusSyncState, writeFocusSyncState } from './focus-state'
 import { hydrateFocusResponse } from '../../src/lib/focus'
 import { probeLolLcu, lolLinkedPuuidFromAuth } from './lol-lcu-api'
@@ -706,10 +707,29 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       },
       // electron-log so replay sync shows up in main.log next to [MainLag] when diagnosing post-match lag.
       log: (msg) => log.info(msg),
+      authProblem: () => mainProcess.riotLocalApi.getAuthProblem(),
     })
-    const runReplaySync = () => { void replaySync.run().catch((err) => log.warn('[ReplaySync] run failed', err)) }
-    setTimeout(runReplaySync, 90_000)
-    setInterval(runReplaySync, 5 * 60_000)
+    // Log why a run was skipped when the reason changes, so a stalled sync is visible in main.log.
+    let lastSkipReason: string | undefined
+    const runReplaySync = async () => {
+      try {
+        const res = await replaySync.run()
+        const skip = res.ran ? undefined : res.reason
+        if (skip !== lastSkipReason && skip !== 'already_running') {
+          log.info(`[ReplaySync] ${skip ? `skipped: ${skip}` : 'running again'}`)
+          lastSkipReason = skip
+        }
+      } catch (err) {
+        log.warn('[ReplaySync] run failed', err)
+      }
+    }
+    setTimeout(() => { void runReplaySync() }, 90_000)
+    setInterval(() => { void runReplaySync() }, 5 * 60_000)
+    ipcMain.handle('valorant-replay:sync-status', () => replaySync.summary())
+    ipcMain.handle('valorant-replay:sync-now', async () => {
+      await runReplaySync()
+      return replaySync.summary()
+    })
     ipcMain.handle('dev:valorant-replay:sync', devOnly(canUseDevTools, 'dev:valorant-replay:sync', async () => ({ run: await replaySync.run(), state: replaySync.status() })))
     ipcMain.handle('valorant-replay:get', async (_event, args: { matchId?: string }) =>
       fetchViewerReplay(String(args?.matchId ?? ''), mainProcess.authManager.getToken()))
@@ -1297,7 +1317,9 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       const n = Number.isInteger(limit) ? Math.min(Math.max(limit as number, 1), 50) : 20
       // Ranked only unless asked for every queue (the Matches list shows Unrated, Swiftplay… too).
       const everyQueue = (opts as { everyQueue?: unknown } | null | undefined)?.everyQueue === true
-      const params = everyQueue ? { limit: n, queue: 'all' } : { limit: n }
+      // ?before=<played_at of the oldest row shown>: the next (older) page, for searching older matches.
+      const before = matchReportsBefore((opts as { before?: unknown } | null | undefined)?.before)
+      const params = { limit: n, ...(everyQueue ? { queue: 'all' } : {}), ...(before ? { before } : {}) }
       const r = await mainProcess.authManager.getApi().get('/api/match-reports', { params, validateStatus: () => true }).catch(() => null)
       if (r?.status !== 200 || !r.data?.success) return { ok: false, error: 'unavailable' }
       return { ok: true, reports: Array.isArray(r.data.reports) ? r.data.reports : [] }
@@ -1957,6 +1979,13 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       }
 
       return { ok: true }
+    })
+
+    // Size and steps of a cloud save, shown before it starts. Read-only.
+    ipcMain.handle('recordings:save-to-cloud-plan', (_e, { id }: { id: string }) => {
+      const recording = mainProcess.recordingsStore.getById(id)
+      if (!recording?.path || !fs.existsSync(recording.path)) return null
+      return planUploadPreparation(recording.path)
     })
 
     ipcMain.handle('recordings:save-to-cloud', async (e, { id }: { id: string }) => {

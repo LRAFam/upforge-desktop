@@ -2,6 +2,7 @@
  * Progress v3 "Your playstyle": rows built only from numbers the API already computed
  * (GET /api/progress/playstyle-profile, GET /api/skill-profile). Nothing is estimated here.
  */
+import { gamesCheckedLabel } from '../../../lib/count-defs'
 
 export interface PlaystyleProfileLike {
   matches_tracked: number
@@ -25,7 +26,8 @@ const rec = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 const PCT_ROWS: Array<{ key: string; label: string; of: string; combat?: boolean }> = [
   { key: 'first_blood_got_rate_pct', label: 'Opening duels won', of: 'of opening duels you took part in', combat: true },
   { key: 'first_death_rate_pct', label: 'First to die', of: 'of rounds' },
-  { key: 'untraded_death_rate_pct', label: 'Deaths with no trade', of: 'of your deaths', combat: true },
+  // isolated deaths: no teammate close enough to trade. Not the same as "Deaths traded" (a teammate killed your killer).
+  { key: 'untraded_death_rate_pct', label: 'Died with no teammate close', of: 'of your deaths', combat: true },
   { key: 'eco_sheriff_rate_pct', label: 'Sheriff on eco rounds', of: 'of eco rounds' },
 ]
 
@@ -47,7 +49,7 @@ export function playstyleRows(p: PlaystyleProfileLike | null | undefined): Plays
   return rows
 }
 
-/** "Duelist in 56 of 100 tracked matches" — whole-number counts, most-played role only. */
+/** "Duelist in 56 of 100 games checked" — whole-number counts, most-played role only. */
 export function roleSentence(p: PlaystyleProfileLike | null | undefined): string | null {
   if (!p) return null
   const roles = Object.entries(rec(rec(p.metrics).roles_played))
@@ -57,7 +59,7 @@ export function roleSentence(p: PlaystyleProfileLike | null | undefined): string
   const total = roles.reduce((s, [, n]) => s + n, 0)
   if (!roles.length || !total) return null
   const [role, n] = roles[0]!
-  return `${role} in ${n} of ${total} tracked matches`
+  return `${role} in ${n} of ${gamesCheckedLabel(total)}`
 }
 
 /** "Jett 45 · Fade 29 · Reyna 11" — top three agents by matches. */

@@ -37,11 +37,12 @@ function onKey(e: KeyboardEvent, items: ReadonlyArray<{ key: string }>, index: n
 <style scoped>
 .uf-tabs { display: flex; flex-wrap: wrap; }
 .uf-tabs--page { gap: 22px; }
-.uf-tabs--filter { gap: 18px; }
+.uf-tabs--filter { gap: 10px; }
 .uf-tabs--divider { border-bottom: 1px solid var(--uf-line); }
 .uf-tab { display: inline-flex; align-items: baseline; gap: 6px; background: none; border: 0; cursor: pointer; color: var(--uf-faint); }
 .uf-tabs--page .uf-tab { font: 600 15px/1 var(--uf-body); padding: 0 0 12px; }
-.uf-tabs--filter .uf-tab { font: 600 13px/1 var(--uf-body); padding: 0 0 6px; }
+/* Filters: at least 32px tall and padded sideways, so a click near the word still lands (were ~19px). */
+.uf-tabs--filter .uf-tab { font: 600 13px/1 var(--uf-body); min-height: 32px; padding: 11px 4px 8px; }
 .uf-tab:hover { color: var(--uf-bone); }
 .uf-tab.is-on { color: var(--uf-bone); box-shadow: inset 0 -2px 0 var(--uf-red); }
 .uf-tabs--filter .uf-tab.is-on { box-shadow: inset 0 -1px 0 var(--uf-bone); }

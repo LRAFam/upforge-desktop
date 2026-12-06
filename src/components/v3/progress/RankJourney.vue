@@ -6,16 +6,25 @@
  */
 import { computed, ref } from 'vue'
 import { getRankIconUrl } from '../../../lib/valorant'
-import { badgeIndexes, chartGeometry, eloDelta, eloSeries, rankAxisTicks, rankChanges, rankPointRows, spacedByX, type RankSnapshot } from './progress-chart'
+import { badgeIndexes, chartGeometry, eloDelta, linePaths, peakLine, rankAxisTicks, rankChanges, rankDate, rankPointRows, rankSummary, rankTimeline, spacedByX, spansYears, type RankSnapshot } from './progress-chart'
 
-const props = defineProps<{ history: RankSnapshot[]; focusStartedAt?: string | null; focusLabel?: string | null }>()
+// windowDays: the range tab's fixed window (30 for 30D), so the headline never drifts between visits (28 vs 30).
+const props = defineProps<{ history: RankSnapshot[]; windowDays?: number | null; focusStartedAt?: string | null; focusLabel?: string | null }>()
 
 const W = 1100
 const H = 260
 const box = { width: W, height: H, padX: 56, padLeft: 120, padTop: 28, padBottom: 30 }
 
-const series = computed(() => eloSeries(props.history))
+// Placeholder baseline dropped, no-change repeats collapsed, untracked-game gaps flagged (progress-chart.ts).
+const series = computed(() => rankTimeline(props.history))
 const geo = computed(() => chartGeometry(series.value, box))
+const paths = computed(() => (geo.value ? linePaths(geo.value.points, series.value.map(p => p.gap)) : null))
+const hasGap = computed(() => series.value.some(p => p.gap))
+const summary = computed(() => rankSummary(props.history))
+const withYear = computed(() => spansYears(series.value))
+const peak = computed(() => summary.value?.peak.rank ? summary.value.peak : null)
+const peakPoint = computed(() => (peak.value && !summary.value?.atPeak ? geo.value?.points[peak.value.index] ?? null : null))
+const peakText = computed(() => peakLine(summary.value, withYear.value))
 const delta = computed(() => eloDelta(series.value))
 const rising = computed(() => (delta.value ?? 0) >= 0)
 const lineColor = computed(() => (rising.value ? 'var(--uf-win)' : 'var(--uf-loss)'))
@@ -46,7 +55,6 @@ function onPointKey(e: KeyboardEvent, i: number) {
 }
 const hasUp = computed(() => changes.value.some(c => c.up))
 const hasDown = computed(() => changes.value.some(c => !c.up))
-const firstIcon = computed(() => getRankIconUrl(first.value?.rank))
 const lastIcon = computed(() => getRankIconUrl(last.value?.rank))
 const focusX = computed(() => {
   if (!props.focusStartedAt || !geo.value || !first.value || !last.value) return null
@@ -54,8 +62,8 @@ const focusX = computed(() => {
   if (!Number.isFinite(t) || t < first.value.t || t > last.value.t) return null
   return geo.value.xAt(t)
 })
-const fmtDate = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-const days = computed(() => (first.value && last.value ? Math.max(1, Math.round((last.value.t - first.value.t) / 86_400_000)) : 0))
+const fmtDate = (t: number) => rankDate(t, withYear.value)
+const days = computed(() => props.windowDays ?? (first.value && last.value ? Math.max(1, Math.round((last.value.t - first.value.t) / 86_400_000)) : 0))
 const sentence = computed(() => {
   if (delta.value == null || !first.value || !last.value) return ''
   const d = Math.abs(Math.round(delta.value))
@@ -63,7 +71,8 @@ const sentence = computed(() => {
   if (d === 0) return `Your rating has held steady over the last ${span}.`
   const dir = delta.value > 0 ? 'up' : 'down'
   const ranks = first.value.rank && last.value.rank && first.value.rank !== last.value.rank ? `, from ${first.value.rank} to ${last.value.rank}` : ''
-  return `Your rating is ${dir} ${d} over the last ${span}${ranks}.`
+  const gaps = hasGap.value ? ' Dashed parts cover games we didn\'t see.' : ''
+  return `Your rating is ${dir} ${d} over the last ${span}${ranks}.${gaps}`
 })
 </script>
 
@@ -71,15 +80,18 @@ const sentence = computed(() => {
   <section class="rj">
     <div class="rj-head uf-rise">
       <div class="rj-ranks">
-        <img v-if="firstIcon" :src="firstIcon" :alt="first?.rank ?? ''" class="rj-icon rj-icon--from">
-        <span v-if="firstIcon && lastIcon" class="rj-arrow">→</span>
         <img v-if="lastIcon" :src="lastIcon" :alt="last?.rank ?? ''" class="rj-icon">
         <div class="rj-title">
-          <span class="uf-d2">{{ first?.rank && last?.rank && first.rank !== last.rank ? `${first.rank} → ${last.rank}` : (last?.rank ?? 'Your rating') }}</span>
+          <span class="uf-d2">{{ last?.rank ?? 'Your rating' }}</span>
+          <span v-if="peakText" class="uf-t3 rj-peak">{{ peakText }}</span>
           <span class="uf-t4">Rank rating · last {{ days }} day{{ days === 1 ? '' : 's' }}</span>
         </div>
       </div>
-      <div v-if="delta != null" class="rj-delta">
+      <div v-if="summary && !summary.atPeak && summary.divisionsFromPeak > 0" class="rj-delta">
+        <span class="uf-d3" style="color: var(--uf-loss)">−{{ summary.divisionsFromPeak }}</span>
+        <span class="uf-t4">division{{ summary.divisionsFromPeak === 1 ? '' : 's' }} from peak</span>
+      </div>
+      <div v-else-if="delta != null" class="rj-delta">
         <span class="uf-d3" :style="{ color: lineColor }">{{ delta > 0 ? '+' : '' }}{{ Math.round(delta) }}</span>
         <span class="uf-t4">rating</span>
       </div>
@@ -105,7 +117,9 @@ const sentence = computed(() => {
       <template v-if="focusX != null">
         <line :x1="focusX" :x2="focusX" :y1="box.padTop" :y2="H - box.padBottom" style="stroke: var(--uf-red); stroke-opacity: 0.55" stroke-dasharray="3 4" />
       </template>
-      <path :d="geo.line" fill="none" :style="{ stroke: (rising ? 'var(--uf-win)' : 'var(--uf-loss)') }" stroke-width="3" stroke-linejoin="round" />
+      <path v-if="paths?.solid" :d="paths.solid" fill="none" :style="{ stroke: (rising ? 'var(--uf-win)' : 'var(--uf-loss)') }" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <path v-if="paths?.dashed" :d="paths.dashed" fill="none" style="stroke: var(--uf-faint)" stroke-width="2" stroke-dasharray="4 6" data-rj-gap />
+      <rect v-if="peakPoint" :x="peakPoint.x - 6" :y="peakPoint.y - 6" width="12" height="12" :transform="`rotate(45 ${peakPoint.x} ${peakPoint.y})`" style="fill: var(--uf-bone)" data-rj-peak><title>Peak {{ peak?.rank }}</title></rect>
       <template v-for="c in changes" :key="c.index">
         <circle v-if="c.point" :cx="c.point.x" :cy="c.point.y" r="7" :style="{ fill: 'var(--uf-bg)', stroke: c.up ? 'var(--uf-win)' : 'var(--uf-loss)' }" stroke-width="3" />
       </template>
@@ -126,7 +140,9 @@ const sentence = computed(() => {
         <tbody><tr v-for="(r, i) in [...rows].reverse()" :key="i"><td>{{ r.date }}</td><td>{{ r.rank }}</td><td class="uf-num">{{ r.rr }}</td><td class="uf-num">{{ r.change }}</td></tr></tbody>
       </table>
     </details>
-    <div v-if="geo && (hasUp || hasDown || focusX != null)" class="rj-legend uf-t4">
+    <div v-if="geo && (hasUp || hasDown || focusX != null || peakPoint || hasGap)" class="rj-legend uf-t4">
+      <span v-if="peakPoint" class="rj-key"><svg width="14" height="14" aria-hidden="true"><rect x="3" y="3" width="8" height="8" transform="rotate(45 7 7)" style="fill: var(--uf-bone)" /></svg>Peak</span>
+      <span v-if="hasGap" class="rj-key"><svg width="18" height="14" aria-hidden="true"><line x1="0" x2="18" y1="7" y2="7" style="stroke: var(--uf-faint)" stroke-width="2" stroke-dasharray="4 3" /></svg>Untracked games</span>
       <span v-if="hasUp" class="rj-key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" style="fill: var(--uf-bg); stroke: var(--uf-win)" stroke-width="2.5" /></svg>Ranked up</span>
       <span v-if="hasDown" class="rj-key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" style="fill: var(--uf-bg); stroke: var(--uf-loss)" stroke-width="2.5" /></svg>Ranked down</span>
       <span v-if="focusX != null" class="rj-key"><svg width="14" height="14" aria-hidden="true"><line x1="7" x2="7" y1="0" y2="14" style="stroke: var(--uf-red)" stroke-width="2" stroke-dasharray="3 3" /></svg>Focus started<template v-if="focusLabel">: {{ focusLabel }}</template></span>
@@ -139,8 +155,7 @@ const sentence = computed(() => {
 .rj-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
 .rj-ranks { display: flex; align-items: center; gap: 12px; }
 .rj-icon { width: 52px; height: 52px; }
-.rj-icon--from { width: 40px; height: 40px; opacity: 0.8; }
-.rj-arrow { color: var(--uf-faint); font: 600 15px/1 var(--uf-body); }
+.rj-peak { color: var(--uf-muted); }
 .rj-title { display: flex; flex-direction: column; gap: 6px; }
 .rj-delta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .rj-sentence { margin: 0; max-width: 820px; }

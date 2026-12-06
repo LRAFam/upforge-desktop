@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { LibraryRecording } from '../../../lib/footage-library'
-import { matchListGroups, notRecordedReason, reportOnlyRows, reportPlayedAt, reportRowView, showReportRows, type MatchReportRow } from './report-rows'
+import { insightByMatchId, matchListCount, matchListGroups, mergeReportPages, notRecordedReason, oldestPlayedAt, reportOnlyRows, reportPlayedAt, reportRowView, showReportRows, type MatchReportRow } from './report-rows'
 
 // Monday 2 Nov 2026, 12:00 local time.
 const now = new Date(2026, 10, 2, 12, 0).getTime()
@@ -65,6 +65,14 @@ describe('matchListGroups', () => {
     expect(groups[groups.length - 1]!.items.map(i => i.key)).toEqual(['report:m-old'])
   })
 
+  it('lists a recording once even when the library holds it twice, and the count matches the rows', () => {
+    const r = rec({ id: 'dup', recordedAt: new Date(2026, 10, 2, 10).getTime() })
+    const groups = matchListGroups([r, { ...r }, rec({ id: 'other', recordedAt: new Date(2026, 10, 2, 9).getTime() })], [report({ match_id: 'm1', played_at: iso(2026, 10, 2, 8) }), report({ match_id: 'm1', played_at: iso(2026, 10, 2, 8) })], x => x.recordedAt, now)
+    const keys = groups.flatMap(g => g.items).map(i => i.key)
+    expect(keys).toEqual(['rec:dup', 'rec:other', 'report:m1'])
+    expect(matchListCount(groups)).toBe(3)
+  })
+
   it('is just the recordings when there are no report rows', () => {
     const groups = matchListGroups([rec()], [], r => r.recordedAt, now)
     expect(groups.flatMap(g => g.items).map(i => i.kind)).toEqual(['recording'])
@@ -98,7 +106,8 @@ describe('reportRowView', () => {
 describe('MatchesV3 lists unrecorded matches', () => {
   const page = readFileSync(new URL('../../../views/v3/MatchesV3.vue', import.meta.url), 'utf8')
   it('asks for every queue, not only ranked', () => {
-    expect(page).toMatch(/listMatchReports\?\.\(50, \{ everyQueue: true \}\)/)
+    expect(page).toMatch(/listMatchReports\?\.\(REPORT_PAGE, \{ everyQueue: true \}\)/)
+    expect(page).toMatch(/const REPORT_PAGE = 50/)
   })
   it('draws report rows in the same dated groups and opens the report', () => {
     expect(page).toMatch(/matchListGroups\(searchedRecordings\.value, searchedReports\.value, playedAt\)/)
@@ -120,5 +129,40 @@ describe('notRecordedReason', () => {
     expect(notRecordedReason('COMPETITIVE', settings).text).toBe('UpForge or OBS may not have been running')
     expect(notRecordedReason(null, settings).text).toBe('UpForge or OBS may not have been running')
     expect(notRecordedReason('DEATHMATCH', null).fix.path).toBe('/settings?tab=recording')
+  })
+})
+
+describe('insightByMatchId', () => {
+  it('maps a match to its coach headline, skipping blanks', () => {
+    const m = insightByMatchId([report({ match_id: 'a', headline: '  Died first in 8 rounds. ' }), report({ match_id: 'b', headline: '' }), report({ match_id: 'c', headline: null })])
+    expect(m.get('a')).toBe('Died first in 8 rounds.')
+    expect(m.has('b')).toBe(false)
+    expect(m.has('c')).toBe(false)
+  })
+})
+
+describe('Matches page filters', () => {
+  const page = readFileSync(new URL('../../../views/v3/MatchesV3.vue', import.meta.url), 'utf8')
+  it('keeps Mode and Recorded-or-not filters when a status filter is picked', () => {
+    expect(page).toMatch(/for \(const rec of filtered\.value\)/)
+    expect(page).toMatch(/v-if="hasUnrecorded \|\| search\.recorded !== 'all'"/)
+  })
+  it('counts the header from the rows it draws', () => {
+    expect(page).toMatch(/count: matchListCount\(dateGroups\.value\)/)
+  })
+})
+
+describe('older report pages (search history)', () => {
+  it('appends each match once and finds the next page cursor', () => {
+    const first = [report({ match_id: 'a', played_at: '2026-12-05T10:00:00Z' }), report({ match_id: 'b', played_at: '2026-12-01T10:00:00Z' })]
+    const merged = mergeReportPages(first, [report({ match_id: 'b', played_at: '2026-12-01T10:00:00Z' }), report({ match_id: 'c', played_at: '2026-11-24T10:00:00Z' })])
+    expect(merged.map(r => r.match_id)).toEqual(['a', 'b', 'c'])
+    expect(oldestPlayedAt(merged)).toBe('2026-11-24T10:00:00Z')
+    expect(oldestPlayedAt([report({ match_id: 'x', played_at: null })])).toBeNull()
+  })
+  it('the page fetches older matches only while a search is on, capped', () => {
+    const page = readFileSync(new URL('../../../views/v3/MatchesV3.vue', import.meta.url), 'utf8')
+    expect(page).toMatch(/watch\(isSearching, \(on\) => \{ if \(on\) void loadSearchHistory\(\) \}/)
+    expect(page).toMatch(/olderPages\.value < SEARCH_HISTORY_PAGES/)
   })
 })

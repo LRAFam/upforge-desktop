@@ -7,6 +7,7 @@ import type { PendingRecording } from '../env.d.ts'
 import { roundToQuery } from '../components/v3/matchpage/valorant/round-link'
 import { analyseBlockedMessage, canOfferAnalyse } from './analyse-gate'
 import { isUnlimitedQuota } from './quota-display'
+import { GET_AI_COACHING, OPEN_AI_COACHING } from './analyse-labels'
 
 export type ReportRecording = Pick<PendingRecording,
   'id' | 'matchId' | 'analysisId' | 'archiveId' | 'jobId' | 'pipelineStatus' | 'pipelineDeferReason' | 'clipsOnly'
@@ -101,23 +102,32 @@ export interface ReportVideoCopy {
   button: string | null
 }
 
+/**
+ * The plan has no analysis cap (admin, unlimited plans): the report must not say "Uses 1 analysis" while
+ * Account says "No cap". Unknown stats keep the cost line.
+ */
+export function analysesUncapped(stats: { total?: number | null; limit?: number | null } | null | undefined): boolean {
+  if (!stats || !('limit' in stats)) return false
+  return stats.limit === null || isUnlimitedQuota(stats.limit)
+}
+
 /** `leftLabel` is the plan line the sidebar shows ("1 analysis left"); omitted when unknown. */
-export function reportVideoCopy(action: ReportVideoAction, leftLabel?: string | null): ReportVideoCopy | null {
+export function reportVideoCopy(action: ReportVideoAction, leftLabel?: string | null, uncapped = false): ReportVideoCopy | null {
   switch (action.kind) {
     case 'none': return null
-    case 'open': return { text: 'Your coach watched this match on video.', button: 'Open video coaching' }
+    case 'open': return { text: 'The AI coach watched this match on video.', button: OPEN_AI_COACHING }
     case 'working':
     case 'waiting': return { text: action.text, button: null }
     case 'upgrade':
       return {
-        text: 'This match was recorded, so your coach can watch it on video. Your plan has no video analyses left.',
+        text: 'This match was recorded, so the AI coach can watch it on video. Your plan has no analyses left.',
         button: 'See plans',
       }
     case 'start':
-      if (action.retry) return { text: 'The last video coaching attempt for this match didn’t finish.', button: 'Try again' }
+      if (action.retry) return { text: 'The last AI coaching attempt for this match didn’t finish.', button: 'Try again' }
       return {
-        text: `This match was recorded. Upload it and your coach watches it on video. Uses 1 analysis${leftLabel ? ` (${leftLabel})` : ''}.`,
-        button: 'Get video coaching',
+        text: `This match was recorded. Upload it and the AI coach watches it on video.${uncapped ? '' : ` Uses 1 analysis${leftLabel ? ` (${leftLabel})` : ''}.`}`,
+        button: GET_AI_COACHING,
       }
   }
 }

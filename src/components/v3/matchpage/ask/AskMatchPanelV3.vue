@@ -5,10 +5,15 @@ import { purchaseConsentBody } from '../../../../lib/purchase-consent'
 import UfButton from '../../UfButton.vue'
 import UfSkeleton from '../../UfSkeleton.vue'
 import { openUpgrade } from '../../../../lib/upgrade'
-import { CREDIT_PACKS, LOCKED_MESSAGE, answerBlocks, exhaustedMessage, matchMoment, momentLabel, usageLine, useAskMatch } from './ask-match'
+import { CREDIT_PACKS, LOCKED_MESSAGE, answerBlocks, exhaustedMessage, matchMoment, momentLabel, suggestedQuestions, usageLine, useAskMatch, type AskScope } from './ask-match'
 
 /** Ask the AI about this match. Same IPC, allowance and Coach Credits as the comparison coach. */
-const props = defineProps<{ analysisId: number; position: number; round: number | null }>()
+const props = defineProps<{ analysisId: number; position: number; round: number | null; habits?: string[] }>()
+
+/** Whole match by default; "This round" only when a round is playing. */
+const scope = ref<AskScope>('match')
+watch(() => props.round, r => { if (r == null) scope.value = 'match' })
+const suggestions = computed(() => suggestedQuestions(props.habits ?? []))
 
 const c = useAskMatch({
   history: id => window.api.workspaceCoach.history(id),
@@ -16,7 +21,7 @@ const c = useAskMatch({
   credits: (pack, consent) => window.api.workspaceCoach.credits(pack, consent),
   openUrl: url => window.api.app.openUrl(url),
   newId: () => crypto.randomUUID(),
-}, () => ({ analysisId: props.analysisId, position: props.position, round: props.round }))
+}, () => ({ analysisId: props.analysisId, position: props.position, round: props.round, scope: scope.value }))
 const { question, history, loaded, error, sending, checkoutBusy, checkoutNotice, pending, working, access, canAsk, buttonLabel } = c
 
 /** Coach Credits are one-time: one required, unticked no-refund box before any pack button. */
@@ -28,8 +33,12 @@ function buy(pack: string) {
   void c.buyCredits(pack, consent)
 }
 
-/** Where the question is anchored: the current video time and the selected round, if any. */
-const anchor = computed(() => { const m = matchMoment({ analysisId: props.analysisId, position: props.position, round: props.round }); return m ? momentLabel(m) : '' })
+/** What the question is about: the whole match, or the round playing now. */
+const anchor = computed(() => {
+  const m = matchMoment({ analysisId: props.analysisId, position: props.position, round: props.round, scope: scope.value })
+  return !m ? '' : m.round === null ? 'the whole match' : momentLabel(m)
+})
+const roundChip = computed(() => (props.round == null ? 'This round' : `This round (R${props.round + 1})`))
 watch(() => props.analysisId, () => { c.clear(); void c.refresh() }, { immediate: true })
 function reload() { void c.refresh() }
 const cleanups = [window.api.on('session:user-changed', c.clear), window.api.on('auth:session-expired', c.clear)]
@@ -60,8 +69,15 @@ onBeforeUnmount(() => { c.clear(); cleanups.forEach(fn => fn()); window.removeEv
       <p class="uf-t4">{{ usageLine(history) }}</p>
       <p v-if="access === 'exhausted'" class="ask3-notice uf-t4" role="status">{{ exhaustedMessage(history) }}</p>
       <p v-else-if="access === 'credit'" class="uf-t4">Your next new question uses 1 Coach Credit.</p>
+      <div class="ask3-scope" role="radiogroup" aria-label="Ask about">
+        <button type="button" role="radio" class="ask3-chip uf-t4" :class="{ 'is-on': scope === 'match' }" :aria-checked="scope === 'match'" :disabled="sending || !!pending" @click="scope = 'match'">Whole match</button>
+        <button type="button" role="radio" class="ask3-chip uf-t4" :class="{ 'is-on': scope === 'round' }" :aria-checked="scope === 'round'" :disabled="sending || !!pending || round == null" @click="scope = 'round'">{{ roundChip }}</button>
+      </div>
+      <div v-if="!question.trim() && !pending && suggestions.length" class="ask3-suggest" aria-label="Suggested questions">
+        <button v-for="q in suggestions" :key="q" type="button" class="ask3-sq uf-t4" :disabled="sending" @click="question = q">{{ q }}</button>
+      </div>
       <label class="ask3-field">
-        <span class="uf-t4">Your question · sent with {{ anchor }}</span>
+        <span class="uf-t4">Your question · about {{ anchor }}</span>
         <textarea v-model="question" class="uf-input" maxlength="1000" rows="3" :disabled="sending || !!pending" placeholder="What would you like to understand about this match?" />
       </label>
       <UfButton variant="primary" :disabled="!canAsk" @click="c.ask()">{{ buttonLabel }}</UfButton>
@@ -102,6 +118,13 @@ onBeforeUnmount(() => { c.clear(); cleanups.forEach(fn => fn()); window.removeEv
 .ask3-refresh:disabled { cursor: default; opacity: 0.5; }
 .ask3-skel { display: flex; flex-direction: column; gap: 12px; }
 .ask3-notice { border-left: 2px solid var(--uf-gold); padding-left: 12px; }
+.ask3-scope { display: flex; gap: 8px; }
+.ask3-chip { min-height: 32px; padding: 0 12px; background: none; border: 1px solid var(--uf-line); color: var(--uf-muted); cursor: pointer; }
+.ask3-chip.is-on { border-color: var(--uf-bone); color: var(--uf-bone); }
+.ask3-chip:disabled { opacity: 0.5; cursor: default; }
+.ask3-suggest { display: flex; flex-direction: column; gap: 6px; }
+.ask3-sq { text-align: left; background: none; border: 0; border-left: 1px solid var(--uf-line); padding: 4px 0 4px 10px; color: var(--uf-muted); cursor: pointer; }
+.ask3-sq:hover:not(:disabled) { color: var(--uf-bone); border-left-color: var(--uf-bone); }
 .ask3-field { display: flex; flex-direction: column; gap: 6px; }
 .ask3-field textarea { width: 100%; resize: vertical; min-height: 92px; font: 400 15px/1.5 var(--uf-body); }
 .ask3-credits summary { cursor: pointer; }

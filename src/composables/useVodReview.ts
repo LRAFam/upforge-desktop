@@ -36,6 +36,7 @@ import { isWeaponName } from '../lib/valorant-ability-images'
 import { getVodAdapter } from '../lib/vod-games'
 import { useVodPortraits } from './vod/useVodPortraits'
 import { takeArchive, takeDetail, takeTimeline, noteArchiveRateLimited } from './vod/match-prefetch'
+import { roundAtMs, roundSeekSeconds, roundStartMs, timedRoundsOf } from './vod/round-at-time'
 import { uiV3 } from '../lib/ui-v3'
 import { readCache, writeCache } from '../lib/stale-cache'
 import { eventTiming } from '../lib/vod-event-timing'
@@ -841,23 +842,7 @@ function createVodReview() {
   const activeRoundNumber = computed<number | null>(() => {
     if (!isRoundBased.value) return null
     if (!roundGroups.value.length) return null
-    const timedRounds = roundGroups.value
-      .filter(round => round.firstVideoOffsetMs != null)
-      .sort((a, b) => (a.firstVideoOffsetMs ?? 0) - (b.firstVideoOffsetMs ?? 0))
-  
-    if (!timedRounds.length) return roundGroups.value[0]?.roundNumber ?? null
-  
-    const currentMs = currentTime.value * 1000
-    for (let index = 0; index < timedRounds.length; index += 1) {
-      const currentRound = timedRounds[index]
-      const nextRound = timedRounds[index + 1]
-      const roundStart = currentRound.firstVideoOffsetMs ?? 0
-      const nextStart = nextRound?.firstVideoOffsetMs ?? duration.value * 1000 + 1
-      if (currentMs < roundStart && index === 0) return currentRound.roundNumber
-      if (currentMs >= roundStart && currentMs < nextStart) return currentRound.roundNumber
-    }
-  
-    return timedRounds[timedRounds.length - 1]?.roundNumber ?? null
+    return roundAtMs(roundGroups.value, currentTime.value * 1000) ?? roundGroups.value[0]?.roundNumber ?? null
   })
   
   watch(activeRoundNumber, (roundNumber) => {
@@ -872,9 +857,9 @@ function createVodReview() {
       .sort((a, b) => (a.firstVideoOffsetMs ?? 0) - (b.firstVideoOffsetMs ?? 0))
     const idx = timedRounds.findIndex(r => r.roundNumber === activeRoundNumber.value)
     if (idx < 0) return null
-    const start = (timedRounds[idx].firstVideoOffsetMs ?? 0) / 1000
+    const start = roundStartMs(timedRounds[idx]) / 1000
     const end = idx + 1 < timedRounds.length
-      ? (timedRounds[idx + 1].firstVideoOffsetMs ?? duration.value * 1000) / 1000
+      ? roundStartMs(timedRounds[idx + 1]) / 1000
       : duration.value
     if (end <= start) return null
     return {
@@ -886,18 +871,10 @@ function createVodReview() {
   const hoverRoundLabel = computed(() => {
     if (hoverTime.value == null || !duration.value) return null
     const ms = hoverTime.value * 1000
-    const timedRounds = roundGroups.value
-      .filter(round => round.firstVideoOffsetMs != null)
-      .sort((a, b) => (a.firstVideoOffsetMs ?? 0) - (b.firstVideoOffsetMs ?? 0))
-    for (let i = 0; i < timedRounds.length; i += 1) {
-      const round = timedRounds[i]
-      const start = round.firstVideoOffsetMs ?? 0
-      const end = i + 1 < timedRounds.length
-        ? (timedRounds[i + 1].firstVideoOffsetMs ?? duration.value * 1000)
-        : duration.value * 1000
-      if (ms >= start && ms < end) return `R${round.roundNumber + 1}`
-    }
-    return null
+    const timedRounds = timedRoundsOf(roundGroups.value)
+    if (!timedRounds.length || ms < roundStartMs(timedRounds[0]) || ms >= duration.value * 1000) return null
+    const r = roundAtMs(timedRounds, ms)
+    return r == null ? null : `R${r + 1}`
   })
   
   const progressMarkers = computed((): ProgressMarker[] => {
@@ -1560,7 +1537,7 @@ function createVodReview() {
     scrollActiveRoundIntoView(round.roundNumber)
     if (!videoEl.value || round.firstVideoOffsetMs == null) return
     const wasPlaying = !videoEl.value.paused
-    seekToTime(Math.max(0, round.firstVideoOffsetMs / 1000 - 2), { autoPlay: wasPlaying })
+    seekToTime(roundSeekSeconds(round) ?? 0, { autoPlay: wasPlaying })
   }
 
   function toggleRoundExpanded(round: RoundGroup) {

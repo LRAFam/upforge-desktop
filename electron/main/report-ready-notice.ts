@@ -37,6 +37,27 @@ function clip(text: string): string {
   return clean.length > MAX_BODY ? `${clean.slice(0, MAX_BODY - 1).trimEnd()}…` : clean
 }
 
+/** A headline that says the focus was hit / met / achieved. */
+const FOCUS_HIT_CLAIM = /\b(hit|met|achieved|reached|smashed|nailed)\b[^.]{0,24}\bfocus\b|\bfocus\b[^.]{0,12}\b(hit|met|achieved|reached|done|complete)\b/i
+
+/**
+ * True when this match's focus check says the target was NOT met (or the focus was missed). A "hit"
+ * is only ever the API's check against the target, never a drop from the starting point.
+ */
+export function focusNotMet(latest: FocusUpdate | null | undefined): boolean {
+  if (!latest?.focus) return false
+  if (latest.focus_event === 'missed') return true
+  const check = latest.focus.checks.find(c => c.match_id === latest.match_id)
+  return !!check && check.hit !== true
+}
+
+/** The headline to announce, unless it claims a focus hit the check doesn't back up. */
+export function safeHeadline(text: unknown, latest: FocusUpdate | null | undefined): string | null {
+  if (typeof text !== 'string' || !text.trim()) return null
+  if (FOCUS_HIT_CLAIM.test(text) && focusNotMet(latest)) return null
+  return text
+}
+
 /** The notice to show, or null when this sync should stay quiet. */
 export function reportReadyNotice(input: ReportReadyInput): ReportReadyNotice | null {
   // The first report usually comes from the startup sync, often while the app sits in the tray
@@ -46,11 +67,12 @@ export function reportReadyNotice(input: ReportReadyInput): ReportReadyNotice | 
   const matchId = input.latest?.match_id
   if (typeof matchId !== 'string' || !MATCH_ID.test(matchId) || input.announced.has(matchId)) return null
   // Lead with what the coach found when there is a note; otherwise just say the report is there.
-  const headline = input.latest?.report?.notes?.headline?.text
+  // A headline that claims the focus was hit when this match's check missed the target is dropped.
+  const headline = safeHeadline(input.latest?.report?.notes?.headline?.text, input.latest)
   return {
     matchId,
     title: firstOnStartup ? 'Your first match report is ready' : 'Your match report is ready',
-    body: typeof headline === 'string' && headline.trim() ? clip(headline) : 'See what decided your last match.',
+    body: headline ? clip(headline) : 'See what decided your last match.',
     path: `/report/${matchId}`,
   }
 }

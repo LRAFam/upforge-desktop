@@ -3,18 +3,18 @@ import { analysedEmptyLine, progressCountLine, rangeScope } from './progress-cou
 
 describe('progressCountLine', () => {
   it('names both counts so the header never contradicts the chart and habits', () => {
-    expect(progressCountLine(14, 0)).toBe('14 games checked · 0 analysed')
-    expect(progressCountLine(1, 1)).toBe('1 game checked · 1 analysed')
+    expect(progressCountLine(14, 0)).toBe('14 games checked · 0 AI-analysed')
+    expect(progressCountLine(1, 1)).toBe('1 game checked · 1 AI-analysed')
   })
   it('falls back to analysed matches only when checked games are unknown', () => {
-    expect(progressCountLine(null, 1)).toBe('1 analysed match in this range')
-    expect(progressCountLine(null, 3)).toBe('3 analysed matches in this range')
+    expect(progressCountLine(null, 1)).toBe('1 AI-analysed match in this range')
+    expect(progressCountLine(null, 3)).toBe('3 AI-analysed matches in this range')
   })
   it('never shows Valorant focus checks for another game', () => {
     for (const game of ['cs2', 'deadlock', 'lol']) {
-      expect(progressCountLine(61, 0, game)).toBe('0 analysed matches in this range')
+      expect(progressCountLine(61, 0, game)).toBe('0 AI-analysed matches in this range')
     }
-    expect(progressCountLine(61, 0, 'valorant')).toBe('61 games checked · 0 analysed')
+    expect(progressCountLine(61, 0, 'valorant')).toBe('61 games checked · 0 AI-analysed')
   })
 })
 

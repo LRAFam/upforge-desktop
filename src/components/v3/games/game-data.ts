@@ -427,3 +427,28 @@ export function lolStats(summary: LolSummary | null): StatItem[] {
     { value: summary.kda, caption: 'KDA' },
   ]
 }
+
+/**
+ * Deadlock Home when the API summary has no totals yet but recent matches are there: the record of
+ * those matches, so the screen never says "no matches synced" above "Last 4 results".
+ */
+export function deadlockRecentRecord(stats: DeadlockProfileStats | null, won: (m: NonNullable<DeadlockProfileStats['recent_matches']>[number]) => boolean | null): StatItem[] {
+  const results = (stats?.recent_matches ?? []).map(won).filter((w): w is boolean => w !== null)
+  if (!results.length) return []
+  const wins = results.filter(Boolean).length
+  return [{ value: `${wins}–${results.length - wins}`, caption: 'Record', sub: `Last ${results.length} ${results.length === 1 ? 'match' : 'matches'}` }]
+}
+
+/**
+ * A readable name for a demo / replay file. CS2 matchmaking demos are named by match id
+ * ("match730_0038540520…dem"): show the map when the name has one, else "CS2 match".
+ */
+export function demoDisplayName(game: 'cs2' | 'deadlock', fileName: string): string {
+  if (game !== 'cs2') return fileName
+  const map = fileName.toLowerCase().match(/(?:^|[_\-.])((?:de|cs|ar)_[a-z0-9]+)/)?.[1]
+  if (map) {
+    const name = map.replace(/^(de|cs|ar)_/, '')
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)} · CS2 demo`
+  }
+  return 'CS2 match'
+}

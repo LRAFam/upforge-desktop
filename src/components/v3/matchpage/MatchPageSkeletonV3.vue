@@ -5,7 +5,7 @@
  * so nothing moves when the real content fades in. The header shows real facts when we have
  * them (the clicked row or the last visit) and skeleton blocks when we don't.
  */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import type { MatchSummary } from '../../../composables/vod/match-summary'
 import { formatGameMode, getAgentImage, getMapImage } from '../../../lib/valorant'
 import { getMapImage as getLolMapImage } from '../../../lib/lol'
@@ -13,6 +13,7 @@ import UfHeroBand from '../UfHeroBand.vue'
 import { mapDisplayName } from '../games/display-names'
 import { matchMapArt } from '../matches/match-meta'
 import UfSkeleton from '../UfSkeleton.vue'
+import { matchLoadingLine } from './loading-copy'
 
 const props = defineProps<{ summary: MatchSummary | null; workspace: boolean; roundsWidth: number; detailsWidth: number; cloud?: boolean }>()
 
@@ -31,6 +32,13 @@ const hasScore = computed(() => s.value?.ally != null && s.value?.enemy != null)
 const hasKda = computed(() => s.value?.kills != null && s.value?.deaths != null && s.value?.assists != null)
 const roundBased = computed(() => !s.value || s.value.game === 'valorant' || s.value.game === 'cs2')
 const roundCount = computed(() => (hasScore.value ? Math.min(30, (s.value!.ally ?? 0) + (s.value!.enemy ?? 0)) : 24))
+
+// A progress line, so a slow load never looks stuck.
+const started = Date.now()
+const elapsed = ref(0)
+const tick = setInterval(() => { elapsed.value = Date.now() - started }, 500)
+onBeforeUnmount(() => clearInterval(tick))
+const loadingLine = computed(() => matchLoadingLine(elapsed.value, !!props.cloud))
 
 const cols = computed(() => (props.workspace
   ? { left: `${props.roundsWidth}%`, right: `${props.detailsWidth}%` }
@@ -81,7 +89,7 @@ const cols = computed(() => (props.workspace
         </div>
       </div>
       <div class="mps-center">
-        <div class="mps-player"><span class="uf-skel mps-video" /></div>
+        <div class="mps-player"><span class="uf-skel mps-video" /><p class="uf-t3 mps-line" aria-live="polite">{{ loadingLine }}</p></div>
         <div class="mps-transport"><UfSkeleton :h="4" /><UfSkeleton :w="'60%'" :h="28" /></div>
       </div>
       <div class="mps-col mps-right" :class="{ 'mps-right--classic': !workspace }" :style="workspace ? { width: cols.right } : undefined">
@@ -117,7 +125,8 @@ const cols = computed(() => (props.workspace
 @media (min-width: 1280px) { .mps-right--classic { width: min(480px, 32vw); } }
 .mps-log-row { display: flex; gap: 12px; align-items: flex-start; padding-top: 12px; border-top: 1px solid var(--uf-line); }
 .mps-center { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #07090c; }
-.mps-player { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px; }
+.mps-line { position: absolute; margin: 0; color: var(--uf-muted); }
+.mps-player { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px; }
 .mps-video { width: 100%; max-height: 100%; aspect-ratio: 16 / 9; }
 .mps-transport { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 12px 24px 16px; background: var(--uf-chrome); border-top: 1px solid var(--uf-line); }
 </style>

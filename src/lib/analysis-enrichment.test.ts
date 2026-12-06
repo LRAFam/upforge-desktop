@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enrichAnalysisDetail } from './analysis-enrichment'
+import { enrichAnalysisDetail, parseTimingComparisons } from './analysis-enrichment'
 
 describe('analysis detail contract', () => {
   it('reads rich review fields from their canonical top-level API fields', () => {
@@ -85,5 +85,20 @@ describe('video evidence (#613)', () => {
 
   it('is null when the API does not pass video_evidence (older reports)', () => {
     expect(enrichAnalysisDetail({ summary: 'x' }).video_evidence).toBeNull()
+  })
+})
+
+describe('parseTimingComparisons', () => {
+  const base = { id: 'plant-0', type: 'plant', round: 3, label: 'Plant on A', reference_seconds: 42, reference_label: '0:42', reference_scope: 'Diamond+ avg' }
+  it('hides a comparison whose own time is missing, instead of praising it as a fast plant', () => {
+    expect(parseTimingComparisons([{ ...base, player_seconds: 0, player_label: '0:00', difference_seconds: -42, result: 'Fast plant — good tempo for post-plant' }])).toEqual([])
+    expect(parseTimingComparisons([{ ...base, player_label: '0:00', difference_seconds: -42 }])).toEqual([])
+    expect(parseTimingComparisons([{ ...base, player_seconds: 4, difference_seconds: -38 }])).toEqual([])
+    expect(parseTimingComparisons([{ ...base, player_seconds: 50 }])).toEqual([])
+  })
+  it('keeps a real comparison', () => {
+    const rows = parseTimingComparisons([{ ...base, player_seconds: 50, player_label: '0:50', difference_seconds: 8, result: 'Plant timing is on pace for your rank' }])
+    expect(rows).toHaveLength(1)
+    expect(rows[0].player_label).toBe('0:50')
   })
 })
