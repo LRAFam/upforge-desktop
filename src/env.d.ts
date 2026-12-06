@@ -390,6 +390,17 @@ export interface AppSettings {
   lastInsight?: { text: string; score: number; agent: string | null; analysisId: number | null; date: string; /** Missing on entries saved before 3.2.4 (all Valorant). */ game?: string } | null
 }
 
+/** A recording the "Free up space" list offers (storage:free-up-candidates). */
+export interface FreeUpCandidate {
+  id: string
+  game: string
+  map: string | null
+  agent: string | null
+  recordedAt: number
+  bytes: number
+  inCloud: boolean
+}
+
 export interface PendingRecording {
   id: string
   path: string
@@ -1551,6 +1562,7 @@ declare global {
             lookbackDays: number
           }
         }>
+        freeUpCandidates: () => Promise<FreeUpCandidate[]>
       }
       clips: {
         get: (opts?: { game?: string; allGames?: boolean }) => Promise<ClipRecord[]>

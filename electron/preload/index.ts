@@ -345,6 +345,8 @@ const api = {
     getUsage: () => ipcRenderer.invoke('storage:get-usage'),
     getEstimate: () => ipcRenderer.invoke('storage:get-estimate'),
     getBreakdown: () => ipcRenderer.invoke('storage:get-breakdown'),
+    /** Biggest unanalysed recordings on this PC, for "Free up space". Read-only. */
+    freeUpCandidates: () => ipcRenderer.invoke('storage:free-up-candidates') as Promise<import('../../src/env').FreeUpCandidate[]>,
     purgeCloudBacked: () => ipcRenderer.invoke('storage:purge-cloud-backed'),
     purgeOrphans: () => ipcRenderer.invoke('storage:purge-orphans'),
     uploadPending: () => ipcRenderer.invoke('storage:upload-pending'),

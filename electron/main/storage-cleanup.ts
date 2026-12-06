@@ -74,6 +74,41 @@ function fileSizeBytes(filePath: string): number {
   }
 }
 
+/** One recording the "Free up space" list offers: biggest unanalysed local videos first. */
+export interface FreeUpCandidate {
+  id: string
+  game: string
+  map: string | null
+  agent: string | null
+  recordedAt: number
+  bytes: number
+  /** A copy is already in the cloud, so deleting the PC copy keeps the match. */
+  inCloud: boolean
+}
+
+/**
+ * Unanalysed recordings with a video on this PC, biggest first (oldest first on a tie).
+ * Busy rows (uploading, analysing, saving, still finalising) are left out. Read-only: the user
+ * picks what to remove.
+ */
+export function listFreeUpCandidates(
+  store: Pick<RecordingsStore, 'getAll'>,
+  linkedRiot: LinkedRiotId | null,
+  limit = 8,
+  sizeOf: (filePath: string) => number = fileSizeBytes,
+): FreeUpCandidate[] {
+  const out: FreeUpCandidate[] = []
+  for (const r of store.getAll(linkedRiot)) {
+    if (r.clipsOnly || r.fileFinalizing || !r.path) continue
+    if (r.analysisId != null || r.pipelineStatus === 'uploading' || r.pipelineStatus === 'analysing' || r.pipelineArchiveOnly) continue
+    const bytes = sizeOf(r.path)
+    if (bytes <= 0) continue
+    out.push({ id: r.id, game: r.game, map: r.map, agent: r.agent, recordedAt: r.recordedAt, bytes, inCloud: hasCloudRecording(r) })
+  }
+  out.sort((a, b) => (b.bytes - a.bytes) || (a.recordedAt - b.recordedAt))
+  return out.slice(0, Math.max(0, limit))
+}
+
 export function isLocalOnlyRecording(rec: Pick<
   PendingRecording,
   'jobId' | 'analysed' | 'analysisId' | 'cloudArchived' | 'archiveId' | 'clipsOnly'
