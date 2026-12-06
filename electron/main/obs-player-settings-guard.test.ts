@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { enterUpForgeObsProfile, restorePlayerObsState } from './obs-player-settings-guard'
+import { describeLiveObsOutputs, enterUpForgeObsProfile, liveOutputsBlockSceneSwitch, readObsLiveOutputs, restorePlayerObsState } from './obs-player-settings-guard'
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp', getAppPath: () => '/tmp', isPackaged: false } }))
 vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), debug: vi.fn() } }))
@@ -66,5 +66,39 @@ describe('restorePlayerObsState', () => {
     const state = { profile: 'UpForge', scene: 'UpForge', live: { stream: true } }
     expect(await restorePlayerObsState(fakeObs(state) as never, { profileName: 'Streaming', sceneName: 'Main' }, 'UpForge')).toBe(false)
     expect(state.profile).toBe('UpForge')
+  })
+
+  it('puts the scene back while only the player replay buffer runs', async () => {
+    const state = { profile: 'Streaming', scene: 'UpForge', live: { replay: true } }
+    expect(await restorePlayerObsState(fakeObs(state) as never, { profileName: null, sceneName: 'Main' }, 'UpForge')).toBe(true)
+    expect(state.scene).toBe('Main')
+  })
+
+  it('keeps waiting on a profile restore while the replay buffer runs', async () => {
+    const state = { profile: 'UpForge', scene: 'UpForge', live: { replay: true } }
+    expect(await restorePlayerObsState(fakeObs(state) as never, { profileName: 'Streaming', sceneName: 'Main' }, 'UpForge')).toBe(false)
+    expect(state.profile).toBe('UpForge')
+  })
+})
+
+describe('live outputs and the gameplay scene switch', () => {
+  it.each([
+    [{ replay: true }, false, 'replay buffer'],
+    [{ stream: true }, true, 'streaming'],
+    [{ vcam: true }, true, 'virtual camera'],
+    [{ record: true }, true, 'recording'],
+    [{}, false, ''],
+  ] as const)('%o blocks the switch: %s', async (live, blocks, label) => {
+    const outputs = await readObsLiveOutputs(fakeObs({ profile: 'Streaming', scene: 'Main', live }) as never)
+    expect(liveOutputsBlockSceneSwitch(outputs)).toBe(blocks)
+    expect(describeLiveObsOutputs(outputs)).toBe(label)
+  })
+
+  it('treats unreadable output status as blocking', async () => {
+    const obs = fakeObs({ profile: 'Streaming', scene: 'Main' })
+    obs.call.mockRejectedValueOnce(new Error('socket closed'))
+    const outputs = await readObsLiveOutputs(obs as never)
+    expect(outputs.unknown).toBe(true)
+    expect(liveOutputsBlockSceneSwitch(outputs)).toBe(true)
   })
 })

@@ -6,7 +6,7 @@ import path from 'path'
 
 const ffmpeg = vi.hoisted(() => ({
   calls: [] as string[][], error: null as string | null, errorCode: null as string | null,
-  exitCode: 0, stderr: '', emptyOutput: false,
+  exitCode: 0, stderr: '', emptyOutput: false, transcodeBytes: 1024,
 }))
 vi.mock('@electron-toolkit/utils', () => ({ is: { dev: true } }))
 vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
@@ -34,7 +34,7 @@ vi.mock('child_process', () => ({
       fs.writeFileSync(out, '')
       if (ffmpeg.emptyOutput) { proc.emit('close', 0, null); return }
       // Stream copy keeps the size; a transcode shrinks it.
-      fs.truncateSync(out, args.includes('copy') ? 2 * 1024 ** 3 : 1024)
+      fs.truncateSync(out, args.includes('copy') ? 2 * 1024 ** 3 : ffmpeg.transcodeBytes)
       proc.emit('close', 0, null)
     }, 0)
     return proc
@@ -46,7 +46,7 @@ import { classifyAnalysisFailure } from '../../src/lib/analysis-failure-messages
 
 let dir = ''
 beforeEach(() => {
-  Object.assign(ffmpeg, { calls: [], error: null, errorCode: null, exitCode: 0, stderr: '', emptyOutput: false })
+  Object.assign(ffmpeg, { calls: [], error: null, errorCode: null, exitCode: 0, stderr: '', emptyOutput: false, transcodeBytes: 1024 })
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'upforge-vod-')) })
 afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }) })
 
@@ -160,4 +160,44 @@ it('redacts Windows paths when FFmpeg changes separator or drive-letter case', (
     ['D:/PrivateDisk/SecretMatches/match.mkv', 'D:/PrivateDisk/SecretMatches/match_upforge.mp4'],
   )
   expect(error.diagnostics.detail).not.toMatch(/PrivateDisk|SecretMatches|match_upforge/)
+})
+
+// A retried upload must send the same file as the interrupted one: the server resumes the
+// multipart upload only when the size matches, and answers `recording_size_changed` otherwise.
+describe('resolveUploadVideoPath keeps the upload file stable across retries', () => {
+  const GB = 1024 ** 3
+  function sparse(name: string, bytes: number): string {
+    const file = path.join(dir, name)
+    fs.writeFileSync(file, '')
+    fs.truncateSync(file, bytes)
+    return file
+  }
+
+  it('uploads an already-prepared _upforge.mp4 as is instead of compressing it again', async () => {
+    const prepared = sparse('match_upforge.mp4', Math.round(1.43 * GB))
+    const out = await resolveUploadVideoPath(prepared, undefined, { forAnalysis: true })
+    expect(out).toEqual({ path: prepared, sizeBytes: Math.round(1.43 * GB), compressed: false })
+    expect(ffmpeg.calls).toHaveLength(0)
+    expect(fs.existsSync(path.join(dir, 'match_upforge_upforge.mp4'))).toBe(false)
+  })
+
+  it('keeps the original when compression does not make the file smaller, on every attempt', async () => {
+    const source = sparse('match.mp4', Math.round(1.4 * GB))
+    ffmpeg.transcodeBytes = Math.round(1.43 * GB)
+    const first = await resolveUploadVideoPath(source, undefined, { forAnalysis: true })
+    const retry = await resolveUploadVideoPath(source, undefined, { forAnalysis: true })
+    expect(first).toEqual({ path: source, sizeBytes: Math.round(1.4 * GB), compressed: false })
+    expect(retry).toEqual(first)
+    // The retry reuses the verified (larger) copy as evidence instead of encoding again.
+    expect(ffmpeg.calls).toHaveLength(1)
+  })
+
+  it('still uses a smaller compressed copy, and the same one on retry', async () => {
+    const source = sparse('match.mp4', Math.round(1.4 * GB))
+    const first = await resolveUploadVideoPath(source, undefined, { forAnalysis: true })
+    const retry = await resolveUploadVideoPath(source, undefined, { forAnalysis: true })
+    expect(first.path).toBe(path.join(dir, 'match_upforge.mp4'))
+    expect(retry).toEqual(first)
+    expect(ffmpeg.calls).toHaveLength(1)
+  })
 })

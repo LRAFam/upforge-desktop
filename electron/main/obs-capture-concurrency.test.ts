@@ -170,6 +170,60 @@ it('names the OBS error code, scene and input when the capture item still cannot
   }
 })
 
+/** OBS holds a removed copy under the canonical name for longer than the release wait. */
+function stuckCanonicalNameServer() {
+  const config = getUpForgeCaptureConfig('valorant', 'Valorant')
+  const inputs = new Set<string>()
+  const attached = new Set<string>()
+  const obs = { call: vi.fn(async (method: string, args?: Record<string, unknown>) => {
+    if (method === 'GetInputList') return { inputs: [...inputs].map((inputName) => ({ inputName })) }
+    if (method === 'GetInputSettings') return { inputKind: config.inputKind, inputSettings: config.inputSettings }
+    if (method === 'GetSceneItemList') return { sceneItems: [...attached].map((sourceName, i) => ({ sourceName, sceneItemId: i + 1 })) }
+    if (method === 'CreateInput') {
+      const name = String(args!.inputName)
+      if (name === 'UpForge Capture' || inputs.has(name)) {
+        throw Object.assign(new Error('A source already exists by that input name.'), { code: 601 })
+      }
+      inputs.add(name)
+      attached.add(name)
+    }
+    if (method === 'CreateSceneItem') {
+      if (args!.sourceName === 'UpForge Capture') throw Object.assign(new Error('Failed to create the scene item.'), { code: 700 })
+      attached.add(String(args!.sourceName))
+    }
+    return {}
+  }) }
+  return { obs, inputs, attached }
+}
+
+it('creates the capture under a fresh UpForge name when OBS keeps holding the old one (code 700)', async () => {
+  vi.useFakeTimers()
+  try {
+    const { obs, attached } = stuckCanonicalNameServer()
+    const setup = ensureUpForgeCapture(obs as never, 'valorant')
+    await vi.advanceTimersByTimeAsync(10_000)
+    await expect(setup).resolves.toMatchObject({ inputCreated: true })
+    expect(obs.call).toHaveBeenCalledWith('CreateInput', expect.objectContaining({ inputName: 'UpForge Capture 2', sceneName: 'UpForge' }))
+    expect([...attached]).toEqual(['UpForge Capture 2'])
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('skips fresh names that are already taken', async () => {
+  vi.useFakeTimers()
+  try {
+    const { obs, inputs, attached } = stuckCanonicalNameServer()
+    inputs.add('UpForge Capture 2')
+    const setup = ensureUpForgeCapture(obs as never, 'valorant', { allowRecreate: true })
+    await vi.advanceTimersByTimeAsync(10_000)
+    await expect(setup).resolves.toMatchObject({ inputCreated: true })
+    expect(attached.has('UpForge Capture 3')).toBe(true)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 // ERR1127-10: start failed with "Failed to create the scene item" and "A source already exists by
 // that input name" even after the 3.4.32 retry. Fake OBS below models the remaining cases.
 

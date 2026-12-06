@@ -1104,6 +1104,23 @@ function wireRecorderStatus(rec: OBSRecorder, label: string): void {
     logActivity('Recording couldn\'t stop — restart OBS. UpForge will try again when the next game starts.')
     notifyRecordingUx('Recording couldn\'t stop — restart OBS.', 'UpForge — Recording')
   }
+  rec.onObsEndedRecording = ({ outputPath, stopRequestedInObs }) => {
+    if (isQuitting) return
+    // Still reported (with OBS's last state and free space) so the cause can be traced, but
+    // the match is no longer lost: the file OBS finished goes through the normal match end.
+    reportRecordingError(
+      'mid-match',
+      outputPath
+        ? 'OBS ended the recording during the match; the recorded part was kept'
+        : 'OBS ended the recording during the match and the file could not be finished',
+      { label, recording_context: rec.getRecordingDiagnostics() },
+    )
+    const message = outputPath
+      ? `OBS stopped recording during the match${stopRequestedInObs ? ' (stopped in OBS)' : ''}. The part recorded so far is kept and will be analysed when the match ends.`
+      : 'OBS stopped recording during the match and UpForge could not finish the file. Restart OBS before the next match.'
+    logActivity(message)
+    notifyRecordingUx(message, 'UpForge — Recording')
+  }
   rec.onDiskSpaceStop = ({ freeBytes, outputPath }) => {
     log.warn(`[Main] ${label} recording stopped early — drive nearly full (${formatFreeDiskLabel(freeBytes)})`)
     const message = outputPath
