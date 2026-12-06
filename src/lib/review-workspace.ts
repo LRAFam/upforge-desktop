@@ -26,3 +26,19 @@ export function nearbyReviewEvent<T extends { seconds: number }>(events: T[], ti
   if (!nearby.length || (nearby[1] && Math.abs(nearby[0].seconds - time) === Math.abs(nearby[1].seconds - time))) return null
   return nearby[0]
 }
+
+/**
+ * Where moment B starts when Compare opens on the same match: another of your deaths (the one before A,
+ * else the next), so the two panes don't open on the same frame. Falls back to the nearest other event
+ * at least `gap` seconds away, else null (B stays with A).
+ */
+export function defaultSecondMoment<T extends { seconds: number; type: string }>(events: readonly T[], anchor: number, gap = 10): T | null {
+  if (!Number.isFinite(anchor)) return null
+  const away = events.filter(e => Number.isFinite(e.seconds) && Math.abs(e.seconds - anchor) >= gap)
+  const deaths = away.filter(e => e.type === 'death')
+  const before = deaths.filter(e => e.seconds < anchor).sort((a, b) => b.seconds - a.seconds)[0]
+  if (before) return before
+  const after = deaths.filter(e => e.seconds > anchor).sort((a, b) => a.seconds - b.seconds)[0]
+  if (after) return after
+  return [...away].sort((a, b) => Math.abs(a.seconds - anchor) - Math.abs(b.seconds - anchor))[0] ?? null
+}
