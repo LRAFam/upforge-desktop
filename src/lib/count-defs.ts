@@ -9,17 +9,7 @@
 import type { PendingRecording } from '../env.d.ts'
 import { recordingNeedsUserAction } from './recording-library'
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-
-/** "14 games checked" */
-export function gamesCheckedLabel(n: number): string {
-  return `${plural(n, 'game')} checked`
-}
-
-/** "3 AI-analysed" (short, after another count) or "3 AI-analysed matches" (on its own). */
-export function aiAnalysedLabel(n: number, standalone = false): string {
-  return standalone ? `${plural(n, 'AI-analysed match', 'AI-analysed matches')}` : `${n} AI-analysed`
-}
+export { gamesCheckedLabel, aiAnalysedLabel } from './count-labels'
 
 /** Recordings that need the player now, for the game in view ('all' = every game). Home and Matches → Action required. */
 export function recordingsWaiting<T extends Pick<PendingRecording, 'game'>>(recs: readonly T[], game: string, needsAction: (r: T) => boolean = r => recordingNeedsUserAction(r as unknown as PendingRecording)): T[] {
