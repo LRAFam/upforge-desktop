@@ -105,6 +105,7 @@ export const DRILL_FRAME_TARGET: Record<string, readonly [number, number] | null
   microflick: [0.4378, 0.4267],
   operator_hold: null,
   retake_crossfire: [0.4052, 0.5019],
+  spray_control: [0.5, 0.5],
   sixshot: [0.575, 0.5793],
   strafe_aim: [0.5948, 0.5175],
   strafe_track: [0.4128, 0.4922],
