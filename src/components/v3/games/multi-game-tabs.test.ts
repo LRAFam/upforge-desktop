@@ -31,6 +31,6 @@ describe('game tabs only show their own game', () => {
   })
   it('"recordings waiting" counts this game only', () => {
     const src = readFileSync(new URL('../../../views/v3/HomeV3.vue', import.meta.url), 'utf8')
-    expect(src).toContain('r.game === d.primaryGame.value && recordingNeedsUserAction(r)')
+    expect(src).toContain('recordingsWaiting(d.pendingRecordings.value, d.primaryGame.value)')
   })
 })
