@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalysisItem } from '../../../env.d.ts'
-import { breakdownRows, progressKd, progressMatches, progressWinRate } from './progress-stats'
+import { breakdownRows, heroWinRate, progressKd, progressMatches, progressWinRate } from './progress-stats'
 
 let nextId = 1
 function row(over: Partial<AnalysisItem> = {}): AnalysisItem {
@@ -48,5 +48,18 @@ describe('breakdownRows', () => {
     ], 'agent')
     expect(rows[0]).toEqual({ name: 'Jett', games: 3, wins: 1, wr: 50, kda: (25 / 11).toFixed(1), roundWr: `${Math.round(20 / 38 * 100)}%` })
     expect(rows[1]).toMatchObject({ name: 'Sova', wr: null, kda: '-', roundWr: '-' })
+  })
+})
+
+describe('UXR1206-04 Progress fixes', () => {
+  it('title-cases map names in the Maps table', () => {
+    const rows = breakdownRows([row({ map: 'ascent', won: true }), row({ map: '/Game/Maps/Triad/Triad', won: false })], 'map')
+    expect(rows.map(r => r.name).sort()).toEqual(['Ascent', 'Haven'])
+  })
+  it('shows no headline win rate from 1–2 games', () => {
+    expect(heroWinRate(0, 1)).toEqual({ value: '—', sub: 'Needs 3 games (1 so far)' })
+    expect(heroWinRate(50, 2).value).toBe('—')
+    expect(heroWinRate(67, 3)).toEqual({ value: '67%', sub: null })
+    expect(heroWinRate(null, 0)).toEqual({ value: '—', sub: null })
   })
 })

@@ -2,7 +2,7 @@
 import type { AnalysisItem } from '../../../env.d.ts'
 import { analysisCountsTowardProgress } from '../../../lib/game-queue'
 import { newestPlayedFirst, playedTime, pooledKd, roundedMean, toMatchWon, winRatePct } from '../../../lib/match-stats'
-import { normalizeMapAssetKey, NON_MAP_NAMES } from '../../../lib/valorant'
+import { formatMapLabel, normalizeMapAssetKey, NON_MAP_NAMES } from '../../../lib/valorant'
 import { dedupeByMatch } from '../home/home-v3'
 
 export type ProgressRange = '7d' | '30d' | '90d' | 'all'
@@ -42,6 +42,16 @@ export function progressHs(list: readonly AnalysisItem[]): number | null {
   return roundedMean(list.map(a => a.hs_pct))
 }
 
+/** Fewest matches with a result before a win rate is shown as a headline number. */
+export const MIN_WIN_RATE_GAMES = 3
+
+/** Headline win-rate value: a % only from MIN_WIN_RATE_GAMES matches, else "—" with how many so far. */
+export function heroWinRate(winRate: number | null, games: number): { value: string; sub: string | null } {
+  if (!games || winRate == null) return { value: '—', sub: null }
+  if (games < MIN_WIN_RATE_GAMES) return { value: '—', sub: `Needs ${MIN_WIN_RATE_GAMES} games (${games} so far)` }
+  return { value: `${winRate}%`, sub: null }
+}
+
 /** `wr` is null when no match in the row has a known result (shown as "—", never "0%"). */
 export type BreakdownRow = { name: string; games: number; wins: number; wr: number | null; kda: string; roundWr: string }
 
@@ -55,7 +65,7 @@ export function breakdownRows(list: readonly AnalysisItem[], key: 'agent' | 'map
     if (key === 'map') {
       const normalized = normalizeMapAssetKey(raw)
       if (!normalized || NON_MAP_NAMES.has(normalized)) continue
-      name = normalized
+      name = formatMapLabel(normalized) || normalized // "Ascent", never the lowercase key
     } else {
       name = raw
     }

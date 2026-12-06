@@ -317,6 +317,8 @@ function round(n: number): number {
 }
 
 const RANGE_DAYS: Record<string, number | null> = { '7d': 7, '30d': 30, '90d': 90, all: null }
+/** Fixed window each range tab covers (null for All): headlines name this, not the gap between two points. */
+export const RANGE_WINDOW_DAYS: Readonly<Record<string, number | null>> = RANGE_DAYS
 
 /** Items whose date falls inside the picked range (All keeps everything; undated items only in All). */
 export function inRange<T>(items: readonly T[], dateOf: (item: T) => string | null | undefined, range: string, now = Date.now()): T[] {

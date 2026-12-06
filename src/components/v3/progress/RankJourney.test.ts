@@ -84,6 +84,11 @@ describe('RankJourney', () => {
     expect(html).toContain('Untracked games')
     expect(html).not.toMatch(/[> ]0 RR/) // placeholder baseline dropped
   })
+  it('names the range tab’s fixed window, not the gap between two points', async () => {
+    const html = await render({ history, windowDays: 30 })
+    expect(html).toContain('Rank rating · last 30 days')
+    expect(html).toContain('over the last 30 days')
+  })
   it('uses the loss colour when the rating falls', async () => {
     const html = await render({ history: [...history].map((x, i) => ({ ...x, elo: 1300 - i * 40 })) })
     expect(html).toContain('Your rating is down 80')

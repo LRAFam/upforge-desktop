@@ -8,7 +8,8 @@ import { computed, ref } from 'vue'
 import { getRankIconUrl } from '../../../lib/valorant'
 import { badgeIndexes, chartGeometry, eloDelta, linePaths, peakLine, rankAxisTicks, rankChanges, rankDate, rankPointRows, rankSummary, rankTimeline, spacedByX, spansYears, type RankSnapshot } from './progress-chart'
 
-const props = defineProps<{ history: RankSnapshot[]; focusStartedAt?: string | null; focusLabel?: string | null }>()
+// windowDays: the range tab's fixed window (30 for 30D), so the headline never drifts between visits (28 vs 30).
+const props = defineProps<{ history: RankSnapshot[]; windowDays?: number | null; focusStartedAt?: string | null; focusLabel?: string | null }>()
 
 const W = 1100
 const H = 260
@@ -62,7 +63,7 @@ const focusX = computed(() => {
   return geo.value.xAt(t)
 })
 const fmtDate = (t: number) => rankDate(t, withYear.value)
-const days = computed(() => (first.value && last.value ? Math.max(1, Math.round((last.value.t - first.value.t) / 86_400_000)) : 0))
+const days = computed(() => props.windowDays ?? (first.value && last.value ? Math.max(1, Math.round((last.value.t - first.value.t) / 86_400_000)) : 0))
 const sentence = computed(() => {
   if (delta.value == null || !first.value || !last.value) return ''
   const d = Math.abs(Math.round(delta.value))

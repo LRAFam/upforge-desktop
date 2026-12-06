@@ -42,7 +42,14 @@ const { primaryGame } = useGameTheme()
 const loading = ref(true)
 const allAnalyses = ref<AnalysisItem[]>([])
 const rankHistory = ref<Array<{ id: number; date: string; rank: string | null; rr: number; elo: number }>>([])
-const range = ref<RangeValue>('30d')
+// The picked range is remembered between visits (was reset to 30D every time).
+const RANGE_KEY = 'uf.progress.range'
+const RANGE_VALUES: readonly RangeValue[] = ['7d', '30d', '90d', 'all']
+function savedRange(): RangeValue {
+  try { const v = localStorage.getItem(RANGE_KEY); return RANGE_VALUES.includes(v as RangeValue) ? v as RangeValue : '30d' } catch { return '30d' }
+}
+const range = ref<RangeValue>(savedRange())
+watch(range, v => { try { localStorage.setItem(RANGE_KEY, v) } catch { /* storage off: keep the session value */ } })
 
 const ranges: { label: string; value: RangeValue }[] = [
   { label: '7D', value: '7d' },
