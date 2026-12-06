@@ -38,7 +38,7 @@ const { count: readyAnalyses } = useReadyAnalyses()
 interface Item { to: string; label: string; icon: UfIconName; match: (p: string) => boolean; needs?: string }
 const items: Item[] = [
   { to: '/dashboard', label: 'Coach', icon: 'home', match: p => p === '/dashboard' },
-  { to: '/recordings', label: 'Matches', icon: 'matches', match: p => ['/recordings', '/matches', '/history', '/vod-review', '/clips'].includes(p) },
+  { to: '/recordings', label: 'Matches', icon: 'matches', match: p => ['/recordings', '/matches', '/history', '/vod-review', '/clips', '/cloud-storage'].includes(p) },
   { to: '/training', label: 'Practice', icon: 'practice', match: p => p.startsWith('/training'), needs: '/training' },
   { to: '/stats', label: 'Progress', icon: 'progress', match: p => p === '/stats' },
   { to: '/rosters', label: 'Coaches', icon: 'chat', match: p => p === '/rosters' },
@@ -60,8 +60,9 @@ function badge(to: string): number {
   if (to === '/recordings') return readyAnalyses.value
   return 0
 }
-// Performance (PC booster) and cloud storage are settings-like tools, so they light up Settings.
-const settingsOn = computed(() => ['/settings', '/performance', '/cloud-storage'].includes(route.path))
+// Performance (PC booster) is a settings-like tool, so it lights up Settings. Cloud storage holds
+// your match videos, so it lights up Matches.
+const settingsOn = computed(() => ['/settings', '/performance'].includes(route.path))
 const planLine = computed(() => {
   const u = profileUser.value
   if (!u) return ''
