@@ -1381,7 +1381,7 @@ const noVideoHint = computed((): string => {
           </p>
         </div>
         <div v-if="uiV3 && askMounted && askId" v-show="askOpen" class="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-5 py-4">
-          <AskMatchPanelV3 :analysis-id="askId" :position="currentTime" :round="activeRoundNumber" />
+          <AskMatchPanelV3 :analysis-id="askId" :position="currentTime" :round="activeRoundNumber" :habits="habitRows.map(h => h.title)" />
         </div>
       </aside>
 
