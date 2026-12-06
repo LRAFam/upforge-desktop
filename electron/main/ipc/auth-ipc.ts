@@ -60,6 +60,26 @@ export function setupAuthHandlers(
     }
   })
 
+  // "Sign in with your browser": start opens the approval page; wait resolves once the web approves.
+  ipcMain.handle('auth:browser-login-start', async () => auth.startBrowserLogin())
+
+  ipcMain.handle('auth:browser-login-wait', async (_e) => {
+    const result = await auth.waitBrowserLogin()
+    if (result.ok) {
+      onLoginSuccess?.()
+      const win = BrowserWindow.fromWebContents(_e.sender)
+      if (win) {
+        applyLayoutForRoute(win, '/dashboard', { maximize: true })
+      }
+    }
+    return result
+  })
+
+  ipcMain.handle('auth:browser-login-cancel', async () => {
+    auth.cancelBrowserLogin()
+    return { ok: true }
+  })
+
   ipcMain.handle('auth:resend-verification-email', async (_e, email: unknown) => {
     return auth.resendVerificationEmail(typeof email === 'string' ? email : '')
   })
