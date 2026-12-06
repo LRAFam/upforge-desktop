@@ -69,10 +69,23 @@ describe('Coaching reviews queues and counts (UX1124-16)', () => {
   })
   it('shows the queue that holds the selected item', async () => {
     const { queueFor } = await import('./reviews-v3')
-    expect(queueFor({ selectedReview: true, selectedWaiting: false, reviewed: 5, waiting: 5, current: 'waiting' })).toBe('reviewed')
-    expect(queueFor({ selectedReview: false, selectedWaiting: true, reviewed: 5, waiting: 5, current: 'reviewed' })).toBe('waiting')
+    expect(queueFor({ selectedReview: true, selectedWaiting: false, reviewed: 5, waiting: 5 })).toBe('reviewed')
+    expect(queueFor({ selectedReview: false, selectedWaiting: true, reviewed: 5, waiting: 5 })).toBe('waiting')
     expect(queueFor({ selectedReview: false, selectedWaiting: false, reviewed: 0, waiting: 3 })).toBe('waiting')
     expect(queueFor({ selectedReview: false, selectedWaiting: false, reviewed: 2, waiting: 3 })).toBe('reviewed')
     expect(queueFor({ selectedReview: false, selectedWaiting: false, reviewed: 2, waiting: 3, current: 'waiting' })).toBe('waiting')
+  })
+  it('the tab the player picks wins over the open item (Waiting for coaching works with a review open)', async () => {
+    const { queueFor } = await import('./reviews-v3')
+    expect(queueFor({ selectedReview: true, selectedWaiting: false, reviewed: 5, waiting: 24, current: 'waiting' })).toBe('waiting')
+    expect(queueFor({ selectedReview: false, selectedWaiting: true, reviewed: 5, waiting: 24, current: 'reviewed' })).toBe('reviewed')
+  })
+  it('applies a ?recording= link once, then leaves the selection to the player', async () => {
+    const { requestedRecordingToOpen } = await import('./reviews-v3')
+    const recordings = [{ id: 'a' }, { id: 'b' }]
+    expect(requestedRecordingToOpen({ requestedId: 'b', handledId: null, recordings })).toEqual({ id: 'b' })
+    expect(requestedRecordingToOpen({ requestedId: 'b', handledId: 'b', recordings })).toBeNull()
+    expect(requestedRecordingToOpen({ requestedId: 'gone', handledId: null, recordings })).toBeNull()
+    expect(requestedRecordingToOpen({ requestedId: null, handledId: null, recordings })).toBeNull()
   })
 })

@@ -726,7 +726,7 @@ async function startAppointmentDrill() {
 }
 
 /** `nextScenario`: the drill the trainer's end card offers next (a guided step that has a next step). */
-async function launchDrill(drill: AssignedDrill, opts: { guidedStep?: boolean; nextScenario?: string } = {}) {
+async function launchDrill(drill: AssignedDrill, opts: { guidedStep?: boolean; nextScenario?: string; restart?: boolean } = {}) {
   if (launching.value || drillRunning.value) return
   // A single drill during a guided session would be counted as the session's step (same drill) or
   // never reach the result screen: finish or cancel the session first.
@@ -738,7 +738,7 @@ async function launchDrill(drill: AssignedDrill, opts: { guidedStep?: boolean; n
   launching.value = true
   trainerNotice.value = null
   try {
-    if (!opts.guidedStep && drill.user_drill_id && primaryGame.value === 'valorant' && drill.scenario === 'head_height' && window.api?.practiceAppointment) {
+    if (!opts.guidedStep && !opts.restart && drill.user_drill_id && primaryGame.value === 'valorant' && drill.scenario === 'head_height' && window.api?.practiceAppointment) {
       const gameAtChoice = primaryGame.value
       const choice = await window.api.practiceAppointment.choose(drill.user_drill_id).catch(() => ({ ok: false }))
       if (!appointmentViewActive || gameAtChoice !== primaryGame.value || !choice.ok) { activeDrill.value = null; return }
@@ -990,6 +990,18 @@ function stopPBCarousel() {
 
 async function launchFreePlay() {
   await openManualDrill(freePlayScenario.value)
+}
+
+/**
+ * Start the running drill over from UpForge (the trainer window may be stuck behind or minimised after
+ * an alt-tab). The launch replaces the open trainer; its cut-short run sends no result.
+ */
+async function restartDrill() {
+  const drill = activeDrill.value
+  if (!drill || launching.value || structuredSessionActive.value) return
+  activeLaunchId = null
+  drillRunning.value = false
+  await launchDrill(drill, { restart: true })
 }
 
 async function stopDrill() {
@@ -1645,7 +1657,12 @@ const CATEGORY_ICON: Record<string, string> = {
         <span class="uf-label" style="color: var(--uf-red)">In progress</span>
         <span class="uf-t3">{{ SCENARIO_META[activeDrill.scenario]?.label ?? activeDrill.scenario }}</span>
         <span class="uf-t4" style="text-transform: capitalize">{{ activeDrill.difficulty }} · {{ activeDrill.duration_seconds }}s</span>
-        <UfButton variant="secondary" icon="close" class="uf-insession-end" @click="stopDrill">Stop</UfButton>
+        <!-- Switched away mid-drill: the trainer pauses until clicked; from here the drill can also start over or stop. -->
+        <span class="uf-insession-end">
+          <span class="uf-t4">Switched away? Click the trainer to continue.</span>
+          <UfButton v-if="!structuredSessionActive" variant="link" :disabled="launching" @click="restartDrill">Restart</UfButton>
+          <UfButton variant="secondary" icon="close" @click="stopDrill">Stop</UfButton>
+        </span>
       </div>
 
       <div v-if="trainerRefreshNotice" class="uf-insession uf-rise" role="status">

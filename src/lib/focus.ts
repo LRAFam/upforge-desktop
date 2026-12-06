@@ -276,6 +276,21 @@ export function focusAttemptLine(done: Focus): string {
 }
 
 /**
+ * Kept under a retry while its first game is still to come: a miss ends one try and starts the next in
+ * the same match, so the card reads "game 1 of 3" again and looked stuck. This says the games did count.
+ * Empty unless `last` is the missed try of the same habit just before `focus`.
+ */
+export function focusLastTryLine(focus: Focus | null | undefined, last: Focus | null | undefined): string {
+  if (!focus || !last || focus.progress.status !== 'active' || focus.progress.games_played > 0) return ''
+  if ((focus.attempt ?? 1) < 2 || last.id >= focus.id || last.metric !== focus.metric || last.progress.status !== 'missed') return ''
+  const p = last.progress
+  if (!p.games_played) return ''
+  const values = last.checks.map(c => c.value).filter(v => typeof v === 'number' && Number.isFinite(v))
+  const avg = values.length ? ` (${pct(values.reduce((a, b) => a + b, 0) / values.length)} average)` : ''
+  return `Your last try counted ${p.games_played} game${p.games_played === 1 ? '' : 's'}: on target in ${p.hits}${avg}. This is a fresh ${focus.progress.games_required}-game try.`
+}
+
+/**
  * Same habit, new numbers: the API sets each focus's starting point from your recent ranked
  * matches (focus_suggestion.current), so a retry can start from a different baseline and target.
  */

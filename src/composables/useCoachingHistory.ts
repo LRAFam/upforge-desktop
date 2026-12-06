@@ -36,6 +36,7 @@ import {
   type AnalysisDetailEnriched,
 } from '../lib/analysis-enrichment'
 import { pendingMatchPrimaryAction } from '../lib/match-lifecycle'
+import { requestedRecordingToOpen } from '../components/v3/reviews/reviews-v3'
 
 export const COACHING_HISTORY_KEY: InjectionKey<ReturnType<typeof createCoachingHistory>> = Symbol('coachingHistory')
 
@@ -202,15 +203,16 @@ function createCoachingHistory() {
       .catch(() => {})
   }
 
+  // `?recording=` is applied once (see requestedRecordingToOpen).
+  let handledRecordingQuery: string | null = null
   async function reloadPendingRecordings() {
     pendingLoading.value = true
     try {
       allPendingRecordings.value = await window.api.recordings.get().catch(() => [])
       const requestedId = typeof route.query.recording === 'string' ? route.query.recording : null
-      const requested = requestedId
-        ? allPendingRecordings.value.find(rec => rec.id === requestedId)
-        : null
-      if (requested && selectedRecordingId.value == null && selectedId.value == null) {
+      const requested = requestedRecordingToOpen({ requestedId, handledId: handledRecordingQuery, recordings: allPendingRecordings.value })
+      if (requested) {
+        handledRecordingQuery = requested.id
         selectPendingRecording(requested)
       }
     } finally {
@@ -255,6 +257,8 @@ function createCoachingHistory() {
     }
     const stillVisible = selectedId.value != null && list.some(a => a.id === selectedId.value)
     if (stillVisible) return
+    // A waiting match is open (e.g. "Get AI coaching" on Matches): the newest review must not replace it.
+    if (selectedRecordingId.value != null) return
     if (isWideLayout()) {
       void selectSession(list[0])
     } else {

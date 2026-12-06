@@ -71,9 +71,14 @@ describe('a match whose save was cut off when the player closed Valorant and the
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'upforge-orphan-ctx-'))
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
+    // Pin "now" to just after the match: readiness depends on the recording's age, and a real
+    // clock made this test start failing once the fixed match date left the sync window.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(END + 5 * 60_000)
   })
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true })
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
