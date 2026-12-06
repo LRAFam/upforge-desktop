@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Focus column on Home: the one measured habit, its game slots and a manual "check my matches". */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { focusResult, focusSlots, focusSubline, markFocusResultSeen, pickFocusResult, readSeenFocusResults } from '../../../lib/focus'
+import { focusLastTryLine, focusResult, focusSlots, focusSubline, markFocusResultSeen, pickFocusResult, readSeenFocusResults } from '../../../lib/focus'
 import { focusTitleParts } from './home-v3'
 import { createFocusCardState } from '../../../composables/useFocusCard'
 import type { FocusResponse, FocusUpdate } from '../../../lib/focus'
@@ -27,6 +27,8 @@ const result = computed(() => {
   const done = pickFocusResult([liveUpdate.value?.previous_focus, data.value?.last_completed], seenResults.value)
   return focusResult(done, focus.value)
 })
+// While the result above isn't on show: say the last try's games counted (a miss restarts at game 1).
+const lastTryLine = computed(() => (result.value ? '' : focusLastTryLine(focus.value, data.value?.last_completed)))
 function dismissResult() {
   const r = result.value
   if (!r) return
@@ -103,6 +105,7 @@ onUnmounted(() => {
         </li>
       </ol>
       <p class="uf-t4 hf-sub">{{ focusSubline(focus) }}</p>
+      <p v-if="lastTryLine" class="uf-t4 hf-sub">{{ lastTryLine }}</p>
       <p v-if="streakLine" class="uf-t4 hf-streak" role="status">{{ streakLine }}</p>
       <button v-if="shareLine" type="button" class="uf-link hf-share" :title="shareLine" @click="copyShare">
         {{ copied ? 'Copied' : 'Copy what I\'m working on' }}

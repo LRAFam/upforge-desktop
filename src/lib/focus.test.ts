@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { decidedStats, focusAttemptLine, focusBeforeAfter, focusChangeLine, focusDateSpan, deriveRoundFacts, sanitizeRoundFacts, focusHeadline, focusResult, pickFocusResult, focusSlots, focusSubline, focusSyncMessage, focusTransitionText, hydrateFocusResponse, pct, type Focus, type FocusResponse, type FocusUpdate, VALORANT_FOCUS_DESKTOP_ONLY } from './focus'
+import { decidedStats, focusAttemptLine, focusLastTryLine, focusBeforeAfter, focusChangeLine, focusDateSpan, deriveRoundFacts, sanitizeRoundFacts, focusHeadline, focusResult, pickFocusResult, focusSlots, focusSubline, focusSyncMessage, focusTransitionText, hydrateFocusResponse, pct, type Focus, type FocusResponse, type FocusUpdate, VALORANT_FOCUS_DESKTOP_ONLY } from './focus'
 
 const base: Focus = {
   id: 1, metric: 'opening_death_rate', label: 'Opening deaths', better: 'lower', baseline: 0.364, target: 0.22,
@@ -252,5 +252,25 @@ describe('Valorant focus desktop-only line', () => {
   it('is shown in onboarding for Valorant', () => {
     const vue = readFileSync(join(__dirname, '../views/OnboardingView.vue'), 'utf8')
     expect(vue.match(/selectedGame === 'valorant'"[^>]*>\{\{ VALORANT_FOCUS_DESKTOP_ONLY \}\}/g)?.length).toBe(2)
+  })
+})
+
+describe('focusLastTryLine (a retry at game 1 of 3 says the last try counted)', () => {
+  const missed: Focus = {
+    ...base, id: 7, metric: 'zero_damage_rounds', label: 'Zero-damage rounds', baseline: 0.33, target: 0.2, attempt: 7,
+    checks: [{ match_id: 'a', value: 0.36, hit: false, played_at: null }, { match_id: 'b', value: 0.3, hit: false, played_at: null }],
+    progress: { games_played: 2, hits: 0, games_required: 3, hits_required: 2, status: 'missed' },
+  }
+  const retry: Focus = { ...missed, id: 8, attempt: 8, checks: [], progress: { games_played: 0, hits: 0, games_required: 3, hits_required: 2, status: 'active' } }
+
+  it('names the games the missed try counted', () => {
+    expect(focusLastTryLine(retry, missed)).toBe('Your last try counted 2 games: on target in 0 (33% average). This is a fresh 3-game try.')
+  })
+  it('stays quiet once the new try has a game, for a first try or a different habit', () => {
+    expect(focusLastTryLine({ ...retry, progress: { ...retry.progress, games_played: 1 } }, missed)).toBe('')
+    expect(focusLastTryLine({ ...retry, attempt: 1 }, missed)).toBe('')
+    expect(focusLastTryLine(retry, { ...missed, metric: 'opening_death_rate' })).toBe('')
+    expect(focusLastTryLine(retry, { ...missed, progress: { ...missed.progress, status: 'achieved' } })).toBe('')
+    expect(focusLastTryLine(retry, null)).toBe('')
   })
 })
