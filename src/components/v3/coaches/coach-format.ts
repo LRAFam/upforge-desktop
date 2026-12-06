@@ -210,3 +210,73 @@ export function sendBlockedText(rows: Array<{ name: string; code: string | null 
   for (const r of rows) if (r.code !== 'student_active_limit') parts.push(blockedLine(r.name, r.code, r.reason, r.waitingMap))
   return parts.join(' ')
 }
+
+type SendRow = {
+  id: number; map?: string | null; agent?: string | null; game_type?: string | null
+  rounds_won?: number | null; rounds_lost?: number | null; kills?: number | null; deaths?: number | null; assists?: number | null
+}
+
+/**
+ * Same match, analysed twice: same game, map, agent, score and K/D/A. Null when the row has no
+ * stats (then only its id identifies it).
+ */
+export function sendMatchKey(m: Omit<SendRow, 'id'> | null | undefined): string | null {
+  if (!m || m.kills == null || m.deaths == null || m.rounds_won == null || m.rounds_lost == null) return null
+  return [m.game_type ?? 'valorant', (m.map ?? '').toLowerCase(), (m.agent ?? '').toLowerCase(), `${m.rounds_won}-${m.rounds_lost}`, `${m.kills}/${m.deaths}/${m.assists ?? ''}`].join('|')
+}
+
+/**
+ * Coaches › Send a match: each match once, and none already sent to any coach (pending or done).
+ * The API keeps a sent match "available" for your other coaches; offering it again invited a
+ * second send to a coach you weren't using.
+ */
+export function sendableMatches<T extends SendRow>(
+  actionable: readonly T[],
+  reviews: ReadonlyArray<{ analysis?: (Omit<SendRow, 'id'> & { id?: number }) | null }>,
+): T[] {
+  const sentIds = new Set(reviews.map(r => r.analysis?.id).filter((id): id is number => typeof id === 'number'))
+  const seen = new Set(reviews.map(r => sendMatchKey(r.analysis)).filter((k): k is string => k != null))
+  const out: T[] = []
+  for (const m of actionable) {
+    if (sentIds.has(m.id)) continue
+    const key = sendMatchKey(m)
+    if (key != null) {
+      if (seen.has(key)) continue
+      seen.add(key)
+    }
+    out.push(m)
+  }
+  return out
+}
+
+/**
+ * Which coach the send sheet picks first: the one who most recently finished a review for you,
+ * never one whose request to you has gone overdue. Null = let the sheet fall back.
+ */
+export function preferredSendCoachId(
+  eligibleIds: readonly number[],
+  completed: ReadonlyArray<{ coach?: { id: number } | null; completed_at?: string | null }>,
+  pending: ReadonlyArray<{ coach?: { id: number } | null; overdue?: boolean }>,
+): number | null {
+  const stale = new Set(pending.filter(r => r.overdue && r.coach).map(r => r.coach!.id))
+  const ok = eligibleIds.filter(id => !stale.has(id))
+  const recent = [...completed]
+    .filter(r => r.coach && ok.includes(r.coach.id))
+    .sort((a, b) => (Date.parse(b.completed_at ?? '') || 0) - (Date.parse(a.completed_at ?? '') || 0))[0]
+  if (recent?.coach) return recent.coach.id
+  return ok.length && ok.length < eligibleIds.length ? ok[0] : null
+}
+
+/** Send sheet line per coach: "2 left this month · usually replies within a day". */
+export function sendCoachFacts(c: { review_limits?: CoachLimits | null; roster_metrics?: { avg_response_hours?: number | null; completed_reviews?: number | null } | null }): string | null {
+  const parts: string[] = []
+  const l = c.review_limits
+  if (l && l.reviews_month_limit > 0) parts.push(`${Math.max(0, l.reviews_month_limit - l.reviews_this_month)} left this month`)
+  const h = c.roster_metrics?.avg_response_hours
+  if (typeof h === 'number' && h > 0) {
+    parts.push(h < 20 ? `usually replies in about ${Math.max(1, Math.round(h))} hours` : h < 36 ? 'usually replies within a day' : `usually replies in about ${Math.round(h / 24)} days`)
+  } else if (c.roster_metrics && c.roster_metrics.completed_reviews === 0) {
+    parts.push('no reviews in the last 90 days')
+  }
+  return parts.length ? parts.join(' · ') : null
+}
