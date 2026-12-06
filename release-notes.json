@@ -1,0 +1,14 @@
+[
+  {
+    "version": "3.4.47",
+    "date": "2026-12-06",
+    "notes": [
+      "Progress shows your peak rank and how far you are from it. Games we didn't track show as a dashed line.",
+      "Matches: each row says what to do next, and search now finds older matches by map or date.",
+      "Match review jumps to the right round, and Ask AI can answer about the whole match or one round.",
+      "Saving to the cloud shows the size first and live progress after. You get a warning before your disk fills up. Nothing is deleted without asking.",
+      "Riot replay sync no longer stops quietly. Settings → Recording shows its status, with a Try now button.",
+      "New Help page in the sidebar, and you can restart a drill from Practice if you switched away."
+    ]
+  }
+]

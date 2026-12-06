@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
 const yaml = require('js-yaml')
-const { publishRelease, releaseManifest } = require('../scripts/publish-release.cjs')
+const { publishRelease, releaseManifest, releaseBody } = require('../scripts/publish-release.cjs')
 const temp: string[] = []
 afterEach(() => { for (const dir of temp.splice(0)) fs.rmSync(dir, { recursive: true, force: true }) })
 
@@ -236,5 +236,22 @@ describe('single release trigger and serialization', () => {
     })
     expect(workflow.jobs['publish-release'].needs).toEqual(['build-win', 'build-mac'])
     expect(workflow.jobs['build-win'].needs).toBe('packaged-selftest')
+  })
+})
+
+describe('release body', () => {
+  it('uses the version\'s release-notes.json bullets, else the old fallback line', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'upforge-notes-'))
+    const file = path.join(dir, 'release-notes.json')
+    fs.writeFileSync(file, JSON.stringify([{ version: '9.9.9', date: '2026-01-01', notes: ['First thing.', ' Second thing. '] }]))
+    expect(releaseBody('9.9.9', file)).toBe("## What's new\n\n- First thing.\n- Second thing.")
+    expect(releaseBody('9.9.8', file)).toBe('See commit history for changes.')
+    expect(releaseBody('9.9.9', path.join(dir, 'missing.json'))).toBe('See commit history for changes.')
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('the shipped package version has a release body from release-notes.json', () => {
+    const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    expect(releaseBody(pkg.version)).toMatch(/^## What's new\n\n- /)
   })
 })

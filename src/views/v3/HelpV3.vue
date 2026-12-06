@@ -6,9 +6,12 @@
 import { useRouter } from 'vue-router'
 import { HELP_LINKS, HELP_STEPS } from '../../components/v3/help/help-content'
 import { openHelp } from '../../lib/help-links'
+import { notesBetween, openWhatsNew } from '../../lib/whats-new'
 
 const router = useRouter()
 function go(to: string): void { router.push(to).catch(() => {}) }
+/** Recent release notes up to this build, newest first (the same panel shown after an update). */
+const recentNotes = notesBetween(null, __APP_VERSION__)
 </script>
 
 <template>
@@ -28,6 +31,10 @@ function go(to: string): void { router.push(to).catch(() => {}) }
         </span>
       </li>
     </ol>
+
+    <section v-if="recentNotes.length" class="help3-new" aria-label="What's new">
+      <button type="button" class="uf-link" @click="openWhatsNew(recentNotes)">What's new in {{ recentNotes[0].version }} →</button>
+    </section>
 
     <section class="help3-web" aria-labelledby="help3-web-h">
       <p id="help3-web-h" class="uf-label">More help · opens in your browser</p>
@@ -49,6 +56,7 @@ function go(to: string): void { router.push(to).catch(() => {}) }
 .help3-n { color: var(--uf-faint); flex: none; width: 36px; }
 .help3-text { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .help3-go { margin-top: 4px; }
+.help3-new { max-width: 720px; }
 .help3-web { display: flex; flex-direction: column; gap: 10px; max-width: 720px; }
 .help3-web p { margin: 0; }
 .help3-links { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }

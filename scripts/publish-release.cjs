@@ -66,6 +66,19 @@ async function releaseManifest(dir, version) {
   return [...records.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
+const FALLBACK_NOTES = 'See commit history for changes.'
+
+// The GitHub release body: this version's player-facing notes from release-notes.json (the same
+// notes the app's "What's new" panel shows), or the old fallback line when there is no entry.
+function releaseBody(version, notesFile = path.join(__dirname, '..', 'release-notes.json')) {
+  let entries
+  try { entries = JSON.parse(fs.readFileSync(notesFile, 'utf8')) } catch { return FALLBACK_NOTES }
+  const entry = Array.isArray(entries) ? entries.find(e => e?.version === version) : null
+  const notes = Array.isArray(entry?.notes) ? entry.notes.filter(n => typeof n === 'string' && n.trim()) : []
+  if (!notes.length) return FALLBACK_NOTES
+  return ["## What's new", '', ...notes.map(n => `- ${n.trim()}`)].join('\n')
+}
+
 function execGh(args) {
   // The default 1 MB buffer is too small for gh output on a repo with many releases.
   return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
@@ -158,7 +171,7 @@ async function publishRelease({ repo, tag, dir, gh = execGh, verifyPublic = veri
   }
   if (!release) {
     gh(['release', 'create', tag, '--repo', repo, '--draft', '--verify-tag', '--title', version,
-      '--notes', 'See commit history for changes.'])
+      '--notes', releaseBody(version)])
   }
   gh(['release', 'upload', tag, '--repo', repo, ...manifest.map(asset => path.join(dir, asset.name)), '--clobber'])
   release = findRelease(gh, repo, tag)
@@ -181,7 +194,7 @@ async function publishRelease({ repo, tag, dir, gh = execGh, verifyPublic = veri
   return { tag, assets: manifest.length, alreadyPublished: false }
 }
 
-module.exports = { publishRelease, releaseManifest }
+module.exports = { publishRelease, releaseManifest, releaseBody }
 if (require.main === module) {
   publishRelease({ repo: process.env.GITHUB_REPOSITORY, tag: process.env.GITHUB_REF_NAME,
     dir: path.resolve(process.argv[2] || 'dist') })
