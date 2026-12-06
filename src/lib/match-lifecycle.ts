@@ -1,5 +1,6 @@
 import type { PendingRecording } from '../env.d.ts'
 import { recordingDemoPending } from './recording-demo-status'
+import { GET_AI_COACHING } from './analyse-labels'
 
 export type PendingMatchLifecycleState =
   | 'action_required'
@@ -68,7 +69,7 @@ export function pendingMatchStatusLabel(rec: PendingRecording): string {
 
 export function pendingMatchActionLabel(rec: PendingRecording): string | null {
   const action = pendingMatchPrimaryAction(rec)
-  if (action === 'analyse') return 'Run AI coaching'
+  if (action === 'analyse') return GET_AI_COACHING
   if (action === 'retry_analysis') return 'Retry analysis'
   if (action === 'retry_stats') return 'Retry stats sync'
   if (action === 'attach_replay') return rec.game === 'deadlock' ? 'Attach replay' : 'Attach demo'

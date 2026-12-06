@@ -1,3 +1,4 @@
+import { OPEN_AI_COACHING } from '../../../lib/analyse-labels'
 import type { AnalysisItem, PendingRecording } from '../../../env.d.ts'
 
 export interface MatchRowSummary {
@@ -76,7 +77,7 @@ export function rowStateParts(line: string): string[] {
 }
 
 /**
- * What a row that needs the player must have done, said plainly ("To do: Run AI coaching"). The Action
+ * What a row that needs the player must have done, said plainly ("To do: Get AI coaching"). The Action
  * required filter used to list rows that looked the same as All. null when nothing is needed.
  */
 export function rowTodoLine(actionLabel: string | null): string | null {
@@ -150,7 +151,7 @@ export function rowOpenAction(rec: { analysisId?: number | null; cloudOnly?: boo
   label: string; icon: 'notes' | 'map' | 'play'; ai: boolean; title: string
 } {
   if (!opts.unavailable && rec.analysisId != null) {
-    return { label: 'AI coaching', icon: 'notes', ai: true, title: 'Read what the AI coach said about this match' }
+    return { label: OPEN_AI_COACHING, icon: 'notes', ai: true, title: 'Read what the AI coach said about this match' }
   }
   const review = opts.unavailable || rec.cloudOnly || opts.timeline
   return review

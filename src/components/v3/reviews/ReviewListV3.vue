@@ -89,7 +89,7 @@ watch([selectedId, selectedRecordingId, shownQueue, () => filteredAnalyses.value
     </div>
     <div v-else-if="shownQueue === 'reviewed' && filteredAnalyses.length === 0" class="rv3-empty">
       <p class="uf-t3">{{ allAnalyses.length ? 'No reviews match this filter' : 'No coaching reviews yet' }}</p>
-      <p class="uf-t4">{{ allAnalyses.length ? 'Try another result or map filter.' : 'Run AI coaching on a match under Waiting for coaching.' }}</p>
+      <p class="uf-t4">{{ allAnalyses.length ? 'Try another result or map filter.' : 'Get AI coaching on a match under Waiting for coaching.' }}</p>
     </div>
 
     <template v-else>

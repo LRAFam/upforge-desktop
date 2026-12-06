@@ -275,7 +275,11 @@ const countLine = computed(() => {
         <span v-if="isSearching && historyLoading" class="uf-t4" role="status">Searching older matches…</span>
       </div>
 
-      <p v-if="statusChip === 'action_required' && !selecting" class="uf-t4 uf-filter-help">Matches waiting on you: each row says what to do (run AI coaching, retry a step, or attach a demo).</p>
+      <p v-if="statusChip === 'analysed' && !selecting" class="uf-t4 uf-filter-help">
+        This shows recordings still on this PC or in the cloud. Every match the AI coach reviewed is in
+        <button type="button" class="uf-link" @click="router.push({ path: '/recordings', query: { view: 'coaching' } })">Coaching reviews →</button>
+      </p>
+      <p v-if="statusChip === 'action_required' && !selecting" class="uf-t4 uf-filter-help">Matches waiting on you: each row says what to do (get AI coaching, retry a step, or attach a demo).</p>
 
       <div v-if="gameFilter === 'lol'" class="uf-note">
         <p class="uf-t3" style="margin: 0">League recordings play here even before your Riot ID is linked.</p>

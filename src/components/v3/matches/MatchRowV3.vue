@@ -54,13 +54,18 @@ function cancelHoverPrefetch() { if (hoverTimer) { clearTimeout(hoverTimer); hov
 onBeforeUnmount(cancelHoverPrefetch)
 const openAction = computed(() => rowOpenAction(props.rec, { unavailable: !!unavailable.value, timeline: canOpenTimeline(props.rec) }))
 const openLabel = computed(() => unavailable.value || openAction.value.label)
+/**
+ * The free Stats report (one headline, focus check, next game, rounds to rewatch) is the best page for a
+ * match without AI coaching, so it is the main button there; the timeline / video becomes a link.
+ */
+const reportPrimary = computed(() => !!reportPath.value && !openAction.value.ai)
 // Coaching finished but not opened yet: the same list that drives the Matches badge.
 const { items: readyItems } = useReadyAnalyses()
 const isNew = computed(() => props.rec.analysisId != null && readyItems.value.some(r => r.analysisId === props.rec.analysisId))
 const status = computed(() => recordingStatusBadge(props.rec).label)
 /** One status line, same shape on every row: where the video is · the analysis ("Video in cloud · Analysed"). */
 const statusText = computed(() => unavailable.value || rowStateLine(status.value, !!props.rec.hasLocalFile, !!(props.rec.archiveId || props.rec.cloudUploaded)))
-/** The next step for a match that needs one, named by what it does ("Run AI coaching", "Retry analysis"). */
+/** The next step for a match that needs one, named by what it does ("Get AI coaching", "Retry analysis"). */
 const nextStepLabel = computed(() => pendingMatchActionLabel(props.rec) ?? 'Next step')
 /** Two short lines instead of one truncated line. */
 const statusParts = computed(() => (unavailable.value ? [unavailable.value] : rowStateParts(statusText.value)))
@@ -184,10 +189,18 @@ async function startReview() {
       <button v-if="review === 'available'" type="button" class="uf-link" :disabled="busy" @click="confirmOpen = true">Review replay</button>
       <span v-else-if="review === 'in_progress'" class="uf-t4">Replay review in progress</span>
       <button v-if="rec.analysisId != null && canWatchRawRecording(rec)" type="button" class="uf-link" title="Watch the recording without the coaching panel" @click="emit('watch')">Watch video</button>
-      <button v-if="reportPath" type="button" class="uf-link" title="Free stats report for this match (no AI)" @click.stop="openReport">Stats report</button>
-      <button type="button" class="uf-btn-secondary uf-open" :class="{ 'uf-open--ai': openAction.ai }" :title="openAction.title" :disabled="!canOpen || busy" @click="emit('open')">
-        <UfIcon :name="openAction.icon" :size="15" /><span v-if="isNew" class="uf-open-new" title="Not opened yet"><span class="uf-sr">New: </span></span>{{ openLabel }}
-      </button>
+      <template v-if="reportPrimary">
+        <button v-if="canOpen" type="button" class="uf-link" :title="openAction.title" :disabled="busy" @click="emit('open')">{{ openLabel }}</button>
+        <button type="button" class="uf-btn-secondary uf-open uf-open--report" title="Free stats report for this match: the headline, your focus and rounds to rewatch" @click.stop="openReport">
+          <UfIcon name="progress" :size="15" />Stats report
+        </button>
+      </template>
+      <template v-else>
+        <button v-if="reportPath" type="button" class="uf-link" title="Free stats report for this match (no AI)" @click.stop="openReport">Stats report</button>
+        <button type="button" class="uf-btn-secondary uf-open" :class="{ 'uf-open--ai': openAction.ai }" :title="openAction.title" :disabled="!canOpen || busy" @click="emit('open')">
+          <UfIcon :name="openAction.icon" :size="15" /><span v-if="isNew" class="uf-open-new" title="Not opened yet"><span class="uf-sr">New: </span></span>{{ openLabel }}
+        </button>
+      </template>
       <span v-if="!rec.cloudOnly" class="uf-more-wrap" @keydown.esc="closeMore" @focusout="onMoreFocusOut">
         <button type="button" class="uf-more" title="More actions" aria-label="More actions" aria-haspopup="menu" :aria-expanded="moreOpen" :disabled="busy" @click="moreOpen = !moreOpen">
           <UfIcon name="more" :size="16" />
@@ -267,6 +280,7 @@ async function startReview() {
 .uf-cloud.is-warn { color: var(--uf-gold); }
 .uf-del-slot { width: 36px; height: 36px; flex: none; }
 .uf-open { height: 36px; }
+.uf-open--report { border-color: var(--uf-bone); color: var(--uf-bone); }
 /* AI-coached matches: the coaching is the thing to open, so the button says so and stands out. */
 .uf-open--ai { border-color: var(--uf-red); color: var(--uf-bone); }
 .uf-open--ai :deep(svg) { color: var(--uf-red); }

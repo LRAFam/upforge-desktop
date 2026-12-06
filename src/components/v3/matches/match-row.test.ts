@@ -74,7 +74,7 @@ describe('rowCloudAction', () => {
 
 describe('rowOpenAction', () => {
   it('labels coached matches as AI coaching', () => {
-    expect(rowOpenAction({ analysisId: 5 }, { unavailable: false, timeline: true })).toMatchObject({ label: 'AI coaching', ai: true, icon: 'notes' })
+    expect(rowOpenAction({ analysisId: 5 }, { unavailable: false, timeline: true })).toMatchObject({ label: 'Open AI coaching', ai: true, icon: 'notes' })
   })
   it('names what the button opens for recordings without coaching', () => {
     expect(rowOpenAction({ analysisId: null }, { unavailable: false, timeline: true }).label).toBe('Open timeline')
@@ -110,5 +110,14 @@ describe('row status lines', () => {
   it('says what a row needs', () => {
     expect(rowTodoLine('Run AI coaching')).toBe('To do: Run AI coaching')
     expect(rowTodoLine(null)).toBeNull()
+  })
+})
+
+describe('Stats report is the main button for a match without AI coaching', () => {
+  it('row template puts Stats report in the primary button when not coached', async () => {
+    const { readFileSync } = await import('node:fs')
+    const row = readFileSync(new URL('./MatchRowV3.vue', import.meta.url), 'utf8')
+    expect(row).toMatch(/const reportPrimary = computed\(\(\) => !!reportPath\.value && !openAction\.value\.ai\)/)
+    expect(row).toMatch(/class="uf-btn-secondary uf-open uf-open--report"[^>]*>\s*<UfIcon name="progress" :size="15" \/>Stats report/)
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  firstReportView, pickReportRecording, reportAllowanceLabel, reportVideoAction, reportVideoCopy, reportWatchQuery,
+  analysesUncapped, firstReportView, pickReportRecording, reportAllowanceLabel, reportVideoAction, reportVideoCopy, reportWatchQuery,
   type ReportRecording,
 } from './report-video'
 
@@ -103,7 +103,7 @@ describe('reportVideoCopy', () => {
 
   it('says it uploads the match, what it costs and what is left on the plan', () => {
     const copy = reportVideoCopy({ kind: 'start', recordingId: 'rec-1', retry: false }, '1 analysis left')
-    expect(copy?.button).toBe('Get video coaching')
+    expect(copy?.button).toBe('Get AI coaching')
     expect(copy?.text).toContain('Upload it')
     expect(copy?.text).toContain('Uses 1 analysis (1 analysis left).')
     expect(reportVideoCopy({ kind: 'start', recordingId: 'rec-1', retry: false })?.text).toContain('Uses 1 analysis.')
@@ -115,9 +115,21 @@ describe('reportVideoCopy', () => {
   })
 
   it('labels the open, retry and plan actions', () => {
-    expect(reportVideoCopy({ kind: 'open', analysisId: 1 })?.button).toBe('Open video coaching')
+    expect(reportVideoCopy({ kind: 'open', analysisId: 1 })?.button).toBe('Open AI coaching')
     expect(reportVideoCopy({ kind: 'start', recordingId: 'rec-1', retry: true })?.button).toBe('Try again')
     expect(reportVideoCopy({ kind: 'upgrade' })?.button).toBe('See plans')
+  })
+})
+
+describe('analysis cost line on an uncapped plan', () => {
+  it('drops "Uses 1 analysis" when the plan has no cap, keeps it when unknown or capped', () => {
+    const start = { kind: 'start' as const, recordingId: 'rec-1', retry: false }
+    expect(reportVideoCopy(start, null, true)?.text).not.toContain('Uses 1 analysis')
+    expect(analysesUncapped({ total: 3, limit: null })).toBe(true)
+    expect(analysesUncapped({ total: 3, limit: 1_000_000 })).toBe(true)
+    expect(analysesUncapped({ total: 3, limit: 10 })).toBe(false)
+    expect(analysesUncapped(null)).toBe(false)
+    expect(analysesUncapped({})).toBe(false)
   })
 })
 
