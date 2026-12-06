@@ -1,14 +1,46 @@
 [
   {
+    "version": "3.4.48",
+    "date": "2026-12-08",
+    "kind": "highlight",
+    "headline": "Your peak rank, faster reviews and drills you can pick back up.",
+    "hero": "3.4.48/hero.webp",
+    "highlights": [
+      {
+        "label": "Progress",
+        "title": "See how far you are from your peak",
+        "line": "Your best rank stays on the chart, so you always know how close you are. Games we didn't track show as a dashed line.",
+        "media": { "image": "3.4.48/TODO-capture-progress.webp" },
+        "action": { "label": "Open Progress", "route": "/stats" }
+      },
+      {
+        "label": "Match review",
+        "title": "Jump straight to the round that mattered",
+        "line": "Round jumps land on the right round. Ask AI about the whole match or just that one round.",
+        "media": { "image": "3.4.48/TODO-capture-match-review.webp" },
+        "action": { "label": "Review a match", "route": "/recordings" }
+      },
+      {
+        "label": "Practice",
+        "title": "Pick a drill back up after you tab out",
+        "line": "Switched windows mid-drill? Restart it from Practice. The pause screen shows which keys resume or quit.",
+        "media": { "image": "3.4.48/practice.webp" },
+        "action": { "label": "Start a drill", "route": "/training" }
+      }
+    ],
+    "alsoTitle": "Fixes from player feedback",
+    "also": [
+      { "area": "Matches", "text": "Every row says what to do next. Search finds older games by map or date." },
+      { "area": "Storage", "text": "A warning before your disk fills up. Nothing is deleted without asking." },
+      { "area": "Cloud", "text": "See the size before saving, and live progress while it uploads." },
+      { "area": "Replays", "text": "Replay sync shows its status in Settings → Recording, with Try now." },
+      { "area": "Help", "text": "New Help page in the sidebar. Open this window from there any time." }
+    ]
+  },
+  {
     "version": "3.4.47",
     "date": "2026-12-06",
-    "notes": [
-      "Progress shows your peak rank and how far you are from it. Games we didn't track show as a dashed line.",
-      "Matches: each row says what to do next, and search now finds older matches by map or date.",
-      "Match review jumps to the right round, and Ask AI can answer about the whole match or one round.",
-      "Saving to the cloud shows the size first and live progress after. You get a warning before your disk fills up. Nothing is deleted without asking.",
-      "Riot replay sync no longer stops quietly. Settings → Recording shows its status, with a Try now button.",
-      "New Help page in the sidebar, and you can restart a drill from Practice if you switched away."
-    ]
+    "kind": "minor",
+    "summary": "Fixes from player feedback across Progress, Matches, match review, cloud saves and Practice."
   }
 ]

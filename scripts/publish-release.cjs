@@ -68,15 +68,26 @@ async function releaseManifest(dir, version) {
 
 const FALLBACK_NOTES = 'See commit history for changes.'
 
-// The GitHub release body: this version's player-facing notes from release-notes.json (the same
-// notes the app's "What's new" panel shows), or the old fallback line when there is no entry.
+// The GitHub release body from release-notes.json (the same notes as the in-app "What's new"):
+// highlight → headline, each highlight's title and line, then the "Also" list; minor → its summary.
+// No entry (or an unreadable file) → the old fallback line.
 function releaseBody(version, notesFile = path.join(__dirname, '..', 'release-notes.json')) {
   let entries
   try { entries = JSON.parse(fs.readFileSync(notesFile, 'utf8')) } catch { return FALLBACK_NOTES }
   const entry = Array.isArray(entries) ? entries.find(e => e?.version === version) : null
-  const notes = Array.isArray(entry?.notes) ? entry.notes.filter(n => typeof n === 'string' && n.trim()) : []
-  if (!notes.length) return FALLBACK_NOTES
-  return ["## What's new", '', ...notes.map(n => `- ${n.trim()}`)].join('\n')
+  const text = value => (typeof value === 'string' ? value.trim() : '')
+  if (entry?.kind === 'minor') return text(entry.summary) || FALLBACK_NOTES
+  if (entry?.kind !== 'highlight' || !text(entry.headline)) return FALLBACK_NOTES
+  const lines = [text(entry.headline)]
+  const highlights = (Array.isArray(entry.highlights) ? entry.highlights : []).filter(h => text(h?.title))
+  if (highlights.length) {
+    lines.push('', '## Highlights', ...highlights.map(h => `- **${text(h.title)}**${text(h.line) ? ` ${text(h.line)}` : ''}`))
+  }
+  const also = (Array.isArray(entry.also) ? entry.also : []).filter(a => text(a?.text))
+  if (also.length) {
+    lines.push('', '## Also', ...also.map(a => `- ${text(a.area) ? `${text(a.area)}: ` : ''}${text(a.text)}`))
+  }
+  return lines.join('\n')
 }
 
 function execGh(args) {
