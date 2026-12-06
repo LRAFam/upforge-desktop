@@ -200,7 +200,8 @@ const roundsTitle = computed(() => {
 const decided = computed(() => decidedStats(rounds.value))
 
 const devToolsShown = computed(() => import.meta.env.DEV && d.isAdmin.value)
-const needsAction = computed(() => d.pendingRecordings.value.filter(recordingNeedsUserAction).length)
+// This game's recordings only: the count used to be the same on every game tab.
+const needsAction = computed(() => d.pendingRecordings.value.filter(r => r.game === d.primaryGame.value && recordingNeedsUserAction(r)).length)
 
 // Recent form: the last 5 real matches (deduped, this game only), newest played first.
 // Recent form + its averages: ranked/main modes only (Wingman, Deathmatch, Swiftplay… left out — game-queue.ts).

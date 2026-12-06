@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** CS2 demos / Deadlock replays on this PC, with the old panels' actions (open folder, analyse, upload). */
 import { computed } from 'vue'
-import { formatAge, formatSize } from './game-data'
+import { demoDisplayName, formatAge, formatSize } from './game-data'
 import type { GameData } from './useGameData'
 import DeadlockReviewV3 from './DeadlockReviewV3.vue'
 
@@ -52,12 +52,12 @@ function openFolder() {
     <template v-else>
       <div v-for="f in files" :key="f.path" class="gfiles-row">
         <span class="gfiles-text">
-          <span class="uf-t3 gfiles-name" :title="f.name">{{ f.name }}</span>
+          <span class="uf-t3 gfiles-name" :title="f.name">{{ demoDisplayName(game, f.name) }}</span>
           <span class="uf-t4">{{ formatSize(f.sizeBytes) }} · {{ formatAge(f.modifiedAt) }}</span>
           <span v-if="upload(f.path)?.status === 'uploading'" class="gfiles-bar"><span :style="{ width: `${upload(f.path)?.pct ?? 0}%` }" /></span>
           <span v-if="upload(f.path)?.error" class="uf-t4" style="color: var(--uf-loss)">{{ upload(f.path)?.error }}</span>
         </span>
-        <button type="button" class="uf-link" :disabled="!!upload(f.path)?.busy" :aria-label="`${label(f.path)} ${f.name}`" @click="analyse(f.path)">{{ label(f.path) }} →</button>
+        <button type="button" class="uf-link" :disabled="!!upload(f.path)?.busy" :aria-label="`${label(f.path)} ${demoDisplayName(game, f.name)}, ${formatAge(f.modifiedAt)}`" @click="analyse(f.path)">{{ label(f.path) }} →</button>
       </div>
       <p class="uf-t4">Attach {{ noun }}s to recordings after each match{{ game === 'deadlock' ? ' for the kill timeline and clips' : '' }}.</p>
     </template>
