@@ -29,12 +29,13 @@ describe('resolveTrainerScenario', () => {
 describe('beta drills', () => {
   it('are registered, launchable and never auto-picked', async () => {
     const { BETA_SCENARIO_KEYS, RADAR_SCENARIO_KEYS, TRAINER_SCENARIO_KEYS, isBetaScenario, trainerScenarioDef } = await import('./trainer-scenarios')
-    const beta = ['hold_angle', 'jiggle_peek', 'trade_window', 'clear_site', 'flash_swing', 'operator_hold', 'defuse_decision', 'retake_crossfire', 'angle_route']
+    const beta = ['hold_angle', 'jiggle_peek', 'trade_window', 'clear_site', 'flash_swing', 'operator_hold', 'defuse_decision', 'retake_crossfire', 'angle_route', 'spray_control']
     expect(BETA_SCENARIO_KEYS).toEqual(beta)
     for (const key of beta) {
       expect(TRAINER_SCENARIO_KEYS).toContain(key)
       expect(isBetaScenario(key)).toBe(true)
-      expect(trainerScenarioDef(key)).toMatchObject({ uiGroup: 'duel', radar: false, beta: true })
+      // Spray Control is an aim drill; the other beta drills are duels.
+      expect(trainerScenarioDef(key)).toMatchObject({ uiGroup: key === 'spray_control' ? 'aim' : 'duel', radar: false, beta: true })
       expect(RADAR_SCENARIO_KEYS).not.toContain(key)
     }
     expect(isBetaScenario('flick')).toBe(false)

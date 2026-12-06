@@ -47,7 +47,7 @@ export const VERSION_9_SCENARIOS: ReadonlySet<string> = new Set(['defuse_decisio
 /** Drills with version-10 rules (mirrors API TrainingComparison::VERSION_10_SCENARIOS), from trainer 1.20.0. Each 10
  * is compared only with itself. */
 export const VERSION_10_SCENARIOS: ReadonlySet<string> = new Set(['hold_angle', 'flash_swing', 'operator_hold', 'trade_window',
-  'defuse_decision', 'duel', 'strafe_aim', 'angle_route'])
+  'defuse_decision', 'duel', 'strafe_aim', 'angle_route', 'spray_control'])
 
 /**
  * Gridshot and Sixshot time to hit (and consistency), Tracking's turns below 360 fps, Strafe Aim's lane-edge

@@ -50,6 +50,7 @@ export const TRAINING_SCENARIO_ICONS: Record<TrainerScenarioKey, string> = {
   defuse_decision: strafeAimIcon,
   retake_crossfire: duelIcon,
   angle_route: strafeAimIcon,
+  spray_control: gridshotIcon,
 }
 
 export type TrainingTabKey = 'train' | 'analytics' | 'leaderboards' | 'loadouts'
