@@ -8,7 +8,7 @@ const resultHandler = hub.slice(hub.indexOf("window.api.on('trainer:session-resu
 
 describe('Practice: a guided session in one trainer window', () => {
   it('tells the trainer which drill comes after each step, so its end card can offer it (N)', () => {
-    expect(hub).toMatch(/async function launchDrill\(drill: AssignedDrill, opts: \{ guidedStep\?: boolean; nextScenario\?: string \} = \{\}\)/)
+    expect(hub).toMatch(/async function launchDrill\(drill: AssignedDrill, opts: \{ guidedStep\?: boolean; nextScenario\?: string; restart\?: boolean \} = \{\}\)/)
     expect(hub).toMatch(/launchTrainer\(\{ \.\.\.assignedLaunchRequest\(drill\), \.\.\.\(opts\.nextScenario \? \{ next_scenario: opts\.nextScenario \} : \{\}\) \}\)/)
     expect(hub).toMatch(/\}, \{ guidedStep: true, nextScenario: guidedNextScenario\(structuredSession\.value\?\.plan, stepIndex\) \}\)/)
   })
