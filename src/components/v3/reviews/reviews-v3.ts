@@ -93,10 +93,24 @@ export function reviewCountLine(o: { shown: number; loaded: number; limit?: numb
   return o.loaded >= limit ? `Showing ${base}` : base.charAt(0).toUpperCase() + base.slice(1)
 }
 
-/** Which queue to show: the one holding the selected item, else Reviewed when there are any reviews. */
+/**
+ * Which queue to show. A tab the player picked wins (the list follows each new selection by setting
+ * `current`, so it still holds the open item); with no pick yet, the queue holding the selected item,
+ * else Reviewed when there are any reviews. The selection used to win over the pick, so with a review
+ * open (always, on a wide window) the "Waiting for coaching" tab did nothing.
+ */
 export function queueFor(o: { selectedReview: boolean; selectedWaiting: boolean; reviewed: number; waiting: number; current?: ReviewQueue | null }): ReviewQueue {
+  if (o.current) return o.current
   if (o.selectedWaiting) return 'waiting'
   if (o.selectedReview) return 'reviewed'
-  if (o.current) return o.current
   return o.reviewed > 0 || o.waiting === 0 ? 'reviewed' : 'waiting'
+}
+
+/**
+ * The waiting match a `?recording=` link asks for, once per link. It wins over a review that opened
+ * by itself (the review list can load first), but a later list refresh doesn't pull the player back.
+ */
+export function requestedRecordingToOpen<T extends { id: string }>(o: { requestedId: string | null; handledId: string | null; recordings: T[] }): T | null {
+  if (!o.requestedId || o.requestedId === o.handledId) return null
+  return o.recordings.find(rec => rec.id === o.requestedId) ?? null
 }
