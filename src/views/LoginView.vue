@@ -11,7 +11,11 @@
     :resend-note="resendNote"
     :resend-error="resendError"
     :return-note="showReturnNote ? returnNote : ''"
+    :browser-code="browserCode"
+    :browser-busy="browserBusy"
     @submit="handleLogin"
+    @browser-signin="startBrowserSignIn"
+    @browser-cancel="cancelBrowserSignIn"
     @toggle-password="showPw = !showPw"
     @forgot="openForgot"
     @resend="resend(email)"
@@ -107,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { resolvePostAuthRoute } from '../lib/onboarding-gate'
 import { getDesktopApi } from '../lib/desktop-api'
@@ -127,6 +131,56 @@ const { showReturnNote, returnNote, openCreateAccount, clearPendingSignup } = us
 
 
 
+async function goAfterSignIn() {
+  clearPendingSignup()
+  const [s, campaign] = await Promise.all([
+    window.api.settings.get(),
+    window.api.auth.getOnboardingCampaign(),
+  ])
+  if (!campaign.ok) {
+    // The campaign is a rollout gate; an API outage must not lock users out of the paid app.
+    console.warn('[Onboarding] Campaign gate unavailable after login:', campaign.error)
+  }
+  router.push(resolvePostAuthRoute(s, campaign.ok && campaign.requires_onboarding && !s.onboardingCampaignSyncPending))
+}
+
+// "Sign in with your browser": no password here. The code shown in the app must match the one on upforge.gg.
+const browserCode = ref('')
+const browserBusy = ref(false)
+
+async function startBrowserSignIn() {
+  if (browserBusy.value || loading.value) return
+  browserBusy.value = true
+  error.value = ''
+  try {
+    const started = await window.api.auth.startBrowserLogin()
+    if (!started.ok || !started.userCode) {
+      error.value = started.error || 'Could not start browser sign-in.'
+      return
+    }
+    browserCode.value = started.userCode
+    const result = await window.api.auth.waitBrowserLogin()
+    if (result.ok) {
+      await goAfterSignIn()
+    } else if (result.reason !== 'cancelled') {
+      error.value = result.error || 'Browser sign-in failed.'
+    }
+  } catch (e) {
+    error.value = `Error: ${e instanceof Error ? e.message : String(e)}`
+  } finally {
+    browserCode.value = ''
+    browserBusy.value = false
+  }
+}
+
+function cancelBrowserSignIn() {
+  void window.api.auth.cancelBrowserLogin()
+}
+
+onBeforeUnmount(() => {
+  if (browserBusy.value) void window.api.auth.cancelBrowserLogin()
+})
+
 async function handleLogin() {
   if (loading.value) return
   loading.value = true
@@ -135,16 +189,7 @@ async function handleLogin() {
     const result = await window.api.auth.login(email.value, password.value)
     noteLoginResult(result)
     if (result.ok) {
-      clearPendingSignup()
-      const [s, campaign] = await Promise.all([
-        window.api.settings.get(),
-        window.api.auth.getOnboardingCampaign(),
-      ])
-      if (!campaign.ok) {
-        // The campaign is a rollout gate; an API outage must not lock users out of the paid app.
-        console.warn('[Onboarding] Campaign gate unavailable after login:', campaign.error)
-      }
-      router.push(resolvePostAuthRoute(s, campaign.ok && campaign.requires_onboarding && !s.onboardingCampaignSyncPending))
+      await goAfterSignIn()
     } else {
       error.value = (result as { error?: string }).error || 'Invalid email or password.'
     }
