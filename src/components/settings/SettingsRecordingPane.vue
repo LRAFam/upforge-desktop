@@ -9,6 +9,7 @@ import SettingsSection from './SettingsSection.vue'
 import SettingsStatusStrip from './SettingsStatusStrip.vue'
 import SettingsToggle from './SettingsToggle.vue'
 import type { StatusItem } from './SettingsStatusStrip.vue'
+import SettingsFreeUpSpace from './SettingsFreeUpSpace.vue'
 import { diskFreeDetail, localBudgetStatus, localStorageLine, obsVersionLabel, shortcutKeyParts, untrackedCountdownLine } from '../v3/settings/settings-display'
 
 const router = useRouter()
@@ -53,6 +54,8 @@ const {
   cs2SteamNameField,
   hotkeys,
   isMac,
+  recordingAutomationToggles,
+  toggleKey,
 } = useSettings()
 
 /** The clip hotkey as this OS names it (Ctrl on Windows, ⌘ on Mac), from the saved binding. */
@@ -250,6 +253,9 @@ const statusItems = computed<StatusItem[]>(() => {
         </div>
       </div>
 
+      <SettingsRow v-for="toggle in recordingAutomationToggles" :key="toggle.key" :label="toggle.label" :hint="toggle.hint">
+        <SettingsToggle :label="toggle.label" :on="!!settings[toggle.key]" @click="toggleKey(toggle.key)" />
+      </SettingsRow>
       <SettingsRow label="Auto-delete local clips" hint="Local-only clips older than this are deleted on startup. Favourites are kept.">
         <select v-model.number="settings.clipRetentionDays" aria-label="Auto-delete local clips" class="uf-select is-inline" @change="debouncedSave"><option :value="0">Never (keep all clips)</option><option :value="7">After 7 days</option><option :value="14">After 14 days</option><option :value="30">After 30 days</option><option :value="60">After 60 days</option></select>
       </SettingsRow>
@@ -260,6 +266,8 @@ const statusItems = computed<StatusItem[]>(() => {
         <select v-model.number="settings.recordingRetentionDays" aria-label="Auto-delete local match recordings" class="uf-select is-inline" @change="debouncedSave"><option :value="0">Never (keep until uploaded or removed manually)</option><option :value="7">After 7 days (local-only, not on cloud)</option><option :value="14">After 14 days</option><option :value="30">After 30 days</option><option :value="60">After 60 days</option></select>
       </SettingsRow>
     </SettingsSection>
+
+    <SettingsFreeUpSpace :highlight-id="highlightSection" :format-bytes="formatBytes" />
   </div>
   <div v-else class="space-y-4">
     <SettingsStatusStrip :items="statusItems" />

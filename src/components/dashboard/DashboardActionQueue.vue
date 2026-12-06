@@ -164,7 +164,7 @@ function onOpenTimeline(rec: PendingRecording) {
 }
 
 function showSaveToCloud(rec: PendingRecording): boolean {
-  return !rec.clipsOnly && !rec.cloudArchived && !rec.jobId && !recInFlight(rec)
+  return !rec.clipsOnly && !rec.cloudArchived && !rec.jobId && !recInFlight(rec) && !rec.pipelineArchiveOnly
 }
 
 function statusLabel(rec: PendingRecording): string {

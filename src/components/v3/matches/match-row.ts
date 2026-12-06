@@ -111,9 +111,10 @@ export function storageSummary(opts: { count: number; noun: [string, string]; re
 export type RowCloudAction =
   | { kind: 'keep'; text: string; warn: boolean; detail: string | null }
   | { kind: 'save'; text: string }
+  | { kind: 'saving'; text: string }
   | { kind: 'removed'; text: string }
 export function rowCloudAction(
-  rec: Pick<PendingRecording, 'hasLocalFile' | 'archiveId' | 'cloudUploaded' | 'pipelineStatus'> & { cloudOnly?: boolean },
+  rec: Pick<PendingRecording, 'hasLocalFile' | 'archiveId' | 'cloudUploaded' | 'pipelineStatus' | 'pipelineArchiveOnly'> & { cloudOnly?: boolean },
   line: import('../../../lib/cloud-retention').RetentionLine | null,
 ): RowCloudAction | null {
   // A keep time (no removal date yet) is said softly, with the action in the same line.
@@ -122,6 +123,8 @@ export function rowCloudAction(
   // Removed with a copy on this PC: the PC copy still plays, so the row stays quiet.
   if (line?.removed) return rec.hasLocalFile ? null : { kind: 'removed', text: line.text }
   const inCloud = !!rec.archiveId || !!rec.cloudUploaded || !!rec.cloudOnly
+  // The save runs in the app, not the page: the row keeps saying so after you navigate away.
+  if (rec.pipelineArchiveOnly && !inCloud) return { kind: 'saving', text: 'Saving to cloud…' }
   if (rec.hasLocalFile && !inCloud && !rec.pipelineStatus) return { kind: 'save', text: 'Save to cloud' }
   return null
 }
@@ -140,4 +143,24 @@ export function rowOpenAction(rec: { analysisId?: number | null; cloudOnly?: boo
   return review
     ? { label: 'Open timeline', icon: 'map', ai: false, title: 'Open the match timeline (no AI coaching yet)' }
     : { label: 'Watch video', icon: 'play', ai: false, title: 'Watch the recording (no AI coaching yet)' }
+}
+
+/** The saving row's text from the live stage: "Compressing 34%" then "Uploading 12%". */
+export function cloudSavingText(progress: { stage: 'preparing' | 'uploading'; percent: number | null } | null | undefined): string {
+  if (!progress) return 'Saving to cloud…'
+  const pct = progress.percent != null ? ` ${progress.percent}%` : '…'
+  return progress.stage === 'preparing' ? `Compressing for cloud${pct}` : `Uploading to cloud${pct}`
+}
+
+/** Confirmation before a cloud save: the size and what happens first. */
+export function cloudSaveConfirmText(
+  plan: { sizeBytes: number; step: 'none' | 'remux' | 'compress'; uploadBytes: number | null },
+  formatBytes: (n: number) => string,
+): string {
+  const size = formatBytes(plan.sizeBytes)
+  if (plan.step === 'compress') {
+    return `This recording is ${size}. UpForge compresses it first, which can take 10 minutes or more for a big file, then uploads the smaller copy. You can keep using the app while it runs.`
+  }
+  if (plan.step === 'remux') return `This recording is ${size}. UpForge converts it to MP4 first (usually under a minute), then uploads it.`
+  return `UpForge uploads ${formatBytes(plan.uploadBytes ?? plan.sizeBytes)} to your cloud storage.`
 }

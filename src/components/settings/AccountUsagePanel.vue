@@ -73,7 +73,7 @@ const date = (value: string) => new Date(value).toLocaleDateString(undefined, { 
             <th scope="row" class="uf-t3">{{ row.name }}</th>
             <td class="uf-num" :class="{ 'is-empty': row.empty }">{{ row.left }}<span v-if="row.empty"> · used up</span></td>
             <td>{{ row.usedBy }}</td>
-            <td>{{ row.resets }}</td>
+            <td>{{ row.resets }}<span v-if="!row.resets" aria-label="Doesn't reset">–</span></td>
             <td>
               <button v-if="row.more === 'buy_reports'" type="button" class="uf-link" :disabled="purchasing" @click="buyReports">{{ purchasing ? 'Opening checkout…' : row.moreLabel }}</button>
               <button v-else-if="row.more === 'storage'" type="button" class="uf-link" @click="router.push('/cloud-storage')">{{ row.moreLabel }}</button>

@@ -33,7 +33,8 @@ describe('capabilityRows', () => {
 
   it('offers no storage purchase when the account has no cap', () => {
     const cloud = capabilityRows(usage({ cloud_storage: { included_bytes: null, addon_bytes: 0, capacity_bytes: null, used_bytes: 1, reserved_bytes: 0, remaining_bytes: null, unknown_size_files: 0 } }), null).find(r => r.id === 'cloud')!
-    expect(cloud.left).toBe('No cap')
+    expect(cloud.left).toBe('No cap (admin)')
+    expect(cloud.resets).toBe('')
     expect(cloud.more).toBeNull()
   })
 
@@ -41,5 +42,13 @@ describe('capabilityRows', () => {
     const rows = capabilityRows(usage({ reports: { used: 1, limit: 1, remaining: 0, period: 'lifetime', resets_at: null, reset_on_next_use: false, purchased: 2 } }), null)
     expect(rows.find(r => r.id === 'reports')!.resets).toBe("Lifetime, doesn't reset")
     expect(rows.find(r => r.id === 'purchased')!.left).toBe('2 left')
+  })
+})
+
+describe('uncapped report allowance', () => {
+  it('says No cap (admin) once and leaves Resets empty', () => {
+    const reports = capabilityRows(usage({ reports: { ...usage().reports, limit: null } }), null).find(r => r.id === 'reports')!
+    expect(reports.left).toBe('No cap (admin)')
+    expect(reports.resets).toBe('')
   })
 })

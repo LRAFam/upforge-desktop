@@ -100,6 +100,9 @@ export interface PendingRecording {
   pipelineDeferReason?: PipelineDeferReason | null
   /** True when an in-flight upload is archive-only (no analysis quota). */
   pipelineArchiveOnly?: boolean
+  /** Cloud save stage while it runs (in memory, not persisted): compressing first, then uploading. */
+  archiveStage?: 'preparing' | 'uploading'
+  archiveProgress?: number | null
   /** Highlights-only session with no full-match VOD on disk. */
   clipsOnly?: boolean
   clipOnlyReason?: ClipOnlyReason
@@ -651,7 +654,17 @@ export class RecordingsStore {
     const rec = this.recordings.find(r => r.id === id)
     if (!rec) return
     rec.pipelineArchiveOnly = archiveOnly
+    rec.archiveStage = undefined
+    rec.archiveProgress = undefined
     this.persist()
+  }
+
+  /** Transient cloud-save progress for list refreshes; the live ticks go out as an event. */
+  setArchiveProgress(id: string, stage: 'preparing' | 'uploading', percent: number | null): void {
+    const rec = this.recordings.find(r => r.id === id)
+    if (!rec) return
+    rec.archiveStage = stage
+    rec.archiveProgress = percent
   }
 
   /** Recordings with an active upload or analysis pipeline (dashboard in-flight rows). */
@@ -678,8 +691,17 @@ export class RecordingsStore {
   resetInterruptedUploads(activeUploadIds: ReadonlySet<string> = new Set(), onReset?: (id: string) => void): number {
     let reset = 0
     for (const rec of this.recordings) {
-      if (rec.pipelineStatus !== 'uploading') continue
       if (activeUploadIds.has(rec.id)) continue
+      // A cloud save cut off by a crash or quit: show "Save to cloud" again.
+      if (rec.pipelineArchiveOnly && rec.pipelineStatus !== 'uploading') {
+        rec.pipelineArchiveOnly = undefined
+        rec.archiveStage = undefined
+        rec.archiveProgress = undefined
+        reset++
+        onReset?.(rec.id)
+        continue
+      }
+      if (rec.pipelineStatus !== 'uploading') continue
       rec.pipelineStatus = 'pending'
       rec.uploadProgress = undefined
       reset++

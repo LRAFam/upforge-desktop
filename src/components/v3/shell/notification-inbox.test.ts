@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INBOX_LIMIT, inboxAge, inboxTarget, toInboxSnapshot } from './notification-inbox'
+import { INBOX_LIMIT, groupInbox, inboxAge, inboxTarget, toInboxSnapshot } from './notification-inbox'
 
 describe('toInboxSnapshot', () => {
   it('keeps valid rows, uses the API unread count and drops junk', () => {
@@ -104,5 +104,23 @@ describe('bell rows name the match (UX1124-19)', () => {
     ]
     const g = groupInbox(items)
     expect(g.map(x => [x.item.id, x.ids, x.count, x.unread])).toEqual([[3, [3, 2], 2, true], [1, [1], 1, true], [9, [9], 1, true]])
+  })
+})
+
+describe('focus results roll up per habit', () => {
+  const focus = (id: number, type: string, metric: string, read = false) => ({
+    id, type, title: `${type} ${id}`, message: 'm', read, createdAt: null, data: { game: 'valorant', metric, focus_id: id },
+  })
+  it('keeps the newest result per game + habit and counts older tries', () => {
+    const groups = groupInbox([
+      focus(9, 'focus_missed', 'opening_death_rate'),
+      focus(8, 'focus_achieved', 'opening_death_rate', true),
+      focus(7, 'focus_missed', 'headshot_rate'),
+      focus(6, 'focus_missed', 'opening_death_rate'),
+    ])
+    expect(groups).toHaveLength(2)
+    expect(groups[0]).toMatchObject({ count: 3, unread: true, ids: [9, 8, 6] })
+    expect(groups[0].item.id).toBe(9)
+    expect(groups[1].ids).toEqual([7])
   })
 })

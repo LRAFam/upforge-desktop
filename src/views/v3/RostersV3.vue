@@ -16,7 +16,7 @@ import UfSkeleton from '../../components/v3/UfSkeleton.vue'
 import RosterMatchRowV3 from '../../components/v3/coaches/RosterMatchRowV3.vue'
 import {
   allowanceLine, blockedLine, coachesHeadline, openReviewStatus, openReviewSubtitle, overdueLine, sendBlockedText, planLabel, roundScore,
-  waitingPhrase, type CoachLimits,
+  sendableMatches, waitingPhrase, type CoachLimits,
 } from '../../components/v3/coaches/coach-format'
 import { sendLabel } from '../../components/v3/roster-flow/roster-flow'
 import { rosterFormatDate, rosterMapLabel, type RosterMatchVisual } from '../../lib/roster-match-display'
@@ -131,12 +131,16 @@ function eligibleFor(m: Match): Coach[] {
 }
 
 const unseenNotes = computed(() => props.completedReviews.filter(r => props.unseenIds.has(r.id)).map(r => ({ coachName: coachName(r) })))
-const waiting = computed(() => props.pendingReviews.map(r => waitingPhrase(coachName(r), rosterMapLabel(r.analysis ?? {}), r.status)))
+// Overdue requests (no activity for weeks) don't lead the page: they sit under "Older requests".
+const activePending = computed(() => props.pendingReviews.filter(r => !r.overdue))
+const waiting = computed(() => activePending.value.map(r => waitingPhrase(coachName(r), rosterMapLabel(r.analysis ?? {}), r.status)))
+/** Each match once, and never one already sent to a coach. */
+const sendable = computed(() => sendableMatches(props.actionable, [...props.pendingReviews, ...props.completedReviews]))
 const head = computed(() => coachesHeadline({
   coachCount: props.coaches.length,
   unseenNotes: unseenNotes.value,
   waiting: waiting.value,
-  canSend: canSend.value && props.actionable.length > 0,
+  canSend: canSend.value && sendable.value.length > 0,
   sendTo: eligible.value.length === 1 ? eligible.value[0].display_name : null,
 }))
 
@@ -163,7 +167,9 @@ const blockedText = computed(() => {
   })))
 })
 
-const sendList = computed(() => props.actionable.slice(0, SEND_LIMIT))
+const sendList = computed(() => sendable.value.slice(0, SEND_LIMIT))
+/** One label for every row; the sheet names the coach. */
+const sendButtonLabel = computed(() => sendLabel(eligible.value))
 
 /** Photo → player card → main agent → letter, and the rank icon, same as everywhere else. */
 const coachIdentities = computed(() => new Map(props.coaches.map(c => [c.coach_id, playerIdentity({
@@ -259,18 +265,24 @@ function notesSubtitle(r: Review): string {
                 :status="unseenIds.has(r.id) ? 'New notes' : 'Open notes'" :status-tone="unseenIds.has(r.id) ? 'win' : 'muted'" @open="emit('openNotes', r)" />
             </section>
 
-            <section v-if="pendingReviews.length">
+            <section v-if="activePending.length">
               <div class="uf-sec-head"><span class="uf-label">Waiting for notes</span></div>
-              <RosterMatchRowV3 v-for="r in pendingReviews" :key="r.id" :match="r.analysis ?? {}" :subtitle="waitingSubtitle(r)"
+              <RosterMatchRowV3 v-for="r in activePending" :key="r.id" :match="r.analysis ?? {}" :subtitle="waitingSubtitle(r)"
                 :status="openReviewStatus(r, coachName(r)).text" :status-tone="openReviewStatus(r, coachName(r)).overdue ? 'loss' : undefined"
                 @open="emit('openNotes', r)" />
+            </section>
+
+            <section v-if="overdueReviews.length">
+              <div class="uf-sec-head"><span class="uf-label">Older requests</span></div>
+              <RosterMatchRowV3 v-for="r in overdueReviews" :key="`old-${r.id}`" :match="r.analysis ?? {}" :subtitle="waitingSubtitle(r)"
+                :status="openReviewStatus(r, coachName(r)).text" status-tone="muted" @open="emit('openNotes', r)" />
               <p v-for="r in overdueReviews" :key="`overdue-${r.id}`" class="uf-t4 uf-roster-overdue">
                 {{ overdueLine(coachName(r), r.overdue_after_days) }}
                 <UfButton v-if="r.coach" variant="link" @click="emit('openCoach', r.coach.id)">{{ coachName(r) }}’s page</UfButton>
               </p>
             </section>
 
-            <section v-if="actionable.length">
+            <section v-if="sendable.length">
               <div class="uf-sec-head"><span class="uf-label">Send a match</span></div>
               <p v-if="sendError" class="uf-msg uf-msg--bad">{{ sendError }}</p>
               <!-- Nobody can take a match: one line, no greyed-out buttons. -->
@@ -279,7 +291,7 @@ function notesSubtitle(r: Review): string {
                 <RosterMatchRowV3 v-for="m in sendList" :key="m.id" :match="m" @open="emit('openAnalysis', m)">
                   <template v-if="eligibleFor(m).length" #action>
                     <UfButton variant="secondary" icon="chat" :disabled="sendingId === m.id" @click="emit('send', m)">
-                      {{ sendingId === m.id ? 'Sending…' : sendLabel(eligibleFor(m)) }}
+                      {{ sendingId === m.id ? 'Sending…' : sendButtonLabel }}
                     </UfButton>
                   </template>
                 </RosterMatchRowV3>

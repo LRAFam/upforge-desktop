@@ -3,6 +3,7 @@ export type SettingsCategoryId = 'account' | 'recording' | 'trainer' | 'app' | '
 export type SettingsSectionId =
   | 'obs'
   | 'storage'
+  | 'free-up'
   | 'discord'
   | 'discord-link'
   | 'developer'
@@ -21,6 +22,7 @@ const CATEGORY_IDS: ReadonlySet<string> = new Set([
 const SECTION_IDS: ReadonlySet<string> = new Set([
   'obs',
   'storage',
+  'free-up',
   'discord',
   'discord-link',
   'developer',

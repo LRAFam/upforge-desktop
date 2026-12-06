@@ -177,6 +177,9 @@
 
 </template>
 
+    <!-- Disk filling up: every page, not only Settings (never deletes anything itself) -->
+    <DiskSpaceBannerV3 v-if="uiV3 && showNav && !isPostGameRoute && route.path !== '/vod-review'" />
+
     <!-- OBS setup banner — shown as soon as we detect OBS is not connected -->
     <div v-if="uiV3 && showObsBanner" class="uf-banner" role="status">
       <span class="uf-banner-dot is-gold" aria-hidden="true" />
@@ -295,6 +298,7 @@ import FirstSessionRecovery from './components/dashboard/FirstSessionRecovery.vu
 import PracticeAppointment from './components/dashboard/PracticeAppointment.vue'
 import TitleBarV3 from './components/v3/TitleBarV3.vue'
 import SidebarV3 from './components/v3/SidebarV3.vue'
+import DiskSpaceBannerV3 from './components/v3/shell/DiskSpaceBannerV3.vue'
 import { uiV3 } from './lib/ui-v3'
 import { useWindowAttention } from './lib/window-attention'
 import { openWebFeature } from './lib/web-explore-links'

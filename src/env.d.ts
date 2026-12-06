@@ -38,6 +38,13 @@ export interface TrainingBenchmark {
   }
 }
 
+/** What a cloud save does before uploading (recordings:save-to-cloud-plan). */
+export interface SaveToCloudPlan {
+  sizeBytes: number
+  step: 'none' | 'remux' | 'compress'
+  uploadBytes: number | null
+}
+
 export type SaveToCloudResult =
   | { ok: true; archiveId: string; alreadySaved?: boolean }
   | {
@@ -390,6 +397,17 @@ export interface AppSettings {
   lastInsight?: { text: string; score: number; agent: string | null; analysisId: number | null; date: string; /** Missing on entries saved before 3.2.4 (all Valorant). */ game?: string } | null
 }
 
+/** A recording the "Free up space" list offers (storage:free-up-candidates). */
+export interface FreeUpCandidate {
+  id: string
+  game: string
+  map: string | null
+  agent: string | null
+  recordedAt: number
+  bytes: number
+  inCloud: boolean
+}
+
 export interface PendingRecording {
   id: string
   path: string
@@ -415,6 +433,9 @@ export interface PendingRecording {
   lastAnalysisFailureDiagnostics?: Record<string, unknown> | null
   pipelineDeferReason?: 'recording' | null
   pipelineArchiveOnly?: boolean
+  /** Cloud save stage while it runs (compressing first, then uploading). */
+  archiveStage?: 'preparing' | 'uploading'
+  archiveProgress?: number | null
   clipsOnly?: boolean
   clipOnlyReason?: 'clips_only_mode' | 'no_recording' | 'demo_import'
   clipCount?: number
@@ -1139,6 +1160,7 @@ declare global {
           analysisReadiness: PendingRecording['analysisReadiness'] | null
         }>
         saveToCloud: (id: string) => Promise<SaveToCloudResult>
+        saveToCloudPlan: (id: string) => Promise<SaveToCloudPlan | null>
         dismiss: (
           id: string,
           opts?: { deleteLocal?: boolean; mode?: 'remove' | 'localOnly' },
@@ -1551,6 +1573,7 @@ declare global {
             lookbackDays: number
           }
         }>
+        freeUpCandidates: () => Promise<FreeUpCandidate[]>
       }
       clips: {
         get: (opts?: { game?: string; allGames?: boolean }) => Promise<ClipRecord[]>

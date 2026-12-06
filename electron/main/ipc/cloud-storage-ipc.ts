@@ -93,7 +93,7 @@ export function setupCloudStorageHandlers(ipc: IpcMain, auth: AuthManager, remov
     }
   })
   ipc.handle('cloud-storage:list', async (_event, query: CloudQuery) => {
-    if (!query || (query.game !== undefined && !cloudGames.some(game => game.value === query.game)) || !['all', 'clip', 'recording'].includes(query.kind) || !['newest', 'largest', 'expiry'].includes(query.sort) || !Number.isInteger(query.page) || query.page < 1 || query.page > 100000) return { ok: false, error: 'Choose a valid storage filter.' }
+    if (!query || (query.game !== undefined && !cloudGames.some(game => game.value === query.game)) || !['all', 'clip', 'recording', 'analysis_video'].includes(query.kind) || !['newest', 'largest', 'expiry'].includes(query.sort) || !Number.isInteger(query.page) || query.page < 1 || query.page > 100000) return { ok: false, error: 'Choose a valid storage filter.' }
     const text = (field: unknown) => field === undefined || typeof field === 'string'
     if (!text(query.q) || !text(query.from) || !text(query.to)) return { ok: false, error: 'Choose a valid storage filter.' }
     const search = cloudSearch(query.q ?? '', query.from ?? '', query.to ?? '')

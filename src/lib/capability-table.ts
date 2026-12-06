@@ -6,6 +6,7 @@
 import type { AccountUsage } from './account-usage'
 import type { Allowance, CoachAllowances } from './coach-allowances'
 import { cloudBytes } from './cloud-storage'
+import { ADMIN_NO_CAP } from './quota-display'
 import { canBuyReports, showPurchasedReports } from '../components/v3/settings/settings-display'
 
 export type CapabilityMore = 'buy_reports' | 'storage' | 'plans' | null
@@ -13,11 +14,12 @@ export type CapabilityMore = 'buy_reports' | 'storage' | 'plans' | null
 export interface CapabilityRow {
   id: string
   name: string
-  /** "2 of 3 left", "No cap", "Included". */
+  /** "2 of 3 left", "No cap (admin)", "Included". */
   left: string
   /** True when nothing is left, so the cell can say so in words (not colour). */
   empty: boolean
   usedBy: string
+  /** Empty for an uncapped row: there is nothing to reset, so the cell says nothing. */
   resets: string
   more: CapabilityMore
   moreLabel: string | null
@@ -39,13 +41,13 @@ export function capabilityRows(usage: AccountUsage | null | undefined, coach: Co
   ]
   if (usage) {
     const r = usage.reports
-    const reportResets = r.limit === null ? 'No cap'
+    const reportResets = r.limit === null ? ''
       : r.period === 'lifetime' ? "Lifetime, doesn't reset"
         : r.resets_at ? `Monthly · next ${day(r.resets_at)}`
           : r.reset_on_next_use ? 'Monthly · starts with your next report' : 'Monthly'
     rows.push({
       id: 'reports', name: 'Full-match AI reports',
-      left: r.limit === null ? 'No cap' : `${r.remaining} of ${r.limit} left`,
+      left: r.limit === null ? ADMIN_NO_CAP : `${r.remaining} of ${r.limit} left`,
       empty: r.limit !== null && r.remaining === 0,
       usedBy: 'One per full-match AI report', resets: reportResets,
       more: canBuyReports(r) ? 'buy_reports' : null, moreLabel: canBuyReports(r) ? 'Buy report credits' : null,
@@ -59,9 +61,9 @@ export function capabilityRows(usage: AccountUsage | null | undefined, coach: Co
       const noCap = c.capacity_bytes === null
       rows.push({
         id: 'cloud', name: 'Cloud storage',
-        left: noCap ? 'No cap' : `${cloudBytes(c.remaining_bytes ?? 0)} of ${cloudBytes(c.capacity_bytes ?? 0)} free`,
+        left: noCap ? ADMIN_NO_CAP : `${cloudBytes(c.remaining_bytes ?? 0)} of ${cloudBytes(c.capacity_bytes ?? 0)} free`,
         empty: !noCap && c.remaining_bytes === 0,
-        usedBy: 'Clips and recordings saved to the cloud', resets: "Doesn't reset; freed when files are removed",
+        usedBy: 'Clips and recordings saved to the cloud', resets: noCap ? '' : "Doesn't reset; freed when files are removed",
         more: noCap ? null : 'storage', moreLabel: noCap ? null : 'Extra storage',
       })
     }

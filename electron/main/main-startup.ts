@@ -1,4 +1,5 @@
 import { FirstSessionRecovery } from './first-session-recovery'
+import { planUploadPreparation } from './vod-compressor'
 import { setupFirstSessionRecoveryHandlers } from './ipc/first-session-recovery-ipc'
 import { PracticeAppointments } from './practice-appointment'
 import { setupPracticeAppointmentHandlers } from './ipc/practice-appointment-ipc'
@@ -1957,6 +1958,13 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       }
 
       return { ok: true }
+    })
+
+    // Size and steps of a cloud save, shown before it starts. Read-only.
+    ipcMain.handle('recordings:save-to-cloud-plan', (_e, { id }: { id: string }) => {
+      const recording = mainProcess.recordingsStore.getById(id)
+      if (!recording?.path || !fs.existsSync(recording.path)) return null
+      return planUploadPreparation(recording.path)
     })
 
     ipcMain.handle('recordings:save-to-cloud', async (e, { id }: { id: string }) => {

@@ -15,7 +15,9 @@ import UfButton from '../UfButton.vue'
 import { deadlockRecordingHero, loadDeadlockHeroesOnce } from '../../../lib/deadlock-hero-names'
 import { deadlockReviewState } from './deadlock-review-row'
 import { gameLogo } from './game-logo'
-import { localExpiryLine, matchRowSummary, rowCloudAction, rowOpenAction, rowStateLine } from './match-row'
+import { cloudSaveConfirmText, cloudSavingText, localExpiryLine, matchRowSummary, rowCloudAction, rowOpenAction, rowStateLine } from './match-row'
+import { useArchiveProgress } from '../../../composables/useArchiveProgress'
+import { formatRecordingBytes } from '../../../lib/recording-library'
 import { pendingMatchActionLabel } from '../../../lib/match-lifecycle'
 import { useReadyAnalyses } from '../../../composables/useReadyAnalyses'
 import { parseRetention, retentionLine } from '../../../lib/cloud-retention'
@@ -88,10 +90,26 @@ const saveOpen = ref(false)
 const saving = ref(false)
 const saveError = ref<string | null>(null)
 function keepInCloud() { router.push({ path: '/cloud-storage', query: { keep: '1' } }).catch(() => {}) }
+const archiveProgress = useArchiveProgress()
+/** Live stage from the main process; a list refresh carries the last stage too. */
+const savingText = computed(() => cloudSavingText(archiveProgress[props.rec.id]
+  ?? (props.rec.archiveStage ? { stage: props.rec.archiveStage, percent: props.rec.archiveProgress ?? null } : null)))
+// Size and steps first: a big recording is compressed before it uploads, which takes a while.
+const planOpen = ref(false)
+const planText = ref('')
 async function saveToCloud() {
   saveError.value = null
   // Full quota: say why first (analysis still works), never start an upload the API will refuse.
   if (savesPausedMessage.value) { saveOpen.value = true; return }
+  try {
+    const plan = await window.api.recordings.saveToCloudPlan(props.rec.id)
+    if (plan) { planText.value = cloudSaveConfirmText(plan, formatRecordingBytes); planOpen.value = true; return }
+  } catch { /* no plan: save straight away, as before */ }
+  await confirmSaveToCloud()
+}
+async function confirmSaveToCloud() {
+  planOpen.value = false
+  saveError.value = null
   saving.value = true
   try {
     const res = await window.api.recordings.saveToCloud(props.rec.id)
@@ -163,6 +181,7 @@ async function startReview() {
       <span v-if="hint" class="uf-t4 uf-trunc" style="color: var(--uf-gold)" :title="hint">{{ hint }}</span>
       <button v-else-if="cloudAction?.kind === 'keep'" type="button" class="uf-link uf-t4 uf-trunc uf-cloud" :class="{ 'is-warn': cloudAction.warn }" :title="cloudAction.detail ?? 'Keep it in the cloud or download a copy'" @click.stop="keepInCloud">{{ cloudAction.text }}</button>
       <button v-else-if="cloudAction?.kind === 'save'" type="button" class="uf-link uf-t4 uf-trunc uf-cloud" :class="{ 'is-warn': !!expiryText }" :title="expiryText ? `${expiryText} — save to cloud or analyse to keep it. Change auto-delete in Settings → Recording.` : undefined" :disabled="saving || busy" @click.stop="saveToCloud">{{ saving ? 'Saving to cloud…' : expiryText ? `${expiryText} · Save to cloud` : cloudAction.text }}</button>
+      <span v-else-if="cloudAction?.kind === 'saving'" class="uf-t4 uf-trunc uf-cloud uf-num" role="status">{{ savingText }}</span>
       <span v-else-if="cloudAction?.kind === 'removed'" class="uf-t4 uf-trunc" style="color: var(--uf-faint)">{{ cloudAction.text }}</span>
     </div>
     <div v-if="!selecting" class="uf-actions" @click.stop>
@@ -185,6 +204,14 @@ async function startReview() {
       <template #actions>
         <UfButton variant="secondary" @click="saveOpen = false">Close</UfButton>
         <UfButton variant="primary" @click="saveOpen = false; keepInCloud()">Add space</UfButton>
+      </template>
+    </UfDialog>
+    <UfDialog :open="planOpen" title="Save this match to the cloud?" kicker="Cloud storage" :width="440" @close="planOpen = false">
+      <p class="uf-t2" style="margin: 0">{{ planText }}</p>
+      <p class="uf-t4" style="margin: 0">This row shows progress, even if you leave this page.</p>
+      <template #actions>
+        <UfButton variant="secondary" @click="planOpen = false">Cancel</UfButton>
+        <UfButton variant="primary" @click="confirmSaveToCloud">Save to cloud</UfButton>
       </template>
     </UfDialog>
     <UfDialog :open="confirmOpen" title="Review this replay?" kicker="Deadlock" :width="440" @close="confirmOpen = false">

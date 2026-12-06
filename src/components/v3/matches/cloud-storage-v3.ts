@@ -44,3 +44,43 @@ export function cloudFileDates(file: { created_at: string; played_at?: string | 
   if (!Number.isFinite(played)) return up
   return up ? `Played ${format(played)} · ${up}` : `Played ${format(played)}`
 }
+
+export interface UploadQueueRow { id: string; title: string; status: string; progress: number | null; path: string }
+
+type QueueRecording = {
+  id: string; game?: string; map: string | null; pipelineStatus?: string; uploadProgress?: number; lastAnalysisError?: string | null
+  pipelineArchiveOnly?: boolean; archiveStage?: 'preparing' | 'uploading'; archiveProgress?: number | null
+}
+type QueueClip = { id: string; title?: string | null; uploadStatus?: string }
+
+/**
+ * "Uploading now" on Cloud storage: cloud saves (compressing, then uploading), analysis uploads,
+ * then anything that failed. `live` is the per-recording stage from the main-process event.
+ */
+export function uploadQueueRows(
+  recordings: readonly QueueRecording[],
+  clips: readonly QueueClip[],
+  live: Readonly<Record<string, { stage: 'preparing' | 'uploading'; percent: number | null }>> = {},
+  mapLabel: (game: string | undefined, map: string) => string = (_g, m) => m,
+): UploadQueueRow[] {
+  const pct = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : null)
+  const title = (r: QueueRecording) => (r.map ? mapLabel(r.game, r.map) : 'Recording')
+  const saving = recordings.filter(r => r.pipelineArchiveOnly && r.pipelineStatus !== 'uploading').map((r) => {
+    const stage = live[r.id] ?? (r.archiveStage ? { stage: r.archiveStage, percent: r.archiveProgress ?? null } : null)
+    return {
+      id: `s:${r.id}`, title: title(r),
+      status: stage?.stage === 'uploading' ? 'Saving to cloud · uploading' : stage?.stage === 'preparing' ? 'Saving to cloud · compressing first' : 'Saving to cloud',
+      progress: pct(stage?.percent), path: '/recordings',
+    }
+  })
+  const analysing = recordings.filter(r => r.pipelineStatus === 'uploading').map(r => ({
+    id: `r:${r.id}`, title: title(r), status: 'Uploading for AI coaching', progress: pct(r.uploadProgress), path: '/recordings',
+  }))
+  const clipRows = clips.filter(c => c.uploadStatus === 'uploading').map(c => ({ id: `c:${c.id}`, title: c.title || 'Clip', status: 'Uploading', progress: null, path: '/clips' }))
+  const failed = [
+    ...recordings.filter(r => !!r.lastAnalysisError && r.pipelineStatus !== 'uploading' && !r.pipelineArchiveOnly)
+      .map(r => ({ id: `r:${r.id}`, title: title(r), status: 'Needs attention', progress: null, path: '/recordings' })),
+    ...clips.filter(c => c.uploadStatus === 'failed').map(c => ({ id: `c:${c.id}`, title: c.title || 'Clip', status: 'Upload failed', progress: null, path: '/clips' })),
+  ]
+  return [...saving, ...analysing, ...clipRows, ...failed]
+}

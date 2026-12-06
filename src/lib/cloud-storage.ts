@@ -1,6 +1,7 @@
 export const cloudGames = [{ value: 'all', label: 'All games' }, { value: 'valorant', label: 'Valorant' }, { value: 'cs2', label: 'CS2' }, { value: 'deadlock', label: 'Deadlock' }, { value: 'lol', label: 'League of Legends' }, { value: 'unknown', label: 'Game not recorded' }] as const
 export type CloudGame = typeof cloudGames[number]['value']
-export type CloudKind = 'all' | 'clip' | 'recording'
+/** `analysis_video` is only listed by Matches (the video kept by an analysis upload); the storage page uses the rest. */
+export type CloudKind = 'all' | 'clip' | 'recording' | 'analysis_video'
 export type CloudSort = 'newest' | 'largest' | 'expiry'
 /** q, from and to are the optional server-side search (API #1097): map, agent or title text, and inclusive UTC days (YYYY-MM-DD). */
 export interface CloudQuery { game?: CloudGame; kind: CloudKind; sort: CloudSort; page: number; q?: string; from?: string; to?: string }

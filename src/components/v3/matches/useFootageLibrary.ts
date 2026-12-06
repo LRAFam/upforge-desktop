@@ -68,6 +68,23 @@ export function useFootageLibrary(options: FootageLibraryOptions = {}) {
   const cloudLoading = ref(false)
   const CLOUD_CACHE_KEY = 'matches:cloud-recordings'
 
+  /** Videos kept by analysis uploads (the Cloud storage page lists them too). Older APIs: none. */
+  async function loadAnalysisVideos(request: number): Promise<CloudFile[]> {
+    const out: CloudFile[] = []
+    try {
+      let page = 1
+      let lastPage = 1
+      do {
+        const result = await window.api.cloudStorage.list({ kind: 'analysis_video', game: 'all', sort: 'newest', page })
+        if (request !== cloudRequest || !result.ok || !validCloudPage(result.data) || result.data.page !== page) return out
+        out.push(...result.data.items.filter(f => f.kind === 'analysis_video'))
+        lastPage = result.data.last_page
+        page++
+      } while (page <= lastPage)
+    } catch { /* optional */ }
+    return out
+  }
+
   async function loadCloud() {
     const request = ++cloudRequest
     cloudError.value = ''
@@ -90,6 +107,8 @@ export function useFootageLibrary(options: FootageLibraryOptions = {}) {
         lastPage = result.data.last_page
         page++
       } while (page <= lastPage)
+      files.push(...await loadAnalysisVideos(request))
+      if (request !== cloudRequest) return
       cloudFiles.value = files
       if (uiV3.value) writeCache(CLOUD_CACHE_KEY, files)
     } catch (error) {

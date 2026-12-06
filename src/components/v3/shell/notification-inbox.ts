@@ -179,13 +179,23 @@ export interface InboxGroup {
   unread: boolean
 }
 
-/** Repeats of the same event (same type and same analysis or review) collapse to one row with a count. */
+/** Focus results (hit / not this time) for one game + habit share a key, newest first wins. */
+function focusKey(item: InboxItem): string | null {
+  if (item.type !== 'focus_achieved' && item.type !== 'focus_missed') return null
+  const metric = str(item.data?.metric)
+  return metric ? `focus:${str(item.data?.game) || 'valorant'}:${metric}` : null
+}
+
+/**
+ * Repeats of the same event (same type and same analysis or review) collapse to one row with a
+ * count. Focus results roll up per habit: the newest result shows, older tries are counted.
+ */
 export function groupInbox(items: readonly InboxItem[]): InboxGroup[] {
   const groups: InboxGroup[] = []
   const byKey = new Map<string, InboxGroup>()
   for (const item of items) {
     const ref = idOf(item.data?.analysis_log_id) ?? idOf(item.data?.analysis_id) ?? idOf(item.data?.review_id) ?? idOf(item.data?.job_id)
-    const key = ref ? `${item.type}:${ref}` : `id:${item.id}`
+    const key = focusKey(item) ?? (ref ? `${item.type}:${ref}` : `id:${item.id}`)
     const hit = byKey.get(key)
     if (hit) {
       hit.ids.push(item.id)
