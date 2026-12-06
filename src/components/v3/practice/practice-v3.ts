@@ -524,3 +524,15 @@ export function focusBars(focus: FocusLike | null | undefined, max = 12): FocusB
     target: target / top,
   }
 }
+
+/**
+ * A guided session started from a "Do this next" hero practises that drill: its focus step uses the shown
+ * drill (same difficulty and length), so the session never swaps in a different drill than the one on screen.
+ * Warm-up and cool-down stay. No focus step (or no drill) = the plan as it is.
+ */
+export function planWithFocusDrill<T extends { phase?: string; scenario: string }>(plan: readonly T[], scenario: string | null | undefined): T[] {
+  if (!scenario) return [...plan]
+  const i = plan.findIndex(s => s.phase === 'focus')
+  if (i < 0) return [...plan]
+  return plan.map((s, j) => (j === i ? { ...s, scenario } : s))
+}

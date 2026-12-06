@@ -602,3 +602,14 @@ export function measureSparkPath(values: readonly number[], w: number, h: number
     return `${x.toFixed(1)},${y.toFixed(1)}`
   }).join(' L ')
 }
+
+/** The most recent run by completion time, whatever order the list arrives in (the API sends newest first). */
+export function newestTrainingRun<T extends { completed_at?: string | null }>(runs: readonly T[] | null | undefined): T | null {
+  const at = (r: T) => {
+    const t = r.completed_at ? trainingTimestamp(r.completed_at) : NaN
+    return Number.isFinite(t) ? t : -Infinity
+  }
+  let best: T | null = null
+  for (const r of runs ?? []) if (!best || at(r) > at(best)) best = r
+  return best
+}

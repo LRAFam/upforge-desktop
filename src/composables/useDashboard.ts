@@ -3,6 +3,7 @@ import { openUpgrade as startUpgrade } from '../lib/upgrade'
 import { singleFlight } from '../lib/single-flight'
 import { ref, computed, inject, provide, watch, onMounted, onUnmounted, type InjectionKey } from 'vue'
 import { readCache, writeCache } from '../lib/stale-cache'
+import { newestTrainingRun } from '../lib/training-result-metrics'
 import { useRouter } from 'vue-router'
 import type { ProfileData, AnalysisItem, PendingRecording, ClipRecord, DeadlockProfileStats } from '../env.d.ts'
 import { formatGameMode, getRankIconUrl } from '../lib/valorant'
@@ -1600,7 +1601,8 @@ function createDashboard(opts: DashboardOptions = {}) {
     try {
       const hist = await window.api.trainer.getHistory()
       if (hist?.sessions.length) {
-        const last = hist.sessions[hist.sessions.length - 1]
+        // The API lists runs newest first: the last element was the OLDEST run on the page.
+        const last = newestTrainingRun(hist.sessions)!
         trainerLastSession.value = { score: last.score, scenario: last.scenario, date: last.completed_at }
         trainerSessionCount.value = hist.total
       }

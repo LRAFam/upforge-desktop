@@ -96,13 +96,16 @@ const props = defineProps<{
   rankUpNotice?: string | null
   /** Coaching drills that expired (no try in 30 days, or replaced). Shown, never active. */
   expiredDrills?: ExpiredDrillRow[]
+  /** The trainer is starting (its window can stay blank for a few seconds). */
+  launching?: boolean
 }>()
 
 const emit = defineEmits<{
   'update:activeTab': [tab: PracticeTab]
   'update:activeCategory': [category: PracticeCategory]
   'update:freePlayScenario': [scenario: string]
-  'start-session': []
+  /** Optional: the drill shown in the hero, so the session's focus step is that drill. */
+  'start-session': [scenario?: string]
   'play-match-drill': [id: number]
   'dismiss-match-drill': [id: number]
   'play-drill': [scenario: string]
@@ -225,9 +228,15 @@ const barsLabel = computed(() => {
 
 // ── Drills ──
 const drillByScenario = computed(() => new Map(props.drills.map(d => [d.scenario, d])))
-/** Drills picked for this player: the match report's, the focus plan's and the coach's match drills. */
+/**
+ * Drills picked for this player: the one Today leads with, the match report's, the focus plan's, the
+ * session's focus drill and the coach's match drills. Same picks as Today, so Drills never says
+ * "No drill picked yet" while Today shows one.
+ */
 const yourScenarios = computed(() => {
-  const keys = [nextDrill.value?.scenario, ...(focusPlan.value?.scenarios ?? []), ...props.matchDrills.map(r => r.trainerScenario)]
+  const leads = heroKind.value !== 'empty' && heroKind.value !== 'challenge' ? heroScenario.value : null
+  const sessionFocus = props.sessionSteps.find(s => s.phase === 'focus')?.scenario
+  const keys = [leads, nextDrill.value?.scenario, ...(focusPlan.value?.scenarios ?? []), sessionFocus, ...props.matchDrills.map(r => r.trainerScenario)]
   return [...new Set(keys.filter((k): k is string => !!k && drillByScenario.value.has(k)))]
 })
 const groups = computed(() => groupDrills(props.drills, yourScenarios.value)
@@ -337,7 +346,7 @@ function thumb(scenario: string | null | undefined) {
           </ol>
           <div class="uf-hero-actions">
             <UfButton v-if="focusDrills.length" variant="primary" icon="play" :disabled="busy" @click="emit('play-drill', focusDrills[0].scenario)">Start with {{ focusDrills[0]?.label }}</UfButton>
-            <UfButton v-if="sessionSteps.length" variant="link" :disabled="sessionDisabled" @click="emit('start-session')">Guided session instead</UfButton>
+            <UfButton v-if="sessionSteps.length" variant="link" :disabled="sessionDisabled" @click="emit('start-session', focusDrills[0]?.scenario)">Guided session: warm-up, then {{ focusDrills[0]?.label ?? 'this drill' }}</UfButton>
           </div>
         </template>
 
@@ -353,7 +362,7 @@ function thumb(scenario: string | null | undefined) {
           </template>
           <div class="uf-hero-actions">
             <UfButton v-if="nextDrill.scenario" variant="primary" icon="play" :disabled="busy" @click="playNextDrill">Start {{ nextDrillLabel ?? 'drill' }}</UfButton>
-            <UfButton v-if="sessionSteps.length" variant="link" :disabled="sessionDisabled" @click="emit('start-session')">Guided session instead</UfButton>
+            <UfButton v-if="sessionSteps.length" variant="link" :disabled="sessionDisabled" @click="emit('start-session', nextDrill.scenario ?? undefined)">{{ nextDrill.scenario ? `Guided session: warm-up, then ${nextDrillLabel ?? 'this drill'}` : 'Guided session instead' }}</UfButton>
           </div>
         </template>
 
@@ -380,6 +389,7 @@ function thumb(scenario: string | null | undefined) {
           </div>
         </template>
       </PracticeHeroV3>
+      <p v-if="launching" class="uf-t4 uf-practice-note" role="status" aria-live="polite">Opening the trainer. Its window can take a few seconds to appear.</p>
 
       <div class="uf-practice-sections">
         <p v-if="scope.note" class="uf-t4 uf-practice-note">
@@ -520,6 +530,7 @@ function thumb(scenario: string | null | undefined) {
               <PracticeDrillTileV3 v-for="d in g.drills" :key="d.scenario" :drill="d" :focus="g.id === 'yours'"
                 :running="runningScenario === d.scenario" :busy="busy" @play="emit('play-manual-drill', $event)" />
             </ul>
+            <p v-else-if="nextDrill && !nextDrill.scenario" class="uf-t4 uf-group-empty">Today’s drill is played in game: {{ nextDrill.title }}. See Today for the steps.</p>
             <p v-else class="uf-t4 uf-group-empty">No drill picked yet. {{ VALORANT_FOCUS_DESKTOP_ONLY }}</p>
           </section>
         </template>
