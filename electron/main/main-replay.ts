@@ -75,7 +75,8 @@ export function createMainReplay(mainProcess: MainReplayContext) {
   async function fetchDeadlockReviewDetail(jobId: string): Promise<ReviewDetail | null> {
     if (!isDeadlockReviewJobId(jobId)) return null
     try {
-      const res = await mainProcess.authManager.getApi().get(`/api/deadlock/demo/${encodeURIComponent(jobId)}`)
+      // Background poll, not the player opening the review: the API must not count it as a view.
+      const res = await mainProcess.authManager.getApi().get(`/api/deadlock/demo/${encodeURIComponent(jobId)}`, { headers: { 'X-Result-Prefetch': '1' } })
       return res.status === 200 ? (res.data as ReviewDetail) : null
     } catch { return null }
   }
