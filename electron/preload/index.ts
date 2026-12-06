@@ -241,6 +241,8 @@ const api = {
     retryMatchStats: (id: string) => ipcRenderer.invoke('recordings:retry-match-stats', { id }),
     saveToCloud: (id: string) =>
       ipcRenderer.invoke('recordings:save-to-cloud', { id }) as Promise<import('../../src/env').SaveToCloudResult>,
+    saveToCloudPlan: (id: string) =>
+      ipcRenderer.invoke('recordings:save-to-cloud-plan', { id }) as Promise<import('../../src/env').SaveToCloudPlan | null>,
     dismiss: (id: string, opts?: { deleteLocal?: boolean; mode?: 'remove' | 'localOnly' }) =>
       ipcRenderer.invoke('recordings:dismiss', {
         id,

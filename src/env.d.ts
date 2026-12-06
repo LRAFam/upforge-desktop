@@ -38,6 +38,13 @@ export interface TrainingBenchmark {
   }
 }
 
+/** What a cloud save does before uploading (recordings:save-to-cloud-plan). */
+export interface SaveToCloudPlan {
+  sizeBytes: number
+  step: 'none' | 'remux' | 'compress'
+  uploadBytes: number | null
+}
+
 export type SaveToCloudResult =
   | { ok: true; archiveId: string; alreadySaved?: boolean }
   | {
@@ -426,6 +433,9 @@ export interface PendingRecording {
   lastAnalysisFailureDiagnostics?: Record<string, unknown> | null
   pipelineDeferReason?: 'recording' | null
   pipelineArchiveOnly?: boolean
+  /** Cloud save stage while it runs (compressing first, then uploading). */
+  archiveStage?: 'preparing' | 'uploading'
+  archiveProgress?: number | null
   clipsOnly?: boolean
   clipOnlyReason?: 'clips_only_mode' | 'no_recording' | 'demo_import'
   clipCount?: number
@@ -1150,6 +1160,7 @@ declare global {
           analysisReadiness: PendingRecording['analysisReadiness'] | null
         }>
         saveToCloud: (id: string) => Promise<SaveToCloudResult>
+        saveToCloudPlan: (id: string) => Promise<SaveToCloudPlan | null>
         dismiss: (
           id: string,
           opts?: { deleteLocal?: boolean; mode?: 'remove' | 'localOnly' },

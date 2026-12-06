@@ -144,3 +144,23 @@ export function rowOpenAction(rec: { analysisId?: number | null; cloudOnly?: boo
     ? { label: 'Open timeline', icon: 'map', ai: false, title: 'Open the match timeline (no AI coaching yet)' }
     : { label: 'Watch video', icon: 'play', ai: false, title: 'Watch the recording (no AI coaching yet)' }
 }
+
+/** The saving row's text from the live stage: "Compressing 34%" then "Uploading 12%". */
+export function cloudSavingText(progress: { stage: 'preparing' | 'uploading'; percent: number | null } | null | undefined): string {
+  if (!progress) return 'Saving to cloud…'
+  const pct = progress.percent != null ? ` ${progress.percent}%` : '…'
+  return progress.stage === 'preparing' ? `Compressing for cloud${pct}` : `Uploading to cloud${pct}`
+}
+
+/** Confirmation before a cloud save: the size and what happens first. */
+export function cloudSaveConfirmText(
+  plan: { sizeBytes: number; step: 'none' | 'remux' | 'compress'; uploadBytes: number | null },
+  formatBytes: (n: number) => string,
+): string {
+  const size = formatBytes(plan.sizeBytes)
+  if (plan.step === 'compress') {
+    return `This recording is ${size}. UpForge compresses it first, which can take 10 minutes or more for a big file, then uploads the smaller copy. You can keep using the app while it runs.`
+  }
+  if (plan.step === 'remux') return `This recording is ${size}. UpForge converts it to MP4 first (usually under a minute), then uploads it.`
+  return `UpForge uploads ${formatBytes(plan.uploadBytes ?? plan.sizeBytes)} to your cloud storage.`
+}

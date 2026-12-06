@@ -13,6 +13,7 @@ import { UPLOAD_COMPRESSION_PRESET } from './recording-preset'
 import { registerVodCompressionProc } from './match-priority-guard'
 import { FfmpegProgressParser } from './ffmpeg-progress'
 import { redactSensitiveString } from './error-redaction'
+import { detectHardwareEncoders, type HardwareEncoderFamily } from './obs-encoder-select'
 
 const IS_WIN = process.platform === 'win32'
 
@@ -312,6 +313,57 @@ export interface ResolveUploadVideoPathOptions {
   onProgress?: (percent: number) => void
 }
 
+/** What a cloud save will do before uploading, so the player can confirm size and steps first. */
+export interface UploadPreparationPlan {
+  sizeBytes: number
+  /** none = upload as is (or a verified prepared copy); remux = quick container change; compress = re-encode. */
+  step: 'none' | 'remux' | 'compress'
+  /** Size that will be uploaded when known now (no preparation, or a prepared copy exists). */
+  uploadBytes: number | null
+}
+
+export function planUploadPreparation(sourcePath: string, forAnalysis = false): UploadPreparationPlan | null {
+  let sizeBytes: number
+  try { sizeBytes = statSync(sourcePath).size } catch { return null }
+  const mustTranscode = needsTranscodeForCloudUpload(sourcePath)
+  if (!mustTranscode && isPreparedUploadPath(sourcePath)) return { sizeBytes, step: 'none', uploadBytes: sizeBytes }
+  const sibling = compressedPathFor(sourcePath)
+  if (sibling !== sourcePath && isVerifiedPreparedSibling(sourcePath, sibling)) {
+    try {
+      const siblingSize = statSync(sibling).size
+      if (siblingSize < sizeBytes) return { sizeBytes, step: 'none', uploadBytes: siblingSize }
+      if (!mustTranscode) return { sizeBytes, step: 'none', uploadBytes: sizeBytes }
+    } catch { /* fall through */ }
+  }
+  const compress = shouldCompressVod(sizeBytes, forAnalysis)
+  if (!compress && !mustTranscode) return { sizeBytes, step: 'none', uploadBytes: sizeBytes }
+  return { sizeBytes, step: compress ? 'compress' : 'remux', uploadBytes: null }
+}
+
+/**
+ * FFmpeg H.264 encoders to try, fastest first. On Windows only the GPU vendors this PC has are
+ * tried (an NVIDIA PC skips AMF and Quick Sync, which fail there after minutes of probing).
+ * `available` null = detection failed: try every vendor, as before.
+ */
+export function ffmpegEncoderOrder(
+  available: readonly HardwareEncoderFamily[] | null,
+  platform: NodeJS.Platform = process.platform,
+): string[] {
+  if (platform === 'darwin') return ['h264_videotoolbox']
+  if (platform !== 'win32') return ['libx264']
+  const byFamily: Array<[HardwareEncoderFamily, string]> = [['nvenc', 'h264_nvenc'], ['amd', 'h264_amf'], ['qsv', 'h264_qsv']]
+  const hw = byFamily.filter(([family]) => available == null || available.includes(family)).map(([, enc]) => enc)
+  return [...hw, 'libx264']
+}
+
+let hardwareEncoders: Promise<HardwareEncoderFamily[] | null> | null = null
+function detectedHardwareEncoders(): Promise<HardwareEncoderFamily[] | null> {
+  hardwareEncoders ??= detectHardwareEncoders()
+    .then(d => (d ? d.available : null))
+    .catch(() => null)
+  return hardwareEncoders
+}
+
 /**
  * The file to upload for `sourcePath`, preparing (remux / compress) it first when needed.
  * Runs one at a time per recording: a duplicate save waits and then reuses the first result.
@@ -482,9 +534,8 @@ async function compressVodForUploadUnlocked(
   const videoFilters = `scale=${scale}:force_original_aspect_ratio=decrease,pad=${scale}:(ow-iw)/2:(oh-ih)/2,fps=${fps}`
 
   // Post-match only — use GPU encoders when available (5–10× faster than libx264 at 2 threads).
-  const encoders = IS_WIN
-    ? ['h264_nvenc', 'h264_amf', 'h264_qsv', 'libx264']
-    : [process.platform === 'darwin' ? 'h264_videotoolbox' : 'libx264']
+  const encoders = ffmpegEncoderOrder(IS_WIN ? await detectedHardwareEncoders() : null)
+  if (IS_WIN) log.info(`[VodCompressor] Encoder order: ${encoders.join(' → ')}`)
 
   let lastError = 'Compression failed'
   const attempts: PrepareAttempt[] = []

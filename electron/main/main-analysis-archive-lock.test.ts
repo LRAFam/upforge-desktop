@@ -22,12 +22,15 @@ vi.mock('./user-session', () => ({ getActiveUserId: () => 7 }))
 
 import { createMainAnalysis, type MainAnalysisContext } from './main-analysis'
 
+const sent: unknown[][] = []
 function harness() {
+  sent.length = 0
   const rec: Record<string, unknown> = { id: 'r1', path: '/v/r1.mp4' }
   const store = {
     getById: (id: string) => (id === 'r1' ? rec : undefined),
     setPipelineArchiveOnly: vi.fn((_id: string, v: boolean) => { rec.pipelineArchiveOnly = v }),
     clearPipelineDeferReason: vi.fn(),
+    setArchiveProgress: vi.fn((_id: string, stage: string, pct: number | null) => { rec.archiveStage = stage; rec.archiveProgress = pct }),
     updatePath: vi.fn(),
     markArchived: vi.fn(),
   }
@@ -39,7 +42,7 @@ function harness() {
     logActivity: vi.fn(),
     matchPriorityDeps: () => ({}),
     uploadManager: { archiveUpload },
-    mainWindow: null,
+    mainWindow: { webContents: { send: (...a: unknown[]) => sent.push(a) } },
     obsRecorder: { deleteRecording: vi.fn() },
     sendUploadFailure: vi.fn((msg: string) => ({ message: msg })),
     prepareTimelineForCoaching: vi.fn(async () => ({ extras: undefined })),
@@ -66,6 +69,8 @@ describe('cloud save job lock', () => {
     expect(archiveUpload).toHaveBeenCalledTimes(1)
     expect(rec.pipelineArchiveOnly).toBe(false)
     expect(ctx.activeUploadRecordingIds.has('r1')).toBe(false)
+    // The Matches row hears the stage, not only the post-game window.
+    expect(sent).toContainEqual(['recordings:archive-progress', { recordingId: 'r1', stage: 'uploading', percent: 0 }])
   })
 
   it('does not start a cloud save while an analysis upload of the same match runs', async () => {

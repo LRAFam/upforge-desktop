@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchRowSummary, relativeTime, rowCloudAction, rowOpenAction, rowStateLine, storageSummary } from './match-row'
+import { matchRowSummary, relativeTime, rowCloudAction, rowOpenAction, rowStateLine, storageSummary, cloudSaveConfirmText, cloudSavingText } from './match-row'
 
 describe('matchRowSummary', () => {
   it('uses the final score and stats when present', () => {
@@ -64,6 +64,17 @@ describe('rowCloudAction', () => {
   it('a cloud save running in the app shows as saving, not as a fresh Save to cloud', () => {
     expect(rowCloudAction({ hasLocalFile: true, pipelineArchiveOnly: true }, null)).toEqual({ kind: 'saving', text: 'Saving to cloud…' })
     expect(rowCloudAction({ hasLocalFile: true, pipelineArchiveOnly: true, archiveId: 'a' }, null)).toBeNull()
+  })
+  it('the saving row names the stage and percent', () => {
+    expect(cloudSavingText(null)).toBe('Saving to cloud…')
+    expect(cloudSavingText({ stage: 'preparing', percent: 34 })).toBe('Compressing for cloud 34%')
+    expect(cloudSavingText({ stage: 'uploading', percent: null })).toBe('Uploading to cloud…')
+  })
+  it('the save confirmation gives the size and says compression comes first', () => {
+    const fmt = (n: number) => `${n} B`
+    expect(cloudSaveConfirmText({ sizeBytes: 9, step: 'compress', uploadBytes: null }, fmt)).toMatch(/^This recording is 9 B\. UpForge compresses it first/)
+    expect(cloudSaveConfirmText({ sizeBytes: 9, step: 'remux', uploadBytes: null }, fmt)).toMatch(/converts it to MP4 first/)
+    expect(cloudSaveConfirmText({ sizeBytes: 9, step: 'none', uploadBytes: 5 }, fmt)).toBe('UpForge uploads 5 B to your cloud storage.')
   })
   it('removed: says so unless the PC copy still plays', () => {
     const removed = line({ text: 'Full video no longer stored', countdown: false, removed: true, tone: 'gone' })
