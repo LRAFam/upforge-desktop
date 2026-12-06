@@ -304,6 +304,20 @@
                 "cs2"
             ],
             "role": "beta"
+        },
+        {
+            "key": "spray_control",
+            "label": "Spray Control",
+            "ui_group": "aim",
+            "categories": [
+                "mechanics"
+            ],
+            "radar": false,
+            "beta": true,
+            "games": [
+                "valorant"
+            ],
+            "role": "beta"
         }
     ]
 }

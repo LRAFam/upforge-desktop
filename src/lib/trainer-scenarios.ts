@@ -25,6 +25,7 @@ export type TrainerScenarioKey =
   | 'defuse_decision'
   | 'retake_crossfire'
   | 'angle_route'
+  | 'spray_control'
 
 export type TrainerDifficulty = 'easy' | 'medium' | 'hard' | 'pro'
 export type TrainerUiGroup = 'aim' | 'reaction' | 'precision' | 'duel'
@@ -158,11 +159,16 @@ export const DRILL_COPY: Record<TrainerScenarioKey, { description: string; tip: 
     description: 'Walk into a site. Have your crosshair on each spot before it comes into view.',
     tip: 'Aim where the head will be before you can see it, then keep walking.',
   },
+  spray_control: {
+    description: 'Hold fire on the head and pull down against the gun\'s real recoil.',
+    tip: 'Pull down as the gun climbs so the whole burst stays on the body.',
+  },
 }
 
 /** Drills that only exist from a trainer build on (the drill's key → first build). */
 export const SCENARIO_SINCE_TRAINER: Partial<Record<TrainerScenarioKey, readonly [number, number, number]>> = {
   angle_route: [1, 19, 0],
+  spray_control: [1, 24, 0],
 }
 
 /** True when a trainer build ("1.19.0", "v1.19.2") has this drill. A version that cannot be read counts as older. */
