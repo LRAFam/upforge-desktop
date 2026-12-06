@@ -108,7 +108,7 @@ describe('wrong OBS scene at match start', () => {
     const rec = startingRecorder()
     vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(false)
     const starting = Promise.allSettled([rec.start('valorant', { ...config, savePath: mock.root })])
-    await vi.advanceTimersByTimeAsync(1000)
+    await vi.advanceTimersByTimeAsync(5000)
     const [result] = await starting
     expect(result.status).toBe('rejected')
     expect(String((result as PromiseRejectedResult).reason)).toMatch(/registered UpForge gameplay scene/)
@@ -117,7 +117,7 @@ describe('wrong OBS scene at match start', () => {
 })
 
 /** Fake OBS with per-profile output settings, like basic.ini on disk. */
-function fakePlayerObs(options: { streaming?: boolean; upforgeProfileExists?: boolean } = {}) {
+function fakePlayerObs(options: { streaming?: boolean; replayBuffer?: boolean; upforgeProfileExists?: boolean } = {}) {
   type ProfileState = { video: Record<string, number>; recordDirectory: string; params: Record<string, string> }
   const playerVideo = { baseWidth: 2560, baseHeight: 1440, outputWidth: 1920, outputHeight: 1080, fpsNumerator: 60, fpsDenominator: 1 }
   const profiles: Record<string, ProfileState> = {
@@ -144,7 +144,7 @@ function fakePlayerObs(options: { streaming?: boolean; upforgeProfileExists?: bo
       case 'GetCurrentProgramScene': return { currentProgramSceneName: state.scene }
       case 'SetCurrentProgramScene': state.scene = String(args.sceneName); return {}
       case 'GetStreamStatus': return { outputActive: state.streaming }
-      case 'GetReplayBufferStatus':
+      case 'GetReplayBufferStatus': return { outputActive: options.replayBuffer === true }
       case 'GetVirtualCamStatus': return { outputActive: false }
       case 'StartRecord': state.recording = true; return {}
       case 'StopRecord': state.recording = false; return { outputPath: '/upforge/match.mp4' }
@@ -225,6 +225,92 @@ describe('player OBS profile and scene are left as found', () => {
     expect(mock.call).not.toHaveBeenCalledWith('SetVideoSettings', expect.anything())
     expect(mock.call).not.toHaveBeenCalledWith('SetRecordDirectory', expect.anything())
     expect(mock.call).not.toHaveBeenCalledWith('SetProfileParameter', expect.anything())
+  })
+})
+
+// A match start used to fail with "Switch OBS to the registered UpForge gameplay scene" after
+// UpForge had readied capture itself: it skipped its own scene switch whenever any OBS output
+// was live (a player's replay buffer included) and read the program scene once, right after a
+// switch that OBS applies a moment later.
+describe('match start selects the UpForge gameplay scene itself', () => {
+  const matchConfig = { quality: '720p', bitrate: 5, fps: 30, audioEnabled: true, savePath: '', captureMonitor: 'auto', manageObsVideo: true } as const
+  function idleRecorder(settings: { obsPreserveActiveScene?: boolean } = {}) {
+    const rec = new OBSRecorder(() => ({ host: 'localhost', port: 4455, password: '', replayBufferSeconds: 30, obsPreserveActiveScene: settings.obsPreserveActiveScene ?? false }))
+    Object.assign(rec, { _connected: true, _matchOwnedRecording: false, _recording: false, _startedAt: null, _outputPath: null })
+    rec.onStatusChange = vi.fn()
+    vi.spyOn(rec as unknown as { _startLiveKillPoll(): void }, '_startLiveKillPoll').mockImplementation(() => {})
+    return rec
+  }
+  async function startMatch(rec: OBSRecorder) {
+    const started = Promise.allSettled([rec.start('valorant', { ...matchConfig, savePath: mock.root })])
+    await vi.advanceTimersByTimeAsync(5000)
+    return (await started)[0]
+  }
+
+  it('switches past a running player replay buffer, records, then puts the player scene back', async () => {
+    const obs = fakePlayerObs({ replayBuffer: true })
+    const rec = idleRecorder()
+    vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockImplementation(async () => obs.state.scene === 'UpForge')
+    expect(await startMatch(rec)).toEqual({ status: 'fulfilled', value: undefined })
+    expect(mock.call).toHaveBeenCalledWith('SetCurrentProgramScene', { sceneName: 'UpForge' })
+    expect(mock.call).toHaveBeenCalledWith('StartRecord')
+    // The profile cannot change while the replay buffer runs: the player's settings are used.
+    expect(obs.state.profile).toBe('Streaming')
+    const stopped = rec.stop()
+    await vi.advanceTimersByTimeAsync(5000)
+    await stopped
+    expect(obs.state.scene).toBe('Just Chatting')
+  })
+
+  it('waits for a scene switch that OBS applies a moment after accepting it', async () => {
+    fakePlayerObs()
+    const rec = idleRecorder()
+    // Initial check, then the first re-read after recovery still show the old scene.
+    vi.spyOn(rec, 'isCurrentProgramSceneGameplay')
+      .mockResolvedValueOnce(false).mockResolvedValueOnce(false).mockResolvedValueOnce(false)
+      .mockResolvedValue(true)
+    expect(await startMatch(rec)).toEqual({ status: 'fulfilled', value: undefined })
+    expect(mock.call).toHaveBeenCalledWith('StartRecord')
+  })
+
+  it('never switches a live stream, and says that is why', async () => {
+    fakePlayerObs({ streaming: true })
+    const rec = idleRecorder()
+    vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(false)
+    const result = await startMatch(rec)
+    expect(result.status).toBe('rejected')
+    expect(String((result as PromiseRejectedResult).reason)).toMatch(/registered UpForge gameplay scene.*while OBS is live \(streaming\)/)
+    expect(mock.call).not.toHaveBeenCalledWith('SetCurrentProgramScene', expect.anything())
+    expect(mock.call).not.toHaveBeenCalledWith('StartRecord')
+    expect(rec.getRecordingDiagnostics()).toMatchObject({ scene_switch_skipped: 'streaming' })
+  })
+
+  it('names the keep-scene setting when the player turned switching off', async () => {
+    fakePlayerObs()
+    const rec = idleRecorder({ obsPreserveActiveScene: true })
+    vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(false)
+    const result = await startMatch(rec)
+    expect(String((result as PromiseRejectedResult).reason)).toMatch(/Keep my active OBS scene/)
+    expect(mock.call).not.toHaveBeenCalledWith('SetCurrentProgramScene', expect.anything())
+    expect(rec.getRecordingDiagnostics()).toMatchObject({ scene_switch_skipped: 'keep_scene_setting' })
+  })
+
+  it('records what OBS answered when it refuses the switch', async () => {
+    const obs = fakePlayerObs()
+    const rec = idleRecorder()
+    vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(false)
+    // The real retarget swallows a refused switch; only the recovery attempt sees OBS's answer.
+    vi.mocked(retargetUpForgeCapture).mockResolvedValue({ captureWindow: 'VALORANT' })
+    const base = mock.call.getMockImplementation()!
+    mock.call.mockImplementation(async (method: string, args?: Record<string, unknown>) => {
+      if (method === 'SetCurrentProgramScene') throw Object.assign(new Error('No source was found by the name of `UpForge`.'), { code: 600 })
+      return base(method, args)
+    })
+    const result = await startMatch(rec)
+    expect(String((result as PromiseRejectedResult).reason)).toMatch(/OBS did not switch to it/)
+    expect(rec.getRecordingDiagnostics()).toMatchObject({ program_scene_named_upforge: false })
+    expect(String(rec.getRecordingDiagnostics().scene_switch_error)).toMatch(/No source was found/)
+    expect(obs.state.scene).toBe('Just Chatting')
   })
 })
 
@@ -569,24 +655,83 @@ describe('mid-match progress watchdog', () => {
     (rec as unknown as { _startProgressWatch(): void })._startProgressWatch()
   }
 
-  it('reports a lost recording once when subsequent shutdown succeeds', async () => {
+  function recordStateHandler(): (event: { outputActive: boolean; outputState: string; outputPath?: string }) => void {
+    const calls = mock.on.mock.calls.filter((args: unknown[]) => args[0] === 'RecordStateChanged')
+    return calls[calls.length - 1]![1] as never
+  }
+
+  // OBS can end the match output by itself (stop button, encoder or write error). The file it
+  // closed is complete, so it is kept for the match end instead of the match being lost.
+  it('keeps the file when OBS ends the recording itself, and records why', async () => {
+    mock.fileSize = 11_102_284_646
+    mock.call.mockResolvedValue({ outputActive: false, outputBytes: 11_102_284_646 })
+    const rec = recorder()
+    rec.resetRecordingDiagnostics('deadlock')
+    const ended = vi.fn()
+    rec.onObsEndedRecording = ended
+    watch(rec)
+    const onRecordState = recordStateHandler()
+    onRecordState({ outputActive: true, outputState: 'OBS_WEBSOCKET_OUTPUT_STOPPING' })
+    onRecordState({ outputActive: false, outputState: 'OBS_WEBSOCKET_OUTPUT_STOPPED', outputPath: '/tmp/match.mp4' })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(rec.hasRecordingFailure()).toBe(false)
+    expect(rec.isRecording()).toBe(false)
+    expect(mock.call).not.toHaveBeenCalledWith('StopRecord')
+    expect(ended).toHaveBeenCalledWith({ outputPath: '/tmp/match.mp4', stopRequestedInObs: true })
+    expect(rec.getRecordingDiagnostics()).toMatchObject({
+      output_stall_kind: 'output_inactive',
+      obs_record_state: 'OBS_WEBSOCKET_OUTPUT_STOPPED',
+      obs_stop_requested_in_obs: true,
+      obs_ended_file_kept: true,
+      partial_file_bytes: 11_102_284_646,
+    })
+    expect(JSON.stringify(rec.getRecordingDiagnostics())).not.toContain('/tmp/')
+    // No "stopped producing recording data" error: the stop is reported as a plain stop.
+    expect(rec.onStatusChange).not.toHaveBeenCalledWith(false, expect.stringContaining('stopped producing'), expect.anything())
+    // The match end receives the kept file.
+    const stopped = rec.stop()
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(await stopped).toBe('/tmp/match.mp4')
+    expect(rec.hasRecordingFailure()).toBe(false)
+  })
+
+  it('says OBS ended the output without a stop request when it never reported STOPPING', async () => {
     mock.call.mockResolvedValue({ outputActive: false, outputBytes: 1000 })
     const rec = recorder()
+    rec.resetRecordingDiagnostics('valorant')
+    const ended = vi.fn()
+    rec.onObsEndedRecording = ended
+    watch(rec)
+    recordStateHandler()({ outputActive: false, outputState: 'OBS_WEBSOCKET_OUTPUT_STOPPED', outputPath: '/tmp/match.mp4' })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(ended).toHaveBeenCalledWith({ outputPath: '/tmp/match.mp4', stopRequestedInObs: false })
+    expect(rec.getRecordingDiagnostics()).toMatchObject({ obs_stop_requested_in_obs: false, obs_ended_file_kept: true })
+  })
+
+  it('still reports a stall when OBS ended the output with nothing written', async () => {
+    mock.fileSize = 0
+    mock.call.mockResolvedValue({ outputActive: false, outputBytes: 0 })
+    const rec = recorder()
+    const ended = vi.fn()
+    rec.onObsEndedRecording = ended
     watch(rec)
     await vi.advanceTimersByTimeAsync(20_000)
+    expect(ended).not.toHaveBeenCalled()
     expect(rec.hasRecordingFailure()).toBe(true)
-    expect(rec.onStatusChange).toHaveBeenCalledTimes(1)
     expect(rec.onStatusChange).toHaveBeenCalledWith(false, expect.stringContaining('stopped producing'), undefined)
   })
 
-  it('still reports a distinct file-finalization failure after capture is lost', async () => {
+  it('hands a file that is still being finished to background recovery instead of failing the match', async () => {
     mock.fileSize = 0
     mock.call.mockResolvedValue({ outputActive: false, outputBytes: 1000 })
     const rec = recorder()
+    const ended = vi.fn()
+    rec.onObsEndedRecording = ended
     watch(rec)
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(rec.onStatusChange).toHaveBeenCalledTimes(2)
-    expect(rec.onStatusChange).toHaveBeenLastCalledWith(false, expect.stringContaining('did not finalize'), 'stop')
+    expect(ended).toHaveBeenCalledWith({ outputPath: '/tmp/match.mp4', stopRequestedInObs: null })
+    expect(rec.getFinalizingRecordingPath()).toBe('/tmp/match.mp4')
+    expect(rec.hasRecordingFailure()).toBe(false)
   })
 
   it('does not count an unchanged byte count after a missing sample as progress', async () => {
@@ -857,10 +1002,13 @@ describe('recording progress verification', () => {
     })
     const rec = recorder()
     Object.assign(rec, { _matchOwnedRecording: false, _recording: false, _startedAt: null })
-    // Wrong scene on the first check and after the one recovery attempt.
-    vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValueOnce(false).mockResolvedValueOnce(false).mockResolvedValue(true)
+    // Wrong scene on the first check and through the whole recovery attempt.
+    const sceneCheck = vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(false)
     vi.spyOn(rec as unknown as { _startLiveKillPoll(): void }, '_startLiveKillPoll').mockImplementation(() => {})
-    await expect(rec.start('cs2')).rejects.toThrow('registered UpForge gameplay scene')
+    const failed = expect(rec.start('cs2')).rejects.toThrow('registered UpForge gameplay scene')
+    await vi.advanceTimersByTimeAsync(5000)
+    await failed
+    sceneCheck.mockResolvedValue(true)
     const retry = rec.start('cs2')
     await vi.advanceTimersByTimeAsync(1000)
     await expect(retry).resolves.toBeUndefined()

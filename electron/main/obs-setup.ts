@@ -259,7 +259,45 @@ async function createInputAfterRemovedCopy(
       if (!isNameCollision(err)) throw err instanceof Error && /\(OBS code|scene "/.test(err.message) ? err : captureSetupError(err, UPFORGE_INPUT_NAME)
     }
   }
+  // OBS still holds the removed copy (for example while it unhooks a running game). Waiting
+  // longer would delay the match start, so use a fresh UpForge capture name instead. Every
+  // `UpForge Capture <n>` input counts as the UpForge capture, and the next idle setup puts the
+  // canonical name back once OBS has let go of it.
+  if (await createCaptureInputUnderFreshName(obs, inputKind, inputSettings)) return
   throw captureSetupError(sceneItemError, UPFORGE_INPUT_NAME)
+}
+
+const FRESH_INPUT_NAME_ATTEMPTS = 5
+
+/** Create the capture input as `UpForge Capture <n>`; returns false if every name is taken. */
+async function createCaptureInputUnderFreshName(
+  obs: OBSWebSocket,
+  inputKind: string,
+  inputSettings: Record<string, string | number | boolean>,
+): Promise<boolean> {
+  const listed = new Set(await listUpForgeCaptureInputNames(obs).catch((): string[] => []))
+  let tried = 0
+  for (let n = 2; tried < FRESH_INPUT_NAME_ATTEMPTS && n < 100; n++) {
+    const inputName = `${UPFORGE_INPUT_NAME} ${n}`
+    if (listed.has(inputName)) continue
+    tried++
+    try {
+      await obs.call('CreateInput', {
+        sceneName: UPFORGE_SCENE_NAME,
+        inputName,
+        inputKind,
+        inputSettings: inputSettings as never,
+        sceneItemEnabled: true,
+      })
+    } catch (err) {
+      if (isNameCollision(err)) continue
+      throw err instanceof Error && /\(OBS code|scene "/.test(err.message) ? err : captureSetupError(err, inputName)
+    }
+    await ensureCaptureSceneItem(obs, inputName)
+    log.warn('[OBS Setup] OBS still holds the old capture input — created', inputName, 'instead')
+    return true
+  }
+  return false
 }
 
 const INPUT_RELEASE_POLL_MS = 150

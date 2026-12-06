@@ -92,6 +92,11 @@ export function isVerifiedPreparedSibling(sourcePath: string, sibling: string): 
   }
 }
 
+/** An `_upforge.mp4` written by {@link compressedPathFor}: already prepared for upload. */
+export function isPreparedUploadPath(filePath: string): boolean {
+  return /_upforge\.mp4$/i.test(filePath.replace(/\\/g, '/'))
+}
+
 /** Remove any output, in-progress output and completion marker for `outputPath`. */
 function clearPreparedOutput(outputPath: string): void {
   removeQuietly(outputPath)
@@ -275,15 +280,26 @@ export async function resolveUploadVideoPath(
   }
 
   const sizeBytes = statSync(sourcePath).size
+  const mustTranscode = needsTranscodeForCloudUpload(sourcePath)
+
+  // Already an UpForge-prepared MP4 (a retry after the recording path moved to it). Upload it as
+  // is: preparing it again gives a file of a different size, which an interrupted upload of the
+  // same recording can no longer resume (the server rejects it as `recording_size_changed`).
+  if (!mustTranscode && isPreparedUploadPath(sourcePath)) {
+    return { path: sourcePath, sizeBytes, compressed: false }
+  }
+
   const sibling = compressedPathFor(sourcePath)
   if (existsSync(sibling) && sibling !== sourcePath) {
     const siblingSize = statSync(sibling).size
-    if (isVerifiedPreparedSibling(sourcePath, sibling) && siblingSize < sizeBytes) {
-      return { path: sibling, sizeBytes: siblingSize, compressed: true }
+    if (isVerifiedPreparedSibling(sourcePath, sibling)) {
+      if (siblingSize < sizeBytes) return { path: sibling, sizeBytes: siblingSize, compressed: true }
+      // Compressing this source did not make it smaller: the original is the upload. Doing it
+      // again would only change the size between retries.
+      if (!mustTranscode) return { path: sourcePath, sizeBytes, compressed: false }
     }
   }
 
-  const mustTranscode = needsTranscodeForCloudUpload(sourcePath)
   if (!shouldCompressVod(sizeBytes, forAnalysis) && !mustTranscode) {
     return { path: sourcePath, sizeBytes, compressed: false }
   }
@@ -313,6 +329,11 @@ export async function resolveUploadVideoPath(
   // sibling. Remuxing first made the remux the input and left `foo_upforge_upforge.mp4` behind.
   const result = await compressVodForUpload(sourcePath, options?.onProgress)
   if (result.ok) {
+    if (!mustTranscode && result.outputSizeBytes >= sizeBytes) {
+      // A re-encode that came out no smaller gains nothing; keep uploading the original.
+      log.info('[VodCompressor] Compressed copy is not smaller than the original — uploading the original')
+      return { path: sourcePath, sizeBytes, compressed: false }
+    }
     return { path: result.outputPath, sizeBytes: result.outputSizeBytes, compressed: true }
   }
 

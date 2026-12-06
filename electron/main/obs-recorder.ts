@@ -35,8 +35,12 @@ import {
 import { applyObsRecordingSettings, type ObsApplyResult } from './obs-output-settings'
 import {
   anyObsOutputActive,
+  describeLiveObsOutputs,
   enterUpForgeObsProfile,
+  isAnyObsOutputLive,
   isUpForgeProfileActive,
+  liveOutputsBlockSceneSwitch,
+  readObsLiveOutputs,
   restorePlayerObsState,
   type PlayerObsRestore,
 } from './obs-player-settings-guard'
@@ -151,6 +155,25 @@ type RecordingDiagnostics = {
   status_stale_while_file_grew: boolean | null;
   /** Bytes of the partial recording left on disk after a stall (it is never deleted). */
   partial_file_bytes: number | null;
+  /** Why UpForge did not switch OBS to its gameplay scene at match start (null = it did). */
+  scene_switch_skipped: string | null;
+  /** OBS's answer when the gameplay scene switch was refused (no scene names). */
+  scene_switch_error: string | null;
+  /** After the failed scene check: the program scene is named "UpForge" (identity mismatch) or not. */
+  program_scene_named_upforge: boolean | null;
+  /** Last RecordStateChanged outputState from OBS (e.g. OBS_WEBSOCKET_OUTPUT_STOPPED). */
+  obs_record_state: string | null;
+  /** How long before the output was found inactive OBS reported that state. */
+  obs_record_state_age_ms: number | null;
+  /**
+   * OBS reported STOPPING before the output ended: something asked it to stop (the OBS stop
+   * button, a hotkey, another plugin). False = OBS ended the output itself (encoder or write error).
+   */
+  obs_stop_requested_in_obs: boolean | null;
+  /** UpForge kept the file OBS ended early and passed it on for the match (no data was lost). */
+  obs_ended_file_kept: boolean | null;
+  /** Free space on the recording drive when OBS ended the output (bytes; null = unknown). */
+  free_disk_bytes_at_end: number | null;
 }
 
 function emptyRecordingDiagnostics(game: string | null): RecordingDiagnostics {
@@ -161,7 +184,21 @@ function emptyRecordingDiagnostics(game: string | null): RecordingDiagnostics {
     obs_connected_for_ms: null, obs_launched_by_upforge_ms_ago: null, obs_closed_by_upforge_ms_ago: null,
     file_bytes: null, output_bytes_trail: null, output_stall_kind: null,
     status_stale_while_file_grew: null, partial_file_bytes: null,
+    scene_switch_skipped: null, scene_switch_error: null, program_scene_named_upforge: null,
+    obs_record_state: null, obs_record_state_age_ms: null, obs_stop_requested_in_obs: null,
+    obs_ended_file_kept: null, free_disk_bytes_at_end: null,
   }
+}
+
+/**
+ * Match start could not land on the UpForge scene. Says why UpForge did not switch itself, so
+ * the player (and the error report) can tell a setting from a live stream or a refused switch.
+ */
+export function wrongGameplaySceneMessage(keepSceneSetting: boolean, liveOutputs: string | null): string {
+  const base = 'Switch OBS to the registered UpForge gameplay scene before starting match capture.'
+  if (keepSceneSetting) return `${base} "Keep my active OBS scene" is on in UpForge settings.`
+  if (liveOutputs) return `${base} UpForge leaves your scene alone while OBS is live (${liveOutputs}).`
+  return `${base} OBS did not switch to it.`
 }
 
 const MAX_CLOSE_REASON_CHARS = 120
@@ -236,6 +273,8 @@ export class OBSRecorder {
   private _pendingReplayMeta: ReplayClipSavedMeta | undefined
   // Guard: only one SaveReplayBuffer in-flight at a time — prevents _pendingReplaySave clobber
   private _savingReplay = false
+  /** Last RecordStateChanged state OBS sent for the match output, and when. */
+  private _lastRecordState: { state: string; at: number; sawStopping: boolean } | null = null
   /** Debounce transient RecordStateChanged outputActive=false while OBS is still muxing. */
   private _recordInactiveSettleTimer: ReturnType<typeof setTimeout> | null = null
   private _replayInactiveSettleTimer: ReturnType<typeof setTimeout> | null = null
@@ -270,6 +309,11 @@ export class OBSRecorder {
    * the footage recorded so far (kept for the match end), or null when the stop failed.
    */
   onDiskSpaceStop?: (info: { freeBytes: number; outputPath: string | null }) => void
+  /**
+   * OBS ended the match recording on its own (stop button, encoder or write error). The file it
+   * finished is kept for the match end (`outputPath`), or null when it could not be finalised.
+   */
+  onObsEndedRecording?: (info: { outputPath: string | null; stopRequestedInObs: boolean | null }) => void
 
   /** Suppress ConnectionClosed while we intentionally tear down before reconnecting. */
   private _suppressConnectionEvents = false
@@ -293,9 +337,10 @@ export class OBSRecorder {
       this._pendingReplayMeta = undefined
     })
 
-    this._obs.on('RecordStateChanged', ({ outputActive, outputPath }) => {
+    this._obs.on('RecordStateChanged', ({ outputActive, outputPath, outputState }) => {
       if (isObsTestRecording(this._obs)) return
       if (outputPath) this._outputPath = outputPath
+      this._noteRecordState(outputState)
       // STOPPING events can still report active. The stop operation owns state until confirmed.
       if (this._verifyingStart || this._stopInFlight || this._recordingFailure) return
       if (!this._matchOwnedRecording) {
@@ -655,6 +700,7 @@ export class OBSRecorder {
    * select it again. Never adopts any other scene.
    */
   private async _recoverGameplayScene(allowSwitch: boolean): Promise<boolean> {
+    let switched = false
     try {
       const identity = await getUpForgeSceneIdentity(this._obs)
       if (identity) this._registerGameplayScene(identity)
@@ -664,14 +710,31 @@ export class OBSRecorder {
           3000,
           'OBS scene switch timed out',
         )
+        switched = true
       }
     } catch (err) {
+      this._startDiagnostics.scene_switch_error = describeObsError(err).slice(0, 160)
       log.warn('[OBSRecorder] Gameplay scene recovery failed:', err)
     }
-    const ok = await this.isCurrentProgramSceneGameplay()
-    if (ok) log.info('[OBSRecorder] Recovered the UpForge gameplay scene before recording')
+    // OBS applies a program scene change on its UI thread after answering the request, so the
+    // first read can still show the old scene. Give a switch that OBS accepted a moment to land.
+    let ok = await this.isCurrentProgramSceneGameplay()
+    for (let i = 0; !ok && switched && i < OBSRecorder.SCENE_SWITCH_SETTLE_POLLS; i++) {
+      await new Promise((resolve) => setTimeout(resolve, OBSRecorder.SCENE_SWITCH_SETTLE_MS))
+      ok = await this.isCurrentProgramSceneGameplay()
+    }
+    if (ok) {
+      log.info('[OBSRecorder] Recovered the UpForge gameplay scene before recording')
+    } else {
+      const current = await this._getCurrentProgramSceneIdentity()
+      this._startDiagnostics.program_scene_named_upforge = current ? current.sceneName === UPFORGE_SCENE_NAME : null
+    }
     return ok
   }
+
+  /** Re-reads of the program scene after OBS accepted a switch (about 2 s in total). */
+  static readonly SCENE_SWITCH_SETTLE_POLLS = 8
+  static readonly SCENE_SWITCH_SETTLE_MS = 250
 
   /** Fail closed: only the registered UpForge gameplay scene may become a match session. */
   async isCurrentProgramSceneGameplay(): Promise<boolean> {
@@ -1275,12 +1338,21 @@ export class OBSRecorder {
       // Game/window capture only — never desktop (privacy / policy safe when alt-tabbing)
       this._startDiagnostics.stage = 'capture_setup'
       // Anything live (stream, player recording, replay buffer) keeps the player's
-      // profile and scene untouched. Otherwise UpForge uses its own profile and
-      // remembers what to put back once the match output stops.
-      const live = await anyObsOutputActive(this._obs)
+      // profile untouched, and a stream or virtual camera also keeps their scene.
+      // Otherwise UpForge uses its own profile and scene and remembers what to put
+      // back once the match output stops.
+      const liveOutputs = await readObsLiveOutputs(this._obs)
+      const live = isAnyObsOutputLive(liveOutputs)
       checkCancelled()
       const sceneOptions = this.retargetOptionsForGame(game, true)
-      const previousScene = !live && sceneOptions.switchScene !== false
+      // A player's replay buffer must not stop UpForge selecting its gameplay scene: only a
+      // stream, virtual camera or unknown output state keeps the player's scene on screen.
+      const sceneSwitchBlocked = liveOutputsBlockSceneSwitch(liveOutputs)
+      const canSwitchScene = sceneOptions.switchScene !== false && !sceneSwitchBlocked
+      this._startDiagnostics.scene_switch_skipped = sceneOptions.switchScene === false
+        ? 'keep_scene_setting'
+        : sceneSwitchBlocked ? describeLiveObsOutputs(liveOutputs) : null
+      const previousScene = canSwitchScene
         ? await this._currentProgramSceneName()
         : null
       const profile = live ? null : await enterUpForgeObsProfile(this._obs)
@@ -1290,7 +1362,7 @@ export class OBSRecorder {
         sceneName: previousScene,
       })
       checkCancelled()
-      const retargetOptions = { ...sceneOptions, switchScene: !live && sceneOptions.switchScene !== false }
+      const retargetOptions = { ...sceneOptions, switchScene: canSwitchScene }
       try {
         await retargetUpForgeCapture(this._obs, game, retargetOptions)
       } catch (err) {
@@ -1315,9 +1387,9 @@ export class OBSRecorder {
       this._lastCaptureGame = game
       if (
         !(await this.isCurrentProgramSceneGameplay())
-        && !(await this._recoverGameplayScene(!live && sceneOptions.switchScene !== false))
+        && !(await this._recoverGameplayScene(canSwitchScene))
       ) {
-        throw new Error('Switch OBS to the registered UpForge gameplay scene before starting match capture.')
+        throw new Error(wrongGameplaySceneMessage(sceneOptions.switchScene === false, sceneSwitchBlocked ? describeLiveObsOutputs(liveOutputs) : null))
       }
       checkCancelled()
 
@@ -1683,6 +1755,57 @@ export class OBSRecorder {
     if (partialBytes !== null) log.info(`[OBSRecorder] Partial recording kept on disk (${partialBytes} bytes)`)
   }
 
+  private _noteRecordState(state: unknown): void {
+    if (typeof state !== 'string' || !state) return
+    const previous = this._lastRecordState
+    const startedAgain = state === 'OBS_WEBSOCKET_OUTPUT_STARTING' || state === 'OBS_WEBSOCKET_OUTPUT_STARTED'
+    this._lastRecordState = {
+      state,
+      at: Date.now(),
+      sawStopping: !startedAgain && (state === 'OBS_WEBSOCKET_OUTPUT_STOPPING' || previous?.sawStopping === true),
+    }
+  }
+
+  /**
+   * OBS reports the match output inactive while UpForge never asked it to stop. A stopped output
+   * means OBS closed the file, so this is not a stall: finish the file and keep it for the match
+   * end, which analyses the part that was recorded. Returns false when it could not be kept (the
+   * caller then reports the failure as before).
+   */
+  private async _keepRecordingEndedByObs(
+    trail: OutputBytesTrail,
+    fileBytes: number | null,
+    generation: number,
+  ): Promise<boolean> {
+    if (await this._isDriveFull()) return false
+    const freeBytes = this._recordingSaveDir ? await getFreeDiskSpaceIfKnown(this._recordingSaveDir) : null
+    if (generation !== this._progressGeneration || !this._matchOwnedRecording || this._stopInFlight || this._recordingFailure) return true
+    const recordState = this._lastRecordState
+    const stopRequestedInObs = recordState ? recordState.sawStopping : null
+    Object.assign(this._startDiagnostics, {
+      output_stall_kind: 'output_inactive' satisfies OutputStallKind,
+      output_bytes_trail: trail.list(),
+      partial_file_bytes: fileBytes !== null && fileBytes > 0 ? fileBytes : null,
+      obs_record_state: recordState?.state ?? null,
+      obs_record_state_age_ms: recordState ? Math.max(0, Date.now() - recordState.at) : null,
+      obs_stop_requested_in_obs: stopRequestedInObs,
+      free_disk_bytes_at_end: freeBytes,
+    })
+    log.warn(
+      '[OBSRecorder] OBS ended the match recording itself —',
+      stopRequestedInObs ? 'a stop was requested in OBS' : 'without a stop request',
+      `(state ${recordState?.state ?? 'unknown'}) — keeping the file`,
+    )
+    // The output is already stopped, so this sends no StopRecord: it confirms idle, finishes
+    // the file and releases ownership.
+    const outputPath = await this._requestStop(false, true)
+    const kept = outputPath !== null && !this._matchOwnedRecording && !this._recordingFailure
+    if (kept) this._releasedMatchOutputPath = outputPath
+    this._startDiagnostics.obs_ended_file_kept = kept
+    this.onObsEndedRecording?.({ outputPath: kept ? outputPath : null, stopRequestedInObs })
+    return true
+  }
+
   private _startProgressWatch(): void {
     this._stopProgressWatch()
     const generation = this._progressGeneration
@@ -1735,6 +1858,9 @@ export class OBSRecorder {
           output_sample_failed: false,
         })
         if (!status.outputActive || Date.now() - lastProgressAt >= 60_000) {
+          const obsBytes = Number.isFinite(status.outputBytes) ? status.outputBytes : null
+          if (outputActive === false && ((fileBytes ?? 0) > 0 || (obsBytes ?? 0) > 0)
+            && await this._keepRecordingEndedByObs(trail, fileBytes, generation)) return
           await this._failStalledRecording(trail, { outputActive, statusFailed: false, fileBytes })
           await this.stop()
           return

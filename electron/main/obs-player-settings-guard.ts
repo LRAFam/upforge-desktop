@@ -30,22 +30,64 @@ export interface PlayerObsRestore {
   sceneName: string | null
 }
 
-/** True when any OBS output is live. Unknown status counts as live (fail closed). */
-export async function anyObsOutputActive(obs: ObsCaller): Promise<boolean> {
+/** Which OBS outputs are live. `unknown` = the status could not be read (treat as live). */
+export interface ObsLiveOutputs {
+  recording: boolean
+  streaming: boolean
+  replayBuffer: boolean
+  virtualCam: boolean
+  unknown: boolean
+}
+
+export async function readObsLiveOutputs(obs: ObsCaller): Promise<ObsLiveOutputs> {
+  const live: ObsLiveOutputs = { recording: false, streaming: false, replayBuffer: false, virtualCam: false, unknown: false }
   try {
     const outputs = await bounded(readGuidedObsOutputs(obs as never), 'output status')
-    if (outputs.recording || outputs.streaming || outputs.replayBuffer) return true
+    live.recording = outputs.recording
+    live.streaming = outputs.streaming
+    live.replayBuffer = outputs.replayBuffer
   } catch (err) {
     log.warn('[OBS Guard] Could not read OBS output status — leaving OBS settings alone:', err)
-    return true
+    live.unknown = true
+    return live
   }
   try {
     const virtualCam = await bounded(obs.call('GetVirtualCamStatus'), 'virtual camera status') as { outputActive?: boolean }
-    return virtualCam.outputActive === true
+    live.virtualCam = virtualCam.outputActive === true
   } catch {
     // Older OBS builds or no virtual camera output: nothing live there.
-    return false
   }
+  return live
+}
+
+export function isAnyObsOutputLive(live: ObsLiveOutputs): boolean {
+  return live.unknown || live.recording || live.streaming || live.replayBuffer || live.virtualCam
+}
+
+/**
+ * Changing the program scene changes what others see only on a stream or the virtual camera
+ * (and a player's own recording). A running replay buffer just saves the program output, so the
+ * gameplay scene is what it should hold during a match anyway. Unknown status stays hands-off.
+ */
+export function liveOutputsBlockSceneSwitch(live: ObsLiveOutputs): boolean {
+  return live.unknown || live.recording || live.streaming || live.virtualCam
+}
+
+/** Short reason for an error report, e.g. "streaming, virtual camera". */
+export function describeLiveObsOutputs(live: ObsLiveOutputs): string {
+  const parts = [
+    live.unknown && 'output status unknown',
+    live.recording && 'recording',
+    live.streaming && 'streaming',
+    live.virtualCam && 'virtual camera',
+    live.replayBuffer && 'replay buffer',
+  ].filter((part): part is string => typeof part === 'string')
+  return parts.join(', ')
+}
+
+/** True when any OBS output is live. Unknown status counts as live (fail closed). */
+export async function anyObsOutputActive(obs: ObsCaller): Promise<boolean> {
+  return isAnyObsOutputLive(await readObsLiveOutputs(obs))
 }
 
 export async function getCurrentObsProfile(obs: ObsCaller): Promise<{ current: string | null; profiles: string[] }> {
@@ -105,7 +147,10 @@ export async function restorePlayerObsState(
 ): Promise<boolean> {
   if (!restore.profileName && !restore.sceneName) return true
   try {
-    if (await anyObsOutputActive(obs)) return false
+    const live = await readObsLiveOutputs(obs)
+    // The scene may go back while only the player's replay buffer runs (UpForge switched past it
+    // too); the profile cannot change while any output is live.
+    if (liveOutputsBlockSceneSwitch(live) || (restore.profileName && isAnyObsOutputLive(live))) return false
     if (restore.sceneName) {
       const program = await bounded(obs.call('GetCurrentProgramScene'), 'scene status') as { currentProgramSceneName?: string }
       if (program.currentProgramSceneName === gameplaySceneName) {
