@@ -37,6 +37,22 @@ describe('reportReadyNotice', () => {
     expect(reportReadyNotice({ ...base, reason: 'manual', latest: latest() })).toBeNull()
   })
 
+  it('announces the first-ever report from the startup sync when the app is not in front', () => {
+    const first = { ...base, reason: 'startup', firstReport: true, appInFront: false }
+    expect(reportReadyNotice({ ...first, latest: latest() })).toEqual({
+      matchId: 'match-1',
+      title: 'Your first match report is ready',
+      body: 'See what decided your last match.',
+      path: '/report/match-1',
+    })
+  })
+
+  it('stays quiet on startup when the player is already looking at the app or it is not their first report', () => {
+    expect(reportReadyNotice({ ...base, reason: 'startup', firstReport: true, appInFront: true, latest: latest() })).toBeNull()
+    expect(reportReadyNotice({ ...base, reason: 'startup', firstReport: false, appInFront: false, latest: latest() })).toBeNull()
+    expect(reportReadyNotice({ ...base, reason: 'manual', firstReport: true, appInFront: false, latest: latest() })).toBeNull()
+  })
+
   it('stays quiet when the sync made no new report', () => {
     expect(reportReadyNotice({ ...base, latest: null })).toBeNull()
   })

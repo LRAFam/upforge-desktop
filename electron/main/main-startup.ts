@@ -1066,6 +1066,8 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       const root = app.getPath('userData')
       const ownsSession = () => mainProcess.authManager.isAuthenticated() && getActiveUserId() === userId
       try {
+        // No sync recorded yet for this account on this PC: this sync makes their first report.
+        const firstReport = (await readFocusSyncState(root, userId)).newestSyncedStartMs == null
         const res = await syncMatchReports({
           fetchRecent: n => mainProcess.riotLocalApi.fetchRecentMatchTimelines(n),
           post: async body => {
@@ -1091,6 +1093,9 @@ export function createMainStartup(mainProcess: MainStartupContext) {
           latest: res.latest,
           postGameShowing: !!mainProcess.postGameWindow && !mainProcess.postGameWindow.isDestroyed() && mainProcess.postGameWindow.isVisible(),
           announced: announcedReports,
+          firstReport,
+          appInFront: !!mainProcess.mainWindow && !mainProcess.mainWindow.isDestroyed() && mainProcess.mainWindow.isVisible()
+            && mainProcess.mainWindow.isFocused() && !mainProcess.mainWindow.isMinimized(),
         })
         if (notice) {
           announcedReports.add(notice.matchId)

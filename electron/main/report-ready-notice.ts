@@ -14,6 +14,10 @@ export interface ReportReadyInput {
   postGameShowing: boolean
   /** Match ids already announced in this app session. */
   announced: ReadonlySet<string>
+  /** This sync made the player's first report ever (no earlier sync for this account on this PC). */
+  firstReport?: boolean
+  /** The main window is visible and focused: the player is already looking at the app. */
+  appInFront?: boolean
 }
 
 export interface ReportReadyNotice {
@@ -35,14 +39,17 @@ function clip(text: string): string {
 
 /** The notice to show, or null when this sync should stay quiet. */
 export function reportReadyNotice(input: ReportReadyInput): ReportReadyNotice | null {
-  if (!AFTER_MATCH.has(input.reason) || input.postGameShowing) return null
+  // The first report usually comes from the startup sync, often while the app sits in the tray
+  // behind the game: announce that one too, unless the player is already looking at the app.
+  const firstOnStartup = input.reason === 'startup' && input.firstReport === true && input.appInFront === false
+  if ((!AFTER_MATCH.has(input.reason) && !firstOnStartup) || input.postGameShowing) return null
   const matchId = input.latest?.match_id
   if (typeof matchId !== 'string' || !MATCH_ID.test(matchId) || input.announced.has(matchId)) return null
   // Lead with what the coach found when there is a note; otherwise just say the report is there.
   const headline = input.latest?.report?.notes?.headline?.text
   return {
     matchId,
-    title: 'Your match report is ready',
+    title: firstOnStartup ? 'Your first match report is ready' : 'Your match report is ready',
     body: typeof headline === 'string' && headline.trim() ? clip(headline) : 'See what decided your last match.',
     path: `/report/${matchId}`,
   }
