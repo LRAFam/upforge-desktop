@@ -15,7 +15,7 @@ import UfButton from '../UfButton.vue'
 import { deadlockRecordingHero, loadDeadlockHeroesOnce } from '../../../lib/deadlock-hero-names'
 import { deadlockReviewState } from './deadlock-review-row'
 import { gameLogo } from './game-logo'
-import { cloudSaveConfirmText, cloudSavingText, localExpiryLine, matchRowSummary, rowCloudAction, rowOpenAction, rowStateLine } from './match-row'
+import { cloudSaveConfirmText, cloudSavingText, localExpiryLine, matchRowSummary, rowCloudAction, rowOpenAction, rowStateLine, rowStateParts, rowTodoLine } from './match-row'
 import { useArchiveProgress } from '../../../composables/useArchiveProgress'
 import { formatRecordingBytes } from '../../../lib/recording-library'
 import { pendingMatchActionLabel } from '../../../lib/match-lifecycle'
@@ -32,7 +32,7 @@ import type { AnalysisItem } from '../../../env.d.ts'
  * `playedAt` = the match date (earliest known timestamp); falls back to when it was recorded.
  * `analysis`: the joined server analysis; `undefined` while it is still loading (row shows no "No scoreboard" yet).
  */
-const props = defineProps<{ rec: LibraryRecording; busy: boolean; selecting: boolean; selected: boolean; hint: string | null; analysis?: AnalysisItem | null; playedAt?: number }>()
+const props = defineProps<{ rec: LibraryRecording; busy: boolean; selecting: boolean; selected: boolean; hint: string | null; analysis?: AnalysisItem | null; playedAt?: number; insight?: string | null }>()
 const router = useRouter()
 /** Free data report for this match (Valorant, League, Deadlock by match id; CS2 by recording). */
 const reportPath = computed(() => matchReportPath(props.rec.game, (props.rec as { matchId?: string | null }).matchId, props.rec.id))
@@ -56,14 +56,31 @@ function cancelHoverPrefetch() { if (hoverTimer) { clearTimeout(hoverTimer); hov
 onBeforeUnmount(cancelHoverPrefetch)
 const openAction = computed(() => rowOpenAction(props.rec, { unavailable: !!unavailable.value, timeline: canOpenTimeline(props.rec) }))
 const openLabel = computed(() => unavailable.value || openAction.value.label)
+/**
+ * The free Stats report (one headline, focus check, next game, rounds to rewatch) is the best page for a
+ * match without AI coaching, so it is the main button there; the timeline / video becomes a link.
+ */
+const reportPrimary = computed(() => !!reportPath.value && !openAction.value.ai)
 // Coaching finished but not opened yet: the same list that drives the Matches badge.
 const { items: readyItems } = useReadyAnalyses()
 const isNew = computed(() => props.rec.analysisId != null && readyItems.value.some(r => r.analysisId === props.rec.analysisId))
 const status = computed(() => recordingStatusBadge(props.rec).label)
 /** One status line, same shape on every row: where the video is · the analysis ("Video in cloud · Analysed"). */
 const statusText = computed(() => unavailable.value || rowStateLine(status.value, !!props.rec.hasLocalFile, !!(props.rec.archiveId || props.rec.cloudUploaded)))
-/** The next step for a match that needs one, named by what it does ("Run AI coaching", "Retry analysis"). */
+/** The next step for a match that needs one, named by what it does ("Get AI coaching", "Retry analysis"). */
 const nextStepLabel = computed(() => pendingMatchActionLabel(props.rec) ?? 'Next step')
+/** Two short lines instead of one truncated line. */
+const statusParts = computed(() => (unavailable.value ? [unavailable.value] : rowStateParts(statusText.value)))
+/** Rows that need the player say what, so "Action required" never lists rows that look like All. */
+const todoText = computed(() => (!props.rec.cloudOnly && recordingNeedsAttention(props.rec) ? rowTodoLine(pendingMatchActionLabel(props.rec)) : null))
+// Delete sits in a "More" menu, away from the main button (it was one slip from it).
+const moreOpen = ref(false)
+function closeMore() { moreOpen.value = false }
+function onMoreFocusOut(e: FocusEvent) {
+  const wrap = e.currentTarget as HTMLElement | null
+  if (!wrap?.contains(e.relatedTarget as Node | null)) moreOpen.value = false
+}
+function deleteFromMenu() { moreOpen.value = false; emit('delete') }
 const ufScore = computed(() => matchScore(props.analysis))
 /** Local-only recording that auto-delete will remove soon (warned by desktop notification too). */
 const expiryText = computed(() => localExpiryLine(props.rec.localExpiresAt))
@@ -163,6 +180,7 @@ async function startReview() {
     <div class="uf-who-text">
       <span class="uf-t3 uf-trunc uf-map"><img v-if="logo" :src="logo" :alt="recordingGameTitle(rec)" class="uf-logo">{{ mapLabel || recordingGameTitle(rec) }}</span>
       <span class="uf-t4 uf-trunc">{{ [playerLabel, dateText, modeText].filter(Boolean).join(' · ') }}<span v-if="isAlt" class="uf-alt" title="Played on an alt account: coached, not counted for your focus"> · ALT</span></span>
+      <span v-if="insight" class="uf-t4 uf-trunc uf-insight" :title="insight">{{ insight }}</span>
     </div>
     <div class="uf-kda" :title="rowStatsTitle || undefined">
       <template v-if="summary.kda">
@@ -177,8 +195,9 @@ async function startReview() {
       </template>
     </div>
     <div class="uf-status">
-      <span class="uf-t4 uf-trunc" :style="{ color: unavailable ? 'var(--uf-loss)' : 'var(--uf-muted)' }" :title="statusText">{{ statusText }}</span>
+      <span v-for="part in statusParts" :key="part" class="uf-t4 uf-trunc" :style="{ color: unavailable ? 'var(--uf-loss)' : 'var(--uf-muted)' }" :title="statusText">{{ part }}</span>
       <span v-if="hint" class="uf-t4 uf-trunc" style="color: var(--uf-gold)" :title="hint">{{ hint }}</span>
+      <span v-else-if="todoText" class="uf-t4 uf-trunc" style="color: var(--uf-gold)" :title="todoText">{{ todoText }}</span>
       <button v-else-if="cloudAction?.kind === 'keep'" type="button" class="uf-link uf-t4 uf-trunc uf-cloud" :class="{ 'is-warn': cloudAction.warn }" :title="cloudAction.detail ?? 'Keep it in the cloud or download a copy'" @click.stop="keepInCloud">{{ cloudAction.text }}</button>
       <button v-else-if="cloudAction?.kind === 'save'" type="button" class="uf-link uf-t4 uf-trunc uf-cloud" :class="{ 'is-warn': !!expiryText }" :title="expiryText ? `${expiryText} — save to cloud or analyse to keep it. Change auto-delete in Settings → Recording.` : undefined" :disabled="saving || busy" @click.stop="saveToCloud">{{ saving ? 'Saving to cloud…' : expiryText ? `${expiryText} · Save to cloud` : cloudAction.text }}</button>
       <span v-else-if="cloudAction?.kind === 'saving'" class="uf-t4 uf-trunc uf-cloud uf-num" role="status">{{ savingText }}</span>
@@ -189,13 +208,26 @@ async function startReview() {
       <button v-if="review === 'available'" type="button" class="uf-link" :disabled="busy" @click="confirmOpen = true">Review replay</button>
       <span v-else-if="review === 'in_progress'" class="uf-t4">Replay review in progress</span>
       <button v-if="rec.analysisId != null && canWatchRawRecording(rec)" type="button" class="uf-link" title="Watch the recording without the coaching panel" @click="emit('watch')">Watch video</button>
-      <button v-if="reportPath" type="button" class="uf-link" title="Free stats report for this match (no AI)" @click.stop="openReport">Stats report</button>
-      <button type="button" class="uf-btn-secondary uf-open" :class="{ 'uf-open--ai': openAction.ai }" :title="openAction.title" :disabled="!canOpen || busy" @click="emit('open')">
-        <UfIcon :name="openAction.icon" :size="15" /><span v-if="isNew" class="uf-open-new" title="Not opened yet"><span class="uf-sr">New: </span></span>{{ openLabel }}
-      </button>
-      <button v-if="!rec.cloudOnly" type="button" class="uf-del" title="Delete this recording from this PC (asks first)" aria-label="Delete recording" :disabled="busy" @click="emit('delete')">
-        <UfIcon name="trash" :size="15" />
-      </button>
+      <template v-if="reportPrimary">
+        <button v-if="canOpen" type="button" class="uf-link" :title="openAction.title" :disabled="busy" @click="emit('open')">{{ openLabel }}</button>
+        <button type="button" class="uf-btn-secondary uf-open uf-open--report" title="Free stats report for this match: the headline, your focus and rounds to rewatch" @click.stop="openReport">
+          <UfIcon name="progress" :size="15" />Stats report
+        </button>
+      </template>
+      <template v-else>
+        <button v-if="reportPath" type="button" class="uf-link" title="Free stats report for this match (no AI)" @click.stop="openReport">Stats report</button>
+        <button type="button" class="uf-btn-secondary uf-open" :class="{ 'uf-open--ai': openAction.ai }" :title="openAction.title" :disabled="!canOpen || busy" @click="emit('open')">
+          <UfIcon :name="openAction.icon" :size="15" /><span v-if="isNew" class="uf-open-new" title="Not opened yet"><span class="uf-sr">New: </span></span>{{ openLabel }}
+        </button>
+      </template>
+      <span v-if="!rec.cloudOnly" class="uf-more-wrap" @keydown.esc="closeMore" @focusout="onMoreFocusOut">
+        <button type="button" class="uf-more" title="More actions" aria-label="More actions" aria-haspopup="menu" :aria-expanded="moreOpen" :disabled="busy" @click="moreOpen = !moreOpen">
+          <UfIcon name="more" :size="16" />
+        </button>
+        <span v-if="moreOpen" class="uf-more-menu" role="menu">
+          <button type="button" role="menuitem" class="uf-more-del" @click="deleteFromMenu"><UfIcon name="trash" :size="14" />Delete from this PC…</button>
+        </span>
+      </span>
       <span v-else class="uf-del-slot" aria-hidden="true" />
     </div>
     <UfDialog :open="saveOpen" :title="savesPausedMessage && !saveError ? 'Your cloud space is full' : 'Could not save to cloud'" kicker="Cloud storage" :width="440" @close="saveOpen = false">
@@ -275,6 +307,7 @@ async function startReview() {
 .uf-cloud.is-warn { color: var(--uf-gold); }
 .uf-del-slot { width: 36px; height: 36px; flex: none; }
 .uf-open { height: 36px; }
+.uf-open--report { border-color: var(--uf-bone); color: var(--uf-bone); }
 /* AI-coached matches: the coaching is the thing to open, so the button says so and stands out. */
 .uf-open--ai { border-color: var(--uf-red); color: var(--uf-bone); }
 .uf-open--ai :deep(svg) { color: var(--uf-red); }
@@ -284,6 +317,12 @@ async function startReview() {
 .uf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .uf-score .uf-t4 { white-space: nowrap; }
 .uf-open:disabled { opacity: 0.4; cursor: not-allowed; }
-.uf-del { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: none; border: 1px solid var(--uf-line); color: var(--uf-loss); cursor: pointer; }
-.uf-del:hover, .uf-del:focus-visible { border-color: var(--uf-loss); background: rgba(232, 80, 91, 0.08); }
+.uf-insight { color: var(--uf-bone) !important; }
+/* "More" holds Delete, so it can't be hit by a slip from the main button. */
+.uf-more-wrap { position: relative; flex: none; margin-left: 10px; }
+.uf-more { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: none; border: 1px solid transparent; color: var(--uf-muted); cursor: pointer; }
+.uf-more:hover, .uf-more:focus-visible { border-color: var(--uf-line); color: var(--uf-bone); }
+.uf-more-menu { position: absolute; top: 100%; right: 0; z-index: 30; display: grid; min-width: 190px; padding: 4px 0; background: var(--uf-raised); border: 1px solid var(--uf-line-2); }
+.uf-more-del { display: flex; align-items: center; gap: 8px; padding: 10px 14px; text-align: left; background: none; border: 0; color: var(--uf-loss); font: 400 13px/1.4 var(--uf-body); cursor: pointer; white-space: nowrap; }
+.uf-more-del:hover, .uf-more-del:focus-visible { background: rgba(232, 80, 91, 0.08); }
 </style>

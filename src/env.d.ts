@@ -1084,7 +1084,7 @@ declare global {
         onCs2ImportStatus?: (cb: (status: { running: boolean; ok: boolean; imported: number; message: string }) => void) => () => void
         onStartingReportUpdated?: (cb: (game: string) => void) => () => void
         /** Stored match reports, newest first. Ranked only unless `everyQueue` (adds Unrated, Swiftplay…). */
-        listMatchReports: (limit?: number, opts?: { everyQueue?: boolean }) => Promise<{ ok: true; reports: Array<{ match_id: string; played_at: string | null; map: string | null; agent: string | null; won: boolean | null; score: { ally: number; enemy: number } | null; headline: string | null; notes_source: string | null; game_mode?: string | null; queue?: string | null; upforge_score?: number | null }> } | { ok: false; error: string }>
+        listMatchReports: (limit?: number, opts?: { everyQueue?: boolean; before?: string }) => Promise<{ ok: true; reports: Array<{ match_id: string; played_at: string | null; map: string | null; agent: string | null; won: boolean | null; score: { ally: number; enemy: number } | null; headline: string | null; notes_source: string | null; game_mode?: string | null; queue?: string | null; upforge_score?: number | null }> } | { ok: false; error: string }>
         syncFocus: () => Promise<import('./lib/focus').FocusSyncResult | null>
         onFocusUpdated: (cb: (payload: import('./lib/focus').FocusUpdate) => void) => () => void
         refreshDashboard: () => Promise<{ ok: boolean }>

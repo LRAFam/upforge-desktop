@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTacticalIntelBrief, parseCoachingEvidence } from './coaching-brief'
+import { briefLabel, buildTacticalIntelBrief, parseCoachingEvidence, stripScaffoldLabel } from './coaching-brief'
 
 describe('coaching brief evidence', () => {
   it('parses references followed by a callout into clickable evidence', () => {
@@ -26,5 +26,20 @@ describe('coaching brief evidence', () => {
 
     expect(brief.headline).toBe('Review these fights')
     expect(brief.evidence.map(item => item.timeSeconds)).toEqual([641, 988])
+  })
+})
+
+describe('coaching brief copy', () => {
+  it('drops a literal "Demo:" scaffold label from tips and fixes', () => {
+    expect(stripScaffoldLabel('Demo: check one angle before committing to the next')).toBe('Check one angle before committing to the next')
+    expect(stripScaffoldLabel('Demolition was fine')).toBe('Demolition was fine')
+    const brief = buildTacticalIntelBrief('HIGH — You peek wide. Fix: demo: hold one angle.', { improvements: ['Demo: check one angle first', 'Trade your entry'] })
+    expect(brief.fix).toBe('Hold one angle')
+    expect(brief.improvements).toEqual(['Check one angle first', 'Trade your entry'])
+  })
+
+  it('only AI coaching is labelled "AI synthesis"; the heatmap read is match data', () => {
+    expect(briefLabel({ source: 'coaching' })).toBe('AI synthesis')
+    expect(briefLabel({ source: 'heatmap' })).toBe('From your match data')
   })
 })

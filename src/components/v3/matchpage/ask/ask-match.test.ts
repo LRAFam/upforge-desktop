@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CoachHistory } from '../../../../lib/workspace-coach'
-import { answerBlocks, askAnalysisId, askButtonLabel, exhaustedMessage, matchMoment, momentLabel, usageLine, useAskMatch, LOCKED_MESSAGE, type AskMatchApi, type AskMatchContext } from './ask-match'
+import { answerBlocks, askAnalysisId, askButtonLabel, exhaustedMessage, matchMoment, momentLabel, suggestedQuestions, usageLine, useAskMatch, LOCKED_MESSAGE, type AskMatchApi, type AskMatchContext } from './ask-match'
 
 const usage = (o: Partial<CoachHistory['usage']> = {}) => ({ analysis_remaining: 15, daily_remaining: 30, chat_credits: 0, unlimited: false, ...o })
 const history = (o: Partial<CoachHistory> = {}): CoachHistory => ({ items: [], locked: false, usage: usage(), ...o })
@@ -29,9 +29,23 @@ describe('ask-match helpers', () => {
     expect(matchMoment(ctx({ analysisId: null })())).toBeNull()
   })
 
+  it('asks about the whole match unless "This round" is picked', () => {
+    expect(matchMoment(ctx({ scope: 'match' })())).toEqual({ analysis_id: 42, position: 754.6, round: null })
+    expect(matchMoment(ctx({ scope: 'round' })())).toEqual({ analysis_id: 42, position: 754.6, round: 4 })
+  })
+
+  it('suggests questions from the flagged habits first, then general ones (max 4)', () => {
+    const qs = suggestedQuestions(['Untraded deaths', 'Opening deaths', 'Zero-damage rounds'])
+    expect(qs).toHaveLength(4)
+    expect(qs[0]).toBe('Where did untraded deaths cost me rounds this match?')
+    expect(qs[1]).toBe('Where did opening deaths cost me rounds this match?')
+    expect(suggestedQuestions([])).toHaveLength(3)
+    expect(suggestedQuestions(['  ', 'x'.repeat(90)])).toHaveLength(3)
+  })
+
   it('labels the moment with a 1-based round', () => {
     expect(momentLabel({ position: 754.6, round: 4 })).toBe('Round 5 · 12:34')
-    expect(momentLabel({ position: 65, round: null })).toBe('1:05')
+    expect(momentLabel({ position: 65, round: null })).toBe('Whole match')
   })
 
   it('shows the real allowance with correct plurals', () => {

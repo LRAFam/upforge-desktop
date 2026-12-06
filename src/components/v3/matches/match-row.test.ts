@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchRowSummary, relativeTime, rowCloudAction, rowOpenAction, rowStateLine, storageSummary, cloudSaveConfirmText, cloudSavingText } from './match-row'
+import { matchRowSummary, relativeTime, rowCloudAction, rowOpenAction, rowStateLine, rowStateParts, rowTodoLine, storageSummary, cloudSaveConfirmText, cloudSavingText } from './match-row'
 
 describe('matchRowSummary', () => {
   it('uses the final score and stats when present', () => {
@@ -89,7 +89,7 @@ describe('rowCloudAction', () => {
 
 describe('rowOpenAction', () => {
   it('labels coached matches as AI coaching', () => {
-    expect(rowOpenAction({ analysisId: 5 }, { unavailable: false, timeline: true })).toMatchObject({ label: 'AI coaching', ai: true, icon: 'notes' })
+    expect(rowOpenAction({ analysisId: 5 }, { unavailable: false, timeline: true })).toMatchObject({ label: 'Open AI coaching', ai: true, icon: 'notes' })
   })
   it('names what the button opens for recordings without coaching', () => {
     expect(rowOpenAction({ analysisId: null }, { unavailable: false, timeline: true }).label).toBe('Open timeline')
@@ -115,5 +115,24 @@ describe('storageSummary with unrecorded matches', () => {
   it('counts every match shown and says how many were recorded', () => {
     expect(storageSummary({ count: 79, noun: ['match', 'matches'], recorded: 61 })).toBe('79 matches · 61 recorded')
     expect(storageSummary({ count: 3, noun: ['recording', 'recordings'] })).toBe('3 recordings')
+  })
+})
+
+describe('row status lines', () => {
+  it('splits the state into two short lines so it never truncates', () => {
+    expect(rowStateParts(rowStateLine('Ready', true, false))).toEqual(['Video on this PC', 'Not analysed'])
+  })
+  it('says what a row needs', () => {
+    expect(rowTodoLine('Run AI coaching')).toBe('To do: Run AI coaching')
+    expect(rowTodoLine(null)).toBeNull()
+  })
+})
+
+describe('Stats report is the main button for a match without AI coaching', () => {
+  it('row template puts Stats report in the primary button when not coached', async () => {
+    const { readFileSync } = await import('node:fs')
+    const row = readFileSync(new URL('./MatchRowV3.vue', import.meta.url), 'utf8')
+    expect(row).toMatch(/const reportPrimary = computed\(\(\) => !!reportPath\.value && !openAction\.value\.ai\)/)
+    expect(row).toMatch(/class="uf-btn-secondary uf-open uf-open--report"[^>]*>\s*<UfIcon name="progress" :size="15" \/>Stats report/)
   })
 })

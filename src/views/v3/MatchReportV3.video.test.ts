@@ -91,17 +91,17 @@ describe('MatchReportV3: video coaching from the free report', () => {
     const rows = [{ id: 'rec-1', matchId: 'mr3-start', hasLocalFile: true, analysisReadiness: READY }]
     const page = await mountReport({ matchId: 'mr3-start', recordings: rows })
     expect(page.text()).toContain('Video coaching')
-    expect(page.text()).toContain('Upload it and your coach watches it on video. Uses 1 analysis (1 analysis left).')
+    expect(page.text()).toContain('Upload it and the AI coach watches it on video. Uses 1 analysis (1 analysis left).')
     expect(page.trackMatchReport.mock.calls).toEqual([['opened', { game: 'valorant', video: 'start' }]])
     expect(page.analyse).not.toHaveBeenCalled()
 
-    ;(pressable(page.root, 'Get video coaching')!.props.onClick as () => void)()
+    ;(pressable(page.root, 'Get AI coaching')!.props.onClick as () => void)()
     await settle()
     expect(page.analyse.mock.calls).toEqual([['rec-1']])
     expect(page.trackMatchReport.mock.calls[1]).toEqual(['video_clicked', { game: 'valorant', video: 'start' }])
     // Held while the upload gets going: no second button, no plans prompt.
     expect(page.text()).toContain('Sending this match to your coach…')
-    expect(pressable(page.root, 'Get video coaching')).toBeUndefined()
+    expect(pressable(page.root, 'Get AI coaching')).toBeUndefined()
 
     // The recording reports the upload, then the finished analysis.
     Object.assign(rows[0]!, { pipelineStatus: 'uploading' })
@@ -111,8 +111,8 @@ describe('MatchReportV3: video coaching from the free report', () => {
     Object.assign(rows[0]!, { pipelineStatus: undefined, analysisId: 42 })
     page.listeners['recordings:updated']!()
     await settle()
-    expect(page.text()).toContain('Your coach watched this match on video.')
-    expect(pressable(page.root, 'Open video coaching')).toBeDefined()
+    expect(page.text()).toContain('The AI coach watched this match on video.')
+    expect(pressable(page.root, 'Open AI coaching')).toBeDefined()
   })
 
   it('shows the app’s reason instead of a button when it refuses to start', async () => {
@@ -122,7 +122,7 @@ describe('MatchReportV3: video coaching from the free report', () => {
       recordings: rows,
       analyse: async () => ({ error: 'Still getting Riot match data.', code: 'not_ready' }),
     })
-    ;(pressable(page.root, 'Get video coaching')!.props.onClick as () => void)()
+    ;(pressable(page.root, 'Get AI coaching')!.props.onClick as () => void)()
     await settle()
     expect(page.text()).toContain('Still getting Riot match data.')
     expect(page.text()).not.toContain('Sending this match to your coach…')
@@ -135,8 +135,8 @@ describe('MatchReportV3: video coaching from the free report', () => {
       recordings: rows,
       user: { tier: 'free', is_admin: false, analysis_stats: { total: 1, limit: 1 } },
     })
-    expect(page.text()).toContain('Your plan has no video analyses left.')
-    expect(pressable(page.root, 'Get video coaching')).toBeUndefined()
+    expect(page.text()).toContain('Your plan has no analyses left.')
+    expect(pressable(page.root, 'Get AI coaching')).toBeUndefined()
     ;(pressable(page.root, 'See plans')!.props.onClick as () => void)()
     await settle()
     expect(page.analyse).not.toHaveBeenCalled()
@@ -149,7 +149,7 @@ describe('MatchReportV3: video coaching from the free report', () => {
     const rows = [{ id: 'rec-1', matchId: 'mr3-wait', hasLocalFile: true, analysisReadiness: { ready: false, state: 'syncing', message, duelMomentCount: 0 } }]
     const page = await mountReport({ matchId: 'mr3-wait', recordings: rows })
     expect(page.text()).toContain(message)
-    expect(pressable(page.root, 'Get video coaching')).toBeUndefined()
+    expect(pressable(page.root, 'Get AI coaching')).toBeUndefined()
   })
 
   it('links "Rounds to rewatch" to the recording at that round, without starting an AI round review', async () => {

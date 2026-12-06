@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { coachLine, coachReplied, firstDeathEvent, firstDeathRounds, matchResult, NOTES_TAB_LABEL, roundsForLine, showRoundRecord, sideTab, statsOnlyNotice } from './match-page-v3'
+import { coachLine, coachReplied, firstDeathEvent, firstDeathRounds, matchResult, NOTES_TAB_LABEL, roundsForLine, showRoundRecord, sideTab, statsOnlyNotice, VIDEO_TAB_LABEL } from './match-page-v3'
+import { matchLoadingLine, videoTimeLoading } from './loading-copy'
 
 const rounds = [
   { roundNumber: 0, won: true },
@@ -101,5 +102,25 @@ describe('audit fixes (2 Nov)', () => {
     expect(showRoundRecord(null, { wins: 13, losses: 10 })).toBe(true)
     expect(showRoundRecord({ ally: 13, enemy: 10 }, { wins: 12, losses: 10 })).toBe(true)
     expect(showRoundRecord({ ally: 13, enemy: 10 }, null)).toBe(false)
+  })
+})
+
+describe('match page naming and loading copy', () => {
+  it('calls the video tab "Video" (Replay is the 2D round replay)', () => {
+    expect(VIDEO_TAB_LABEL).toBe('Video')
+  })
+  it('shows a progress line that moves on while the match loads', () => {
+    expect(matchLoadingLine(0, false)).toBe('Loading the match…')
+    expect(matchLoadingLine(3000, true)).toBe('Getting the cloud recording…')
+    expect(matchLoadingLine(3000, false)).toBe('Reading the match timeline…')
+    expect(matchLoadingLine(8000, false)).toMatch(/Lining up/)
+    expect(matchLoadingLine(20000, true)).toMatch(/Still loading/)
+  })
+  it('says the video is loading until it knows its length (no "0:00 / --:--")', () => {
+    expect(videoTimeLoading(true, 0, null)).toBe(true)
+    expect(videoTimeLoading(true, NaN, null)).toBe(true)
+    expect(videoTimeLoading(true, 1800, null)).toBe(false)
+    expect(videoTimeLoading(false, 0, null)).toBe(false)
+    expect(videoTimeLoading(true, 0, 'Cloud video failed to load')).toBe(false)
   })
 })

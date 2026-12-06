@@ -19,8 +19,12 @@ describe('match review controls have one main entry point each', () => {
     expect(body).toMatch(/Full screen \(F\)/)
   })
   it('has no second Shortcuts button under the video', () => {
-    const v3Transport = body.slice(body.indexOf('<div class="vb3-transport">'), body.indexOf('<VodEventTimingControl v-if="recordingId && timeline && !theaterMode" />'))
+    const v3Transport = body.slice(body.indexOf('<div class="vb3-transport">'), body.indexOf('<template v-else>', body.indexOf('<div class="vb3-transport">')))
     expect(v3Transport).not.toMatch(/>Shortcuts</)
+  })
+  it('keeps Event timing under the video behind a toggle, never shown twice with Map intel', () => {
+    expect(body).toMatch(/<VodEventTimingControl v-if="eventTimingOpen && recordingId && timeline && !theaterMode && !spatialMapVisible" \/>/)
+    expect(body).toMatch(/@click="eventTimingOpen = !eventTimingOpen">Event timing</)
   })
   it('names the map panel the same everywhere and calls the video overlay the minimap', () => {
     expect(header).toMatch(/label: MAP_TAB_LABEL/)

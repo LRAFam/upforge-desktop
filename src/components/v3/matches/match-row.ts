@@ -1,3 +1,4 @@
+import { OPEN_AI_COACHING } from '../../../lib/analyse-labels'
 import type { AnalysisItem, PendingRecording } from '../../../env.d.ts'
 
 export interface MatchRowSummary {
@@ -65,6 +66,22 @@ const ANALYSIS_WORDS: Record<string, string> = {
 export function rowStateLine(badge: string, hasLocalFile: boolean, inCloud: boolean): string {
   const capture = storageLine(hasLocalFile, inCloud) || 'No video'
   return `${capture} · ${ANALYSIS_WORDS[badge] ?? 'Not analysed'}`
+}
+
+/**
+ * The state line split into its two facts, one per line, so the narrow status column never truncates
+ * ("Video on this PC · Not …" on every row).
+ */
+export function rowStateParts(line: string): string[] {
+  return line.split(' · ').map(p => p.trim()).filter(Boolean)
+}
+
+/**
+ * What a row that needs the player must have done, said plainly ("To do: Get AI coaching"). The Action
+ * required filter used to list rows that looked the same as All. null when nothing is needed.
+ */
+export function rowTodoLine(actionLabel: string | null): string | null {
+  return actionLabel ? `To do: ${actionLabel}` : null
 }
 
 /** "Deletes from this PC in 3 days" for a local-only recording auto-delete will remove, or null. */
@@ -137,7 +154,7 @@ export function rowOpenAction(rec: { analysisId?: number | null; cloudOnly?: boo
   label: string; icon: 'notes' | 'map' | 'play'; ai: boolean; title: string
 } {
   if (!opts.unavailable && rec.analysisId != null) {
-    return { label: 'AI coaching', icon: 'notes', ai: true, title: 'Read what the AI coach said about this match' }
+    return { label: OPEN_AI_COACHING, icon: 'notes', ai: true, title: 'Read what the AI coach said about this match' }
   }
   const review = opts.unavailable || rec.cloudOnly || opts.timeline
   return review

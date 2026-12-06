@@ -33,7 +33,7 @@ async function load() {
     const result = await window.api.personalReview.get(source.value)
     if (current !== generation) return
     if (!result.ok) { error.value = result.error; return }
-    if (!validPersonalReview(result.data) || JSON.stringify(result.data.source) !== JSON.stringify(source.value)) { error.value = 'Personal notes could not be verified.'; return }
+    if (!validPersonalReview(result.data) || JSON.stringify(result.data.source) !== JSON.stringify(source.value)) { error.value = 'Your personal notes didn’t load. Try again.'; return }
     saved.value = result.data; hydrateCheckIn(); focus.value = result.data.focus; text.value = ''; pending.value = null; anchor.value = null
   } catch { if (current === generation) error.value = 'Personal notes are unavailable on this version. Your draft stays here.' }
   finally { if (current === generation) loading.value = false }
@@ -73,7 +73,7 @@ onBeforeUnmount(() => { generation++; cleanups.forEach(fn => fn()) })
       <button class="reload-button" type="button" :disabled="busy || loading" @click="load" aria-label="Reload saved review">Reload</button>
     </header>
     <p class="review-intro">Capture a moment. Take one lesson into your next match.</p>
-    <div v-if="error" role="alert" class="review-message review-message--error">{{ error }}</div>
+    <div v-if="error" role="alert" class="review-message review-message--error">{{ error }} <button v-if="!saved && !loading && source" type="button" class="text-button" @click="load">Try again</button></div>
     <p v-if="loading" role="status" class="review-loading">Loading your saved review…</p>
     <template v-if="saved">
       <details v-if="previousFocus" class="focus-check-in" :open="!saved.focusCheckIn">

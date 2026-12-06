@@ -9,7 +9,14 @@ import { coachAccessState, coachQuestionPayload, validCoachHistory, type CoachHi
 import type { NotebookResult } from '../../../../lib/review-notebook'
 import type { PurchaseConsentBody } from '../../../../lib/purchase-consent'
 
-export interface AskMatchContext { analysisId: number | null; position: number; round: number | null }
+/**
+ * What the question is about. "match" (the panel's default) sends no round, so the coach answers from the
+ * whole match's facts; "round" sends the round playing now. A question used to be silently scoped to the
+ * round on screen ("2 untraded deaths?" → "I can only confirm one").
+ */
+export type AskScope = 'match' | 'round'
+
+export interface AskMatchContext { analysisId: number | null; position: number; round: number | null; scope?: AskScope }
 
 export interface AskMatchApi {
   history: (id: number) => Promise<NotebookResult<CoachHistory>>
@@ -30,7 +37,7 @@ export function askAnalysisId(value: unknown): number | null {
 export function matchMoment(ctx: AskMatchContext): CoachMoment | null {
   if (!ctx.analysisId) return null
   const position = Number.isFinite(ctx.position) && ctx.position >= 0 ? Math.min(ctx.position, 86400) : 0
-  const round = ctx.round !== null && Number.isInteger(ctx.round) && ctx.round >= 0 && ctx.round <= 99 ? ctx.round : null
+  const round = ctx.scope !== 'match' && ctx.round !== null && Number.isInteger(ctx.round) && ctx.round >= 0 && ctx.round <= 99 ? ctx.round : null
   return { analysis_id: ctx.analysisId, position, round }
 }
 
@@ -38,8 +45,32 @@ export function stamp(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`
 }
 
+/** No round = the coach answered from the whole match, so the label says so (not a bare video time). */
 export function momentLabel(moment: Pick<CoachMoment, 'position' | 'round'>): string {
-  return moment.round === null ? stamp(moment.position) : `Round ${moment.round + 1} · ${stamp(moment.position)}`
+  return moment.round === null ? 'Whole match' : `Round ${moment.round + 1} · ${stamp(moment.position)}`
+}
+
+const GENERAL_QUESTIONS = [
+  'What cost us the most rounds this match?',
+  'Which rounds should I rewatch first, and what should I look for?',
+  'What is one thing to do differently next game?',
+]
+
+/**
+ * Up to 4 starter questions: the match's flagged habits first ("Untraded deaths" → "Where did untraded
+ * deaths cost me rounds this match?"), then general ones. Clicking one fills the box; nothing is sent.
+ */
+export function suggestedQuestions(habitTitles: readonly string[], max = 4): string[] {
+  const out: string[] = []
+  for (const raw of habitTitles) {
+    const title = raw.trim().replace(/[.!?]+$/, '')
+    if (!title || title.length > 80) continue
+    const q = `Where did ${title.charAt(0).toLowerCase()}${title.slice(1)} cost me rounds this match?`
+    if (!out.includes(q)) out.push(q)
+    if (out.length >= 2) break
+  }
+  for (const q of GENERAL_QUESTIONS) { if (out.length >= max) break; out.push(q) }
+  return out.slice(0, max)
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`

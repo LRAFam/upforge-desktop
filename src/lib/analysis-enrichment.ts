@@ -103,12 +103,36 @@ export function extractSpatialFromAnalysisPayload(
   return null
 }
 
-function parseTimingComparisons(raw: unknown): TimingComparisonRow[] {
+/** "1:05" → 65; anything else → null. */
+function clockSeconds(label: unknown): number | null {
+  if (typeof label !== 'string') return null
+  const m = label.trim().match(/^(\d{1,2}):(\d{2})$/)
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null
+}
+
+/** No plant lands this early in a round (barriers + walking to site): such a value is missing data, not tempo. */
+const MIN_PLANT_SECONDS = 10
+
+/**
+ * The player's own time for a comparison, or null when it is missing or impossible. A missing value used to
+ * read as "You 0:00 … Fast plant, good tempo": praise built from no data.
+ */
+function playerSecondsOf(row: Record<string, unknown>): number | null {
+  const sec = typeof row.player_seconds === 'number' && Number.isFinite(row.player_seconds)
+    ? row.player_seconds
+    : clockSeconds(row.player_label)
+  if (sec == null || sec <= 0) return null
+  if (row.type === 'plant' && sec < MIN_PLANT_SECONDS) return null
+  return sec
+}
+
+export function parseTimingComparisons(raw: unknown): TimingComparisonRow[] {
   if (!Array.isArray(raw)) return []
   const out: TimingComparisonRow[] = []
   for (const item of raw) {
     const row = asRecord(item)
     if (!row || typeof row.label !== 'string') continue
+    if (playerSecondsOf(row) == null || typeof row.difference_seconds !== 'number') continue
     out.push({
       id: typeof row.id === 'string' ? row.id : `timing-${out.length}`,
       type: typeof row.type === 'string' ? row.type : 'timing',

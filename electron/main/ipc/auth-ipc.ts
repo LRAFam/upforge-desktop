@@ -26,6 +26,7 @@ import { timelineDeathsForVod, timelineKillsForVod } from '../recording-sync'
 import type { MatchData } from '../riot-types'
 import { applyLayoutForRoute } from '../window-layouts'
 import { parseDesktopOnboardingCampaignState } from '../../../src/lib/desktop-onboarding-campaign'
+import { analysisMatchMs } from '../../../src/lib/analysis-match-date'
 import { getLatestNotifications, markNotificationReadById, markAllNotificationsRead } from '../coach-notification-poller'
 
 export function setupAuthHandlers(
@@ -358,7 +359,8 @@ export function setupAuthHandlers(
         agent: analysis.agent ?? md.agent ?? null,
         game,
         gameMode: md.gameMode ?? md.game_mode ?? null,
-        recordedAt: new Date(analysis.created_at).getTime(),
+        // The match date, not when the analysis was created (a late match was dated the next day).
+        recordedAt: analysisMatchMs(analysis.played_at, md.startTime, analysis.created_at),
         kills: timelineKillsForVod(timelineForSync),
         deaths: timelineDeathsForVod(timelineForSync),
         roundSummaries: timelineForSync.roundSummaries ?? [],

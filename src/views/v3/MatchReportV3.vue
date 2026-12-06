@@ -41,7 +41,7 @@ import { numbersView, roundCells } from '../../components/v3/coach-flow/coach-vi
 import { momentsLine, notesLine, type CoachAllowances, type LiveMoment, type LiveUpdate } from '../../lib/coach-allowances'
 import type { PendingRecording, ProfileData } from '../../env.d.ts'
 import {
-  firstReportView, pickReportRecording, reportAllowanceLabel, reportVideoAction, reportVideoCopy, reportWatchQuery,
+  analysesUncapped, firstReportView, pickReportRecording, reportAllowanceLabel, reportVideoAction, reportVideoCopy, reportWatchQuery,
 } from '../../lib/report-video'
 import { hasAnalysisQuotaRemaining } from '../../lib/tier-features'
 import { openAnalysisVodReview } from '../../lib/open-vod-review'
@@ -260,7 +260,7 @@ const videoAction = computed(() => reportVideoAction(recording.value, {
   quotaLeft: quotaLeft.value,
   justStarted: !!recording.value && startedId.value === recording.value.id,
 }))
-const videoCopy = computed(() => reportVideoCopy(videoAction.value, reportAllowanceLabel(profileUser.value?.analysis_stats)))
+const videoCopy = computed(() => reportVideoCopy(videoAction.value, reportAllowanceLabel(profileUser.value?.analysis_stats), analysesUncapped(profileUser.value?.analysis_stats)))
 function trackReport(kind: 'opened' | 'video_clicked'): void {
   void window.api?.funnel?.trackMatchReport?.(kind, { game: game.value, video: videoAction.value.kind, ...(game.value === 'cs2' ? { result_id: matchId.value } : {}) })?.catch(() => {})
 }
