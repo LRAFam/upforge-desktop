@@ -32,7 +32,14 @@ const {
   dismissMacPreviewBanner,
   profile,
   router,
+  primaryGame,
 } = useDashboard()
+
+/** "Not recorded" is about one game's match: only on that game's tab (no Valorant notice on CS2). */
+const skippedNoticeShown = computed(() => {
+  const n = skippedMatchNotice.value
+  return !!n && (!n.game || n.game === primaryGame.value)
+})
 
 /** Stats-based UpForge score when the API has it; else the coach's rating out of 10. */
 const toastScore = computed(() => analysisCompleteToast.value
@@ -79,7 +86,7 @@ function dismissWarning() {
       </div>
     </div>
 
-    <div v-if="skippedMatchNotice" class="uf-banner" role="status">
+    <div v-if="skippedNoticeShown && skippedMatchNotice" class="uf-banner" role="status">
       <span class="uf-banner-dot is-gold" aria-hidden="true" />
       <p class="uf-banner-text" style="margin: 0"><span class="uf-banner-main">{{ skippedMatchNotice.message }}</span></p>
       <div class="uf-banner-actions">

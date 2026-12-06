@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MATCHES_PER_RUN, RETRY_AFTER_MS, ValorantReplaySync, type ReplayMatch, type ReplaySyncDeps, type ReplaySyncState } from './valorant-replay-sync'
+import { MATCHES_PER_RUN, RETRY_AFTER_MS, ValorantReplaySync, describeReplaySyncError, summarizeReplaySync, type ReplayMatch, type ReplaySyncDeps, type ReplaySyncState } from './valorant-replay-sync'
 
 const NOW = 1_800_000_000_000
 const comp = (id: string, agoMin = 30, queueId = 'competitive'): ReplayMatch => ({ matchId: id, gameStartTimeMs: NOW - agoMin * 60_000, queueId })
@@ -76,5 +76,46 @@ describe('ValorantReplaySync', () => {
       report: async () => { throw new Error('offline') }, now: () => t })
     for (let i = 0; i < 4; i++) { await sync.run(); t += RETRY_AFTER_MS }
     expect(state().m1.status).toBe('failed')
+  })
+})
+
+describe('replay sync status for the user', () => {
+  it('says why a run could not reach Riot', async () => {
+    const { sync } = setup({ listRecentMatches: async () => null, authProblem: () => 'riot_signed_out' })
+    expect((await sync.run()).reason).toBe('riot_signed_out')
+    expect(sync.summary()).toMatchObject({ health: 'waiting', lastError: 'riot_signed_out', message: expect.stringContaining('Sign in to the Riot Client') })
+  })
+
+  it('separates a match-history error from a closed Riot Client', async () => {
+    const { sync } = setup({ listRecentMatches: async () => null, authProblem: () => null })
+    expect((await sync.run()).reason).toBe('match_history_unavailable')
+    expect(sync.summary().health).toBe('waiting')
+  })
+
+  it('reports ok with the last upload after a good run', async () => {
+    const { sync } = setup()
+    await sync.run()
+    expect(sync.summary()).toMatchObject({ health: 'ok', lastUploadMs: NOW, uploadedThisWeek: 1, lastError: null })
+  })
+
+  it('flags failing when replays failed after the last upload (not just one missing replay)', () => {
+    const state: ReplaySyncState = {
+      a: { status: 'uploaded', attempts: 1, lastTryMs: NOW - 3_600_000 },
+      b: { status: 'failed', attempts: 4, lastTryMs: NOW - 60_000, error: 'summary_http_400' },
+    }
+    expect(summarizeReplaySync({ enabled: true, state, lastRun: null, now: NOW })).toMatchObject({ health: 'failing', lastError: 'summary_http_400' })
+    state.b.error = 'no_replay'
+    expect(summarizeReplaySync({ enabled: true, state, lastRun: null, now: NOW }).health).toBe('ok')
+  })
+
+  it('is off when switched off and idle before any replay', () => {
+    expect(summarizeReplaySync({ enabled: false, state: {}, lastRun: null, now: NOW }).health).toBe('off')
+    expect(summarizeReplaySync({ enabled: true, state: {}, lastRun: null, now: NOW }).health).toBe('idle')
+  })
+
+  it('every error code gets a plain sentence', () => {
+    for (const code of ['riot_client_not_ready', 'riot_signed_out', 'no_replay', 'upload:presign_http_429', 'summary_http_400', 'x']) {
+      expect(describeReplaySyncError(code)).toMatch(/\.$/)
+    }
   })
 })

@@ -8,6 +8,7 @@ import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
 import SettingsStatusStrip from './SettingsStatusStrip.vue'
 import SettingsToggle from './SettingsToggle.vue'
+import ValorantReplaySyncStatus from './ValorantReplaySyncStatus.vue'
 import type { StatusItem } from './SettingsStatusStrip.vue'
 import SettingsFreeUpSpace from './SettingsFreeUpSpace.vue'
 import { diskFreeDetail, localBudgetStatus, localStorageLine, obsVersionLabel, shortcutKeyParts, untrackedCountdownLine } from '../v3/settings/settings-display'
@@ -192,6 +193,7 @@ const statusItems = computed<StatusItem[]>(() => {
         <SettingsToggle label="Record full match VODs" :on="settings.fullMatchRecording !== false" @click="toggleFullMatchRecording()" />
       </SettingsRow>
       <SettingsRow label="Use VALORANT match replays" hint="After a match, UpForge downloads the match replay from Riot (like the in-game Replay button) and uploads it so coaching can see every player's movement and utility. Competitive, Unrated, Swiftplay and Premier.">
+        <template #below><ValorantReplaySyncStatus :enabled="settings.valorantReplayUpload !== false" /></template>
         <SettingsToggle label="Use VALORANT match replays" :on="settings.valorantReplayUpload !== false" @click="settings.valorantReplayUpload = settings.valorantReplayUpload === false; debouncedSave()" />
       </SettingsRow>
     </SettingsSection>

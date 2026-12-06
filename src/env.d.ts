@@ -1285,6 +1285,8 @@ declare global {
           | { ok: true; status: 'parsed'; compact: import('./lib/replay-viewer').CompactReplay }
           | { ok: false; status: string; error?: string }
         >
+        syncStatus: () => Promise<import('../electron/main/valorant-replay-sync').ReplaySyncSummary>
+        syncNow: () => Promise<import('../electron/main/valorant-replay-sync').ReplaySyncSummary>
       }
       dev: {
         simulateGame: (game?: string, durationMs?: number) => Promise<{ ok: boolean }>
@@ -1316,6 +1318,7 @@ declare global {
             playerTag: string | null
             accessTokenPresent: boolean
             entitlementsTokenPresent: boolean
+            lastAuthAttempt?: { at: number; ok: boolean; error?: string } | null
             clientVersion: string
             matchDataActive: boolean
             currentMatchId: string | null

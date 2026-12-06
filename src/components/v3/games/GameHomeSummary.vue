@@ -9,7 +9,7 @@ import GameMark from './GameMark.vue'
 import UfSkeleton from '../UfSkeleton.vue'
 import { getDeadlockRankIconUrl } from '../../../lib/deadlock'
 import { getFaceitLevelIconUrl } from '../../../lib/cs2'
-import { cs2MapRows, cs2Stats, deadlockHeroRecord, deadlockRankCaption, deadlockStats, lolStats, lolSummary, type DemoGame } from './game-data'
+import { cs2MapRows, cs2Stats, deadlockHeroRecord, deadlockRankCaption, deadlockRecentRecord, deadlockStats, lolStats, lolSummary, type DemoGame } from './game-data'
 import type { GameData } from './useGameData'
 import { focusSlots } from '../../../lib/focus'
 import { lolFocusHeadline, lolFocusSubline } from '../../../lib/lol-focus'
@@ -28,7 +28,10 @@ const lolSlots = computed(() => (lolFocus.value ? focusSlots(lolFocus.value) : [
 
 const stats = computed(() => {
   if (props.game === 'cs2') return cs2Stats(props.data.cs2.profile, props.data.cs2.faceit)
-  if (props.game === 'deadlock') return deadlockStats(props.data.deadlock.stats)
+  if (props.game === 'deadlock') {
+    const totals = deadlockStats(props.data.deadlock.stats)
+    return totals.length ? totals : deadlockRecentRecord(props.data.deadlock.stats, deadlockMatchWon)
+  }
   return lolStats(lolSummary(props.data.lol.matches))
 })
 const rank = computed(() => {

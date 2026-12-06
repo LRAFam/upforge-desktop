@@ -7,7 +7,10 @@ import { newestPlayedFirst } from '../../lib/match-stats'
  * UI v3 Home (Coach) — board 4. Reading order: last match score → the coach's sentence →
  * one red action → recent form → focus → evidence. Real data only; honest empty states.
  */
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { readCache, writeCache } from '../../lib/stale-cache'
+import type { MatchReportRow } from '../../components/v3/matches/report-rows'
+import { REPORT_ROW_ID, heroInsightMatch, heroRow, recentRows, type RecentRow } from '../../components/v3/home/synced-home'
 import { useRouter } from 'vue-router'
 import { useDashboard } from '../../composables/useDashboard'
 import HomePregameV3 from '../../components/v3/home/HomePregameV3.vue'
@@ -41,7 +44,7 @@ import {
   analysedThisWeek,
   homeVerdictGame,
   liveStatus,
-  PRIMARY_LABEL, agentFullPortrait, analysedMatch, coachLine, dedupeByMatch, formSquareLabel, heroMetaParts, heroMismatchNote, heroScore, homeMapLabel, homeStateNote,
+  PRIMARY_LABEL, agentFullPortrait, coachLine, dedupeByMatch, formSquareLabel, heroMetaParts, heroMismatchNote, heroScore, homeMapLabel, homeStateNote,
   insightMatch, matchTime, pickPrimaryAction, recentWhen, resultTone, resultWord, shortDate, syncedMatch,
 } from '../../components/v3/home/home-v3'
 import upforgeIcon from '../../assets/upforge-icon.webp'
@@ -75,8 +78,35 @@ const gd = useGameData(d.primaryGame)
 const demoGame = computed<DemoGame | null>(() => (d.isValorant.value ? null : d.primaryGame.value as DemoGame))
 const gameSetupShown = computed(() => !!demoGame.value && gd.loaded.value && !gd.error.value && gd.setup.value?.ready === false)
 
-const last = computed(() => matches.value[0] ?? null)
-const recent = computed(() => matches.value.slice(0, 4))
+// Valorant: every synced match has a free report. The hero is the newest synced match (the one the
+// coach line and rounds describe) when it is newer than the newest analysis; Recent lists both.
+const REPORTS_KEY = 'home:valorant-reports'
+const reports = ref<MatchReportRow[]>(readCache<MatchReportRow[]>(REPORTS_KEY)?.value ?? [])
+async function loadReports(): Promise<void> {
+  if (!d.isValorant.value) return
+  const res = await window.api?.app?.listMatchReports?.(10).catch(() => null)
+  if (res?.ok) {
+    reports.value = res.reports
+    writeCache(REPORTS_KEY, res.reports)
+  }
+}
+let stopReports: (() => void) | null = null
+onMounted(() => {
+  void loadReports()
+  // A new report lands a couple of minutes after each match.
+  stopReports = window.api?.app?.onFocusUpdated?.(() => { void loadReports() }) ?? null
+})
+onBeforeUnmount(() => { stopReports?.() })
+watch(() => d.primaryGame.value, () => { void loadReports() })
+const syncedReports = computed(() => (d.isValorant.value ? reports.value : []))
+
+const last = computed(() => heroRow(matches.value, syncedReports.value))
+const lastIsReport = computed(() => last.value?.id === REPORT_ROW_ID)
+const recent = computed<RecentRow[]>(() => recentRows(matches.value, syncedReports.value, 4))
+function openRecent(r: RecentRow): void {
+  if (r.analysis) void d.openAnalysisRow(r.analysis)
+  else if (r.matchId) router.push(`/report/${r.matchId}`).catch(() => {})
+}
 const mapLabel = (map: string | null | undefined) => homeMapLabel(d.primaryGame.value, map, formatMapLabel)
 const score = computed(() => heroScore(last.value))
 const tone = computed(() => resultTone(last.value?.won))
@@ -86,7 +116,9 @@ const heroAgent = computed(() => (d.isValorant.value ? agentFullPortrait(getAgen
 const heroMeta = computed(() => {
   const a = last.value
   if (!a) return ''
-  return heroMetaParts(d.primaryGame.value, a, mapLabel(a.map), d.formatMode).join(' · ')
+  const parts = heroMetaParts(d.primaryGame.value, a, mapLabel(a.map), d.formatMode)
+  if (lastIsReport.value) parts.push('Not analysed')
+  return parts.join(' · ')
 })
 const heroStats = computed(() => {
   const a = last.value
@@ -101,13 +133,13 @@ const heroStats = computed(() => {
 
 // The AI verdict of the hero match ("what decided it"). Valorant only (homeVerdictGame).
 const verdictGame = computed(() => homeVerdictGame(d.primaryGame.value))
-const lastVerdict = computed(() => (last.value && verdictGame.value ? d.coachingVerdicts.value[last.value.id] : undefined))
+const lastVerdict = computed(() => (last.value && !lastIsReport.value && verdictGame.value ? d.coachingVerdicts.value[last.value.id] : undefined))
 const coach = computed(() => coachLine(focusLatest.value, d.lastInsight.value, last.value
   ? { verdict: lastVerdict.value ?? null }
   : null))
 // Which match each insight describes: the hero is the last analysed match; a focus note and its
 // rounds come from the last synced Riot match, which can be newer and not analysed yet.
-const heroMatch = computed(() => analysedMatch(last.value, m => mapLabel(m)))
+const heroMatch = computed(() => heroInsightMatch(last.value, m => mapLabel(m)))
 const focusMatch = computed(() => syncedMatch(focusLatest.value, matches.value, m => mapLabel(m)))
 const coachMatch = computed(() => {
   const src = coach.value?.source
@@ -121,7 +153,7 @@ const stateNote = computed(() => (homeLoading.value ? null : homeStateNote(d.das
 const coachPending = computed(() => {
   if (!coach.value) return homeLoading.value || (d.isValorant.value && !focusAnswered.value)
   // First load: wait for the match verdict instead of drawing the fallback and swapping it.
-  return coach.value.source === 'last_match' && verdictGame.value && lastVerdict.value === undefined && d.coachingSnippetsLoading.value
+  return coach.value.source === 'last_match' && !lastIsReport.value && verdictGame.value && lastVerdict.value === undefined && d.coachingSnippetsLoading.value
 })
 const primary = computed(() => pickPrimaryAction({
   hasMatch: !!last.value, obsConnected: d.status.value.obsConnected, isValorant: d.isValorant.value,
@@ -197,7 +229,8 @@ const nextSteps = computed(() => [
 ])
 
 async function runPrimary() {
-  if (primary.value === 'open_last_match' && last.value) await d.openAnalysisRow(last.value)
+  if (primary.value === 'open_last_match' && last.value && lastIsReport.value) await router.push(`/report/${last.value.match_id}`).catch(() => {})
+  else if (primary.value === 'open_last_match' && last.value) await d.openAnalysisRow(last.value)
   else if (primary.value === 'setup_recording') await d.router.push('/settings?tab=recording')
   else await window.api.app.syncFocus?.()
 }
@@ -307,7 +340,7 @@ async function runPrimary() {
         </section>
         <section v-else-if="formStats.length" class="home3-form uf-rise uf-d4s" aria-label="Recent form">
           <div class="home3-form-head">
-            <p class="uf-label">Recent form</p>
+            <p class="uf-label">Form · analysed matches</p>
             <ol class="home3-wl" aria-label="Results, newest first">
               <li v-for="sq in formSquares" :key="sq.key" :class="sq.cls" :title="sq.label" :aria-label="sq.label" />
             </ol>
@@ -360,13 +393,13 @@ async function runPrimary() {
               <UfSkeleton :w="46" :h="22" />
             </div>
           </template>
-          <p v-else-if="!recent.length" class="uf-t4">No analysed matches yet.</p>
-          <button v-for="a in recent" :key="a.id" type="button" class="home3-recent" :class="{ 'uf-reveal': fromSkeleton }"
-            :title="shortDate(matchTime(a)) ? `Played ${shortDate(matchTime(a))}` : undefined" @click="d.openAnalysisRow(a)">
+          <p v-else-if="!recent.length" class="uf-t4">{{ d.isValorant.value ? 'No matches synced yet.' : 'No analysed matches yet.' }}</p>
+          <button v-for="a in recent" :key="a.key" type="button" class="home3-recent" :class="{ 'uf-reveal': fromSkeleton }"
+            :title="shortDate(a.playedAt) ? `Played ${shortDate(a.playedAt)}` : undefined" @click="openRecent(a)">
             <span class="home3-recent-text"><span class="uf-t3">{{ mapLabel(a.map) || 'Match' }}</span>
-              <span class="uf-t4">{{ [a.agent, recentWhen(matchTime(a))].filter(Boolean).join(' · ') }}</span></span>
-            <span v-if="a.rounds_won != null && a.rounds_lost != null" class="uf-d4"
-              :style="{ color: a.won === true ? 'var(--uf-win)' : a.won === false ? 'var(--uf-loss)' : 'var(--uf-bone)' }">{{ a.rounds_won }}–{{ a.rounds_lost }}</span>
+              <span class="uf-t4">{{ [a.agent, recentWhen(a.playedAt), a.analysed ? 'analysed' : null].filter(Boolean).join(' · ') }}</span></span>
+            <span v-if="a.score" class="uf-d4"
+              :style="{ color: a.won === true ? 'var(--uf-win)' : a.won === false ? 'var(--uf-loss)' : 'var(--uf-bone)' }">{{ a.score.won }}–{{ a.score.lost }}</span>
             <UfIcon v-else name="play" :size="14" />
           </button>
         </section>
@@ -391,7 +424,7 @@ async function runPrimary() {
 .home3-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .home3-attention { display: flex; gap: 12px; align-items: center; padding: 12px 0; background: none; border: 0; border-top: 1px solid var(--uf-line); border-bottom: 1px solid var(--uf-line); cursor: pointer; text-align: left; }
 .home3-dot { width: 8px; height: 8px; background: var(--uf-gold); flex: none; }
-.home3-form { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
+.home3-form { display: flex; flex-direction: column; gap: 14px; }
 .home3-form p { margin: 0; }
 .home3-form-head { display: flex; justify-content: space-between; align-items: center; }
 .home3-wl { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -410,7 +443,7 @@ async function runPrimary() {
 .home3-recent:hover .uf-t3 { color: #fff; }
 .home3-recent-text { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 @container (max-width: 1000px) { .home3-body { flex-direction: column; } .home3-side { width: auto; border-left: 0; border-top: 1px solid var(--uf-line); } }
-.home3-rounds { display: flex; flex-direction: column; gap: 12px; margin-top: 32px; }
+.home3-rounds { display: flex; flex-direction: column; gap: 12px; }
 .home3-legend { display: flex; gap: 16px; }
 .home3-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .home3-legend i { display: inline-block; width: 9px; height: 9px; }

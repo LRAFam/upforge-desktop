@@ -312,6 +312,10 @@ const api = {
   valorantReplay: {
     /** The parsed replay of one of the player's matches (for the 2D round viewer). */
     get: (matchId: string) => ipcRenderer.invoke('valorant-replay:get', { matchId }),
+    /** Background replay sync health for Settings (status, last upload, reason when stuck). */
+    syncStatus: () => ipcRenderer.invoke('valorant-replay:sync-status'),
+    /** Run a sync pass now (Retry) and return the new status. */
+    syncNow: () => ipcRenderer.invoke('valorant-replay:sync-now'),
   },
   window: {
     minimize: () => ipcRenderer.invoke('window:minimize'),

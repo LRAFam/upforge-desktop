@@ -8,7 +8,7 @@
  * slot renders instead: screens put their older single-focus block there, so an older server
  * changes nothing.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { readCache, writeCache } from '../../../lib/stale-cache'
 import {
   addBlockedLine, canAddFocus, focusGoal, focusOriginLabel, focusProgressLine, focusSlots, isShareUnit, optionLine,
@@ -74,6 +74,13 @@ watch(() => state.value?.streak, async (n) => {
   if (fresh.length) window.__ufAchievementUnlocked?.(fresh)
 })
 
+const pickerEl = ref<HTMLElement | null>(null)
+/** Open the picker and bring it into view: on Home it opens at the foot of the side column, often below the fold. */
+async function openPicker(): Promise<void> {
+  picking.value = true
+  await nextTick()
+  pickerEl.value?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+}
 function closePicker(): void {
   picking.value = false
   ownTargetFor.value = null
@@ -161,10 +168,10 @@ watch(() => props.game, () => {
     </ul>
     <p v-else-if="!skipNewest" class="uf-t4 fz-sub">No focus yet. Your coach sets the first one from your recent matches, or you can pick one.</p>
 
-    <button v-if="canAdd && !picking" type="button" class="uf-link fz-add" @click="picking = true">Add a focus</button>
+    <button v-if="canAdd && !picking" type="button" class="uf-link fz-add" @click="openPicker">Add a focus</button>
     <p v-else-if="blocked && !picking" class="uf-t4 fz-sub">{{ blocked }}</p>
 
-    <div v-if="picking && state.options.length" class="fz-picker">
+    <div v-if="picking && state.options.length" ref="pickerEl" class="fz-picker">
       <p class="uf-t4 fz-sub">Pick what to work on. It is checked against your next ranked games.</p>
       <ul class="fz-list">
         <li v-for="o in state.options" :key="o.metric" class="fz-item">

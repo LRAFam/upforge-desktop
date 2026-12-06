@@ -98,6 +98,8 @@ export class RiotLocalApi {
   private ownPuuid: string | null = null
   private accessToken: string | null = null
   private entitlementsToken: string | null = null
+  /** Outcome of the last token fetch — lets the app say why Riot data/replays are unavailable. */
+  private lastAuthAttempt: { at: number; ok: boolean; error?: string } | null = null
   private region: string | null = null
   /** How `region` was chosen — surfaced in support bundles. */
   private regionSource: ValorantRegionSource | null = null
@@ -275,6 +277,7 @@ export class RiotLocalApi {
     playerTag: string | null
     accessTokenPresent: boolean
     entitlementsTokenPresent: boolean
+    lastAuthAttempt: { at: number; ok: boolean; error?: string } | null
     clientVersion: string
     matchDataActive: boolean
     currentMatchId: string | null
@@ -293,6 +296,7 @@ export class RiotLocalApi {
       playerTag: this.playerTag,
       accessTokenPresent: !!this.accessToken,
       entitlementsTokenPresent: !!this.entitlementsToken,
+      lastAuthAttempt: this.lastAuthAttempt ? { ...this.lastAuthAttempt } : null,
       clientVersion: this.clientVersion,
       matchDataActive: this.matchData !== null,
       currentMatchId: this.currentMatchId ?? this.matchData?.matchId ?? null,
@@ -336,7 +340,10 @@ export class RiotLocalApi {
       if (isNaN(port)) return null
       this.lockfileData = { port, password: parts[3] }
       return this.lockfileData
-    } catch {
+    } catch (err) {
+      // Riot Client closed (lockfile deleted): forget the old port so diagnostics don't report it as found.
+      // Other read errors may be transient while the client is up, so keep the last good data then.
+      if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') this.lockfileData = null
       return null
     }
   }
@@ -379,6 +386,7 @@ export class RiotLocalApi {
     const lf = this.readLockfile()
     if (!lf) {
       console.log('[RiotLocalApi] Lockfile not found')
+      this.lastAuthAttempt = { at: Date.now(), ok: false, error: 'riot_client_closed' }
       return false
     }
     try {
@@ -393,8 +401,10 @@ export class RiotLocalApi {
       this.ownPuuid = ent.subject
       this.accessToken = ent.accessToken
       this.entitlementsToken = ent.token
+      this.lastAuthAttempt = { at: Date.now(), ok: true }
     } catch (err) {
       console.log('[RiotLocalApi] Failed to fetch entitlements token:', err)
+      this.lastAuthAttempt = { at: Date.now(), ok: false, error: describeLocalAuthError(err) }
       return false
     }
 
@@ -1876,9 +1886,7 @@ export class RiotLocalApi {
    * Post-game only (never while in a match), and only from the player's own match history.
    */
   async downloadOwnReplay(matchId?: string): Promise<ReplayDownloadResult & { matchId?: string }> {
-    if (!this.accessToken || !this.entitlementsToken || !this.region) {
-      if (!(await this.initAuth())) return { ok: false, error: 'riot_client_not_ready' }
-    }
+    if (!(await this.ensureFreshAuth())) return { ok: false, error: 'riot_client_not_ready' }
     if (await this.isMatchActive()) return { ok: false, error: 'match_in_progress' }
     const history = await this._fetchRecentMatchHistory(20)
     if (!history) return { ok: false, error: 'match_history_unavailable' }
@@ -1898,10 +1906,38 @@ export class RiotLocalApi {
 
   /** The player's recent matches (newest first), or null when the Riot client isn't ready. */
   async listRecentMatches(limit = 10): Promise<RiotMatchHistoryEntry[] | null> {
-    if (!this.accessToken || !this.entitlementsToken || !this.region) {
-      if (!(await this.initAuth())) return null
-    }
+    if (!(await this.ensureFreshAuth())) return null
     return this._fetchRecentMatchHistory(limit)
+  }
+
+  /**
+   * Make sure the cached Riot tokens are current before a PD / replay call made outside a match.
+   * Riot access tokens expire after about an hour, and these background callers used to reuse the
+   * cached token forever once it existed — so every replay-sync run after that hour got an auth error
+   * from Riot, `listRecentMatches` returned null and the sync quietly skipped until the next match
+   * start re-fetched tokens. The local entitlements call is cheap, so refresh every time.
+   */
+  private async ensureFreshAuth(): Promise<boolean> {
+    if (this.accessToken && this.entitlementsToken && this.region && this.lockfileData) {
+      try {
+        const ent = await this._fetchLocal<{ subject: string; accessToken: string; token: string }>('/entitlements/v1/token')
+        if (ent.subject?.toLowerCase() === this.ownPuuid?.toLowerCase()) {
+          this.accessToken = ent.accessToken
+          this.entitlementsToken = ent.token
+          this.lastAuthAttempt = { at: Date.now(), ok: true }
+          return true
+        }
+        // A different Riot account signed in: full re-init resets name/region for that account.
+      } catch { /* client restarted or closed — re-read the lockfile below */ }
+    }
+    // initAuth re-reads the lockfile (new port after a client restart) and records why it failed.
+    return this.initAuth()
+  }
+
+  /** Why Riot data is unavailable right now, for user-facing status (null = last attempt worked). */
+  getAuthProblem(): string | null {
+    if (this.lastAuthAttempt && !this.lastAuthAttempt.ok) return this.lastAuthAttempt.error ?? 'riot_auth_failed'
+    return null
   }
 
   async isMatchActive(): Promise<boolean> {
@@ -2554,4 +2590,14 @@ export function buildFirstBloodByRound(
     }
   }
   return map
+}
+
+/** Short code for a failed local entitlements call (`HTTP 404 for /entitlements/v1/token` → riot_signed_out). */
+export function describeLocalAuthError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err)
+  const http = msg.match(/HTTP (\d{3})/)
+  if (http) return http[1] === '404' || http[1] === '401' || http[1] === '403' ? 'riot_signed_out' : `riot_local_http_${http[1]}`
+  if (/ECONNREFUSED|Lockfile not available/i.test(msg)) return 'riot_client_closed'
+  if (/Timeout/i.test(msg)) return 'riot_client_timeout'
+  return 'riot_auth_failed'
 }

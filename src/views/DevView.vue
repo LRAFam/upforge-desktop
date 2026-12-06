@@ -110,6 +110,7 @@
             <DevRow label="Circuit breaker" :value="diag.riot.circuitBreakerOpen ? 'OPEN' : 'closed'" :warn="diag.riot.circuitBreakerOpen" />
             <DevRow label="CB failures" :value="diag.riot.sessionStateFailures" />
             <DevRow label="Client version" :value="diag.riot.clientVersion" class="col-span-2" />
+            <DevRow label="Last auth attempt" :value="diag.riot.lastAuthAttempt ? `${diag.riot.lastAuthAttempt.ok ? 'ok' : diag.riot.lastAuthAttempt.error} · ${new Date(diag.riot.lastAuthAttempt.at).toLocaleTimeString()}` : 'never'" class="col-span-2" />
           </div>
           <div v-if="riotInterpretation" class="mt-2.5 px-3 py-2 rounded-lg bg-red-500/[0.08] border border-red-500/20 text-xs text-red-400 leading-relaxed">
             ⚠️ {{ riotInterpretation }}
@@ -585,7 +586,12 @@ const riotInterpretation = computed((): string | null => {
   if (!diag.value) return null
   const r = diag.value.riot
   if (!r.lockfileFound) return 'Lockfile not found — Riot Client may not be running, or this is a non-Windows environment.'
-  if (!r.accessTokenPresent || !r.entitlementsTokenPresent) return 'Auth tokens missing — Valorant may not be fully signed in.'
+  if (!r.accessTokenPresent || !r.entitlementsTokenPresent) {
+    // Tokens are fetched on demand (match start, replay sync), so "missing" before any attempt is normal.
+    const last = r.lastAuthAttempt
+    if (!last) return 'Auth tokens not fetched yet — they load when VALORANT starts or replay sync runs.'
+    return `Auth tokens missing — last attempt failed (${last.error ?? 'unknown'}). Riot Client may be closed or signed out.`
+  }
   if (!r.region) return 'Region not detected — try starting a match or relaunching Valorant.'
   return null
 })

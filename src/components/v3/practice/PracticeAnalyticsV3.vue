@@ -126,6 +126,8 @@ const labelAnchor = (x: number) => (x < 64 ? 'end' : x > 76 ? 'start' : 'middle'
             </div>
           </dl>
         </div>
+        <!-- Runs left out of personal bests are always explained, not only when a skill is missing. -->
+        <p v-if="!loading && scoringNote && !coverage.gaps.length" class="uf-t4" style="margin: 0">{{ scoringNote }}</p>
         <div v-if="!loading && coverage.gaps.length" class="uf-an-gaps">
           <p class="uf-t2" style="margin: 0">{{ coverage.line }}</p>
           <p v-if="scoringNote" class="uf-t4" style="margin: 0">{{ scoringNote }}</p>
