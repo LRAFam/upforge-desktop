@@ -240,6 +240,17 @@ export class OBSRecorder {
   private _outputPath: string | null = null
   /** File from our match after OBS confirmed idle, before the match-end caller finalized it. */
   private _releasedMatchOutputPath: string | null = null
+  /** When the released match file started recording (for timeline offsets if it is chosen). */
+  private _releasedMatchStartedAt: number | null = null
+  /**
+   * Earlier files of the current match: the output ended (OBS stopped it, or the drive ran low)
+   * and the player then started recording again on the gameplay scene. The match end uploads the
+   * most complete part instead of only the last one; the others stay on disk.
+   */
+  private _earlierMatchParts: Array<{ path: string; startedAt: number | null }> = []
+  private _matchPartChoice: Promise<string | null> | null = null
+  /** Start time of the part the match end chose when it was not the last one (read once). */
+  private _chosenPartStartedAt: number | null = null
   /** Folder the current match records into — watched for free space while recording. */
   private _recordingSaveDir: string | null = null
   private _finalizingOutputPath: string | null = null
@@ -948,6 +959,7 @@ export class OBSRecorder {
     // Snapshot while ownership is still known. Later unowned OBS events may
     // replace _outputPath, but must not become this match's completed recording.
     this._releasedMatchOutputPath = this._clipsOnlySession ? null : this._outputPath
+    this._releasedMatchStartedAt = this._startedAt
     markOwnedRecordingFile(this._releasedMatchOutputPath)
     this._matchOwnedRecording = false
     this._recording = false
@@ -1006,7 +1018,15 @@ export class OBSRecorder {
       return false
     }
     if (isObsTestRecording(this._obs)) return false
+    // The player started recording again during the same match: keep the earlier file as a
+    // part of this match instead of dropping it.
+    const earlier = this._releasedMatchOutputPath
+    if (earlier && earlier !== this._outputPath && !this._earlierMatchParts.some((part) => part.path === earlier)) {
+      this._earlierMatchParts.push({ path: earlier, startedAt: this._releasedMatchStartedAt })
+      log.info('[OBSRecorder] Kept the earlier recording of this match as a part:', earlier)
+    }
     this._releasedMatchOutputPath = null
+    this._releasedMatchStartedAt = null
     this._matchOwnedRecording = true
     this._recording = true
     this._startedAt = recordingStartedAt
@@ -1239,6 +1259,9 @@ export class OBSRecorder {
   start(game: string, config?: RecorderConfig, options?: { signal?: AbortSignal; isCancelled?: () => boolean }): Promise<void> {
     if (this._startInFlight && !this._startContext?.isCancelled()) return this._startInFlight
     this._releasedMatchOutputPath = null
+    this._releasedMatchStartedAt = null
+    this._earlierMatchParts = []
+    this._chosenPartStartedAt = null
     const context = {
       cancelled: false,
       isCancelled: (): boolean => context.cancelled || options?.signal?.aborted === true || options?.isCancelled?.() === true,
@@ -1709,10 +1732,12 @@ export class OBSRecorder {
     // Unknown free space (statfs failed) is not a reason to end a recording.
     if (freeBytes === null || freeBytes >= STOP_RECORDING_FREE_DISK_BYTES) return false
     log.warn(`[OBSRecorder] Drive nearly full (${Math.round(freeBytes / (1024 * 1024))} MB free) — stopping the recording to keep what is saved`)
+    const partStartedAt = this._startedAt
     const outputPath = await this._requestStop(false, true)
     // Ownership is released by the stop; keep the file for the match end to pick up.
     if (outputPath && !this._matchOwnedRecording && !this._recordingFailure) {
       this._releasedMatchOutputPath = outputPath
+      this._releasedMatchStartedAt = partStartedAt
     }
     this.onDiskSpaceStop?.({ freeBytes, outputPath })
     return true
@@ -1798,9 +1823,13 @@ export class OBSRecorder {
     )
     // The output is already stopped, so this sends no StopRecord: it confirms idle, finishes
     // the file and releases ownership.
+    const partStartedAt = this._startedAt
     const outputPath = await this._requestStop(false, true)
     const kept = outputPath !== null && !this._matchOwnedRecording && !this._recordingFailure
-    if (kept) this._releasedMatchOutputPath = outputPath
+    if (kept) {
+      this._releasedMatchOutputPath = outputPath
+      this._releasedMatchStartedAt = partStartedAt
+    }
     this._startDiagnostics.obs_ended_file_kept = kept
     this.onObsEndedRecording?.({ outputPath: kept ? outputPath : null, stopRequestedInObs })
     return true
@@ -1893,6 +1922,51 @@ export class OBSRecorder {
   }
 
   stop(): Promise<string | null> {
+    if (this._matchPartChoice) return this._matchPartChoice
+    if (this._earlierMatchParts.length === 0) return this._stopLastPart()
+    const lastStartedAt = this._matchOwnedRecording ? this._startedAt : this._releasedMatchStartedAt
+    const choice = this._stopLastPart()
+      .then((lastPath) => this._chooseMatchPart(lastPath, lastStartedAt))
+      .finally(() => { if (this._matchPartChoice === choice) this._matchPartChoice = null })
+    this._matchPartChoice = choice
+    return choice
+  }
+
+  /**
+   * The match had more than one file. Hand the match end the most complete one (largest on
+   * disk), so a short restart after OBS stopped does not replace most of the match. Nothing is
+   * deleted. Returns null only when the last stop failed (the failure is already reported).
+   */
+  private _chooseMatchPart(lastPath: string | null, lastStartedAt: number | null): string | null {
+    const parts = this._earlierMatchParts
+    this._earlierMatchParts = []
+    if (!lastPath || this._recordingFailure) return lastPath
+    const sizeOf = (filePath: string): number => {
+      try { return existsSync(filePath) ? statSync(filePath).size : 0 } catch { return 0 }
+    }
+    let best = { path: lastPath, startedAt: lastStartedAt, bytes: sizeOf(lastPath) }
+    for (const part of parts) {
+      const bytes = sizeOf(part.path)
+      if (bytes > best.bytes) best = { ...part, bytes }
+    }
+    if (best.path !== lastPath) {
+      log.info(`[OBSRecorder] Match had ${parts.length + 1} recording parts — using the most complete one (${best.bytes} bytes)`)
+      this._chosenPartStartedAt = best.startedAt
+    }
+    return best.path
+  }
+
+  /**
+   * When the match end used an earlier part, when that part started recording (null otherwise).
+   * Read once: timeline offsets must be measured from the file that is uploaded.
+   */
+  takeChosenMatchPartStartedAt(): number | null {
+    const startedAt = this._chosenPartStartedAt
+    this._chosenPartStartedAt = null
+    return startedAt
+  }
+
+  private _stopLastPart(): Promise<string | null> {
     if (this._startContext) {
       this._startContext.cancelled = true
       // A queued match does not own an onboarding check's output.

@@ -631,6 +631,13 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
           : mainProcess.obsRecorder.stop(),
       ])
       const outputStillFinalizing = stoppedPath !== null && mainProcess.obsRecorder.getFinalizingRecordingPath() === stoppedPath
+      // The match had several recording parts and an earlier one is uploaded: measure the
+      // timeline from when that file started.
+      const chosenPartStartedAt = mainProcess.obsRecorder.takeChosenMatchPartStartedAt()
+      if (chosenPartStartedAt != null) {
+        mainProcess.currentRecordingStartTime = chosenPartStartedAt
+        mainProcess.logActivity('OBS recording restarted during the match — using the longest recorded part', game)
+      }
       if (!captureNeverStarted) {
         if (mainProcess.obsRecorder.isRecording()) {
           log.warn(`[MatchEnd] ${game} (${endSource}) — OBS stop not confirmed; recording still owned`)

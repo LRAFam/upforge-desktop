@@ -10,7 +10,7 @@ import { startRecordingWhenReady } from './recording-start'
 import { getUpForgeSceneIdentity, retargetUpForgeCapture } from './obs-setup'
 import { getFreeDiskSpace, getFreeDiskSpaceIfKnown } from './disk-space'
 
-const mock = vi.hoisted(() => ({ call: vi.fn(), on: vi.fn(), fileSize: 100, root: '' }))
+const mock = vi.hoisted(() => ({ call: vi.fn(), on: vi.fn(), fileSize: 100, sizes: {} as Record<string, number>, root: '' }))
 vi.mock('obs-websocket-js', () => ({ OBSWebSocket: class { call = mock.call; on = mock.on } }))
 vi.mock('electron', () => ({ app: { getPath: () => mock.root, getAppPath: () => mock.root }, nativeImage: {} }))
 vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
@@ -20,7 +20,7 @@ vi.mock('./game-window-finder', () => ({ resolveObsCaptureWindow: async () => 'C
 vi.mock('fs', async (original) => ({
   ...await original<typeof import('fs')>(),
   existsSync: () => true,
-  statSync: () => ({ size: mock.fileSize }),
+  statSync: (file: string) => ({ size: mock.sizes[file] ?? mock.fileSize }),
 }))
 
 function recorder() {
@@ -32,7 +32,7 @@ function recorder() {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers(); vi.clearAllMocks(); mock.fileSize = 100
+  vi.useFakeTimers(); vi.clearAllMocks(); mock.fileSize = 100; mock.sizes = {}
   mock.root = fs.mkdtempSync(path.join(os.tmpdir(), 'upforge-recorder-test-'))
 })
 afterEach(() => {
@@ -413,6 +413,99 @@ describe('recovered recording clock', () => {
     await vi.advanceTimersByTimeAsync(16_000)
     expect(await reclaim).toBe(false)
     expect(rec.getRecordingStartedAt()).toBeNull()
+  })
+})
+
+// The player starts recording again in OBS during the same match (after OBS ended the output,
+// or after the low-disk stop). The earlier file stays part of the match instead of being dropped.
+describe('match recorded in more than one part', () => {
+  /** OBS records a new file on the gameplay scene; StopRecord ends it. */
+  function restartedObs(outputPath: string) {
+    let active = true
+    let bytes = 100
+    mock.call.mockImplementation(async (method: string) => {
+      if (method === 'StopRecord') { active = false; return { outputPath } }
+      return { outputActive: active, outputPaused: false, outputDuration: 1000, outputPath, outputBytes: active ? bytes += 100 : bytes }
+    })
+  }
+  async function reclaim(rec: OBSRecorder) {
+    vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(true)
+    vi.spyOn(rec as unknown as { _startLiveKillPoll(): void }, '_startLiveKillPoll').mockImplementation(() => {})
+    // Past the post-stop reclaim cooldown (45 s).
+    await vi.advanceTimersByTimeAsync(46_000)
+    const reclaimed = rec.reclaimActiveRecording()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(await reclaimed).toBe(true)
+  }
+  async function endMatch(rec: OBSRecorder) {
+    const stopped = rec.stop()
+    await vi.advanceTimersByTimeAsync(10_000)
+    return stopped
+  }
+
+  it('uploads the long part OBS ended, not a short restart, and times the match from it', async () => {
+    const firstStart = Date.now() - 40 * 60_000
+    mock.sizes = { '/tmp/match.mp4': 11_000_000_000, '/tmp/restart.mp4': 5_000_000 }
+    mock.call.mockResolvedValue({ outputActive: false, outputBytes: 11_000_000_000 })
+    const rec = recorder()
+    Object.assign(rec, { _startedAt: firstStart })
+    ;(rec as unknown as { _startProgressWatch(): void })._startProgressWatch()
+    await vi.advanceTimersByTimeAsync(12_000)
+    expect(rec.isRecording()).toBe(false)
+    restartedObs('/tmp/restart.mp4')
+    await reclaim(rec)
+    expect(await endMatch(rec)).toBe('/tmp/match.mp4')
+    expect(rec.takeChosenMatchPartStartedAt()).toBe(firstStart)
+    expect(rec.takeChosenMatchPartStartedAt()).toBeNull()
+    expect(rec.hasRecordingFailure()).toBe(false)
+  })
+
+  it('uploads the restarted part when it holds more of the match', async () => {
+    mock.sizes = { '/tmp/match.mp4': 5_000_000, '/tmp/restart.mp4': 9_000_000_000 }
+    mock.call.mockResolvedValue({ outputActive: false })
+    const rec = recorder()
+    expect(await rec.releaseStaleMatchOwnership()).toBe(true)
+    restartedObs('/tmp/restart.mp4')
+    await reclaim(rec)
+    expect(await endMatch(rec)).toBe('/tmp/restart.mp4')
+    expect(rec.takeChosenMatchPartStartedAt()).toBeNull()
+  })
+
+  it('keeps the part saved by the low-disk stop when recording restarts', async () => {
+    const firstStart = Date.now() - 20 * 60_000
+    mock.sizes = { '/tmp/match.mp4': 3_000_000_000, '/tmp/restart.mp4': 1_000_000 }
+    let active = true
+    mock.call.mockImplementation(async (method: string) => {
+      if (method === 'StopRecord') { active = false; return { outputPath: '/tmp/match.mp4' } }
+      return { outputActive: active, outputBytes: Date.now() }
+    })
+    vi.mocked(getFreeDiskSpaceIfKnown).mockResolvedValue(10)
+    const rec = recorder()
+    Object.assign(rec, { _startedAt: firstStart, _recordingSaveDir: mock.root })
+    try {
+      ;(rec as unknown as { _startProgressWatch(): void })._startProgressWatch()
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(rec.isRecording()).toBe(false)
+    } finally {
+      vi.mocked(getFreeDiskSpaceIfKnown).mockResolvedValue(Infinity)
+    }
+    restartedObs('/tmp/restart.mp4')
+    await reclaim(rec)
+    expect(await endMatch(rec)).toBe('/tmp/match.mp4')
+    expect(rec.takeChosenMatchPartStartedAt()).toBe(firstStart)
+  })
+
+  it('starts a new match with no parts left over', async () => {
+    mock.sizes = { '/tmp/match.mp4': 11_000_000_000, '/tmp/restart.mp4': 5_000_000 }
+    mock.call.mockResolvedValue({ outputActive: false })
+    const rec = recorder()
+    expect(await rec.releaseStaleMatchOwnership()).toBe(true)
+    restartedObs('/tmp/restart.mp4')
+    await reclaim(rec)
+    expect((rec as unknown as { _earlierMatchParts: unknown[] })._earlierMatchParts).toHaveLength(1)
+    // A new match start clears the parts of the previous one.
+    void rec.start('valorant').catch(() => {})
+    expect((rec as unknown as { _earlierMatchParts: unknown[] })._earlierMatchParts).toEqual([])
   })
 })
 
