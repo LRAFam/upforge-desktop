@@ -13,7 +13,7 @@ import { rankForecast, valorantDivisionName } from '../../lib/ideas/rank-forecas
 import RecurringHabitsV3 from '../../components/v3/progress/RecurringHabitsV3.vue'
 import YourPlanV3 from '../../components/v3/progress/YourPlanV3.vue'
 import PlaystyleV3 from '../../components/v3/progress/PlaystyleV3.vue'
-import { rankHistoryInRange, formatMetric, habitTone, halfDelta, inRange, metricLabel, sparkline, type RankSnapshot, type TrendTone } from '../../components/v3/progress/progress-chart'
+import { rankHistoryInRange, rankTimeline, formatMetric, habitTone, halfDelta, inRange, metricLabel, sparkline, type RankSnapshot, type TrendTone } from '../../components/v3/progress/progress-chart'
 import { progressCountLine, analysedEmptyLine, rangeScope } from '../../components/v3/progress/progress-counts'
 import type { FocusResponse } from '../../lib/focus'
 import GameProgress from '../../components/v3/games/GameProgress.vue'
@@ -147,14 +147,12 @@ const countLine = computed(() => {
 const scope = computed(() => rangeScope(props.range))
 const analysedEmpty = computed(() => analysedEmptyLine(props.lastAnalysedAt ?? null))
 const form = computed(() => [...props.recentForm].reverse().filter(r => r !== '-').map(r => ({ won: r === 'W' })))
-const hasRank = computed(() => props.rankHistory.filter(h => Number.isFinite(h.elo) && h.elo > 0).length >= 2)
+const hasRank = computed(() => rankTimeline(props.rankHistory).length >= 2)
 // The rank line follows the range tabs; with too few rank games in the range it shows the whole history and says so.
 const rankInRange = computed(() => rankHistoryInRange(props.rankHistory, props.range))
 const rankForChart = computed(() => rankInRange.value ?? props.rankHistory)
 // Rank pace (P6): only with ≥20 rank updates over ≥14 days and a clearly upward trend; whole history.
-const forecastSource = computed(() => props.rankHistory
-  .map(h => ({ t: new Date(h.date).getTime(), value: h.elo }))
-  .filter(p => Number.isFinite(p.t) && Number.isFinite(p.value) && p.value > 0))
+const forecastSource = computed(() => rankTimeline(props.rankHistory).map(p => ({ t: p.t, value: p.elo })))
 const forecastPoints = computed(() => forecastSource.value.length)
 const forecast = computed(() => rankForecast(forecastSource.value, 100, valorantDivisionName))
 </script>

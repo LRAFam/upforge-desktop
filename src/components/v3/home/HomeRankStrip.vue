@@ -9,16 +9,19 @@ import { valorantRankIcon } from '../../../lib/player-identity'
 import { useStaleLoad } from '../../../lib/stale-cache'
 import UfSkeleton from '../UfSkeleton.vue'
 import { rankStripView, type LiveRank, type SyncedRank } from './rank-strip'
+import { peakLine, rankSummary, type RankSnapshot } from '../progress/progress-chart'
 import { CARD_H, CARD_W, drawRankCard } from './rank-card'
 
 const api = window.api?.stats
 const now = ref(Date.now())
 const live = ref<LiveRank | null>(null)
 
-const synced = useStaleLoad<SyncedRank | null>('home:valorant-rank-synced', async () => {
-  const rows = (await api?.rrHistory?.('30d').catch(() => [])) ?? []
+// Whole history so the peak matches Progress's "All" range (same rankSummary as Progress).
+const synced = useStaleLoad<(SyncedRank & { peak: string | null }) | null>('home:valorant-rank-synced-v2', async () => {
+  const rows = ((await api?.rrHistory?.('all').catch(() => [])) ?? []) as RankSnapshot[]
   const last = rows[rows.length - 1] // oldest-first list
-  return last ? { date: last.date, rank: last.rank, rr: last.rr } : null
+  const sum = rankSummary(rows)
+  return last ? { date: last.date, rank: last.rank, rr: last.rr, peak: sum && !sum.atPeak ? peakLine(sum) : null } : null
 })
 
 const view = computed(() => rankStripView(live.value, synced.data.value, now.value))
@@ -96,6 +99,7 @@ async function saveCard(): Promise<void> {
         <svg width="12" height="13" viewBox="0 0 12 13" aria-hidden="true"><path d="M6 .5 11 2.5v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6v-4L6 .5Z" fill="none" stroke="currentColor" stroke-width="1.2" /></svg>
         {{ view.shields }}
       </span>
+      <span v-if="synced.data.value?.peak" class="uf-t4 rank3-peak">{{ synced.data.value.peak }}</span>
       <span class="uf-t4 rank3-fresh" :class="{ 'is-stale': view.stale }">{{ view.freshness }}</span>
       <button v-if="view.kind === 'ranked'" type="button" class="uf-link rank3-card" :disabled="cardState === 'saving'" @click="saveCard">
         {{ cardState === 'saving' ? 'Saving card…' : cardState === 'saved' ? 'Card saved to Screenshots' : cardState === 'failed' ? 'Couldn\'t save · Retry' : 'Save rank card' }}

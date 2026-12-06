@@ -14,6 +14,94 @@ export function eloSeries(history: RankSnapshot[]): EloPoint[] {
     .sort((a, b) => a.t - b.t)
 }
 
+/** Largest rating change one ranked game can give. A bigger jump between two points means games we didn't see. */
+export const MAX_GAME_SWING = 50
+
+/**
+ * The rank line people should read: valid ELO points, oldest first, with
+ * - a leading 0 RR placeholder baseline dropped (the first sync stored 0 RR before real data arrived),
+ * - repeat snapshots with no rating change collapsed (unrated / deathmatch / idle syncs add nothing),
+ * - `gap` set on a point reached through games we never saw (a jump bigger than one game can give).
+ */
+export function rankTimeline(history: RankSnapshot[]): Array<EloPoint & { gap: boolean }> {
+  const all = eloSeries(history)
+  let start = 0
+  while (start < all.length - 1 && all[start].rr === 0 && all.slice(start + 1).some(p => p.rr !== 0)) start++
+  const out: Array<EloPoint & { gap: boolean }> = []
+  for (const p of all.slice(start)) {
+    const prev = out[out.length - 1]
+    if (prev && prev.elo === p.elo && prev.rank === p.rank) continue
+    out.push({ ...p, gap: !!prev && Math.abs(p.elo - prev.elo) > MAX_GAME_SWING })
+  }
+  return out
+}
+
+/** Fewest games that could explain a gap (each game moves rating by at most MAX_GAME_SWING). */
+export function untrackedGames(delta: number): number {
+  return Math.max(2, Math.ceil(Math.abs(delta) / MAX_GAME_SWING))
+}
+
+/** True when the points span more than one calendar year, so dates need a year to stay unambiguous. */
+export function spansYears(series: Array<{ t: number }>): boolean {
+  if (series.length < 2) return false
+  return new Date(series[0].t).getFullYear() !== new Date(series[series.length - 1].t).getFullYear()
+}
+
+/** "13 Nov", or "13 Nov 2025" when `withYear`. */
+export function rankDate(t: number, withYear = false): string {
+  return new Date(t).toLocaleDateString('en-GB', withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' })
+}
+
+export interface RankSummary {
+  current: { rank: string | null; rr: number | null; elo: number; t: number }
+  peak: { rank: string | null; elo: number; t: number; index: number }
+  /** Whole divisions between the peak and now (0 when at the peak). Rating is 100 per division. */
+  divisionsFromPeak: number
+  atPeak: boolean
+}
+
+/**
+ * One rank summary for every screen (Progress, Coach): current rank plus the peak in the given history.
+ * The peak is the highest rating; on a tie the latest time it was held.
+ */
+export function rankSummary(history: RankSnapshot[]): RankSummary | null {
+  const s = rankTimeline(history)
+  if (!s.length) return null
+  let index = 0
+  s.forEach((p, i) => { if (p.elo >= s[index].elo) index = i })
+  const last = s[s.length - 1]
+  const peak = s[index]
+  const divisionsFromPeak = Math.max(0, Math.floor(peak.elo / 100) - Math.floor(last.elo / 100))
+  return {
+    current: { rank: last.rank, rr: last.rr ?? null, elo: last.elo, t: last.t },
+    peak: { rank: peak.rank, elo: peak.elo, t: peak.t, index },
+    divisionsFromPeak,
+    atPeak: index === s.length - 1 || peak.elo === last.elo,
+  }
+}
+
+/** "Peak Diamond 2 (13 Nov) · 6 divisions below" / "At your peak: Diamond 2"; null without a ranked peak. */
+export function peakLine(sum: RankSummary | null, withYear = false): string | null {
+  if (!sum?.peak.rank) return null
+  if (sum.atPeak) return `At your peak: ${sum.peak.rank}`
+  const when = rankDate(sum.peak.t, withYear)
+  const d = sum.divisionsFromPeak
+  const below = d > 0 ? ` · ${d} division${d === 1 ? '' : 's'} below` : ' · same division'
+  return `Peak ${sum.peak.rank} (${when})${below}`
+}
+
+/** SVG paths for the rank line: solid between tracked points, dashed across untracked-game gaps. */
+export function linePaths(points: Array<{ x: number; y: number }>, gaps: boolean[]): { solid: string; dashed: string } {
+  let solid = ''
+  let dashed = ''
+  for (let i = 1; i < points.length; i++) {
+    const seg = `M${points[i - 1].x},${points[i - 1].y} L${points[i].x},${points[i].y}`
+    if (gaps[i]) dashed += (dashed ? ' ' : '') + seg
+    else solid += (solid ? ' ' : '') + seg
+  }
+  return { solid, dashed }
+}
+
 export function eloDelta(series: EloPoint[]): number | null {
   return series.length >= 2 ? series[series.length - 1].elo - series[0].elo : null
 }
@@ -113,20 +201,21 @@ export function rankAxisTicks(series: EloPoint[], min: number, max: number, maxT
   return out
 }
 
-const dayMonth = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-
 export interface RankPointRow { date: string; rank: string; rr: string; change: string; label: string }
 
 /**
  * One readable row per plotted point: date, absolute rank + RR, and the rating change since the
- * previous point (kept apart so a keyboard user never mixes rank with RR change).
+ * previous point (kept apart so a keyboard user never mixes rank with RR change). Dates carry the
+ * year when the points span years; a gap row says it covers untracked games.
  */
-export function rankPointRows(series: EloPoint[]): RankPointRow[] {
+export function rankPointRows(series: Array<EloPoint & { gap?: boolean }>): RankPointRow[] {
+  const withYear = spansYears(series)
   return series.map((p, i) => {
     const prev = i > 0 ? series[i - 1] : null
     const d = prev ? Math.round(p.elo - prev.elo) : null
-    const change = d == null ? 'First point' : d === 0 ? 'No change' : `${d > 0 ? '+' : '−'}${Math.abs(d)} rating`
-    const date = dayMonth(p.t)
+    const signed = d == null ? '' : `${d > 0 ? '+' : '−'}${Math.abs(d)} rating`
+    const change = d == null ? 'First point' : d === 0 ? 'No change' : p.gap ? `${signed} over at least ${untrackedGames(d)} untracked games` : signed
+    const date = rankDate(p.t, withYear)
     const rank = p.rank ?? 'Unranked'
     const rr = p.rr != null ? `${p.rr} RR` : '—'
     return { date, rank, rr, change, label: [date, rank, p.rr != null ? rr : null, d == null ? null : `${change} since the last point`].filter(Boolean).join(' · ') }
