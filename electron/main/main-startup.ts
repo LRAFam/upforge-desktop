@@ -706,10 +706,29 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       },
       // electron-log so replay sync shows up in main.log next to [MainLag] when diagnosing post-match lag.
       log: (msg) => log.info(msg),
+      authProblem: () => mainProcess.riotLocalApi.getAuthProblem(),
     })
-    const runReplaySync = () => { void replaySync.run().catch((err) => log.warn('[ReplaySync] run failed', err)) }
-    setTimeout(runReplaySync, 90_000)
-    setInterval(runReplaySync, 5 * 60_000)
+    // Log why a run was skipped when the reason changes, so a stalled sync is visible in main.log.
+    let lastSkipReason: string | undefined
+    const runReplaySync = async () => {
+      try {
+        const res = await replaySync.run()
+        const skip = res.ran ? undefined : res.reason
+        if (skip !== lastSkipReason && skip !== 'already_running') {
+          log.info(`[ReplaySync] ${skip ? `skipped: ${skip}` : 'running again'}`)
+          lastSkipReason = skip
+        }
+      } catch (err) {
+        log.warn('[ReplaySync] run failed', err)
+      }
+    }
+    setTimeout(() => { void runReplaySync() }, 90_000)
+    setInterval(() => { void runReplaySync() }, 5 * 60_000)
+    ipcMain.handle('valorant-replay:sync-status', () => replaySync.summary())
+    ipcMain.handle('valorant-replay:sync-now', async () => {
+      await runReplaySync()
+      return replaySync.summary()
+    })
     ipcMain.handle('dev:valorant-replay:sync', devOnly(canUseDevTools, 'dev:valorant-replay:sync', async () => ({ run: await replaySync.run(), state: replaySync.status() })))
     ipcMain.handle('valorant-replay:get', async (_event, args: { matchId?: string }) =>
       fetchViewerReplay(String(args?.matchId ?? ''), mainProcess.authManager.getToken()))

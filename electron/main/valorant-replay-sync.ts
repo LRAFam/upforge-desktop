@@ -50,6 +50,8 @@ export interface ReplaySyncDeps {
   saveState: (state: ReplaySyncState) => void
   now?: () => number
   log?: (msg: string) => void
+  /** Why the Riot client can't be used (riot_client_closed, riot_signed_out…), null when auth worked. */
+  authProblem?: () => string | null
 }
 
 export interface ReplaySyncRun {
@@ -62,6 +64,7 @@ export interface ReplaySyncRun {
 
 export class ValorantReplaySync {
   private running = false
+  private lastRun: { at: number; result: ReplaySyncRun } | null = null
 
   constructor(private deps: ReplaySyncDeps) {}
 
@@ -69,7 +72,19 @@ export class ValorantReplaySync {
     return this.deps.loadState()
   }
 
+  /** User-facing summary: is sync working, when did it last upload, and why not if it isn't. */
+  summary(): ReplaySyncSummary {
+    const now = (this.deps.now ?? Date.now)()
+    return summarizeReplaySync({ enabled: this.deps.enabled(), state: this.deps.loadState(), lastRun: this.lastRun, now })
+  }
+
   async run(): Promise<ReplaySyncRun> {
+    const result = await this.runOnce()
+    if (result.reason !== 'already_running') this.lastRun = { at: (this.deps.now ?? Date.now)(), result }
+    return result
+  }
+
+  private async runOnce(): Promise<ReplaySyncRun> {
     const out: ReplaySyncRun = { ran: false, uploaded: [], failed: [], pending: [] }
     if (!this.deps.enabled()) return { ...out, reason: 'disabled' }
     if (this.running) return { ...out, reason: 'already_running' }
@@ -79,7 +94,10 @@ export class ValorantReplaySync {
     try {
       if (await this.deps.isMatchActive()) return { ...out, reason: 'match_in_progress' }
       const history = await this.deps.listRecentMatches(10)
-      if (!history) return { ...out, reason: 'riot_client_not_ready' }
+      if (!history) {
+        const reason = this.deps.authProblem ? (this.deps.authProblem() ?? 'match_history_unavailable') : 'riot_client_not_ready'
+        return { ...out, reason }
+      }
       const state = this.deps.loadState()
       const due = history.filter((m) => this.isDue(m, state[m.matchId.toLowerCase()], now())).slice(0, MATCHES_PER_RUN)
       out.ran = true
@@ -120,4 +138,78 @@ export class ValorantReplaySync {
     if (prev.status !== 'pending') return false
     return now - prev.lastTryMs >= RETRY_AFTER_MS
   }
+}
+
+export type ReplaySyncHealth = 'off' | 'ok' | 'waiting' | 'failing' | 'idle'
+
+export interface ReplaySyncSummary {
+  health: ReplaySyncHealth
+  /** One short line for the user. */
+  message: string
+  lastUploadMs: number | null
+  lastRunMs: number | null
+  uploadedThisWeek: number
+  failedThisWeek: number
+  pending: number
+  /** Raw code of the most recent problem (for support), if any. */
+  lastError: string | null
+}
+
+const WEEK_MS = 7 * 24 * 3600_000
+
+/** Plain-language reason for a sync / download / upload error code. */
+export function describeReplaySyncError(code: string | null | undefined): string {
+  const c = code ?? ''
+  if (c === 'riot_client_not_ready' || c === 'riot_client_closed') return 'Waiting for VALORANT. Replays sync while VALORANT or the Riot Client is open.'
+  if (c === 'match_history_unavailable') return 'Riot match history did not load. UpForge tries again every few minutes.'
+  if (c === 'riot_signed_out') return 'Sign in to the Riot Client so UpForge can reach your match history.'
+  if (c.startsWith('riot_client_timeout') || c.startsWith('riot_local_http_')) return 'The Riot Client did not answer. Restart it, then try again.'
+  if (c === 'no_replay') return 'Riot had no replay for that match.'
+  if (c === 'missing_region') return 'Your VALORANT region was not detected yet. Play or open a match, then try again.'
+  if (/^(config|summary|replay)_http_(400|401|403)$/.test(c) || c === 'missing_auth') return 'Riot refused the request. Restart VALORANT, then try again.'
+  if (c === 'upload:presign_http_429') return 'UpForge is pacing replay uploads. It will try again later.'
+  if (c === 'upload:not_signed_in') return 'Sign in to UpForge to save replays.'
+  if (c.startsWith('upload:')) return 'Uploading the replay to UpForge failed. It will try again.'
+  if (c === 'checksum_mismatch' || c === 'replay_too_large') return 'The replay download was damaged. It will try again.'
+  return 'Downloading the replay failed. It will try again.'
+}
+
+export function summarizeReplaySync(input: {
+  enabled: boolean
+  state: ReplaySyncState
+  lastRun: { at: number; result: ReplaySyncRun } | null
+  now: number
+}): ReplaySyncSummary {
+  const entries = Object.values(input.state)
+  const recent = entries.filter((e) => input.now - e.lastTryMs <= WEEK_MS)
+  const uploads = entries.filter((e) => e.status === 'uploaded').map((e) => e.lastTryMs)
+  const lastUploadMs = uploads.length ? Math.max(...uploads) : null
+  const failedEntries = recent.filter((e) => e.status === 'failed')
+  const pending = entries.filter((e) => e.status === 'pending').length
+  const newestProblem = [...entries].filter((e) => e.status !== 'uploaded' && e.error).sort((a, b) => b.lastTryMs - a.lastTryMs)[0]
+  const base = {
+    lastUploadMs,
+    lastRunMs: input.lastRun?.at ?? null,
+    uploadedThisWeek: recent.filter((e) => e.status === 'uploaded').length,
+    failedThisWeek: failedEntries.length,
+    pending,
+  }
+  if (!input.enabled) return { ...base, health: 'off', message: 'Replay sync is off.', lastError: null }
+
+  const runReason = input.lastRun?.result.reason
+  // A run that could not reach Riot at all is the most common silent stop: say so first.
+  if (runReason && (runReason.startsWith('riot_') || runReason === 'match_history_unavailable')) {
+    return { ...base, health: 'waiting', message: describeReplaySyncError(runReason), lastError: runReason }
+  }
+  // Failures newer than the last upload mean sync is stuck, not just one missing replay.
+  const newestFailure = failedEntries.sort((a, b) => b.lastTryMs - a.lastTryMs)[0]
+  const realFailure = newestFailure && newestFailure.error !== 'no_replay' && (lastUploadMs == null || newestFailure.lastTryMs > lastUploadMs)
+  if (realFailure) {
+    return { ...base, health: 'failing', message: describeReplaySyncError(newestFailure.error), lastError: newestFailure.error ?? null }
+  }
+  if (pending > 0 && newestProblem) {
+    return { ...base, health: 'waiting', message: describeReplaySyncError(newestProblem.error), lastError: newestProblem.error ?? null }
+  }
+  if (lastUploadMs != null) return { ...base, health: 'ok', message: 'Replays are syncing.', lastError: null }
+  return { ...base, health: 'idle', message: 'No replays synced yet. They sync after Competitive, Unrated, Swiftplay and Premier matches.', lastError: null }
 }
