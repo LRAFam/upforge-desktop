@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { LibraryRecording } from '../../../lib/footage-library'
-import { insightByMatchId, matchListCount, matchListGroups, notRecordedReason, reportOnlyRows, reportPlayedAt, reportRowView, showReportRows, type MatchReportRow } from './report-rows'
+import { insightByMatchId, matchListCount, matchListGroups, mergeReportPages, notRecordedReason, oldestPlayedAt, reportOnlyRows, reportPlayedAt, reportRowView, showReportRows, type MatchReportRow } from './report-rows'
 
 // Monday 2 Nov 2026, 12:00 local time.
 const now = new Date(2026, 10, 2, 12, 0).getTime()
@@ -106,7 +106,8 @@ describe('reportRowView', () => {
 describe('MatchesV3 lists unrecorded matches', () => {
   const page = readFileSync(new URL('../../../views/v3/MatchesV3.vue', import.meta.url), 'utf8')
   it('asks for every queue, not only ranked', () => {
-    expect(page).toMatch(/listMatchReports\?\.\(50, \{ everyQueue: true \}\)/)
+    expect(page).toMatch(/listMatchReports\?\.\(REPORT_PAGE, \{ everyQueue: true \}\)/)
+    expect(page).toMatch(/const REPORT_PAGE = 50/)
   })
   it('draws report rows in the same dated groups and opens the report', () => {
     expect(page).toMatch(/matchListGroups\(searchedRecordings\.value, searchedReports\.value, playedAt\)/)
@@ -148,5 +149,20 @@ describe('Matches page filters', () => {
   })
   it('counts the header from the rows it draws', () => {
     expect(page).toMatch(/count: matchListCount\(dateGroups\.value\)/)
+  })
+})
+
+describe('older report pages (search history)', () => {
+  it('appends each match once and finds the next page cursor', () => {
+    const first = [report({ match_id: 'a', played_at: '2026-12-05T10:00:00Z' }), report({ match_id: 'b', played_at: '2026-12-01T10:00:00Z' })]
+    const merged = mergeReportPages(first, [report({ match_id: 'b', played_at: '2026-12-01T10:00:00Z' }), report({ match_id: 'c', played_at: '2026-11-24T10:00:00Z' })])
+    expect(merged.map(r => r.match_id)).toEqual(['a', 'b', 'c'])
+    expect(oldestPlayedAt(merged)).toBe('2026-11-24T10:00:00Z')
+    expect(oldestPlayedAt([report({ match_id: 'x', played_at: null })])).toBeNull()
+  })
+  it('the page fetches older matches only while a search is on, capped', () => {
+    const page = readFileSync(new URL('../../../views/v3/MatchesV3.vue', import.meta.url), 'utf8')
+    expect(page).toMatch(/watch\(isSearching, \(on\) => \{ if \(on\) void loadSearchHistory\(\) \}/)
+    expect(page).toMatch(/olderPages\.value < SEARCH_HISTORY_PAGES/)
   })
 })

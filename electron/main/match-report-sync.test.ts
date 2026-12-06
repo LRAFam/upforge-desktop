@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ app: { isPackaged: false, getAppPath: () => process.cwd(), getPath: () => process.cwd() } }))
-import { EMPTY_SYNC_STATE, planUploads, shouldRetryFocusSync, syncMatchReports, type SyncState } from './match-report-sync'
+import { EMPTY_SYNC_STATE, matchReportsBefore, planUploads, shouldRetryFocusSync, syncMatchReports, type SyncState } from './match-report-sync'
 import type { RecentMatchFetchResult } from './recent-match-export'
 import type { Focus, FocusUpdate } from '../../src/lib/focus'
 
@@ -213,5 +213,15 @@ describe('shouldRetryFocusSync', () => {
     expect(shouldRetryFocusSync(r(false, 'sign_in_required'))).toBe(false)
     expect(shouldRetryFocusSync(r(false, 'not_your_match'))).toBe(false)
     expect(shouldRetryFocusSync(r(false, 'riot_client_unavailable'))).toBe(false)
+  })
+})
+
+describe('matchReportsBefore', () => {
+  it('passes a real date through and drops anything else', () => {
+    expect(matchReportsBefore('2026-11-24T10:00:00Z')).toBe('2026-11-24T10:00:00Z')
+    expect(matchReportsBefore('not a date')).toBeNull()
+    expect(matchReportsBefore(42)).toBeNull()
+    expect(matchReportsBefore('x'.repeat(41))).toBeNull()
+    expect(matchReportsBefore('')).toBeNull()
   })
 })

@@ -64,11 +64,19 @@ export function searchHaystack(row: SearchableRow): string {
     .filter(Boolean).join(' ').toLowerCase()
 }
 
-/** Every word typed must appear somewhere in the row ("jett bind" finds Jett on Bind). */
+/** A typed word as the haystack spells it: "22nd" → "22", "nov," → "nov". */
+function normalizeWord(word: string): string {
+  return word.replace(/[,.;]+$/, '').replace(/^(\d{1,2})(st|nd|rd|th)$/, '$1')
+}
+
+/** Every word typed must appear somewhere in the row ("jett bind" finds Jett on Bind; "22nd Nov" finds 22 Nov). */
 export function matchesQuery(haystack: string, query: string): boolean {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = query.toLowerCase().split(/\s+/).map(normalizeWord).filter(Boolean)
   return words.every(w => haystack.includes(w))
 }
+
+/** Searching looks past the latest page of matches: older pages are fetched (capped) while a search is on. */
+export const SEARCH_HISTORY_PAGES = 6
 
 export function matchesSearch(
   row: SearchableRow & { recorded: boolean },

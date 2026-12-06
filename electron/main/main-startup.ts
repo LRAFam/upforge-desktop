@@ -41,7 +41,7 @@ import { POST_MATCH_COPY } from '../../src/lib/post-match-copy'
 import { startObsHealthMonitor } from './obs-health'
 import { canHardRecoverObs } from './obs-watchdog-policy'
 import { readRecentMatchReport, saveRecentMatchExports } from './recent-match-export'
-import { shouldRetryFocusSync, syncMatchReports, type SyncResult } from './match-report-sync'
+import { matchReportsBefore, shouldRetryFocusSync, syncMatchReports, type SyncResult } from './match-report-sync'
 import { focusReportDiagnostic, readFocusSyncState, writeFocusSyncState } from './focus-state'
 import { hydrateFocusResponse } from '../../src/lib/focus'
 import { probeLolLcu, lolLinkedPuuidFromAuth } from './lol-lcu-api'
@@ -1297,7 +1297,9 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       const n = Number.isInteger(limit) ? Math.min(Math.max(limit as number, 1), 50) : 20
       // Ranked only unless asked for every queue (the Matches list shows Unrated, Swiftplay… too).
       const everyQueue = (opts as { everyQueue?: unknown } | null | undefined)?.everyQueue === true
-      const params = everyQueue ? { limit: n, queue: 'all' } : { limit: n }
+      // ?before=<played_at of the oldest row shown>: the next (older) page, for searching older matches.
+      const before = matchReportsBefore((opts as { before?: unknown } | null | undefined)?.before)
+      const params = { limit: n, ...(everyQueue ? { queue: 'all' } : {}), ...(before ? { before } : {}) }
       const r = await mainProcess.authManager.getApi().get('/api/match-reports', { params, validateStatus: () => true }).catch(() => null)
       if (r?.status !== 200 || !r.data?.success) return { ok: false, error: 'unavailable' }
       return { ok: true, reports: Array.isArray(r.data.reports) ? r.data.reports : [] }

@@ -13,7 +13,7 @@ import { useRoute, useRouter } from 'vue-router'
 import MatchesTabsV3 from '../../components/v3/matches/MatchesTabsV3.vue'
 import MatchRowV3 from '../../components/v3/matches/MatchRowV3.vue'
 import ReportRowV3 from '../../components/v3/matches/ReportRowV3.vue'
-import { insightByMatchId, matchListCount, matchListGroups, notRecordedReason, reportOnlyRows, showReportRows, type MatchReportRow, type RecordingSettingsLike } from '../../components/v3/matches/report-rows'
+import { insightByMatchId, matchListCount, matchListGroups, mergeReportPages, notRecordedReason, oldestPlayedAt, reportOnlyRows, showReportRows, type MatchReportRow, type RecordingSettingsLike } from '../../components/v3/matches/report-rows'
 import { statusFilters, useFootageLibrary } from '../../components/v3/matches/useFootageLibrary'
 import UfButton from '../../components/v3/UfButton.vue'
 import UfIcon from '../../components/v3/UfIcon.vue'
@@ -38,7 +38,7 @@ import { recordingPlayerLabel } from '../../lib/recording-display'
 import { deadlockRecordingHero } from '../../lib/deadlock-hero-names'
 import { modeQueueLabel } from '../../lib/game-queue'
 import {
-  DEFAULT_MATCH_SEARCH, matchesSearch, periodItems, readMatchSearch, saveMatchSearch, searchActive,
+  DEFAULT_MATCH_SEARCH, matchesSearch, periodItems, readMatchSearch, saveMatchSearch, searchActive, SEARCH_HISTORY_PAGES,
   type MatchSearchState, type SearchableRow,
 } from '../../components/v3/matches/match-search'
 
@@ -93,9 +93,37 @@ function playedAt(rec: LibraryRecording): number {
 
 // Every synced Valorant match has a free report, recorded or not: list the unrecorded ones as plain rows.
 const reports = ref<MatchReportRow[]>([])
+const REPORT_PAGE = 50
+// Older pages are only fetched for a search (capped), so "Abyss" or "22 Nov" finds matches past the latest 50.
+const olderPages = ref(0)
+const historyDone = ref(false)
+const historyLoading = ref(false)
 async function loadReports(): Promise<void> {
-  const res = await window.api?.app?.listMatchReports?.(50, { everyQueue: true }).catch(() => null)
-  if (res?.ok) reports.value = res.reports
+  const res = await window.api?.app?.listMatchReports?.(REPORT_PAGE, { everyQueue: true }).catch(() => null)
+  if (!res?.ok) return
+  // Keep older pages already fetched for a search; the fresh first page replaces the newest rows.
+  reports.value = olderPages.value ? mergeReportPages(res.reports, reports.value) : res.reports
+  if (res.reports.length < REPORT_PAGE) historyDone.value = true
+}
+async function loadSearchHistory(): Promise<void> {
+  if (historyLoading.value) return
+  historyLoading.value = true
+  try {
+    // Opened with a saved search: the first page may not be here yet.
+    if (!reports.value.length) await loadReports()
+    if (!reports.value.length) return
+    while (!historyDone.value && olderPages.value < SEARCH_HISTORY_PAGES) {
+      const before = oldestPlayedAt(reports.value)
+      if (!before) { historyDone.value = true; break }
+      const res = await window.api?.app?.listMatchReports?.(REPORT_PAGE, { everyQueue: true, before }).catch(() => null)
+      if (!res?.ok) break
+      olderPages.value += 1
+      reports.value = mergeReportPages(reports.value, res.reports)
+      if (res.reports.length < REPORT_PAGE) historyDone.value = true
+    }
+  } finally {
+    historyLoading.value = false
+  }
 }
 let stopReports: (() => void) | null = null
 // Recorded modes, so a "Not recorded" row can say when its mode is switched off.
@@ -165,6 +193,7 @@ const modeItems = computed(() => {
   return [...modes].sort((a, b) => a.localeCompare(b))
 })
 const isSearching = computed(() => searchActive(search.value))
+watch(isSearching, (on) => { if (on) void loadSearchHistory() }, { immediate: true })
 // "Not recorded" rows only show under All: picking them switches the status back to All instead of an empty list.
 watch(() => search.value.recorded, (recorded) => { if (recorded === 'not_recorded' && statusChip.value !== 'all') setStatus('all') })
 
@@ -243,6 +272,7 @@ const countLine = computed(() => {
           <option value="not_recorded">Not recorded</option>
         </select>
         <button v-if="isSearching" type="button" class="uf-link" @click="clearSearch">Clear search</button>
+        <span v-if="isSearching && historyLoading" class="uf-t4" role="status">Searching older matches…</span>
       </div>
 
       <p v-if="statusChip === 'action_required' && !selecting" class="uf-t4 uf-filter-help">Matches waiting on you: each row says what to do (run AI coaching, retry a step, or attach a demo).</p>

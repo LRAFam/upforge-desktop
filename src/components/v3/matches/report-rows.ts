@@ -76,6 +76,22 @@ export function matchListGroups(
   return groupByMatchDate(items, item => (item.kind === 'recording' ? recordingDate(item.rec) : reportPlayedAt(item.report)), now)
 }
 
+/** Older report pages appended to the list, once per match. */
+export function mergeReportPages(existing: readonly MatchReportRow[], page: readonly MatchReportRow[]): MatchReportRow[] {
+  const seen = new Set(existing.map(r => r.match_id))
+  return [...existing, ...page.filter(r => typeof r?.match_id === 'string' && !seen.has(r.match_id) && (seen.add(r.match_id), true))]
+}
+
+/** played_at of the oldest report, for the next (older) page; null when none has a date. */
+export function oldestPlayedAt(reports: readonly MatchReportRow[]): string | null {
+  let oldest: { at: string; ms: number } | null = null
+  for (const r of reports) {
+    const ms = r.played_at ? Date.parse(r.played_at) : NaN
+    if (Number.isFinite(ms) && (!oldest || ms < oldest.ms)) oldest = { at: r.played_at!, ms }
+  }
+  return oldest?.at ?? null
+}
+
 /** Rows the list will draw: the header count is this number, never a separate tally. */
 export function matchListCount(groups: ReadonlyArray<{ items: readonly unknown[] }>): number {
   return groups.reduce((n, g) => n + g.items.length, 0)

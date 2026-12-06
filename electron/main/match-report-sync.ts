@@ -162,3 +162,9 @@ export function shouldRetryFocusSync(res: SyncResult | null): boolean {
   return r === 'some_matches_failed' || r === 'sync_in_progress' || r === 'network_error' || r === 'sync_failed'
     || r === 'match_history_unavailable' || r === 'no_recent_matches' || /^http_5\d\d$/.test(r)
 }
+
+/** `before` for GET /api/match-reports: an ISO date from a row the list already shows, else null (ignored). */
+export function matchReportsBefore(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length === 0 || value.length > 40) return null
+  return Number.isFinite(Date.parse(value)) ? value : null
+}
