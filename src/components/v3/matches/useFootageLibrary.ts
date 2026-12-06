@@ -24,6 +24,7 @@ import {
 } from '../../../lib/recording-library'
 import { recordingStatusBadge } from '../../../lib/recording-status'
 import { usePrimaryGame } from '../../../composables/usePrimaryGame'
+import { localStorageBytes } from '../../../lib/count-defs'
 import { debouncedSingleFlight } from '../../../lib/single-flight'
 import { recordingDeleteMessage, recordingsBulkDeleteMessage } from '../../../lib/delete-copy'
 
@@ -117,7 +118,7 @@ export function useFootageLibrary(options: FootageLibraryOptions = {}) {
 
   async function loadStorage() {
     const usage = await window.api.storage.getUsage().catch(() => null)
-    recordingsBytes.value = usage?.recordingsBytes ?? 0
+    recordingsBytes.value = localStorageBytes(usage) // same total as Settings → Recording (count-defs.ts)
   }
 
   async function load() {

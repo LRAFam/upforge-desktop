@@ -270,7 +270,7 @@ function kda(a: SquadActivityItem): string | null {
             </section>
 
             <section v-if="compareRows.length">
-              <div class="uf-sec-head"><span class="uf-label">Member compare</span><span class="uf-t4">Analyses (all time) · win rate (last 20 matches)</span></div>
+              <div class="uf-sec-head"><span class="uf-label">Member compare</span><span class="uf-t4">AI analyses (all games, all time) · win rate (last 20 matches)</span></div>
               <div v-for="r in compareRows" :key="r.userId" class="uf-cmp">
                 <span class="uf-cmp-who"><PlayerAvatar :identity="memberIdentity(r.userId, r.name)" :size="24" /><span class="uf-t3">{{ r.name }}</span></span>
                 <span class="uf-cmp-bar"><span class="uf-fill" :style="{ width: `${(r.analysesCount / maxAnalyses) * 100}%` }" /></span>

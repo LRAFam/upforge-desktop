@@ -5,15 +5,15 @@
  * - habit trends: per-match snapshots the coach checks for every synced game (focus history);
  * - "Analysed matches": full UpForge analyses (`created_at` in range).
  */
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+import { aiAnalysedLabel, gamesCheckedLabel } from '../../../lib/count-defs'
 
 /**
- * "14 games checked · 0 analysed" — or just "0 analysed matches" when the checked games aren't known.
+ * "14 games checked · 0 AI-analysed" — or just "0 AI-analysed matches" when the checked games aren't known.
  * Checked games are Valorant focus checks, so every other game shows only its analysed count.
  */
 export function progressCountLine(checkedGames: number | null, analysed: number, game: string = 'valorant'): string {
-  if (checkedGames == null || game !== 'valorant') return `${plural(analysed, 'analysed match', 'analysed matches')} in this range`
-  return `${plural(checkedGames, 'game')} checked · ${analysed} analysed`
+  if (checkedGames == null || game !== 'valorant') return `${aiAnalysedLabel(analysed, true)} in this range`
+  return `${gamesCheckedLabel(checkedGames)} · ${aiAnalysedLabel(analysed)}`
 }
 
 const RANGE_SCOPE: Record<string, string> = { '7d': 'last 7 days', '30d': 'last 30 days', '90d': 'last 90 days', all: 'all time' }

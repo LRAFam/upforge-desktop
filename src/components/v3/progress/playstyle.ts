@@ -2,6 +2,7 @@
  * Progress v3 "Your playstyle": rows built only from numbers the API already computed
  * (GET /api/progress/playstyle-profile, GET /api/skill-profile). Nothing is estimated here.
  */
+import { gamesCheckedLabel } from '../../../lib/count-defs'
 
 export interface PlaystyleProfileLike {
   matches_tracked: number
@@ -47,7 +48,7 @@ export function playstyleRows(p: PlaystyleProfileLike | null | undefined): Plays
   return rows
 }
 
-/** "Duelist in 56 of 100 tracked matches" — whole-number counts, most-played role only. */
+/** "Duelist in 56 of 100 games checked" — whole-number counts, most-played role only. */
 export function roleSentence(p: PlaystyleProfileLike | null | undefined): string | null {
   if (!p) return null
   const roles = Object.entries(rec(rec(p.metrics).roles_played))
@@ -57,7 +58,7 @@ export function roleSentence(p: PlaystyleProfileLike | null | undefined): string
   const total = roles.reduce((s, [, n]) => s + n, 0)
   if (!roles.length || !total) return null
   const [role, n] = roles[0]!
-  return `${role} in ${n} of ${total} tracked matches`
+  return `${role} in ${n} of ${gamesCheckedLabel(total)}`
 }
 
 /** "Jett 45 · Fade 29 · Reyna 11" — top three agents by matches. */

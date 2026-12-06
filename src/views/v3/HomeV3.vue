@@ -11,7 +11,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDashboard } from '../../composables/useDashboard'
 import HomePregameV3 from '../../components/v3/home/HomePregameV3.vue'
-import { recordingNeedsUserAction } from '../../lib/recording-library'
+import { recordingsWaiting } from '../../lib/count-defs'
 import { formatMapLabel, getAgentImage, getMapImage } from '../../lib/valorant'
 import { decidedStats, type FocusUpdate } from '../../lib/focus'
 import { useGameScopedFocus } from '../../components/v3/home/use-game-focus'
@@ -168,7 +168,8 @@ const roundsTitle = computed(() => {
 const decided = computed(() => decidedStats(rounds.value))
 
 const devToolsShown = computed(() => import.meta.env.DEV && d.isAdmin.value)
-const needsAction = computed(() => d.pendingRecordings.value.filter(recordingNeedsUserAction).length)
+// Same count as Matches → Action required for this game (count-defs.ts), so the two never disagree.
+const needsAction = computed(() => recordingsWaiting(d.pendingRecordings.value, d.primaryGame.value).length)
 
 // Recent form: the last 5 real matches (deduped, this game only), newest played first.
 // Recent form + its averages: ranked/main modes only (Wingman, Deathmatch, Swiftplay… left out — game-queue.ts).
@@ -260,7 +261,7 @@ async function runPrimary() {
         <div v-else class="uf-rise uf-d3s home3-actions">
           <UfButton :variant="gameSetupShown && primary !== 'open_last_match' ? 'secondary' : 'primary'" :icon="primary === 'open_last_match' ? 'play' : primary === 'setup_recording' ? 'settings' : 'analyse'"
             @click="runPrimary">{{ PRIMARY_LABEL[primary] }}</UfButton>
-          <UfButton variant="secondary" icon="matches" @click="d.router.push('/recordings')">All matches</UfButton>
+          <UfButton variant="secondary" icon="matches" @click="d.router.push({ path: '/recordings', query: { status: 'action_required' } })">All matches</UfButton>
         </div>
 
         <button v-if="needsAction" type="button" class="home3-attention" @click="d.router.push('/recordings')">

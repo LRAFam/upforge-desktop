@@ -29,7 +29,7 @@ describe('playstyle rows', () => {
     expect(playstyleRows(null)).toEqual([])
   })
   it('says the main role and agent pool with whole-number counts', () => {
-    expect(roleSentence(profile)).toBe('Duelist in 56 of 100 tracked matches')
+    expect(roleSentence(profile)).toBe('Duelist in 56 of 100 games checked')
     expect(agentPoolLine(profile)).toBe('Jett 45 · Fade 29 · Reyna 11')
     expect(roleSentence({ matches_tracked: 0, metrics: {} })).toBeNull()
     expect(agentPoolLine({ matches_tracked: 0, metrics: {} })).toBeNull()

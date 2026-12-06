@@ -22,6 +22,7 @@ import { cs2AccountHint, cs2SteamNameToShow, followSelectedGame } from '../compo
 import { isTrainerGame, switchTrainerGame } from '../lib/trainer-games'
 import { TRAINER_MAX_FPS_DEFAULT } from '../lib/trainer-display'
 import { DEFAULT_CROSSHAIR } from '../lib/crosshair'
+import { localStorageBytes } from '../lib/count-defs'
 
 export type RiotAccountRow = {
   id: number
@@ -1158,7 +1159,7 @@ function createSettings() {
         window.api.storage.getBreakdown(),
         window.api.storage.getEstimate(),
       ])
-      storageBytes.value = usage.bytes
+      storageBytes.value = localStorageBytes(usage)
       storageCount.value = usage.count
       freeDiskBytes.value = usage.freeDiskBytes
       storageBreakdown.value = breakdown

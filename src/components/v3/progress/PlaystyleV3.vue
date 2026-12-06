@@ -51,7 +51,7 @@ const refreshing = computed(() => style.refreshing.value || skills.refreshing.va
           <span class="ps3-bar"><span v-if="r.pct != null" class="uf-fill" :style="{ width: `${r.pct}%` }" /><b class="uf-d4">{{ r.value }}</b></span>
           <span class="uf-t4 ps3-of">{{ r.of }}</span>
         </div>
-        <span v-if="matches < 5" class="uf-t4">Fewer than 5 tracked matches is an early read.</span>
+        <span v-if="matches < 5" class="uf-t4">Fewer than 5 games checked is an early read.</span>
       </template>
       <p v-else-if="style.error.value && !profile" class="uf-t2 ps3-empty">Couldn't load your playstyle. <button type="button" class="uf-link" @click="style.reload">Retry</button></p>
       <p v-else class="uf-t2 ps3-empty">No playstyle yet. It builds from the Valorant matches UpForge tracks; play a few and it shows here.</p>
