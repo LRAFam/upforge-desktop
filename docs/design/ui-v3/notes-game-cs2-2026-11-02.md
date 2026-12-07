@@ -13,7 +13,7 @@ score "CT 7 – T 9", ADR stored as 0) and 2 failed uploads. No FACEIT, no Steam
 | Home · hero | Hero score empty for CS2 even with a v1 score | Comes with `rounds_won/lost` from the score parse | Fixed (for v1 demos) |
 | Home | Setup block shows instead of the CS2 summary while the demo folder is missing | Kept: setup is the honest next step on Home | As is |
 | Matches · row | Vertigo VOD row: "No scoreboard" though the match page shows 13–10 · 19/15/0 | Cloud-only row has no timeline; the VOD analysis row has no stats (API VOD list returns null kills/score) | Gap → API |
-| Coaching reviews · hero | "Vertigo · LRAFam · **Agent** · **Cs2 Vod** · 10 Jul" (agent role of a player name, raw mode) | CS2 rows: map · player · "CS2 VOD" · date | Fixed |
+| Coaching reviews · hero | "Vertigo · SamplePlayer · **Agent** · **Cs2 Vod** · 10 Jul" (agent role of a player name, raw mode) | CS2 rows: map · player · "CS2 VOD" · date | Fixed |
 | Coaching reviews · overview | "Most played agent: HooXi" | Hidden for a CS2 archive; top map uses `mapDisplayName` | Fixed |
 | Match page · header | "de_vertigo · Competitive" | `mapDisplayName('cs2', …)` → "Vertigo" | Fixed |
 | Match page · header | Score jumps 13–10 → 13–9 when the AI review loads; rounds line under it says 13–10 | CS2: measured score/rounds win over the AI review's score (`useVodReview.matchScoreline`) | Fixed |
@@ -29,7 +29,7 @@ score "CT 7 – T 9", ADR stored as 0) and 2 failed uploads. No FACEIT, no Steam
 | Progress · CS2 | Average ADR "0" from old web demos (ADR not parsed) | API: ADR ≤ 0 with kills > 0 is not counted as measured; desktop also hides ADR 0 next to a K/D > 0 until the API is deployed | Fixed |
 | Progress | "Your starting report →" for CS2 opens "Couldn't load your starting report" | Prod GET fails for cs2; CS2 needs 3 locally parsed demos. Needs an honest "needs 3 demos" state | Gap → starting-report owner |
 | Practice | Valorant focus ("Opening deaths in the first 10s"), Valorant ability drills ("Kill Into Instant E", "Operator Angle Rotation") and "Valorant calibration (admin)" shown to CS2 players with no label | Aim drills are relevant to CS2 (Strafe Aim = counter-strafe), but match drills/focus are Valorant. Needs a game prop on `PracticeV3` ("From your Valorant matches") or hide on CS2 | Gap → practice owner |
-| Settings · Account · CS2 | Steam name input empty though the API has "LRAFam"; copy "so clips find your kills" (it's demo matching by Steam ID first) | Settings-owned | Gap → settings owner |
+| Settings · Account · CS2 | Steam name input empty though the API has "SamplePlayer"; copy "so clips find your kills" (it's demo matching by Steam ID first) | Settings-owned | Gap → settings owner |
 | Settings · Account | "Link FACEIT username on web for match sync" while the CS2 row has a Link FACEIT button | Settings-owned | Gap → settings owner |
 | Settings · Recording | CS2 demo-folder block only renders when `settings.primaryGame === 'cs2'`; Home says "set a path in Settings → Recording" | Should follow the title-bar game | Gap → settings owner |
 | Settings · Recording | "Your deaths … (Valorant)", "Objectives … (League)" clip toggles shown to CS2 | Fine (labelled) | As is |
@@ -49,5 +49,5 @@ score "CT 7 – T 9", ADR stored as 0) and 2 failed uploads. No FACEIT, no Steam
 5. **Starting report for CS2**: page should say "needs 3 matches with parsed demos on this PC" instead of an error.
 
 ## Checks
-- Desktop: `npm run type-check` clean; eslint clean on changed files; `npx vitest run` 2227 passed, 9 skipped. Seen on screen after the change: match page (Vertigo · 13–10 · CS2 art), Coaching reviews meta ("Vertigo · LRAFam · CS2 VOD · 10 Jul"), CS2 Progress with stats, maps and demo reviews.
+- Desktop: `npm run type-check` clean; eslint clean on changed files; `npx vitest run` 2227 passed, 9 skipped. Seen on screen after the change: match page (Vertigo · 13–10 · CS2 art), Coaching reviews meta ("Vertigo · SamplePlayer · CS2 VOD · 10 Jul"), CS2 Progress with stats, maps and demo reviews.
 - API: `php artisan test --filter=CS2ProfileStatsTest` 4/4; full suite 1268 passed, 1 failed (known `AdminGrowthTargetsTest`).

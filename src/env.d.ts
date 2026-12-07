@@ -1698,7 +1698,8 @@ declare global {
           actionable_analyses: Array<Record<string, unknown>>
         }>
         getRoster: () => Promise<{
-          coach: { id: number; display_name: string }
+          /** status: approved | pending | rejected (newer APIs only). */
+          coach: { id: number; display_name: string; status?: string | null }
           students: Array<Record<string, unknown>>
           settings: Record<string, unknown>
         } | null>

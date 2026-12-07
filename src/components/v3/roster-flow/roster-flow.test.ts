@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   coachReplies, markReplySeen, newReplyIds, parseCoachInvite, readJoinCoachLater, readSeenReplies, replySentence,
   setJoinCoachLater,
-  sendStateFor, coachBadgeCounts, sendLabel, showStudentsNav, replyTitle, unseenReplies, type StudentHub,
+  sendStateFor, coachBadgeCounts, sendLabel, showStudentsNav, isApprovedCoachProfile, replyTitle, unseenReplies, type StudentHub,
 } from './roster-flow'
 
 class Mem implements Storage {
@@ -97,10 +97,19 @@ describe('nav split (Option A)', () => {
     expect(showStudentsNav(undefined)).toBe(false)
   })
 
+  it('isApprovedCoachProfile: approved or no status (older API) only', () => {
+    expect(isApprovedCoachProfile(null)).toBe(false)
+    expect(isApprovedCoachProfile({ coach: null })).toBe(false)
+    expect(isApprovedCoachProfile({ coach: { id: 3 } })).toBe(true)
+    expect(isApprovedCoachProfile({ coach: { id: 3, status: 'approved' } })).toBe(true)
+    expect(isApprovedCoachProfile({ coach: { id: 3, status: 'pending' } })).toBe(false)
+    expect(isApprovedCoachProfile({ coach: { id: 3, status: 'rejected' } })).toBe(false)
+  })
+
   it('names the coach on send buttons', () => {
-    expect(sendLabel([{ display_name: 'astar' }])).toBe('Send to astar')
-    expect(sendLabel([{ display_name: 'astar' }, { display_name: 'Crystalf1sh' }])).toBe('Send to a coach')
-    expect(sendLabel([{ display_name: 'astar' }, { display_name: 'Crystalf1sh', can_request_review: false }])).toBe('Send to astar')
+    expect(sendLabel([{ display_name: 'Sample Coach' }])).toBe('Send to Sample Coach')
+    expect(sendLabel([{ display_name: 'Sample Coach' }, { display_name: 'Other Coach' }])).toBe('Send to a coach')
+    expect(sendLabel([{ display_name: 'Sample Coach' }, { display_name: 'Other Coach', can_request_review: false }])).toBe('Send to Sample Coach')
   })
 })
 

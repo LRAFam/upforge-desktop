@@ -53,7 +53,7 @@ const {
 } = useSettings()
 
 
-// Squad is a paid team plan; non-members only learn about it here (no Squad item in their sidebar).
+// Squad is a paid team plan; non-members find it here and under More in the sidebar.
 // Same cache key as SidebarV3 so both agree; a failed lookup keeps the last known answer.
 const squadMember = ref<boolean | null>(readCache<boolean>('sidebar:squad-member')?.value ?? null)
 onMounted(async () => {

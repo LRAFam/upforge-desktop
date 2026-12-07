@@ -23,12 +23,12 @@ describe('peekCs2DemoHeader', () => {
   it('returns sanitized map and playback time', () => {
     vi.mocked(parseHeader).mockReturnValue({
       map_name: 'de_dust2',
-      client_name: 'CHEWI',
+      client_name: 'SAMPLEPLAYER',
       playback_time: 2400,
     })
     expect(peekCs2DemoHeader('/tmp/match.dem')).toEqual({
       mapName: 'de_dust2',
-      clientName: 'CHEWI',
+      clientName: 'SAMPLEPLAYER',
       playbackTime: 2400,
     })
   })
@@ -70,7 +70,7 @@ describe('buildCs2TimelineFromDemo', () => {
       playback_time: 2000,
     })
     vi.mocked(parsePlayerInfo).mockReturnValue([
-      { name: 'CHEWI', steamid: '76561198000000001', team_number: 3 },
+      { name: 'SAMPLEPLAYER', steamid: '76561198000000001', team_number: 3 },
       { name: 'Enemy', steamid: '76561198000000002', team_number: 2 },
     ])
     vi.mocked(parseEvent).mockImplementation((_path, eventName) => {
@@ -81,7 +81,7 @@ describe('buildCs2TimelineFromDemo', () => {
         return [{
           tick: 6400,
           total_rounds_played: 2,
-          attacker_name: 'CHEWI',
+          attacker_name: 'SAMPLEPLAYER',
           attacker_steamid: '76561198000000001',
           user_name: 'Enemy',
           user_steamid: '76561198000000002',
@@ -103,7 +103,7 @@ describe('buildCs2TimelineFromDemo', () => {
       map: null,
       matchStartTime: 1_700_000_000_000,
       recordingStartTime: 1_700_000_000_000,
-      localPlayerName: 'CHEWI',
+      localPlayerName: 'SAMPLEPLAYER',
       skipSpatial: true,
     })
 
@@ -124,13 +124,13 @@ describe('buildCs2TimelineFromDemo', () => {
     vi.mocked(parseHeader).mockReturnValue({ map_name: 'de_mirage', playback_ticks: 128000, playback_time: 2000 })
     // playerInfo holds the end-of-match side (CT); the player was T in the first half.
     vi.mocked(parsePlayerInfo).mockReturnValue([
-      { name: 'CHEWI', steamid: '76561198000000001', team_number: 3 },
+      { name: 'SAMPLEPLAYER', steamid: '76561198000000001', team_number: 3 },
       { name: 'Enemy', steamid: '76561198000000002', team_number: 2 },
     ])
     const kill = (tick: number, round: number, localSide: number) => ({
       tick,
       total_rounds_played: round,
-      attacker_name: 'CHEWI',
+      attacker_name: 'SAMPLEPLAYER',
       attacker_steamid: '76561198000000001',
       attacker_team_num: localSide,
       user_name: 'Enemy',
@@ -151,7 +151,7 @@ describe('buildCs2TimelineFromDemo', () => {
       map: null,
       matchStartTime: 1_700_000_000_000,
       recordingStartTime: 1_700_000_000_000,
-      localPlayerName: 'CHEWI',
+      localPlayerName: 'SAMPLEPLAYER',
       skipSpatial: true,
     })
 
@@ -161,7 +161,7 @@ describe('buildCs2TimelineFromDemo', () => {
 
   it('keys round_end by round number across a restart and drops warmup bomb events', () => {
     vi.mocked(parseHeader).mockReturnValue({ map_name: 'de_mirage', playback_ticks: 128000, playback_time: 2000 })
-    vi.mocked(parsePlayerInfo).mockReturnValue([{ name: 'CHEWI', steamid: '76561198000000001', team_number: 3 }])
+    vi.mocked(parsePlayerInfo).mockReturnValue([{ name: 'SAMPLEPLAYER', steamid: '76561198000000001', team_number: 3 }])
     vi.mocked(parseEvent).mockImplementation((_path, eventName) => {
       // Round 0 played, then mp_restartgame: round 0 replayed, then round 1.
       if (eventName === 'round_start') {
@@ -171,7 +171,7 @@ describe('buildCs2TimelineFromDemo', () => {
         return [{ winner: 'T', tick: 4000 }, { winner: 'CT', tick: 8000 }, { winner: 'CT', tick: 12000 }]
       }
       if (eventName === 'bomb_planted') {
-        return [{ tick: 500, total_rounds_played: 0, is_warmup_period: true, user_name: 'CHEWI' }]
+        return [{ tick: 500, total_rounds_played: 0, is_warmup_period: true, user_name: 'SAMPLEPLAYER' }]
       }
       return []
     })
@@ -182,7 +182,7 @@ describe('buildCs2TimelineFromDemo', () => {
       map: null,
       matchStartTime: 1_700_000_000_000,
       recordingStartTime: 1_700_000_000_000,
-      localPlayerName: 'CHEWI',
+      localPlayerName: 'SAMPLEPLAYER',
       skipSpatial: true,
     })
 
@@ -208,7 +208,7 @@ describe('buildCs2TimelineFromDemo', () => {
         return [{
           tick: 8000,
           total_rounds_played: 1,
-          attacker_name: 'CHEWI',
+          attacker_name: 'SAMPLEPLAYER',
           attacker_steamid: '76561198000000001',
           user_name: 'Enemy',
           user_steamid: '76561198000000002',
@@ -227,7 +227,7 @@ describe('buildCs2TimelineFromDemo', () => {
       map: null,
       matchStartTime: 1_000,
       recordingStartTime: 1_000,
-      localPlayerName: 'CHEWI',
+      localPlayerName: 'SAMPLEPLAYER',
       skipSpatial: true,
     })
 
@@ -252,7 +252,7 @@ describe('buildCs2TimelineFromDemo', () => {
           tick,
           total_rounds_played: index < 2 ? 0 : 1,
           attacker_name: 'Enemy', attacker_steamid: '76561198000000002',
-          user_name: 'CHEWI', user_steamid: '76561198000000001', weapon: 'ak47',
+          user_name: 'SAMPLEPLAYER', user_steamid: '76561198000000001', weapon: 'ak47',
         }))
       }
       if (eventName === 'round_end') return [{ winner: 'CT', tick: 7000 }]
@@ -262,7 +262,7 @@ describe('buildCs2TimelineFromDemo', () => {
     const timeline = buildCs2TimelineFromDemo({
       game: 'cs2', demoPath: '/tmp/round-zero.dem', map: null,
       matchStartTime: 1_700_000_000_000, recordingStartTime: 1_700_000_000_000,
-      localPlayerName: 'CHEWI', skipSpatial: true,
+      localPlayerName: 'SAMPLEPLAYER', skipSpatial: true,
     })
 
     expect(timeline?.matchDetails?.demoAnchorTick).toBe(1600)

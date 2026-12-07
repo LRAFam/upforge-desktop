@@ -12,7 +12,7 @@ generic `src/lib/player-art.ts` (player card / agent portrait / rank line).
 1. **Squad data.**
    - **"No rank yet":** the cause was in the desktop app. Member rows read `team.members[].rank`, which `/api/teams/my-team` never sends. `/api/teams/stats` already had `current_rank`, `most_played_agent` and `player_card_id`. Rows now use those.
    - **Win rate:** `pctLabel` returned null for the API's string decimals (`"60.00"`), so the member detail showed "—". It now converts strings to numbers.
-   - **LRAFam "—" in Member compare:** today's data shows 60%, so that row was correct when re-checked. The earlier "—" came from the API's main-account snapshot (`TeamController::stats`). It can't be reproduced now.
+   - **SamplePlayer "—" in Member compare:** today's data shows 60%, so that row was correct when re-checked. The earlier "—" came from the API's main-account snapshot (`TeamController::stats`). It can't be reproduced now.
    - **Labels:** "Most active this week" was counting all-time analyses (`TeamController::leaderboard`, no date filter). That list repeated Member compare exactly, so I removed it. Compare now says "Analyses (all time) · win rate (last 20 matches)". The win rate comes from `ValorantPlayerSnapshotService::aggregateStoredMatches`, which uses the last 20 matches.
    - **"Matches this week" → "Analysed this week":** it counts analyses in the 7-day window of the activity sample. It shows "N+" when the whole sample falls in that window.
 2. **Avatars:** Squad members now show the player card, then the agent portrait, then the letter. Rank icon + rank · main agent added (Tappss has no stats, so he keeps the letter and "No rank yet").

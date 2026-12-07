@@ -1,4 +1,4 @@
-# Example coaching report: LRAFam#1337, Jett on Bind
+# Example coaching report: SamplePlayer#0000, Jett on Bind
 
 Competitive, 23 October 2026 at 00:18:19 BST. **9–13 loss.**
 **11/18/3 K/D/A · 145 ACS · 97.8 ADR.**
