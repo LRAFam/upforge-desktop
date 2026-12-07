@@ -1,7 +1,7 @@
 # League pass — 2 Nov 2026 (agent: League)
 
 Audited every v3 screen with League selected (`gameshot.sh League …`, read-only), on the real account.
-Account facts: no League Riot ID linked; League falls back to the Valorant Riot ID `LRAFam#1337`
+Account facts: no League Riot ID linked; League falls back to the Valorant Riot ID `SamplePlayer#0001`
 (the API does the same in `User::lolPuuid()`). Riot returned 0 coachable games (Solo/Duo, Flex,
 Normal Draft) in the last 20, rank null, 0 analyses, 0 League recordings. So every League screen
 here is an empty state; populated layouts were checked in code, not on screen.
@@ -10,7 +10,7 @@ here is an empty state; populated layouts were checked in code, not on screen.
 
 | # | Screen | Finding | Severity | Status |
 |---|---|---|---|---|
-| 1 | Home, Progress | Shows `LRAFam#1337` as the League ID with no hint it's the Valorant ID, while Settings says League isn't linked | High (players get stuck) | **Fixed**: "LRAFam#1337 · your Valorant Riot ID" + "Link League Riot ID →" (Settings deep link) |
+| 1 | Home, Progress | Shows `SamplePlayer#0001` as the League ID with no hint it's the Valorant ID, while Settings says League isn't linked | High (players get stuck) | **Fixed**: "SamplePlayer#0001 · your Valorant Riot ID" + "Link League Riot ID →" (Settings deep link) |
 | 2 | Home, Progress | "No ranked matches loaded yet" — wrong (Flex and Normal Draft count too) and no next step | High | **Fixed**: names the Riot ID, the coached queues, the last-20 window, and what to do (link a different ID / ARAM not coached) |
 | 3 | Practice | League players saw the *Valorant* focus ("Opening deaths in the first 10s"), Valorant VOD drills (Empress, Operator) and a Valorant drill title as "Today's session" | High (Valorant-only copy) | **Fixed** (League-only): those hidden; one line says these are shooter aim drills and League drills come with Riot stats coaching on the match page |
 | 4 | Progress header | "61 games checked" = Valorant focus history shown under League | Medium | **Fixed** for League (now "0 analysed matches in this range"). Same bug for CS2/Deadlock — see lead ask |

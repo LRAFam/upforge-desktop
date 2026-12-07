@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "exportFile": "verified-bind.json",
-  "canonicalSha256": "f1f5a77ec459ec96e9b6f5588a27aff944610a70785475b09cbb652cf053276c",
+  "canonicalSha256": "2c7813bd3aeffb102fde7321c62dde746192df226d95a409caf2d2a8acf0fc6d",
   "hashMethod": "SHA-256 of UTF-8 JSON.stringify(JSON.parse(exportFile)); whitespace and line endings are ignored, property order is preserved",
-  "identity": "LRAFam#1337",
+  "identity": "SamplePlayer#0001",
   "exportGeneratedAt": "2026-10-23T00:02:49.605Z",
   "liveSourceAudit": {
     "auditedAt": "2026-10-23T00:05:28.124Z",
@@ -69,7 +69,7 @@
         "plant": 13,
         "defuse": 5
       },
-      "replayOwnLabel": "LRAFam",
+      "replayOwnLabel": "SamplePlayer",
       "replayPlanterIncorrectlyDeadRounds": [],
       "replayWeaponKillerMarkedDeadCount": 0,
       "replayEvidence": {

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
  * UI v3 sidebar (board A · Feature map):
- * Coach · Matches (footage, clips, reviews) · Practice · Progress · Coaches · Students · Squad · Settings.
- * Coaches = getting coached by a person (/rosters, everyone). Students = coaching others (/students,
- * only accounts with a coach profile). Squad = the paid team plan (/squad, members only).
- * They are different features; never merge them. The nav doesn't change with the game: Practice,
- * Progress and Squad stay for every game (see v3AllowedRoutes).
+ * Coach · Matches (footage, clips, reviews) · Practice · Progress, then Coaches · Students · Squad
+ * only when relevant (see sidebar-nav.ts); the rest sits in a collapsible "More" group at the bottom.
+ * Coaches = getting coached by a person (/rosters). Students = coaching others (/students,
+ * approved coaches only). Squad = the paid team plan (/squad). They are different features; never
+ * merge them. The nav doesn't change with the game: Practice, Progress and Squad stay for every
+ * game (see v3AllowedRoutes).
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePrimaryGame } from '../../composables/usePrimaryGame'
 import { gameNavRoutes } from '../../lib/game-modules'
@@ -21,7 +22,8 @@ import WebLinksMenuV3 from './shell/WebLinksMenuV3.vue'
 import { useCoachBadges } from './roster-flow/useCoachBadges'
 import { useCoachReplyWatch } from './roster-flow/useCoachReplyWatch'
 import { showStudentsNav } from './roster-flow/roster-flow'
-import type { UfIconName } from './uf-icons'
+import { useStudentHub } from './roster-flow/useStudentHub'
+import { hasCoachHistory, moreOpenFor, sidebarNav } from './sidebar-nav'
 import { useReadyAnalyses } from '../../composables/useReadyAnalyses'
 
 const route = useRoute()
@@ -33,25 +35,29 @@ const devMode = ref(false)
 const { notesReady, needsNotes, coachProfile } = useCoachBadges()
 useCoachReplyWatch()
 const { count: readyAnalyses } = useReadyAnalyses()
+const { hub } = useStudentHub()
 
-interface Item { to: string; label: string; icon: UfIconName; match: (p: string) => boolean; needs?: string }
-const items: Item[] = [
-  { to: '/dashboard', label: 'Coach', icon: 'home', match: p => p === '/dashboard' },
-  { to: '/recordings', label: 'Matches', icon: 'matches', match: p => ['/recordings', '/matches', '/history', '/vod-review', '/clips', '/cloud-storage'].includes(p) },
-  { to: '/training', label: 'Practice', icon: 'practice', match: p => p.startsWith('/training'), needs: '/training' },
-  { to: '/stats', label: 'Progress', icon: 'progress', match: p => p === '/stats' },
-  { to: '/rosters', label: 'Coaches', icon: 'chat', match: p => p === '/rosters' },
-  { to: '/students', label: 'Students', icon: 'list', match: p => p === '/students' },
-  { to: '/squad', label: 'Squad', icon: 'team', match: p => p.startsWith('/squad'), needs: '/squad' },
-]
-// Squad is a paid team plan: only members see it in the nav (non-members find it in Settings › Account).
+// Squad is a paid team plan: members get it in the main list, everyone else under More.
 const squadMember = ref<boolean>(readCache<boolean>('sidebar:squad-member')?.value ?? false)
-const visible = computed(() => {
-  const allowed = new Set(v3AllowedRoutes(gameNavRoutes(primaryGame.value)))
-  return items.filter(i => (!i.needs || allowed.has(i.needs))
-    && (i.to !== '/squad' || squadMember.value)
-    && (i.to !== '/students' || showStudentsNav(coachProfile.value)))
-})
+const nav = computed(() => sidebarNav({
+  allowed: new Set(v3AllowedRoutes(gameNavRoutes(primaryGame.value))),
+  // A coach reply waiting also counts, so the badge is never tucked away.
+  hasCoachHistory: hasCoachHistory(hub.value) || notesReady.value > 0,
+  isCoach: showStudentsNav(coachProfile.value),
+  squadMember: squadMember.value,
+  devMode: devMode.value,
+}))
+const MORE_KEY = 'uf:sidebar-more-open'
+const moreOpen = ref(readMoreOpen())
+function readMoreOpen(): boolean { try { return localStorage.getItem(MORE_KEY) === '1' } catch { return false } }
+// Opening a page that lives in More (deep link, notification) unfolds it so the highlight shows.
+watch([() => route.path, () => nav.value.more], ([path, more]) => {
+  if (moreOpenFor(path, more, moreOpen.value)) moreOpen.value = true
+}, { immediate: true })
+function toggleMore() {
+  moreOpen.value = !moreOpen.value
+  try { localStorage.setItem(MORE_KEY, moreOpen.value ? '1' : '0') } catch { /* private mode */ }
+}
 function badge(to: string): number {
   if (to === '/rosters') return notesReady.value
   if (to === '/students') return needsNotes.value
@@ -99,20 +105,27 @@ onUnmounted(() => { if (typeof stopSettingsWatch === 'function') stopSettingsWat
 
 <template>
   <nav class="uf-side" aria-label="Main">
-    <button v-for="i in visible" :key="i.to" type="button" class="uf-side-item" :class="{ 'is-on': i.match(route.path) }"
+    <button v-for="i in nav.main" :key="i.to" type="button" class="uf-side-item" :class="{ 'is-on': i.match(route.path) }"
       :aria-current="i.match(route.path) ? 'page' : undefined" @click="go(i.to, $event)">
       <UfIcon :name="i.icon" :size="17" />{{ i.label }}
       <span v-if="badge(i.to) > 0" class="uf-side-badge" :aria-label="i.to === '/students' ? `${badge(i.to)} need your notes` : `${badge(i.to)} with new notes`">{{ badge(i.to) }}</span>
     </button>
     <div style="margin-top: auto" />
+    <!-- Everything not relevant to this account right now: still one click away, never removed. -->
+    <div v-if="nav.more.length" class="uf-side-more">
+      <button type="button" class="uf-side-item uf-side-more-btn" :aria-expanded="moreOpen" aria-controls="uf-side-more-list" @click="toggleMore">
+        <UfIcon name="more" :size="17" />More
+        <span class="uf-side-more-sign" aria-hidden="true">{{ moreOpen ? '−' : '+' }}</span>
+      </button>
+      <div v-show="moreOpen" id="uf-side-more-list">
+        <button v-for="i in nav.more" :key="i.label" type="button" class="uf-side-item uf-side-sub" :class="{ 'is-on': i.match(route.path) }"
+          :aria-current="i.match(route.path) ? 'page' : undefined" @click="go(i.to, $event)">
+          <UfIcon :name="i.icon" :size="17" />{{ i.label }}
+        </button>
+      </div>
+    </div>
     <!-- Web-only features for the current game (roadmap, lineups, guides…): one quiet menu. -->
     <WebLinksMenuV3 />
-    <button v-if="devMode" type="button" class="uf-side-item" :class="{ 'is-on': route.path === '/dev' }" @click="go('/dev')">
-      <UfIcon name="code" :size="17" />Developer
-    </button>
-    <button v-if="devMode" type="button" class="uf-side-item" :class="{ 'is-on': route.path === '/overstep' }" @click="go('/overstep')">
-      <UfIcon name="lab" :size="17" />Overstep
-    </button>
     <!-- In-app Help (how UpForge works); it links to the web help pages, marked as opening in the browser. -->
     <button type="button" class="uf-side-item" :class="{ 'is-on': route.path === '/help' }" :aria-current="route.path === '/help' ? 'page' : undefined" @click="go('/help', $event)">
       <UfIcon name="help" :size="17" />Help
@@ -129,6 +142,9 @@ onUnmounted(() => { if (typeof stopSettingsWatch === 'function') stopSettingsWat
 .uf-side-item { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 16px; background: none; border: 0; color: var(--uf-muted); font: 500 15px/1 var(--uf-body); cursor: pointer; text-align: left; }
 .uf-side-item:hover { color: var(--uf-bone); background: var(--uf-hover); }
 .uf-side-item.is-on { color: var(--uf-bone); font-weight: 600; box-shadow: inset 2px 0 0 var(--uf-red); }
+.uf-side-more { border-top: 1px solid var(--uf-line); padding-top: 4px; margin-top: 4px; }
+.uf-side-more-sign { margin-left: auto; color: var(--uf-faint); font-size: 15px; }
+.uf-side-sub { font-size: 14px; height: 34px; }
 .uf-side-plan { margin: 0; padding: 10px 16px 4px; font-size: 12px; line-height: 1.5; color: var(--uf-faint); }
 .uf-side-badge { margin-left: auto; min-width: 18px; padding: 2px 5px; background: var(--uf-bone); color: var(--uf-bg); font: 600 12px/1 var(--uf-body); text-align: center; border-radius: 1px; }
 </style>

@@ -49,8 +49,10 @@ fresh Riot match responses at 01:05:28 BST. The full audit covered ten matches,
 185 of those frames and 1,216 player-position entries. The audit file explicitly
 separates the ten-match totals from the included Bind result.
 
-This is real match data included at the account owner's request. It retains
-`LRAFam#1337`, player PUUIDs, match IDs and timestamps for attribution. The file
+This is real match data included at the account owner's request. The local
+Riot name/tag is replaced with the neutral sample `SamplePlayer#0001` (the
+`canonicalSha256` in the audit file was recomputed after that edit). It retains
+player PUUIDs, match IDs and timestamps for attribution. The file
 contains no Riot authentication tokens, lockfile credentials, video or local
 Windows paths. The other players' account names were not provided by Riot.
 

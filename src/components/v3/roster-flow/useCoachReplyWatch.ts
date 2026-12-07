@@ -9,7 +9,7 @@ import { onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { openAnalysisVodReview } from '../../../lib/open-vod-review'
 import {
-  coachBadgeCounts, coachReplies, markRepliesNotified, newReplyIds, readNotifiedReplies, readSeenReplies,
+  coachBadgeCounts, coachReplies, isApprovedCoachProfile, markRepliesNotified, newReplyIds, readNotifiedReplies, readSeenReplies,
   replySentence, replyTitle, unseenReplies,
 } from './roster-flow'
 import { useCoachBadges } from './useCoachBadges'
@@ -26,7 +26,7 @@ export function useCoachReplyWatch() {
   async function checkCoachProfile() {
     try {
       const roster = await window.api?.coach?.getRoster?.()
-      if (roster !== undefined) setCoachProfile(Boolean(roster?.coach?.id))
+      if (roster !== undefined) setCoachProfile(isApprovedCoachProfile(roster))
     } catch { /* keep cached */ }
   }
 

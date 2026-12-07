@@ -98,6 +98,14 @@ export function inboxTarget(item: Pick<InboxItem, 'type' | 'data'>): InboxTarget
         : { kind: 'app', path: '/recordings' }
   }
   if (t === 'analysis_failed') return { kind: 'app', path: '/recordings' }
+  // A coach request that expired unanswered: open that match with the send-to-coach sheet up
+  // (expired requests no longer count as "already sent"); without a match, Coaches.
+  if (t === 'review_request_expired') {
+    const analysisId = idOf(d.analysis_id)
+    return analysisId
+      ? { kind: 'app', path: '/vod-review', query: { timelineId: analysisId, sendToCoach: '1' } }
+      : { kind: 'app', path: '/rosters' }
+  }
   // Cloud retention warnings (7 days / 1 day before a full video leaves the cloud).
   if (t === 'cloud_video_expiring' || d.deep_link === 'upforge://cloud-storage') return { kind: 'app', path: '/cloud-storage' }
   if (t === 'review_requested') {
