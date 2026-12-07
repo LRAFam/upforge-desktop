@@ -14,19 +14,19 @@ describe('fetchViewerReplay', () => {
       urls.push(url)
       if (url.includes('/api/valorant/replays/')) {
         expect(headers.Authorization).toBe('Bearer t')
-        return { status: 200, body: Buffer.from(JSON.stringify({ status: 'parsed', compact_url: 'https://cdn.test/c.gz' })) }
+        return { status: 200, body: Buffer.from(JSON.stringify({ status: 'parsed', compact_url: 'https://cdn.test/c.gz', raw_kept_until: '2027-01-03T10:00:00Z' })) }
       }
       expect(headers.Authorization).toBeUndefined()
       return { status: 200, body: zlib.gzipSync(Buffer.from('{"schema":1}')) }
     }
-    expect(await fetchViewerReplay(ID, 't', get, 'https://api.test')).toEqual({ ok: true, status: 'parsed', compact: { schema: 1 } })
-    await fetchViewerReplay(ID.toUpperCase(), 't', get, 'https://api.test')
+    expect(await fetchViewerReplay(ID, 't', get, 'https://api.test')).toEqual({ ok: true, status: 'parsed', compact: { schema: 1 }, rawKeptUntil: '2027-01-03T10:00:00Z' })
+    expect(await fetchViewerReplay(ID.toUpperCase(), 't', get, 'https://api.test')).toMatchObject({ rawKeptUntil: '2027-01-03T10:00:00Z' })
     expect(urls).toEqual([`https://api.test/api/valorant/replays/${ID}`, 'https://cdn.test/c.gz'])
   })
 
   it('reports a replay that is not parsed yet', async () => {
     const get: HttpGet = async () => ({ status: 200, body: Buffer.from('{"status":"uploaded","compact_url":null}') })
-    expect(await fetchViewerReplay(ID, 't', get, 'https://api.test')).toEqual({ ok: false, status: 'uploaded' })
+    expect(await fetchViewerReplay(ID, 't', get, 'https://api.test')).toEqual({ ok: false, status: 'uploaded', rawKeptUntil: null })
   })
 
   it('refuses bad ids and missing sign-in without calling anything', async () => {

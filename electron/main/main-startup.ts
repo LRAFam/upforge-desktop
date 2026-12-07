@@ -690,8 +690,18 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     // Replay sync: after matches, download the player's own replays from Riot and upload them for coaching.
     const replaySyncFile = join(app.getPath('userData'), 'valorant-replay-sync.json')
     const replayUploader = new ValorantReplayUploader(() => mainProcess.authManager.getToken(), app.getVersion())
+    const replayPauseFile = join(app.getPath('userData'), 'valorant-replay-pause.json')
     const replaySync = new ValorantReplaySync({
       enabled: () => mainProcess.settingsManager.get().valorantReplayUpload !== false && !!mainProcess.authManager.getToken(),
+      includeOtherModes: () => mainProcess.settingsManager.get().valorantReplayOtherModes === true,
+      fetchUsage: (other) => replayUploader.usage(other),
+      // Replay limit pause survives restarts so a relaunch doesn't download replays the API will refuse.
+      loadPause: () => {
+        try { const v = (JSON.parse(fs.readFileSync(replayPauseFile, 'utf8')) as { untilMs?: unknown }).untilMs; return typeof v === 'number' ? v : null } catch { return null }
+      },
+      savePause: (untilMs) => {
+        try { fs.writeFileSync(replayPauseFile, JSON.stringify({ untilMs })) } catch (err) { log.warn('[ReplaySync] pause save failed', err) }
+      },
       isMatchActive: () => mainProcess.riotLocalApi.isMatchActive(),
       listRecentMatches: (n) => mainProcess.riotLocalApi.listRecentMatches(n),
       download: (id) => mainProcess.riotLocalApi.downloadOwnReplay(id),

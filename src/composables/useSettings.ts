@@ -519,6 +519,7 @@ function createSettings() {
     cachedUseDdagrab: null,
     devModeEnabled: false,
     valorantReplayUpload: true,
+    valorantReplayOtherModes: false,
     obsEnabled: true,
     obsHost: 'localhost',
     obsPort: 4455,
