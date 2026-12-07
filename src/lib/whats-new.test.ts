@@ -80,6 +80,7 @@ describe('release-notes.json (release gate)', () => {
         expect(h.title.length).toBeLessThanOrEqual(48)
         expect(h.line.length).toBeLessThanOrEqual(160)
         expect(h.media?.image, `${e.version} "${h.title}" needs an image`).toBeTruthy()
+        if (h.media.position) expect(h.media.position).toMatch(/^\d{1,3}% \d{1,3}%$/)
         expect(h.action.label.trim().length).toBeGreaterThan(0)
         expect(routes, `${h.action.route} is not an app route`).toContain(`path: '${h.action.route}'`)
       }

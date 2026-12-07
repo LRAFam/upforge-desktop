@@ -142,9 +142,11 @@ onBeforeUnmount(() => {
             autoplay
             playsinline
             :aria-label="feature.title"
+            :style="{ objectPosition: feature.media.position }"
           />
-          <img v-else-if="featureImage" class="wn-media-el wn-pan" :src="featureImage" :alt="feature.title">
+          <img v-else-if="featureImage" class="wn-media-el wn-pan" :src="featureImage" :alt="feature.title" :style="{ objectPosition: feature.media.position }">
           <div class="wn-media-fade" />
+          <div class="wn-media-top" />
           <div class="wn-media-line" />
           <p v-if="featureVideo" class="wn-media-cap">
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor" /></svg>
@@ -224,8 +226,9 @@ onBeforeUnmount(() => {
 .wn-media { position: relative; width: 61%; height: 100%; overflow: hidden; background: var(--uf-bg); flex: none; }
 .wn-media-el { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
 .wn-media-fade { position: absolute; top: 0; right: 0; bottom: 0; width: 220px; background: linear-gradient(90deg, rgba(11, 14, 18, 0), var(--uf-chrome)); }
+.wn-media-top { position: absolute; left: 0; right: 0; top: 0; height: 140px; background: linear-gradient(180deg, var(--uf-chrome), rgba(11, 14, 18, 0)); }
 .wn-media-line { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--uf-red); }
-.wn-media-cap { position: absolute; left: 32px; bottom: 28px; margin: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+.wn-media-cap { position: absolute; left: 112px; bottom: 40px; height: 44px; box-sizing: border-box; margin: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px;
   font-size: 13px; color: var(--uf-bone); background: rgba(11, 14, 18, 0.7); }
 .wn-media-cap svg { color: var(--uf-red); }
 .wn-copy { flex: 1; min-width: 0; padding: 0 72px 0 24px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }

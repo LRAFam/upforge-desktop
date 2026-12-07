@@ -11,7 +11,8 @@ import releaseNotes from '../../release-notes.json'
  *   highlight, then "Also in X"). Media lives in src/assets/whats-new/<version>/.
  * - minor: a one-line summary. Never pops up; only listed in Help → What's new.
  */
-export interface WhatsNewMedia { image: string; video?: string }
+/** `position`: optional CSS object-position for the crop (default "50% 40%"). */
+export interface WhatsNewMedia { image: string; video?: string; position?: string }
 export interface WhatsNewHighlight {
   label: string
   title: string

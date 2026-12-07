@@ -11,7 +11,8 @@
         "title": "See how far you are from your peak",
         "line": "Your best rank stays on the chart, so you always know how close you are. Games we didn't track show as a dashed line.",
         "media": {
-          "image": "3.4.49/TODO-capture-progress.webp"
+          "image": "3.4.49/progress.webp",
+          "position": "0% 25%"
         },
         "action": {
           "label": "Open Progress",
@@ -23,7 +24,8 @@
         "title": "Jump straight to the round that mattered",
         "line": "Round jumps land on the right round. Ask AI about the whole match or just that one round.",
         "media": {
-          "image": "3.4.49/TODO-capture-match-review.webp"
+          "image": "3.4.49/match-review.webp",
+          "position": "0% 20%"
         },
         "action": {
           "label": "Review a match",
@@ -35,7 +37,9 @@
         "title": "Pick a drill back up after you tab out",
         "line": "Switched windows mid-drill? Restart it from Practice. The pause screen shows which keys resume or quit.",
         "media": {
-          "image": "3.4.49/practice.webp"
+          "image": "3.4.49/practice.webp",
+          "video": "3.4.49/practice.mp4",
+          "position": "50% 70%"
         },
         "action": {
           "label": "Start a drill",
@@ -63,7 +67,7 @@
       },
       {
         "area": "Replays",
-        "text": "Replay sync shows its status in Settings → Recording, with Try now."
+        "text": "Only ranked and Premier sync by default. Settings → Recording shows sync status and when you're near your monthly limit."
       },
       {
         "area": "Help",
