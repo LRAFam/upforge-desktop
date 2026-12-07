@@ -44,6 +44,8 @@ import { focusDrillPlan } from '../../components/v3/practice/focus-drills'
 import { useDrillRulebook } from '../../lib/drill-rulebook'
 import { FOCUS_VERDICT_LABEL, VALORANT_FOCUS_DESKTOP_ONLY, focusBeforeAfter } from '../../lib/focus'
 import { usePracticeFocus } from '../../components/v3/practice/usePracticeFocus'
+import { useActiveFocus } from '../../composables/useActiveFocus'
+import { practiceFocusMetric, practiceHeroKind, type PracticeHeroKind } from '../../components/v3/practice/practice-focus'
 import { usePrimaryGame } from '../../composables/usePrimaryGame'
 import RankUpWeekV3 from '../../components/v3/practice/RankUpWeekV3.vue'
 import { benchmarkTomorrowNote, nextScheduleSession, rankUpNextStep, sessionDrillLines, type RankUpNextStep, type RankUpState } from '../../lib/rank-up-challenge'
@@ -128,7 +130,16 @@ const minutes = computed(() => sessionMinutes(props.sessionSteps))
 const openSteps = ref<number | null>(null)
 
 // "Today's session, from your focus": the player's active focus mapped to drills in this catalogue.
-const { focus, ready: focusReady } = usePracticeFocus(typeof window === 'undefined' ? undefined : window.api?.app)
+const { focus: serverFocus, ready: focusReady } = usePracticeFocus(typeof window === 'undefined' ? undefined : window.api?.app)
+// One active focus (UXR1206-D1): the same habit Coach shows. The server focus is only used for its
+// game-by-game checks when it is that same habit, so this screen never talks about a second one.
+const activeFocus = useActiveFocus()
+onMounted(() => activeFocus.start())
+onBeforeUnmount(() => activeFocus.release())
+const active = computed(() => activeFocus.result.value.focus)
+const focus = computed(() => (!active.value || serverFocus.value?.metric === active.value.habit.metric ? serverFocus.value : null))
+const focusMetric = computed(() => practiceFocusMetric(active.value?.habit.metric, serverFocus.value?.metric))
+const focusLabel = computed(() => active.value?.habit.label ?? serverFocus.value?.label ?? '')
 // One rule for every game: focus, match drills and calibration come from Valorant analyses (practiceGameScope).
 const { primaryGame } = usePrimaryGame()
 const scope = computed(() => practiceGameScope(primaryGame.value))
@@ -142,7 +153,7 @@ const showTrainerDrills = computed(() => aimTrainer.value || libraryAnyway.value
 watch(primaryGame, () => { libraryAnyway.value = false })
 // One finding → drill mapping: the API rulebook (empty = no proven drill, said plainly).
 const rulebook = useDrillRulebook(typeof window === 'undefined' ? undefined : window.api?.trainer)
-const focusPlan = computed(() => focusDrillPlan(focus.value?.metric, props.drills.map(d => d.scenario), rulebook.value))
+const focusPlan = computed(() => focusDrillPlan(focusMetric.value, props.drills.map(d => d.scenario), rulebook.value))
 const focusProgress = computed(() => focusBeforeAfter(focus.value))
 // "Do this next": the match report's drill (from "Practise this"), else the top drill from matches.
 const route = useRoute() as ReturnType<typeof useRoute> | undefined
@@ -174,20 +185,18 @@ const rankUpLabel = computed(() => {
 })
 
 // ── Hero: which of the cases applies, the steps drawn along its line, and the drill pictured ──
-type HeroKind = 'report' | 'challenge' | 'focus' | 'match' | 'session' | 'empty'
-const hasFocusPlan = computed(() => !!(focusPlan.value && focus.value && matchCoaching.value))
-/**
- * A focus leads only when it has a trainer drill to start. A focus with no drill would leave the hero
- * with nothing to do, so the coach's match drill or the session leads and the focus stays in
- * "In your matches" below. It takes the hero only when there is nothing else to offer.
- */
+type HeroKind = PracticeHeroKind
+const hasFocusPlan = computed(() => !!(focusPlan.value && focusMetric.value && matchCoaching.value))
+/** The order the hero picks from (practice-focus.ts): the one focus comes before other habits' drills. */
 const heroKind = computed<HeroKind>(() => {
-  if (nextDrill.value?.source === 'match_report') return 'report'
-  if (rankUpLeads.value) return 'challenge'
-  if (hasFocusPlan.value && focusDrills.value.length) return 'focus'
-  if (nextDrill.value) return 'match'
-  if (props.sessionSteps.length) return 'session'
-  return hasFocusPlan.value ? 'focus' : 'empty'
+  return practiceHeroKind({
+    reportDrill: nextDrill.value?.source === 'match_report',
+    focusPlan: hasFocusPlan.value,
+    focusDrills: focusDrills.value.length,
+    challenge: rankUpLeads.value,
+    matchDrill: !!nextDrill.value,
+    session: props.sessionSteps.length > 0,
+  })
 })
 // The focus and the rulebook arrive a few seconds after the screen. Until both are known the hero could
 // still change (a match drill giving way to a focus), so it holds a placeholder instead of drawing one
@@ -199,7 +208,7 @@ onBeforeUnmount(() => { if (waitTimer) clearTimeout(waitTimer) })
 const heroPending = computed(() => {
   if (waitedOut.value || !matchCoaching.value || nextDrill.value?.source === 'match_report' || rankUpLeads.value) return false
   if (!focusReady.value) return true
-  return !!focus.value && rulebook.value === null
+  return !!focusMetric.value && rulebook.value === null
 })
 const rail = computed<RoutineStep[]>(() => {
   if (heroKind.value === 'focus') return routineFromDrills(focusDrills.value)
@@ -236,7 +245,7 @@ const drillByScenario = computed(() => new Map(props.drills.map(d => [d.scenario
 const yourScenarios = computed(() => {
   const leads = heroKind.value !== 'empty' && heroKind.value !== 'challenge' ? heroScenario.value : null
   const sessionFocus = props.sessionSteps.find(s => s.phase === 'focus')?.scenario
-  const keys = [leads, nextDrill.value?.scenario, ...(focusPlan.value?.scenarios ?? []), sessionFocus, ...props.matchDrills.map(r => r.trainerScenario)]
+  const keys = [leads, ...(focusPlan.value?.scenarios ?? []), nextDrill.value?.scenario, sessionFocus, ...props.matchDrills.map(r => r.trainerScenario)]
   return [...new Set(keys.filter((k): k is string => !!k && drillByScenario.value.has(k)))]
 })
 const groups = computed(() => groupDrills(props.drills, yourScenarios.value)
@@ -333,9 +342,9 @@ function thumb(scenario: string | null | undefined) {
           </div>
         </template>
 
-        <template v-else-if="heroKind === 'focus' && focus && focusPlan">
+        <template v-else-if="heroKind === 'focus' && focusMetric && focusPlan">
           <span class="uf-label">Today’s session · from your focus</span>
-          <p class="uf-t1 uf-hero-say">{{ focus.label }}</p>
+          <p class="uf-t1 uf-hero-say">{{ focusLabel }}</p>
           <p class="uf-t2 uf-hero-why">{{ focusPlan.caption }}</p>
           <ol v-if="rail.length" class="uf-rail" aria-label="Today’s drills">
             <li v-for="s in rail" :key="s.scenario" :class="{ 'is-focus': s.focus }">

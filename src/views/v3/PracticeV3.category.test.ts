@@ -9,6 +9,8 @@ import * as focusDrills from '../../components/v3/practice/focus-drills'
 import * as focusHelpers from '../../lib/focus'
 import { parseDrillRulebook } from '../../lib/drill-rulebook'
 import * as rankUpLib from '../../lib/rank-up-challenge'
+import * as practiceFocus from '../../components/v3/practice/practice-focus'
+import { habitDef } from '../../lib/active-focus'
 
 // The "Do this next" hero must not depend on the drill category. The hub gives Practice the game's
 // whole drill list, and Practice builds its hero, today's drills and the Drills groups from it.
@@ -31,6 +33,7 @@ const focus: focusHelpers.Focus = {
 }
 const rulebook = parseDrillRulebook({
   headshot_hit_rate: { title: 'Practise head height', scenarios: [{ key: 'head_height', label: 'Head Height' }] },
+  traded_death_rate: { title: 'Fewer than half your deaths were traded', scenarios: [] },
 })
 
 const { descriptor } = parse(readFileSync(new URL('./PracticeV3.vue', import.meta.url), 'utf8'))
@@ -40,7 +43,7 @@ const code = ts.transpileModule(compiled.content, {
 }).outputText
 
 // Run the real compiled component and its click handlers without Electron or a DOM.
-function setup(options: { focus?: focusHelpers.Focus | null; query?: Record<string, string>; matchDrills?: practice.MatchDrillRow[]; rankUp?: rankUpLib.RankUpState | null; ranToday?: boolean; expiredDrills?: unknown[] } = {}) {
+function setup(options: { active?: string | null; focus?: focusHelpers.Focus | null; query?: Record<string, string>; matchDrills?: practice.MatchDrillRow[]; rankUp?: rankUpLib.RankUpState | null; ranToday?: boolean; expiredDrills?: unknown[] } = {}) {
   const exports: any = {}
   vm.runInNewContext(code, {
     exports,
@@ -61,6 +64,11 @@ function setup(options: { focus?: focusHelpers.Focus | null; query?: Record<stri
       if (id.endsWith('/usePrimaryGame')) return { usePrimaryGame: () => ({ primaryGame: vue.ref('valorant') }) }
       if (id.endsWith('/drill-rulebook')) return { useDrillRulebook: () => vue.ref(rulebook) }
       if (id.endsWith('/lib/rank-up-challenge')) return rankUpLib
+      if (id.endsWith('/practice-focus')) return practiceFocus
+      if (id.endsWith('/useActiveFocus')) {
+        const habit = habitDef(options.active ?? null)
+        return { useActiveFocus: () => ({ result: vue.ref({ focus: habit ? { habit } : null, parked: [] }), start() {}, release() {} }) }
+      }
       throw new Error(`Unexpected import: ${id}`)
     },
   })
@@ -148,6 +156,41 @@ describe('Practice hero is the same under every drill category', () => {
         start(tree).props.onClick()
         expect(view.emitted.at(-1)).toEqual(['play-match-drill', 7])
       }
+    } finally { view.stop() }
+  })
+
+  it('leads with the one active focus, not a coach drill for another habit (UXR1206-D1)', () => {
+    const view = setup({
+      active: 'headshot_hit_rate',
+      matchDrills: [{ id: 9, title: 'Hold the angle', meta: '', trainerScenario: 'hold_angle', steps: null, goal: null, fromMatches: true, why: null, stat: null, beta: false }],
+    })
+    try {
+      const tree = view.select('all')
+      expect(text(hero(tree))).toContain('Today’s session · from your focus')
+      expect(text(hero(tree))).toContain('Hits on the head')
+      expect(text(start(tree))).toBe('Start with Head Height')
+    } finally { view.stop() }
+  })
+
+  it('never shows the server’s focus on a different habit next to the active one', () => {
+    const other = { ...focus, metric: 'opening_death_rate', label: 'Opening deaths' }
+    const view = setup({ active: 'headshot_hit_rate', focus: other })
+    try {
+      const all = text(view.select('all'))
+      expect(all).toContain('Hits on the head')
+      expect(all).not.toContain('Opening deaths')
+    } finally { view.stop() }
+  })
+
+  it('a focus with no trainer drill still leads, and says so plainly', () => {
+    const view = setup({
+      active: 'traded_death_rate',
+      matchDrills: [{ id: 9, title: 'Hold the angle', meta: '', trainerScenario: 'hold_angle', steps: null, goal: null, fromMatches: true, why: null, stat: null, beta: false }],
+    })
+    try {
+      const h = text(hero(view.select('all')))
+      expect(h).toContain('Untraded deaths')
+      expect(start(view.select('all'))).toBeUndefined()
     } finally { view.stop() }
   })
 

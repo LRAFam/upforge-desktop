@@ -54,6 +54,11 @@ import lolArt from '../../assets/games/lol-card-bg.webp'
 import valorantArt from '../../assets/games/valorant-card-bg.webp'
 import CoachRepliesV3 from '../../components/v3/roster-flow/CoachRepliesV3.vue'
 import CoachInvitePromptV3 from '../../components/v3/roster-flow/CoachInvitePromptV3.vue'
+import FocusLoopV3 from '../../components/v3/home/FocusLoopV3.vue'
+import { useActiveFocus } from '../../composables/useActiveFocus'
+import { useDrillRulebook } from '../../lib/drill-rulebook'
+import { focusMetricScenario } from '../../components/v3/practice/focus-drills'
+import { warmupFor } from '../../components/v3/home/focus-loop'
 
 const d = useDashboard()
 const router = useRouter()
@@ -65,6 +70,18 @@ const focusAnswered = focus.answered
 function onFocusLatest(latest: FocusUpdate | null) {
   focus.set(latest)
 }
+// One active focus (UXR1206-D1): Valorant's Coach page leads with it; the old focus panels step aside.
+const activeFocus = useActiveFocus()
+const loopShown = ref(false)
+/** The loop has the screen's one red action (Start drill). */
+const loopAction = ref(false)
+const loopOn = computed(() => d.isValorant.value && loopShown.value)
+const rulebook = useDrillRulebook(typeof window === 'undefined' ? undefined : window.api?.trainer)
+const warmup = computed(() => {
+  const f = loopOn.value ? activeFocus.result.value.focus : null
+  const s = focusMetricScenario(f?.habit.metric, rulebook.value)
+  return warmupFor(f, s ? drillDisplayName(s) : null)
+})
 /** One row per real match (re-analyses of the same Riot match collapse to the newest). */
 // Newest PLAYED first: the API lists by analysis time, so an old match analysed late would jump the queue.
 const matches = computed(() => newestPlayedFirst(dedupeByMatch(d.dashboardAnalyses.value)))
@@ -239,6 +256,7 @@ async function runPrimary() {
 <template>
   <div ref="homeEl" class="home3">
     <DashboardBanners />
+    <FocusLoopV3 v-if="d.isValorant.value" :last-drill="d.trainerLastSession.value" @shown="loopShown = $event" @action="loopAction = $event" />
 
     <UfHeroBand :art="heroArt" :agent="heroAgent" :tone="tone" :result="last ? resultWord(last.won) : ''"
       :meta="last ? heroMeta : homeLoading ? '' : 'No analysed matches yet'" :art-position="d.isValorant.value ? 'center 40%' : 'center'">
@@ -266,7 +284,7 @@ async function runPrimary() {
         <HomePregameV3 />
         <StartingReportCardV3 :game="d.primaryGame.value" mode="home" />
         <HomeLiveStatus v-if="live" :status="live" :busy="d.stopping.value" @stop="d.stopRecording()" @open="d.router.push('/recordings')" @review="openReadyCoaching" />
-        <section class="uf-rise uf-d2s home3-coach" aria-label="Coach">
+        <section v-if="!loopOn" class="uf-rise uf-d2s home3-coach" aria-label="Coach">
           <p class="home3-coach-k"><img :src="upforgeIcon" alt="" width="16" height="16"><span class="uf-t4" style="color: var(--uf-muted)">Your coach</span></p>
           <p v-if="stateNote" class="home3-state uf-t4" :data-kind="stateNote.kind"><span class="uf-label">{{ stateNote.label }}</span> {{ stateNote.line }}</p>
           <div v-if="coachPending" class="home3-coach-skel" role="status" aria-label="Loading your coach">
@@ -292,7 +310,7 @@ async function runPrimary() {
           <UfSkeleton :w="210" :h="46" /><UfSkeleton :w="150" :h="46" />
         </div>
         <div v-else class="uf-rise uf-d3s home3-actions">
-          <UfButton :variant="gameSetupShown && primary !== 'open_last_match' ? 'secondary' : 'primary'" :icon="primary === 'open_last_match' ? 'play' : primary === 'setup_recording' ? 'settings' : 'analyse'"
+          <UfButton :variant="(gameSetupShown && primary !== 'open_last_match') || (loopOn && loopAction) ? 'secondary' : 'primary'" :icon="primary === 'open_last_match' ? 'play' : primary === 'setup_recording' ? 'settings' : 'analyse'"
             @click="runPrimary">{{ PRIMARY_LABEL[primary] }}</UfButton>
           <UfButton variant="secondary" icon="matches" @click="d.router.push({ path: '/recordings', query: { status: 'action_required' } })">All matches</UfButton>
         </div>
@@ -359,11 +377,12 @@ async function runPrimary() {
       </div>
 
       <aside class="home3-side" aria-label="Focus, practice and recent matches">
-        <HomeFocusPanel v-if="d.isValorant.value" :key="focusPanelKey" @latest="onFocusLatest" />
+        <!-- Stays mounted under the loop (match sync, focus results, streak badges) but out of sight: one focus on screen. -->
+        <HomeFocusPanel v-if="d.isValorant.value" v-show="!loopOn" :key="focusPanelKey" @latest="onFocusLatest" />
         <!-- Every focus the player is working on in this game, with add / drop (Valorant, League, Deadlock). -->
-        <FocusesV3 v-if="hasFocusLoop(d.primaryGame.value)" :game="d.primaryGame.value" :skip-newest="d.isValorant.value"
+        <FocusesV3 v-if="hasFocusLoop(d.primaryGame.value) && !loopOn" :game="d.primaryGame.value" :skip-newest="d.isValorant.value"
           :heading="d.isValorant.value ? 'More focuses' : 'Your focuses'" @changed="focusPanelKey++" />
-        <div v-if="hasFocusLoop(d.primaryGame.value)" class="uf-hair" />
+        <div v-if="hasFocusLoop(d.primaryGame.value) && !loopOn" class="uf-hair" />
 
         <template v-if="demoGame === 'cs2' || demoGame === 'deadlock'">
           <GameFiles :game="demoGame" :data="gd" />
@@ -372,12 +391,16 @@ async function runPrimary() {
 
         <section v-if="d.isValorant.value" class="home3-block" aria-label="Practice">
           <div class="home3-row-head"><p class="uf-label">Warm-up</p><span v-if="d.trainerSessionCount.value" class="uf-t4">{{ plural(d.trainerSessionCount.value, 'drill') }} done</span></div>
-          <template v-if="d.weeklyFocus.value">
+          <template v-if="warmup">
+            <p class="uf-t3">{{ warmup.title }}</p>
+            <p class="uf-t4" style="color: var(--uf-muted)">{{ warmup.sub }}</p>
+          </template>
+          <template v-else-if="d.weeklyFocus.value">
             <p class="uf-t3">This week: {{ d.weeklyFocus.value.goal }}</p>
             <p v-if="d.weeklyFocus.value.basis" class="uf-t4" style="color: var(--uf-muted)">Based on: {{ d.weeklyFocus.value.basis }}</p>
           </template>
           <p v-if="d.trainerLastSession.value" class="uf-t4">Last drill: {{ drillDisplayName(d.trainerLastSession.value.scenario) }} · {{ d.trainerLastSession.value.score }}</p>
-          <p v-else-if="!d.weeklyFocus.value" class="uf-t4" style="color: var(--uf-muted)">A few minutes of aim drills before you queue.</p>
+          <p v-else-if="!d.weeklyFocus.value && !warmup" class="uf-t4" style="color: var(--uf-muted)">A few minutes of aim drills before you queue.</p>
           <span class="home3-links">
             <button type="button" class="uf-link" @click="d.router.push('/training')">Open practice →</button>
           </span>

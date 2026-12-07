@@ -3,12 +3,14 @@
  * "Your plan": the active 10-week roadmap's current week (GET /api/goals/current, read-only).
  * No roadmap → one quiet line, never an upsell. Goals are ticked on upforge.gg.
  */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useStaleLoad } from '../../../lib/stale-cache'
 import { openWebFeature } from '../../../lib/web-explore-links'
 import UfSkeleton from '../UfSkeleton.vue'
 import UfIcon from '../UfIcon.vue'
 import type { WeeklyPlan } from '../../../../electron/main/ipc/progress-plan-ipc'
+import { useActiveFocus } from '../../../composables/useActiveFocus'
+import { planFocusLine } from '../home/focus-loop'
 
 /** Older preloads lack the channel: treat that as "no data", not an error. */
 const { data, loading, refreshing, error, reload } = useStaleLoad<{ plan: WeeklyPlan | null } | null>('progress:weekly-plan', async () => {
@@ -26,6 +28,11 @@ const weeks = computed(() => {
   return Array.from({ length: p.totalWeeks }, (_, i) => (i + 1 < p.week ? 'done' : i + 1 === p.week ? 'now' : 'next'))
 })
 const openRoadmap = () => void openWebFeature('/improvement-roadmap')
+// The one active focus (UXR1206-D1) leads the plan; the roadmap's own weekly topic follows it.
+const activeFocus = useActiveFocus()
+onMounted(() => activeFocus.start())
+onBeforeUnmount(() => activeFocus.release())
+const focusLine = computed(() => planFocusLine(activeFocus.result.value.focus))
 </script>
 
 <template>
@@ -44,7 +51,8 @@ const openRoadmap = () => void openWebFeature('/improvement-roadmap')
       <div class="yp3-weeks" :aria-label="`Week ${plan.week} of ${plan.totalWeeks}`" role="img">
         <span v-for="(w, i) in weeks" :key="i" class="yp3-week" :class="`is-${w}`" />
       </div>
-      <span v-if="plan.focusTopic" class="uf-t3">This week: {{ plan.focusTopic }}</span>
+      <span v-if="focusLine" class="uf-t3">{{ focusLine }}</span>
+      <span v-if="plan.focusTopic" :class="focusLine ? 'uf-t4' : 'uf-t3'">{{ focusLine ? 'Roadmap topic' : 'This week' }}: {{ plan.focusTopic }}</span>
       <span v-if="plan.whyItMatters" class="uf-t4 yp3-why">{{ plan.whyItMatters }}</span>
       <template v-if="plan.goals.length">
         <span class="uf-t4">{{ done }} of {{ plan.goals.length }} goals done this week · numbers in a goal are from when your plan was made</span>
