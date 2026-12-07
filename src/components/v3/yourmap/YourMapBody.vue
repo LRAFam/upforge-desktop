@@ -1,0 +1,113 @@
+<script setup lang="ts">
+/**
+ * Your map, the part under the controls: the coach sentence, the minimap with dots and Keep / Stop zones,
+ * which way you were facing when you died, the picked death, and angles to keep or stop.
+ * `compact` is the match page's "Where you were looking" (one match: no zones, no angles).
+ */
+import { computed, ref, watch } from 'vue'
+import YourMapMinimap from './YourMapMinimap.vue'
+import { EMPTY_LINE, angleLists, deathDetail, deathIndexes, headline, isEmpty, lookingSplit, sampleLine, type MapInsights } from './your-map'
+
+const props = withDefaults(defineProps<{ insights: MapInsights | null; compact?: boolean }>(), { compact: false })
+
+const selected = ref<number | null>(null)
+watch(() => props.insights, () => { selected.value = null })
+const empty = computed(() => isEmpty(props.insights))
+const ins = computed(() => props.insights as MapInsights)
+const looking = computed(() => (empty.value ? null : lookingSplit(ins.value.looking)))
+const angles = computed(() => (empty.value ? { keep: [], stop: [] } : angleLists(ins.value.angles)))
+const deathCount = computed(() => (empty.value ? 0 : deathIndexes(ins.value.points).length))
+const picked = computed(() => {
+  const p = selected.value == null || empty.value ? null : ins.value.points[selected.value]
+  return p && p.kind === 'death' ? deathDetail(p) : null
+})
+</script>
+
+<template>
+  <p v-if="empty" class="uf-t2 ymb-empty" data-testid="your-map-empty">{{ EMPTY_LINE }}</p>
+  <div v-else class="ymb" :class="{ 'is-compact': compact }" data-testid="your-map-loaded">
+    <div v-if="!compact" class="ymb-lead">
+      <p class="uf-t1 ymb-headline">{{ headline(ins) }}</p>
+      <span class="uf-t4">{{ sampleLine(ins) }}</span>
+    </div>
+    <div class="ymb-grid">
+      <div class="ymb-map">
+        <YourMapMinimap :insights="ins" :selected="selected" :show-zones="!compact" :show-kills="!compact" @select="selected = $event" />
+        <span class="uf-t4 ymb-key">
+          <i class="ymb-swatch is-death" /> Death, click for details
+          <template v-if="!compact"><i class="ymb-swatch is-kill" /> Kill</template>
+        </span>
+      </div>
+      <div class="ymb-side">
+        <section v-if="looking" class="ymb-sec" aria-label="Where you were looking">
+          <span v-if="!compact" class="uf-label">Where you were looking</span>
+          <p class="uf-t3 ymb-line">{{ looking.line }}</p>
+          <div class="ymb-split" role="img" :aria-label="looking.rows.map(r => `${r.label} ${r.n}`).join(', ')">
+            <span v-for="r in looking.rows" :key="r.key" :class="`is-${r.key}`" :style="{ flexGrow: r.n }" />
+          </div>
+          <div class="ymb-split-legend">
+            <span v-for="r in looking.rows" :key="r.key" class="uf-t4"><b class="uf-num">{{ r.n }}</b> {{ r.label.toLowerCase() }}</span>
+          </div>
+        </section>
+
+        <section class="ymb-sec ymb-pick" aria-live="polite">
+          <template v-if="picked">
+            <span class="uf-t3">{{ picked.title }}</span>
+            <span v-for="f in picked.facts" :key="f" class="uf-t4">{{ f }}</span>
+            <span class="uf-t4 ymb-faint">The dashed line points to where they stood.</span>
+          </template>
+          <span v-else class="uf-t4 ymb-faint">{{ deathCount ? `Click one of your ${deathCount} deaths to see who got you and from where.` : 'No deaths placed on the map.' }}</span>
+        </section>
+
+        <template v-if="!compact">
+          <section v-if="angles.keep.length" class="ymb-sec" aria-label="Angles to keep">
+            <span class="uf-label">Keep holding</span>
+            <div v-for="a in angles.keep" :key="a.key" class="ymb-angle">
+              <span class="uf-t3">{{ a.text }}<span v-if="a.offAngle" class="uf-t4 ymb-faint"> · off-angle</span></span>
+              <span class="uf-t4 uf-num ymb-won">{{ a.record }}</span>
+            </div>
+          </section>
+          <section v-if="angles.stop.length" class="ymb-sec" aria-label="Angles to stop">
+            <span class="uf-label">Stop holding</span>
+            <div v-for="a in angles.stop" :key="a.key" class="ymb-angle">
+              <span class="uf-t3">{{ a.text }}<span v-if="a.offAngle" class="uf-t4 ymb-faint"> · off-angle</span></span>
+              <span class="uf-t4 uf-num ymb-lost">{{ a.record }}</span>
+            </div>
+          </section>
+          <p v-if="!angles.keep.length && !angles.stop.length" class="uf-t4 ymb-faint">Angles get a verdict after 4 fights from the same spot.</p>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ymb { display: flex; flex-direction: column; gap: 22px; }
+.ymb-empty { margin: 0; max-width: 640px; }
+.ymb-lead { display: flex; flex-direction: column; gap: 6px; }
+.ymb-headline { margin: 0; max-width: 820px; }
+.ymb-grid { display: grid; grid-template-columns: minmax(0, 560px) minmax(260px, 1fr); gap: 36px; align-items: start; }
+.ymb.is-compact .ymb-grid { grid-template-columns: minmax(0, 360px) minmax(220px, 1fr); gap: 24px; }
+.ymb-map { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ymb-key { display: flex; align-items: center; gap: 6px; }
+.ymb-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.ymb-swatch.is-death { background: var(--uf-loss); }
+.ymb-swatch.is-kill { background: var(--uf-win); margin-left: 12px; }
+.ymb-side { display: flex; flex-direction: column; min-width: 0; }
+.ymb-sec { display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-top: 1px solid var(--uf-line); }
+.ymb-sec:first-child { border-top: 0; padding-top: 0; }
+.ymb-line { margin: 0; }
+.ymb-split { display: flex; height: 8px; gap: 2px; }
+.ymb-split > span { flex-basis: 0; min-width: 0; }
+.ymb-split .is-front { background: var(--uf-muted); }
+.ymb-split .is-side { background: var(--uf-loss); opacity: 0.7; }
+.ymb-split .is-behind { background: var(--uf-loss); }
+.ymb-split-legend { display: flex; gap: 18px; }
+.ymb-split-legend b { color: var(--uf-bone); font-weight: 600; }
+.ymb-pick { min-height: 70px; }
+.ymb-angle { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--uf-line); }
+.ymb-won { color: var(--uf-win); }
+.ymb-lost { color: var(--uf-loss); }
+.ymb-faint { color: var(--uf-muted); }
+@media (max-width: 900px) { .ymb-grid, .ymb.is-compact .ymb-grid { grid-template-columns: 1fr; } }
+</style>

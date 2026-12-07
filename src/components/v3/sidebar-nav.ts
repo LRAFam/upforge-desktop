@@ -33,7 +33,7 @@ const PRIMARY: SidebarItem[] = [
   { to: '/dashboard', label: 'Coach', icon: 'home', match: p => p === '/dashboard' },
   { to: '/recordings', label: 'Matches', icon: 'matches', match: p => ['/recordings', '/matches', '/history', '/vod-review', '/clips', '/cloud-storage'].includes(p) },
   { to: '/training', label: 'Practice', icon: 'practice', match: p => p.startsWith('/training'), needs: '/training' },
-  { to: '/stats', label: 'Progress', icon: 'progress', match: p => p === '/stats' },
+  { to: '/stats', label: 'Progress', icon: 'progress', match: p => p === '/stats' || p.startsWith('/stats/') },
 ]
 const COACHES: SidebarItem = { to: '/rosters', label: 'Coaches', icon: 'chat', match: p => p === '/rosters' }
 const FIND_COACH: SidebarItem = { ...COACHES, label: 'Find a coach' }

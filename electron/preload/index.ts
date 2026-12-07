@@ -456,6 +456,12 @@ const api = {
     weeklyPlan: () => ipcRenderer.invoke('progress:weekly-plan'),
     skillProfile: () => ipcRenderer.invoke('progress:skill-profile'),
   },
+  insights: {
+    /** Your map (Valorant): one map's fights, zones and facing; `matchId` = one match only. */
+    map: (q: { map: string; side?: 'all' | 'attack' | 'defense'; days?: number; matchId?: string }) => ipcRenderer.invoke('insights:map', q),
+    /** Maps the player has data on, with match counts (to pick a default). */
+    maps: () => ipcRenderer.invoke('insights:maps'),
+  },
   overlay: {
     toggle: () => ipcRenderer.invoke('overlay:toggle'),
     setInteractive: (interactive: boolean) => ipcRenderer.send('overlay:set-interactive', interactive),

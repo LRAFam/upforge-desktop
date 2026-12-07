@@ -1730,6 +1730,12 @@ declare global {
         captureValorantMmr: () => Promise<{ ok: true; file: string; fields: string[] } | { ok: false; error: string }>
         onValorantRank: (cb: (rank: ValorantRankLive) => void) => () => void
       }
+      insights?: {
+        /** Your map (Valorant): one map's fights, zones and facing; `matchId` = one match only. */
+        map: (q: import('../electron/main/ipc/map-insights-ipc').MapInsightsQuery) => Promise<import('../electron/main/ipc/map-insights-ipc').MapInsightsResult>
+        /** Maps the player has data on, with match counts. */
+        maps: () => Promise<import('../electron/main/ipc/map-insights-ipc').MapsPlayedResult>
+      }
       progress: {
         /** Most recurring habits from the knowledge bank; null when unavailable. */
         recurring: (limit?: number) => Promise<import('../electron/main/auth-manager').RecurringInsight[] | null>

@@ -168,7 +168,11 @@ const forecast = computed(() => rankForecast(forecastSource.value, 100, valorant
         <span v-else class="uf-t4 pv3-count">{{ countLine }}</span>
       </div>
       <!-- The starting report ("how you play right now") gets a real entry point, not a tiny trailing link. -->
-      <RouterLink :to="`/starting-report/${primaryGame}`" class="uf-btn-secondary pv3-start">Your starting report</RouterLink>
+      <div class="pv3-links">
+        <!-- Your map (Valorant): where you win and lose fights on each map. -->
+        <RouterLink v-if="isValorant && !demoGame" to="/stats/map" class="uf-btn-secondary pv3-map">Your map</RouterLink>
+        <RouterLink :to="`/starting-report/${primaryGame}`" class="uf-btn-secondary pv3-start">Your starting report</RouterLink>
+      </div>
       <UfTabs :items="rangeItems" :model-value="range" size="filter" label="Range" @update:model-value="setRange" />
     </header>
 
@@ -307,5 +311,6 @@ const forecast = computed(() => rankForecast(forecastSource.value, 100, valorant
 .pv3-bar > b { position: relative; padding-left: 8px; }
 .pv3-forecast { margin: 8px 0 0; color: var(--uf-muted); }
 .pv3-count a { font: inherit; }
-.pv3-start { margin-left: auto; text-decoration: none; }
+.pv3-links { margin-left: auto; display: flex; gap: 10px; }
+.pv3-start, .pv3-map { text-decoration: none; }
 </style>
