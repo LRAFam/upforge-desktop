@@ -107,9 +107,9 @@ describe('nav split (Option A)', () => {
   })
 
   it('names the coach on send buttons', () => {
-    expect(sendLabel([{ display_name: 'astar' }])).toBe('Send to astar')
-    expect(sendLabel([{ display_name: 'astar' }, { display_name: 'Crystalf1sh' }])).toBe('Send to a coach')
-    expect(sendLabel([{ display_name: 'astar' }, { display_name: 'Crystalf1sh', can_request_review: false }])).toBe('Send to astar')
+    expect(sendLabel([{ display_name: 'Sample Coach' }])).toBe('Send to Sample Coach')
+    expect(sendLabel([{ display_name: 'Sample Coach' }, { display_name: 'Other Coach' }])).toBe('Send to a coach')
+    expect(sendLabel([{ display_name: 'Sample Coach' }, { display_name: 'Other Coach', can_request_review: false }])).toBe('Send to Sample Coach')
   })
 })
 

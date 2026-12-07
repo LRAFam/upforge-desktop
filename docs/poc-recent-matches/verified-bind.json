@@ -4,8 +4,8 @@
   "hasRecording": false,
   "respawnMode": false,
   "riot_name": "SamplePlayer",
-  "riot_tag": "0001",
-  "puuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+  "riot_tag": "0000",
+  "puuid": "00000000-0000-4000-8000-000000000007",
   "game_start_time_ms": 1792711099778,
   "warnings": [],
   "eventScopes": {
@@ -25,15 +25,15 @@
   },
   "match_data": {
     "game": "valorant",
-    "matchId": "2242fe8e-0d68-4da5-9ab7-4cf0082a2b18",
-    "puuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+    "matchId": "00000000-0000-4000-8000-00000000aaaa",
+    "puuid": "00000000-0000-4000-8000-000000000007",
     "region": "eu",
     "queueId": "competitive",
     "map": "Bind",
     "agent": "Jett",
     "gameMode": "COMPETITIVE",
     "playerName": "SamplePlayer",
-    "playerTag": "0001",
+    "playerTag": "0000",
     "matchStartTime": 1792711099778,
     "gameplayStartTime": null,
     "recordingStartTime": null,
@@ -56,8 +56,8 @@
         "killerName": "Clove",
         "victimName": "Skye",
         "assistants": [
-          "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-          "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1"
+          "00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000001"
         ],
         "timeSinceGameStartMillis": 74347,
         "weapon": "Classic",
@@ -65,8 +65,8 @@
           "damageType": "Weapon",
           "damageItem": "29A0CFAB-485B-F5D5-779A-B59F85E204A8"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 0
       },
       {
@@ -76,9 +76,9 @@
         "killerName": "You",
         "victimName": "Skye",
         "assistants": [
-          "1126efb3-4e21-5522-b796-1a1a87bf8229",
-          "a52f4198-9279-5767-903b-ec33f6375348",
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000010",
+          "00000000-0000-4000-8000-000000000009",
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 74606,
         "weapon": "Sheriff",
@@ -86,8 +86,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 0
       },
       {
@@ -97,8 +97,8 @@
         "killerName": "Reyna",
         "victimName": "Chamber",
         "assistants": [
-          "4df62176-7c41-5eed-8b0a-019f4452d29a",
-          "1126efb3-4e21-5522-b796-1a1a87bf8229"
+          "00000000-0000-4000-8000-000000000007",
+          "00000000-0000-4000-8000-000000000010"
         ],
         "timeSinceGameStartMillis": 76824,
         "weapon": "Ghost",
@@ -106,8 +106,8 @@
           "damageType": "Weapon",
           "damageItem": "1BAA85B4-4C70-1284-64BB-6481DFC3BB4E"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 0
       },
       {
@@ -123,8 +123,8 @@
           "damageType": "Weapon",
           "damageItem": "1BAA85B4-4C70-1284-64BB-6481DFC3BB4E"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 0
       },
       {
@@ -140,8 +140,8 @@
           "damageType": "Weapon",
           "damageItem": "1BAA85B4-4C70-1284-64BB-6481DFC3BB4E"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 0
       },
       {
@@ -151,7 +151,7 @@
         "killerName": "Cypher",
         "victimName": "Raze",
         "assistants": [
-          "1126efb3-4e21-5522-b796-1a1a87bf8229"
+          "00000000-0000-4000-8000-000000000010"
         ],
         "timeSinceGameStartMillis": 80461,
         "weapon": "Ghost",
@@ -159,8 +159,8 @@
           "damageType": "Weapon",
           "damageItem": "1BAA85B4-4C70-1284-64BB-6481DFC3BB4E"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 0
       },
       {
@@ -176,8 +176,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 0
       },
       {
@@ -193,8 +193,8 @@
           "damageType": "Weapon",
           "damageItem": "462080D1-4035-2937-7C09-27AA2A5C27A7"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 1
       },
       {
@@ -204,7 +204,7 @@
         "killerName": "Clove",
         "victimName": "Raze",
         "assistants": [
-          "9d37e3e9-2f1a-5ed0-926b-082f8d56e338"
+          "00000000-0000-4000-8000-000000000006"
         ],
         "timeSinceGameStartMillis": 132279,
         "weapon": "Spectre",
@@ -212,8 +212,8 @@
           "damageType": "Weapon",
           "damageItem": "462080D1-4035-2937-7C09-27AA2A5C27A7"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 1
       },
       {
@@ -229,8 +229,8 @@
           "damageType": "Weapon",
           "damageItem": "29A0CFAB-485B-F5D5-779A-B59F85E204A8"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 1
       },
       {
@@ -246,8 +246,8 @@
           "damageType": "Weapon",
           "damageItem": "29A0CFAB-485B-F5D5-779A-B59F85E204A8"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 1
       },
       {
@@ -257,7 +257,7 @@
         "killerName": "Reyna",
         "victimName": "Clove",
         "assistants": [
-          "1126efb3-4e21-5522-b796-1a1a87bf8229"
+          "00000000-0000-4000-8000-000000000010"
         ],
         "timeSinceGameStartMillis": 147487,
         "weapon": "Bulldog",
@@ -265,8 +265,8 @@
           "damageType": "Weapon",
           "damageItem": "AE3DE142-4D85-2547-DD26-4E90BED35CF7"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 1
       },
       {
@@ -282,8 +282,8 @@
           "damageType": "Weapon",
           "damageItem": "42DA8CCC-40D5-AFFC-BEEC-15AA47B42EDA"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 1
       },
       {
@@ -299,8 +299,8 @@
           "damageType": "Weapon",
           "damageItem": "C4883E50-4494-202C-3EC3-6B8A9284F00B"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 1
       },
       {
@@ -316,8 +316,8 @@
           "damageType": "Weapon",
           "damageItem": "AE3DE142-4D85-2547-DD26-4E90BED35CF7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 1
       },
       {
@@ -333,8 +333,8 @@
           "damageType": "Weapon",
           "damageItem": "C4883E50-4494-202C-3EC3-6B8A9284F00B"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 1
       },
       {
@@ -350,8 +350,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 2
       },
       {
@@ -367,8 +367,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 2
       },
       {
@@ -384,8 +384,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 2
       },
       {
@@ -401,8 +401,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 2
       },
       {
@@ -418,8 +418,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 2
       },
       {
@@ -429,7 +429,7 @@
         "killerName": "Raze",
         "victimName": "Clove",
         "assistants": [
-          "405c9477-5125-5fa1-a5e0-ed93db25e7a2"
+          "00000000-0000-4000-8000-000000000003"
         ],
         "timeSinceGameStartMillis": 232583,
         "weapon": "Vandal",
@@ -437,8 +437,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 2
       },
       {
@@ -454,8 +454,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 2
       },
       {
@@ -470,8 +470,8 @@
           "damageType": "Weapon",
           "damageItem": "856D9A7E-4B06-DC37-15DC-9D809C37CB90"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 3
       },
       {
@@ -487,8 +487,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 3
       },
       {
@@ -498,7 +498,7 @@
         "killerName": "Cypher",
         "victimName": "Chamber",
         "assistants": [
-          "a52f4198-9279-5767-903b-ec33f6375348"
+          "00000000-0000-4000-8000-000000000009"
         ],
         "timeSinceGameStartMillis": 295197,
         "weapon": "Vandal",
@@ -506,8 +506,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 3
       },
       {
@@ -523,8 +523,8 @@
           "damageType": "Weapon",
           "damageItem": "5F0AAF7A-4289-3998-D5FF-EB9A5CF7EF5C"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 3
       },
       {
@@ -534,7 +534,7 @@
         "killerName": "Raze",
         "victimName": "Skye",
         "assistants": [
-          "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1"
+          "00000000-0000-4000-8000-000000000001"
         ],
         "timeSinceGameStartMillis": 315097,
         "weapon": "Phantom",
@@ -542,8 +542,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 3
       },
       {
@@ -559,8 +559,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 3
       },
       {
@@ -576,8 +576,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 4
       },
       {
@@ -593,8 +593,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 4
       },
       {
@@ -604,7 +604,7 @@
         "killerName": "You",
         "victimName": "Jett",
         "assistants": [
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 375149,
         "weapon": "Vandal",
@@ -612,8 +612,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 4
       },
       {
@@ -630,8 +630,8 @@
           "damageType": "Ability",
           "damageItem": "Ultimate"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 4
       },
       {
@@ -647,8 +647,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 4
       },
       {
@@ -664,8 +664,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 4
       },
       {
@@ -681,8 +681,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 4
       },
       {
@@ -698,8 +698,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 4
       },
       {
@@ -714,8 +714,8 @@
           "damageType": "Weapon",
           "damageItem": "856D9A7E-4B06-DC37-15DC-9D809C37CB90"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 5
       },
       {
@@ -731,8 +731,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 5
       },
       {
@@ -747,8 +747,8 @@
           "damageType": "Weapon",
           "damageItem": "856D9A7E-4B06-DC37-15DC-9D809C37CB90"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 5
       },
       {
@@ -758,7 +758,7 @@
         "killerName": "Skye",
         "victimName": "Raze",
         "assistants": [
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 479939,
         "weapon": "Vandal",
@@ -766,8 +766,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 5
       },
       {
@@ -783,8 +783,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 5
       },
       {
@@ -800,8 +800,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 5
       },
       {
@@ -817,8 +817,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 5
       },
       {
@@ -828,7 +828,7 @@
         "killerName": "Jett",
         "victimName": "Reyna",
         "assistants": [
-          "405c9477-5125-5fa1-a5e0-ed93db25e7a2"
+          "00000000-0000-4000-8000-000000000003"
         ],
         "timeSinceGameStartMillis": 498961,
         "weapon": "Operator",
@@ -836,8 +836,8 @@
           "damageType": "Weapon",
           "damageItem": "A03B24D3-4319-996D-0F8C-94BBFBA1DFC7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 5
       },
       {
@@ -853,8 +853,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 5
       },
       {
@@ -870,8 +870,8 @@
           "damageType": "Weapon",
           "damageItem": "A03B24D3-4319-996D-0F8C-94BBFBA1DFC7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 6
       },
       {
@@ -881,7 +881,7 @@
         "killerName": "Clove",
         "victimName": "Clove",
         "assistants": [
-          "9d37e3e9-2f1a-5ed0-926b-082f8d56e338"
+          "00000000-0000-4000-8000-000000000006"
         ],
         "timeSinceGameStartMillis": 580957,
         "weapon": "Vandal",
@@ -889,8 +889,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 6
       },
       {
@@ -906,8 +906,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 6
       },
       {
@@ -917,7 +917,7 @@
         "killerName": "Jett",
         "victimName": "Cypher",
         "assistants": [
-          "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb"
+          "00000000-0000-4000-8000-000000000002"
         ],
         "timeSinceGameStartMillis": 605231,
         "weapon": "Operator",
@@ -925,8 +925,8 @@
           "damageType": "Weapon",
           "damageItem": "A03B24D3-4319-996D-0F8C-94BBFBA1DFC7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 6
       },
       {
@@ -942,8 +942,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 6
       },
       {
@@ -953,7 +953,7 @@
         "killerName": "Skye",
         "victimName": "Reyna",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 610491,
         "weapon": "Phantom",
@@ -961,8 +961,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 6
       },
       {
@@ -978,8 +978,8 @@
           "damageType": "Weapon",
           "damageItem": "42DA8CCC-40D5-AFFC-BEEC-15AA47B42EDA"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 6
       },
       {
@@ -995,8 +995,8 @@
           "damageType": "Weapon",
           "damageItem": "A03B24D3-4319-996D-0F8C-94BBFBA1DFC7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 7
       },
       {
@@ -1012,8 +1012,8 @@
           "damageType": "Weapon",
           "damageItem": "A03B24D3-4319-996D-0F8C-94BBFBA1DFC7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 7
       },
       {
@@ -1029,8 +1029,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 7
       },
       {
@@ -1046,8 +1046,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 7
       },
       {
@@ -1057,7 +1057,7 @@
         "killerName": "Raze",
         "victimName": "Skye",
         "assistants": [
-          "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1"
+          "00000000-0000-4000-8000-000000000001"
         ],
         "timeSinceGameStartMillis": 682635,
         "weapon": "Vandal",
@@ -1065,8 +1065,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 7
       },
       {
@@ -1082,8 +1082,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 8
       },
       {
@@ -1093,7 +1093,7 @@
         "killerName": "Skye",
         "victimName": "Reyna",
         "assistants": [
-          "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb"
+          "00000000-0000-4000-8000-000000000002"
         ],
         "timeSinceGameStartMillis": 725614,
         "weapon": "Vandal",
@@ -1101,8 +1101,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 8
       },
       {
@@ -1118,8 +1118,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 8
       },
       {
@@ -1135,8 +1135,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 8
       },
       {
@@ -1146,7 +1146,7 @@
         "killerName": "Skye",
         "victimName": "You",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 759322,
         "weapon": "Vandal",
@@ -1154,8 +1154,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 8
       },
       {
@@ -1171,8 +1171,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 8
       },
       {
@@ -1188,8 +1188,8 @@
           "damageType": "Weapon",
           "damageItem": "A03B24D3-4319-996D-0F8C-94BBFBA1DFC7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 8
       },
       {
@@ -1205,8 +1205,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 8
       },
       {
@@ -1222,8 +1222,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 8
       },
       {
@@ -1239,8 +1239,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 8
       },
       {
@@ -1256,8 +1256,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 9
       },
       {
@@ -1273,8 +1273,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 9
       },
       {
@@ -1290,8 +1290,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 9
       },
       {
@@ -1307,8 +1307,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 9
       },
       {
@@ -1324,8 +1324,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 9
       },
       {
@@ -1341,8 +1341,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 9
       },
       {
@@ -1352,7 +1352,7 @@
         "killerName": "Raze",
         "victimName": "Cypher",
         "assistants": [
-          "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1"
+          "00000000-0000-4000-8000-000000000001"
         ],
         "timeSinceGameStartMillis": 918217,
         "weapon": "Vandal",
@@ -1360,8 +1360,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 9
       },
       {
@@ -1377,8 +1377,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 10
       },
       {
@@ -1395,8 +1395,8 @@
           "damageType": "Ability",
           "damageItem": "Ultimate"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 10
       },
       {
@@ -1412,8 +1412,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 10
       },
       {
@@ -1423,7 +1423,7 @@
         "killerName": "Clove",
         "victimName": "Reyna",
         "assistants": [
-          "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb"
+          "00000000-0000-4000-8000-000000000002"
         ],
         "timeSinceGameStartMillis": 990822,
         "weapon": "Vandal",
@@ -1431,8 +1431,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 10
       },
       {
@@ -1448,8 +1448,8 @@
           "damageType": "Weapon",
           "damageItem": "C4883E50-4494-202C-3EC3-6B8A9284F00B"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 10
       },
       {
@@ -1459,8 +1459,8 @@
         "killerName": "Skye",
         "victimName": "Chamber",
         "assistants": [
-          "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000006",
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 993470,
         "weapon": "Marshal",
@@ -1468,8 +1468,8 @@
           "damageType": "Weapon",
           "damageItem": "C4883E50-4494-202C-3EC3-6B8A9284F00B"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 10
       },
       {
@@ -1479,7 +1479,7 @@
         "killerName": "Skye",
         "victimName": "Skye",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 995279,
         "weapon": "Vandal",
@@ -1487,8 +1487,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 10
       },
       {
@@ -1504,8 +1504,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 11
       },
       {
@@ -1521,8 +1521,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 11
       },
       {
@@ -1538,8 +1538,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 11
       },
       {
@@ -1555,8 +1555,8 @@
           "damageType": "Weapon",
           "damageItem": "A03B24D3-4319-996D-0F8C-94BBFBA1DFC7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 11
       },
       {
@@ -1572,8 +1572,8 @@
           "damageType": "Weapon",
           "damageItem": "A03B24D3-4319-996D-0F8C-94BBFBA1DFC7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 11
       },
       {
@@ -1589,8 +1589,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 11
       },
       {
@@ -1600,7 +1600,7 @@
         "killerName": "Clove",
         "victimName": "Cypher",
         "assistants": [
-          "405c9477-5125-5fa1-a5e0-ed93db25e7a2"
+          "00000000-0000-4000-8000-000000000003"
         ],
         "timeSinceGameStartMillis": 1090854,
         "weapon": "Vandal",
@@ -1608,8 +1608,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 11
       },
       {
@@ -1625,8 +1625,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 11
       },
       {
@@ -1636,7 +1636,7 @@
         "killerName": "Reyna",
         "victimName": "Clove",
         "assistants": [
-          "1126efb3-4e21-5522-b796-1a1a87bf8229"
+          "00000000-0000-4000-8000-000000000010"
         ],
         "timeSinceGameStartMillis": 1095884,
         "weapon": "Vandal",
@@ -1644,8 +1644,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 11
       },
       {
@@ -1661,8 +1661,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 11
       },
       {
@@ -1678,8 +1678,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 11
       },
       {
@@ -1695,8 +1695,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 12
       },
       {
@@ -1712,8 +1712,8 @@
           "damageType": "Weapon",
           "damageItem": "1BAA85B4-4C70-1284-64BB-6481DFC3BB4E"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 12
       },
       {
@@ -1723,7 +1723,7 @@
         "killerName": "Clove",
         "victimName": "Clove",
         "assistants": [
-          "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb"
+          "00000000-0000-4000-8000-000000000002"
         ],
         "timeSinceGameStartMillis": 1175165,
         "weapon": "Classic",
@@ -1731,8 +1731,8 @@
           "damageType": "Weapon",
           "damageItem": "29A0CFAB-485B-F5D5-779A-B59F85E204A8"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 12
       },
       {
@@ -1748,8 +1748,8 @@
           "damageType": "Weapon",
           "damageItem": "1BAA85B4-4C70-1284-64BB-6481DFC3BB4E"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 12
       },
       {
@@ -1765,8 +1765,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 12
       },
       {
@@ -1782,8 +1782,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 12
       },
       {
@@ -1799,8 +1799,8 @@
           "damageType": "Weapon",
           "damageItem": "1BAA85B4-4C70-1284-64BB-6481DFC3BB4E"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 12
       },
       {
@@ -1810,7 +1810,7 @@
         "killerName": "Chamber",
         "victimName": "Skye",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 1213912,
         "weapon": "Sheriff",
@@ -1818,8 +1818,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 12
       },
       {
@@ -1836,8 +1836,8 @@
           "damageType": "Ability",
           "damageItem": "GrenadeAbility"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 13
       },
       {
@@ -1847,7 +1847,7 @@
         "killerName": "Chamber",
         "victimName": "Skye",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 1265970,
         "weapon": "Guardian",
@@ -1855,8 +1855,8 @@
           "damageType": "Weapon",
           "damageItem": "4ADE7FAA-4CF1-8376-95EF-39884480959B"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 13
       },
       {
@@ -1872,8 +1872,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 13
       },
       {
@@ -1889,8 +1889,8 @@
           "damageType": "Weapon",
           "damageItem": "462080D1-4035-2937-7C09-27AA2A5C27A7"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 13
       },
       {
@@ -1906,8 +1906,8 @@
           "damageType": "Weapon",
           "damageItem": "29A0CFAB-485B-F5D5-779A-B59F85E204A8"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 13
       },
       {
@@ -1917,7 +1917,7 @@
         "killerName": "Skye",
         "victimName": "Cypher",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 1277119,
         "weapon": "Spectre",
@@ -1925,8 +1925,8 @@
           "damageType": "Weapon",
           "damageItem": "462080D1-4035-2937-7C09-27AA2A5C27A7"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 13
       },
       {
@@ -1942,8 +1942,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 14
       },
       {
@@ -1959,8 +1959,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 14
       },
       {
@@ -1976,8 +1976,8 @@
           "damageType": "Weapon",
           "damageItem": "4ADE7FAA-4CF1-8376-95EF-39884480959B"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 14
       },
       {
@@ -1993,8 +1993,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 14
       },
       {
@@ -2010,8 +2010,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 14
       },
       {
@@ -2021,7 +2021,7 @@
         "killerName": "Chamber",
         "victimName": "Clove",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 1346552,
         "weapon": "Guardian",
@@ -2029,8 +2029,8 @@
           "damageType": "Weapon",
           "damageItem": "4ADE7FAA-4CF1-8376-95EF-39884480959B"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 14
       },
       {
@@ -2046,8 +2046,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 14
       },
       {
@@ -2057,7 +2057,7 @@
         "killerName": "Skye",
         "victimName": "Chamber",
         "assistants": [
-          "4df62176-7c41-5eed-8b0a-019f4452d29a"
+          "00000000-0000-4000-8000-000000000007"
         ],
         "timeSinceGameStartMillis": 1358877,
         "weapon": "Vandal",
@@ -2065,8 +2065,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 14
       },
       {
@@ -2076,7 +2076,7 @@
         "killerName": "You",
         "victimName": "Jett",
         "assistants": [
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 1420384,
         "weapon": "Vandal",
@@ -2084,8 +2084,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 15
       },
       {
@@ -2095,7 +2095,7 @@
         "killerName": "Cypher",
         "victimName": "Raze",
         "assistants": [
-          "4df62176-7c41-5eed-8b0a-019f4452d29a"
+          "00000000-0000-4000-8000-000000000007"
         ],
         "timeSinceGameStartMillis": 1421775,
         "weapon": "Vandal",
@@ -2103,8 +2103,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 15
       },
       {
@@ -2114,8 +2114,8 @@
         "killerName": "Skye",
         "victimName": "You",
         "assistants": [
-          "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 1428567,
         "weapon": "Vandal",
@@ -2123,8 +2123,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 15
       },
       {
@@ -2134,9 +2134,9 @@
         "killerName": "Clove",
         "victimName": "Skye",
         "assistants": [
-          "a52f4198-9279-5767-903b-ec33f6375348",
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-          "9d37e3e9-2f1a-5ed0-926b-082f8d56e338"
+          "00000000-0000-4000-8000-000000000009",
+          "00000000-0000-4000-8000-000000000005",
+          "00000000-0000-4000-8000-000000000006"
         ],
         "timeSinceGameStartMillis": 1429034,
         "weapon": "Phantom",
@@ -2144,8 +2144,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 15
       },
       {
@@ -2161,8 +2161,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 15
       },
       {
@@ -2172,8 +2172,8 @@
         "killerName": "Clove",
         "victimName": "Clove",
         "assistants": [
-          "a52f4198-9279-5767-903b-ec33f6375348",
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000009",
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 1431933,
         "weapon": "Phantom",
@@ -2181,8 +2181,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 15
       },
       {
@@ -2198,8 +2198,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 15
       },
       {
@@ -2215,8 +2215,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 16
       },
       {
@@ -2232,8 +2232,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 16
       },
       {
@@ -2249,8 +2249,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 16
       },
       {
@@ -2266,8 +2266,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 16
       },
       {
@@ -2277,8 +2277,8 @@
         "killerName": "Cypher",
         "victimName": "Skye",
         "assistants": [
-          "a52f4198-9279-5767-903b-ec33f6375348",
-          "1126efb3-4e21-5522-b796-1a1a87bf8229"
+          "00000000-0000-4000-8000-000000000009",
+          "00000000-0000-4000-8000-000000000010"
         ],
         "timeSinceGameStartMillis": 1498074,
         "weapon": "Ability",
@@ -2287,8 +2287,8 @@
           "damageType": "Ability",
           "damageItem": "GrenadeAbility"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 16
       },
       {
@@ -2304,8 +2304,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 16
       },
       {
@@ -2321,8 +2321,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 16
       },
       {
@@ -2337,8 +2337,8 @@
           "damageType": "Weapon",
           "damageItem": "856D9A7E-4B06-DC37-15DC-9D809C37CB90"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 16
       },
       {
@@ -2354,8 +2354,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 16
       },
       {
@@ -2371,8 +2371,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 16
       },
       {
@@ -2388,8 +2388,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 16
       },
       {
@@ -2405,8 +2405,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 17
       },
       {
@@ -2422,8 +2422,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 17
       },
       {
@@ -2440,8 +2440,8 @@
           "damageType": "Ability",
           "damageItem": "Ultimate"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 17
       },
       {
@@ -2451,8 +2451,8 @@
         "killerName": "You",
         "victimName": "Jett",
         "assistants": [
-          "1126efb3-4e21-5522-b796-1a1a87bf8229",
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000010",
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 1598361,
         "weapon": "Sheriff",
@@ -2460,8 +2460,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 17
       },
       {
@@ -2471,7 +2471,7 @@
         "killerName": "Cypher",
         "victimName": "Chamber",
         "assistants": [
-          "1126efb3-4e21-5522-b796-1a1a87bf8229"
+          "00000000-0000-4000-8000-000000000010"
         ],
         "timeSinceGameStartMillis": 1602300,
         "weapon": "Sheriff",
@@ -2479,8 +2479,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 17
       },
       {
@@ -2490,7 +2490,7 @@
         "killerName": "Skye",
         "victimName": "You",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 1609110,
         "weapon": "Vandal",
@@ -2498,8 +2498,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 17
       },
       {
@@ -2515,8 +2515,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 17
       },
       {
@@ -2532,8 +2532,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 17
       },
       {
@@ -2549,8 +2549,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 18
       },
       {
@@ -2566,8 +2566,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 18
       },
       {
@@ -2583,8 +2583,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 18
       },
       {
@@ -2600,8 +2600,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 18
       },
       {
@@ -2617,8 +2617,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 18
       },
       {
@@ -2634,8 +2634,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 19
       },
       {
@@ -2645,7 +2645,7 @@
         "killerName": "Jett",
         "victimName": "Reyna",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 1790103,
         "weapon": "Vandal",
@@ -2653,8 +2653,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 19
       },
       {
@@ -2670,8 +2670,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 19
       },
       {
@@ -2687,8 +2687,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 19
       },
       {
@@ -2704,8 +2704,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 19
       },
       {
@@ -2715,7 +2715,7 @@
         "killerName": "Raze",
         "victimName": "Skye",
         "assistants": [
-          "7fbbc11d-9265-5161-8565-f01089f74145"
+          "00000000-0000-4000-8000-000000000008"
         ],
         "timeSinceGameStartMillis": 1800567,
         "weapon": "Vandal",
@@ -2723,8 +2723,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 19
       },
       {
@@ -2740,8 +2740,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 20
       },
       {
@@ -2757,8 +2757,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 20
       },
       {
@@ -2774,8 +2774,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 20
       },
       {
@@ -2791,8 +2791,8 @@
           "damageType": "Weapon",
           "damageItem": "63E6C2B6-4A8E-869C-3D4C-E38355226584"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 20
       },
       {
@@ -2808,8 +2808,8 @@
           "damageType": "Weapon",
           "damageItem": "63E6C2B6-4A8E-869C-3D4C-E38355226584"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 20
       },
       {
@@ -2825,8 +2825,8 @@
           "damageType": "Weapon",
           "damageItem": "63E6C2B6-4A8E-869C-3D4C-E38355226584"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 20
       },
       {
@@ -2842,8 +2842,8 @@
           "damageType": "Weapon",
           "damageItem": "63E6C2B6-4A8E-869C-3D4C-E38355226584"
         },
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 20
       },
       {
@@ -2859,8 +2859,8 @@
           "damageType": "Weapon",
           "damageItem": "EE8E8D15-496B-07AC-E5F6-8FAE5D4C7B1A"
         },
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 21
       },
       {
@@ -2876,8 +2876,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 21
       },
       {
@@ -2893,8 +2893,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 21
       },
       {
@@ -2910,8 +2910,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000005",
         "round": 21
       },
       {
@@ -2927,8 +2927,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 21
       },
       {
@@ -2944,8 +2944,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 21
       },
       {
@@ -2955,7 +2955,7 @@
         "killerName": "Chamber",
         "victimName": "You",
         "assistants": [
-          "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb"
+          "00000000-0000-4000-8000-000000000002"
         ],
         "timeSinceGameStartMillis": 1965698,
         "weapon": "Vandal",
@@ -2963,8 +2963,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 21
       },
       {
@@ -2980,8 +2980,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 21
       }
     ],
@@ -2993,9 +2993,9 @@
         "killerName": "You",
         "victimName": "Skye",
         "assistants": [
-          "1126efb3-4e21-5522-b796-1a1a87bf8229",
-          "a52f4198-9279-5767-903b-ec33f6375348",
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000010",
+          "00000000-0000-4000-8000-000000000009",
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 74606,
         "weapon": "Sheriff",
@@ -3003,8 +3003,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 0
       },
       {
@@ -3020,8 +3020,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 0
       },
       {
@@ -3031,7 +3031,7 @@
         "killerName": "You",
         "victimName": "Jett",
         "assistants": [
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 375149,
         "weapon": "Vandal",
@@ -3039,8 +3039,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 4
       },
       {
@@ -3056,8 +3056,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 4
       },
       {
@@ -3073,8 +3073,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 4
       },
       {
@@ -3090,8 +3090,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 8
       },
       {
@@ -3107,8 +3107,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 14
       },
       {
@@ -3118,7 +3118,7 @@
         "killerName": "You",
         "victimName": "Jett",
         "assistants": [
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 1420384,
         "weapon": "Vandal",
@@ -3126,8 +3126,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 15
       },
       {
@@ -3143,8 +3143,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 17
       },
       {
@@ -3154,8 +3154,8 @@
         "killerName": "You",
         "victimName": "Jett",
         "assistants": [
-          "1126efb3-4e21-5522-b796-1a1a87bf8229",
-          "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+          "00000000-0000-4000-8000-000000000010",
+          "00000000-0000-4000-8000-000000000005"
         ],
         "timeSinceGameStartMillis": 1598361,
         "weapon": "Sheriff",
@@ -3163,8 +3163,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 17
       },
       {
@@ -3180,8 +3180,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 18
       }
     ],
@@ -3199,8 +3199,8 @@
           "damageType": "Weapon",
           "damageItem": "29A0CFAB-485B-F5D5-779A-B59F85E204A8"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 1
       },
       {
@@ -3216,8 +3216,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 2
       },
       {
@@ -3233,8 +3233,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 3
       },
       {
@@ -3249,8 +3249,8 @@
           "damageType": "Weapon",
           "damageItem": "856D9A7E-4B06-DC37-15DC-9D809C37CB90"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 5
       },
       {
@@ -3266,8 +3266,8 @@
           "damageType": "Weapon",
           "damageItem": "A03B24D3-4319-996D-0F8C-94BBFBA1DFC7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 6
       },
       {
@@ -3283,8 +3283,8 @@
           "damageType": "Weapon",
           "damageItem": "A03B24D3-4319-996D-0F8C-94BBFBA1DFC7"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 7
       },
       {
@@ -3294,7 +3294,7 @@
         "killerName": "Skye",
         "victimName": "You",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 759322,
         "weapon": "Vandal",
@@ -3302,8 +3302,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 8
       },
       {
@@ -3319,8 +3319,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 9
       },
       {
@@ -3336,8 +3336,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 10
       },
       {
@@ -3353,8 +3353,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 11
       },
       {
@@ -3370,8 +3370,8 @@
           "damageType": "Weapon",
           "damageItem": "1BAA85B4-4C70-1284-64BB-6481DFC3BB4E"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 12
       },
       {
@@ -3388,8 +3388,8 @@
           "damageType": "Ability",
           "damageItem": "GrenadeAbility"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 13
       },
       {
@@ -3399,8 +3399,8 @@
         "killerName": "Skye",
         "victimName": "You",
         "assistants": [
-          "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 1428567,
         "weapon": "Vandal",
@@ -3408,8 +3408,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 15
       },
       {
@@ -3425,8 +3425,8 @@
           "damageType": "Weapon",
           "damageItem": "E336C6B8-418D-9340-D77F-7A9E4CFE0702"
         },
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 16
       },
       {
@@ -3436,7 +3436,7 @@
         "killerName": "Skye",
         "victimName": "You",
         "assistants": [
-          "293eb173-9cb5-5929-bf91-278f8769b2da"
+          "00000000-0000-4000-8000-000000000004"
         ],
         "timeSinceGameStartMillis": 1609110,
         "weapon": "Vandal",
@@ -3444,8 +3444,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000003",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 17
       },
       {
@@ -3461,8 +3461,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 19
       },
       {
@@ -3478,8 +3478,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 20
       },
       {
@@ -3489,7 +3489,7 @@
         "killerName": "Chamber",
         "victimName": "You",
         "assistants": [
-          "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb"
+          "00000000-0000-4000-8000-000000000002"
         ],
         "timeSinceGameStartMillis": 1965698,
         "weapon": "Vandal",
@@ -3497,8 +3497,8 @@
           "damageType": "Weapon",
           "damageItem": "9C82E19D-4575-0200-1A81-3EACF00CF872"
         },
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 21
       }
     ],
@@ -3508,7 +3508,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 141.782,
         "planter": "Cypher",
-        "planterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "planterPuuid": "00000000-0000-4000-8000-000000000005",
         "site": "A",
         "plantLocation": {
           "x": 10522,
@@ -3522,7 +3522,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 389.714,
         "planter": "Skye",
-        "planterPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "planterPuuid": "00000000-0000-4000-8000-000000000009",
         "site": "B",
         "plantLocation": {
           "x": 11092,
@@ -3536,7 +3536,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 499.991,
         "planter": "Cypher",
-        "planterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "planterPuuid": "00000000-0000-4000-8000-000000000005",
         "site": "B",
         "plantLocation": {
           "x": 11112,
@@ -3550,7 +3550,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 596.942,
         "planter": "Cypher",
-        "planterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "planterPuuid": "00000000-0000-4000-8000-000000000005",
         "site": "A",
         "plantLocation": {
           "x": 10522,
@@ -3564,7 +3564,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 771.405,
         "planter": "Cypher",
-        "planterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "planterPuuid": "00000000-0000-4000-8000-000000000005",
         "site": "B",
         "plantLocation": {
           "x": 11662,
@@ -3578,7 +3578,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 986.11,
         "planter": "Skye",
-        "planterPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "planterPuuid": "00000000-0000-4000-8000-000000000009",
         "site": "B",
         "plantLocation": {
           "x": 11297,
@@ -3592,7 +3592,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 1072.813,
         "planter": "Skye",
-        "planterPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "planterPuuid": "00000000-0000-4000-8000-000000000009",
         "site": "A",
         "plantLocation": {
           "x": 10522,
@@ -3606,7 +3606,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 1212.806,
         "planter": "Skye",
-        "planterPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "planterPuuid": "00000000-0000-4000-8000-000000000003",
         "site": "B",
         "plantLocation": {
           "x": 11824,
@@ -3620,7 +3620,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 1271.27,
         "planter": "Skye",
-        "planterPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "planterPuuid": "00000000-0000-4000-8000-000000000003",
         "site": "A",
         "plantLocation": {
           "x": 10749,
@@ -3634,7 +3634,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 1337.663,
         "planter": "Clove",
-        "planterPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "planterPuuid": "00000000-0000-4000-8000-000000000004",
         "site": "B",
         "plantLocation": {
           "x": 11092,
@@ -3648,7 +3648,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 1525.867,
         "planter": "Clove",
-        "planterPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "planterPuuid": "00000000-0000-4000-8000-000000000004",
         "site": "B",
         "plantLocation": {
           "x": 11297,
@@ -3662,7 +3662,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 1800.244,
         "planter": "Skye",
-        "planterPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "planterPuuid": "00000000-0000-4000-8000-000000000003",
         "site": "B",
         "plantLocation": {
           "x": 11540,
@@ -3676,7 +3676,7 @@
         "EventName": "SpikePlanted",
         "EventTime": 1946.7,
         "planter": "Chamber",
-        "planterPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "planterPuuid": "00000000-0000-4000-8000-000000000001",
         "site": "A",
         "plantLocation": {
           "x": 10047,
@@ -3692,7 +3692,7 @@
         "EventName": "SpikeDefused",
         "EventTime": 538.518,
         "defuser": "Jett",
-        "defuserPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "defuserPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 5,
         "gameTimeMs": 538518
       },
@@ -3701,7 +3701,7 @@
         "EventName": "SpikeDefused",
         "EventTime": 620.357,
         "defuser": "Jett",
-        "defuserPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "defuserPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 6,
         "gameTimeMs": 620357
       },
@@ -3710,7 +3710,7 @@
         "EventName": "SpikeDefused",
         "EventTime": 1007.948,
         "defuser": "Clove",
-        "defuserPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "defuserPuuid": "00000000-0000-4000-8000-000000000004",
         "round": 10,
         "gameTimeMs": 1007948
       },
@@ -3719,7 +3719,7 @@
         "EventName": "SpikeDefused",
         "EventTime": 1108.377,
         "defuser": "Chamber",
-        "defuserPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "defuserPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 11,
         "gameTimeMs": 1108377
       },
@@ -3728,7 +3728,7 @@
         "EventName": "SpikeDefused",
         "EventTime": 1367.041,
         "defuser": "Skye",
-        "defuserPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "defuserPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 14,
         "gameTimeMs": 1367041
       }
@@ -3741,8 +3741,8 @@
         "EventTime": 74.347,
         "killerName": "Clove",
         "victimName": "Skye",
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000009",
         "round": 0,
         "timeSinceGameStartMillis": 74347
       },
@@ -3752,8 +3752,8 @@
         "EventTime": 129.515,
         "killerName": "Clove",
         "victimName": "Skye",
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 1,
         "timeSinceGameStartMillis": 129515
       },
@@ -3763,8 +3763,8 @@
         "EventTime": 224.581,
         "killerName": "Chamber",
         "victimName": "You",
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 2,
         "timeSinceGameStartMillis": 224581
       },
@@ -3774,8 +3774,8 @@
         "EventTime": 278.443,
         "killerName": "Chamber",
         "victimName": "Clove",
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 3,
         "timeSinceGameStartMillis": 278443
       },
@@ -3785,8 +3785,8 @@
         "EventTime": 368.178,
         "killerName": "Jett",
         "victimName": "Clove",
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000010",
         "round": 4,
         "timeSinceGameStartMillis": 368178
       },
@@ -3796,8 +3796,8 @@
         "EventTime": 454.979,
         "killerName": "Chamber",
         "victimName": "You",
-        "killerPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000001",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 5,
         "timeSinceGameStartMillis": 454979
       },
@@ -3807,8 +3807,8 @@
         "EventTime": 577.473,
         "killerName": "Jett",
         "victimName": "You",
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 6,
         "timeSinceGameStartMillis": 577473
       },
@@ -3818,8 +3818,8 @@
         "EventTime": 664.012,
         "killerName": "Jett",
         "victimName": "You",
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 7,
         "timeSinceGameStartMillis": 664012
       },
@@ -3829,8 +3829,8 @@
         "EventTime": 725.426,
         "killerName": "Reyna",
         "victimName": "Raze",
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 8,
         "timeSinceGameStartMillis": 725426
       },
@@ -3840,8 +3840,8 @@
         "EventTime": 844.163,
         "killerName": "Cypher",
         "victimName": "Chamber",
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000001",
         "round": 9,
         "timeSinceGameStartMillis": 844163
       },
@@ -3851,8 +3851,8 @@
         "EventTime": 988.546,
         "killerName": "Clove",
         "victimName": "You",
-        "killerPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000004",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 10,
         "timeSinceGameStartMillis": 988546
       },
@@ -3862,8 +3862,8 @@
         "EventTime": 1055.634,
         "killerName": "Cypher",
         "victimName": "Raze",
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 11,
         "timeSinceGameStartMillis": 1055634
       },
@@ -3873,8 +3873,8 @@
         "EventTime": 1163.528,
         "killerName": "Reyna",
         "victimName": "Jett",
-        "killerPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000006",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 12,
         "timeSinceGameStartMillis": 1163528
       },
@@ -3884,8 +3884,8 @@
         "EventTime": 1264.865,
         "killerName": "Raze",
         "victimName": "You",
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 13,
         "timeSinceGameStartMillis": 1264865
       },
@@ -3895,8 +3895,8 @@
         "EventTime": 1330.039,
         "killerName": "Cypher",
         "victimName": "Jett",
-        "killerPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000005",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 14,
         "timeSinceGameStartMillis": 1330039
       },
@@ -3906,8 +3906,8 @@
         "EventTime": 1420.384,
         "killerName": "You",
         "victimName": "Jett",
-        "killerPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-        "victimPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "killerPuuid": "00000000-0000-4000-8000-000000000007",
+        "victimPuuid": "00000000-0000-4000-8000-000000000008",
         "round": 15,
         "timeSinceGameStartMillis": 1420384
       },
@@ -3917,8 +3917,8 @@
         "EventTime": 1476.014,
         "killerName": "Skye",
         "victimName": "Raze",
-        "killerPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
-        "victimPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "killerPuuid": "00000000-0000-4000-8000-000000000009",
+        "victimPuuid": "00000000-0000-4000-8000-000000000002",
         "round": 16,
         "timeSinceGameStartMillis": 1476014
       },
@@ -3928,8 +3928,8 @@
         "EventTime": 1591.283,
         "killerName": "Jett",
         "victimName": "Reyna",
-        "killerPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
-        "victimPuuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "killerPuuid": "00000000-0000-4000-8000-000000000008",
+        "victimPuuid": "00000000-0000-4000-8000-000000000006",
         "round": 17,
         "timeSinceGameStartMillis": 1591283
       },
@@ -3939,8 +3939,8 @@
         "EventTime": 1728.658,
         "killerName": "Clove",
         "victimName": "Skye",
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 18,
         "timeSinceGameStartMillis": 1728658
       },
@@ -3950,8 +3950,8 @@
         "EventTime": 1774.263,
         "killerName": "Raze",
         "victimName": "You",
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 19,
         "timeSinceGameStartMillis": 1774263
       },
@@ -3961,8 +3961,8 @@
         "EventTime": 1846.642,
         "killerName": "Raze",
         "victimName": "You",
-        "killerPuuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
-        "victimPuuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "killerPuuid": "00000000-0000-4000-8000-000000000002",
+        "victimPuuid": "00000000-0000-4000-8000-000000000007",
         "round": 20,
         "timeSinceGameStartMillis": 1846642
       },
@@ -3972,8 +3972,8 @@
         "EventTime": 1940.931,
         "killerName": "Clove",
         "victimName": "Skye",
-        "killerPuuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
-        "victimPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "killerPuuid": "00000000-0000-4000-8000-000000000010",
+        "victimPuuid": "00000000-0000-4000-8000-000000000003",
         "round": 21,
         "timeSinceGameStartMillis": 1940931
       }
@@ -4022,7 +4022,7 @@
         "spikePlanted": true,
         "spikeSite": "A",
         "spikePlanter": "Cypher",
-        "spikePlanterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000005",
         "spikeDefused": false,
         "spikeDefuser": null,
         "spikeDefuserPuuid": null,
@@ -4109,7 +4109,7 @@
         "spikePlanted": true,
         "spikeSite": "B",
         "spikePlanter": "Skye",
-        "spikePlanterPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000009",
         "spikeDefused": false,
         "spikeDefuser": null,
         "spikeDefuserPuuid": null,
@@ -4138,10 +4138,10 @@
         "spikePlanted": true,
         "spikeSite": "B",
         "spikePlanter": "Cypher",
-        "spikePlanterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000005",
         "spikeDefused": true,
         "spikeDefuser": "Jett",
-        "spikeDefuserPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "spikeDefuserPuuid": "00000000-0000-4000-8000-000000000008",
         "spikeDetonated": false,
         "playerGold": 1100,
         "playerAbilities": null,
@@ -4167,10 +4167,10 @@
         "spikePlanted": true,
         "spikeSite": "A",
         "spikePlanter": "Cypher",
-        "spikePlanterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000005",
         "spikeDefused": true,
         "spikeDefuser": "Jett",
-        "spikeDefuserPuuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "spikeDefuserPuuid": "00000000-0000-4000-8000-000000000008",
         "spikeDetonated": false,
         "playerGold": 2300,
         "playerAbilities": null,
@@ -4225,7 +4225,7 @@
         "spikePlanted": true,
         "spikeSite": "B",
         "spikePlanter": "Cypher",
-        "spikePlanterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000005",
         "spikeDefused": false,
         "spikeDefuser": null,
         "spikeDefuserPuuid": null,
@@ -4283,10 +4283,10 @@
         "spikePlanted": true,
         "spikeSite": "B",
         "spikePlanter": "Skye",
-        "spikePlanterPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000009",
         "spikeDefused": true,
         "spikeDefuser": "Clove",
-        "spikeDefuserPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "spikeDefuserPuuid": "00000000-0000-4000-8000-000000000004",
         "spikeDetonated": false,
         "playerGold": 2000,
         "playerAbilities": null,
@@ -4312,10 +4312,10 @@
         "spikePlanted": true,
         "spikeSite": "A",
         "spikePlanter": "Skye",
-        "spikePlanterPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000009",
         "spikeDefused": true,
         "spikeDefuser": "Chamber",
-        "spikeDefuserPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "spikeDefuserPuuid": "00000000-0000-4000-8000-000000000001",
         "spikeDetonated": false,
         "playerGold": 300,
         "playerAbilities": null,
@@ -4341,7 +4341,7 @@
         "spikePlanted": true,
         "spikeSite": "B",
         "spikePlanter": "Skye",
-        "spikePlanterPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000003",
         "spikeDefused": false,
         "spikeDefuser": null,
         "spikeDefuserPuuid": null,
@@ -4370,7 +4370,7 @@
         "spikePlanted": true,
         "spikeSite": "A",
         "spikePlanter": "Skye",
-        "spikePlanterPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000003",
         "spikeDefused": false,
         "spikeDefuser": null,
         "spikeDefuserPuuid": null,
@@ -4399,10 +4399,10 @@
         "spikePlanted": true,
         "spikeSite": "B",
         "spikePlanter": "Clove",
-        "spikePlanterPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000004",
         "spikeDefused": true,
         "spikeDefuser": "Skye",
-        "spikeDefuserPuuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "spikeDefuserPuuid": "00000000-0000-4000-8000-000000000009",
         "spikeDetonated": false,
         "playerGold": 50,
         "playerAbilities": null,
@@ -4457,7 +4457,7 @@
         "spikePlanted": true,
         "spikeSite": "B",
         "spikePlanter": "Clove",
-        "spikePlanterPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000004",
         "spikeDefused": false,
         "spikeDefuser": null,
         "spikeDefuserPuuid": null,
@@ -4544,7 +4544,7 @@
         "spikePlanted": true,
         "spikeSite": "B",
         "spikePlanter": "Skye",
-        "spikePlanterPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000003",
         "spikeDefused": false,
         "spikeDefuser": null,
         "spikeDefuserPuuid": null,
@@ -4602,7 +4602,7 @@
         "spikePlanted": true,
         "spikeSite": "A",
         "spikePlanter": "Chamber",
-        "spikePlanterPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "spikePlanterPuuid": "00000000-0000-4000-8000-000000000001",
         "spikeDefused": false,
         "spikeDefuser": null,
         "spikeDefuserPuuid": null,
@@ -4623,7 +4623,7 @@
       "deaths": 18,
       "assists": 3,
       "score": 145,
-      "summonerName": "SamplePlayer#0001",
+      "summonerName": "SamplePlayer#0000",
       "agent": "Jett",
       "team": "Red",
       "level": 587,
@@ -4643,7 +4643,7 @@
         "assists": 4,
         "score": 205,
         "level": 440,
-        "puuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+        "puuid": "00000000-0000-4000-8000-000000000001",
         "competitiveTier": 18,
         "competitiveTierName": "Diamond 1",
         "abilityCasts": {
@@ -4666,7 +4666,7 @@
         "assists": 7,
         "score": 136,
         "level": 167,
-        "puuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+        "puuid": "00000000-0000-4000-8000-000000000002",
         "competitiveTier": 16,
         "competitiveTierName": "Platinum 2",
         "abilityCasts": {
@@ -4689,7 +4689,7 @@
         "assists": 3,
         "score": 221,
         "level": 226,
-        "puuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+        "puuid": "00000000-0000-4000-8000-000000000003",
         "competitiveTier": 16,
         "competitiveTierName": "Platinum 2",
         "abilityCasts": {
@@ -4712,7 +4712,7 @@
         "assists": 10,
         "score": 255,
         "level": 363,
-        "puuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+        "puuid": "00000000-0000-4000-8000-000000000004",
         "competitiveTier": 19,
         "competitiveTierName": "Diamond 2",
         "abilityCasts": {
@@ -4735,7 +4735,7 @@
         "assists": 8,
         "score": 208,
         "level": 649,
-        "puuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+        "puuid": "00000000-0000-4000-8000-000000000005",
         "competitiveTier": 19,
         "competitiveTierName": "Diamond 2",
         "abilityCasts": {
@@ -4758,7 +4758,7 @@
         "assists": 4,
         "score": 194,
         "level": 198,
-        "puuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+        "puuid": "00000000-0000-4000-8000-000000000006",
         "competitiveTier": 18,
         "competitiveTierName": "Diamond 1",
         "abilityCasts": {
@@ -4781,7 +4781,7 @@
         "assists": 3,
         "score": 145,
         "level": 587,
-        "puuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+        "puuid": "00000000-0000-4000-8000-000000000007",
         "competitiveTier": 15,
         "competitiveTierName": "Platinum 1",
         "abilityCasts": {
@@ -4804,7 +4804,7 @@
         "assists": 1,
         "score": 292,
         "level": 66,
-        "puuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+        "puuid": "00000000-0000-4000-8000-000000000008",
         "competitiveTier": 17,
         "competitiveTierName": "Platinum 3",
         "abilityCasts": {
@@ -4827,7 +4827,7 @@
         "assists": 5,
         "score": 196,
         "level": 226,
-        "puuid": "a52f4198-9279-5767-903b-ec33f6375348",
+        "puuid": "00000000-0000-4000-8000-000000000009",
         "competitiveTier": 19,
         "competitiveTierName": "Diamond 2",
         "abilityCasts": {
@@ -4850,7 +4850,7 @@
         "assists": 8,
         "score": 235,
         "level": 65,
-        "puuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+        "puuid": "00000000-0000-4000-8000-000000000010",
         "competitiveTier": 19,
         "competitiveTierName": "Diamond 2",
         "abilityCasts": {
@@ -4875,7 +4875,7 @@
       },
       "players": [
         {
-          "subject": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+          "subject": "00000000-0000-4000-8000-000000000001",
           "gameName": null,
           "tagLine": null,
           "teamId": "Blue",
@@ -4899,124 +4899,124 @@
           "roundDamage": [
             {
               "round": 0,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 30
             },
             {
               "round": 2,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 160
             },
             {
               "round": 3,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 159
             },
             {
               "round": 3,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 55
             },
             {
               "round": 5,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 159
             },
             {
               "round": 5,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 159
             },
             {
               "round": 6,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 153
             },
             {
               "round": 7,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 144
             },
             {
               "round": 7,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 33
             },
             {
               "round": 7,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 156
             },
             {
               "round": 9,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 120
             },
             {
               "round": 10,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 160
             },
             {
               "round": 11,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 160
             },
             {
               "round": 11,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 160
             },
             {
               "round": 12,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 159
             },
             {
               "round": 12,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 159
             },
             {
               "round": 12,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 55
             },
             {
               "round": 13,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 65
             },
             {
               "round": 14,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 195
             },
             {
               "round": 16,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 47
             },
             {
               "round": 16,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 159
             },
             {
               "round": 20,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 160
             },
             {
               "round": 21,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 40
             }
           ],
           "nameSource": "unavailable"
         },
         {
-          "subject": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+          "subject": "00000000-0000-4000-8000-000000000002",
           "gameName": null,
           "tagLine": null,
           "teamId": "Blue",
@@ -5040,129 +5040,129 @@
           "roundDamage": [
             {
               "round": 0,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 60
             },
             {
               "round": 0,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 165
             },
             {
               "round": 0,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 30
             },
             {
               "round": 2,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 80
             },
             {
               "round": 3,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 195
             },
             {
               "round": 6,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 40
             },
             {
               "round": 7,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 119
             },
             {
               "round": 7,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 4
             },
             {
               "round": 8,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 80
             },
             {
               "round": 9,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 40
             },
             {
               "round": 10,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 36
             },
             {
               "round": 10,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 61
             },
             {
               "round": 10,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 150
             },
             {
               "round": 12,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 60
             },
             {
               "round": 12,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 30
             },
             {
               "round": 13,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 158
             },
             {
               "round": 13,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 24
             },
             {
               "round": 13,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 148
             },
             {
               "round": 14,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 40
             },
             {
               "round": 15,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 120
             },
             {
               "round": 19,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 160
             },
             {
               "round": 19,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 40
             },
             {
               "round": 20,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 154
             },
             {
               "round": 21,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 120
             }
           ],
           "nameSource": "unavailable"
         },
         {
-          "subject": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+          "subject": "00000000-0000-4000-8000-000000000003",
           "gameName": null,
           "tagLine": null,
           "teamId": "Blue",
@@ -5186,124 +5186,124 @@
           "roundDamage": [
             {
               "round": 0,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 44
             },
             {
               "round": 2,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 228
             },
             {
               "round": 2,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 78
             },
             {
               "round": 2,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 156
             },
             {
               "round": 3,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 140
             },
             {
               "round": 5,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 195
             },
             {
               "round": 5,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 117
             },
             {
               "round": 6,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 156
             },
             {
               "round": 6,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 140
             },
             {
               "round": 8,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 189
             },
             {
               "round": 8,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 53
             },
             {
               "round": 8,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 200
             },
             {
               "round": 9,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 240
             },
             {
               "round": 9,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 190
             },
             {
               "round": 9,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 160
             },
             {
               "round": 10,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 160
             },
             {
               "round": 11,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 114
             },
             {
               "round": 12,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 105
             },
             {
               "round": 13,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 78
             },
             {
               "round": 14,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 160
             },
             {
               "round": 15,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 160
             },
             {
               "round": 16,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 159
             },
             {
               "round": 17,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 40
             }
           ],
           "nameSource": "unavailable"
         },
         {
-          "subject": "293eb173-9cb5-5929-bf91-278f8769b2da",
+          "subject": "00000000-0000-4000-8000-000000000004",
           "gameName": null,
           "tagLine": null,
           "teamId": "Blue",
@@ -5327,149 +5327,149 @@
           "roundDamage": [
             {
               "round": 0,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 52
             },
             {
               "round": 1,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 200
             },
             {
               "round": 1,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 156
             },
             {
               "round": 6,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 68
             },
             {
               "round": 8,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 117
             },
             {
               "round": 9,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 160
             },
             {
               "round": 10,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 160
             },
             {
               "round": 10,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 74
             },
             {
               "round": 10,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 80
             },
             {
               "round": 11,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 160
             },
             {
               "round": 11,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 160
             },
             {
               "round": 11,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 40
             },
             {
               "round": 12,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 52
             },
             {
               "round": 12,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 60
             },
             {
               "round": 13,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 65
             },
             {
               "round": 14,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 134
             },
             {
               "round": 14,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 65
             },
             {
               "round": 15,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 160
             },
             {
               "round": 16,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 159
             },
             {
               "round": 16,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 110
             },
             {
               "round": 16,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 159
             },
             {
               "round": 17,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 105
             },
             {
               "round": 18,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 120
             },
             {
               "round": 19,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 160
             },
             {
               "round": 21,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 200
             },
             {
               "round": 21,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 160
             },
             {
               "round": 21,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 302
             },
             {
               "round": 21,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 240
             }
           ],
           "nameSource": "unavailable"
         },
         {
-          "subject": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+          "subject": "00000000-0000-4000-8000-000000000005",
           "gameName": null,
           "tagLine": null,
           "teamId": "Red",
@@ -5493,109 +5493,109 @@
           "roundDamage": [
             {
               "round": 0,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 210
             },
             {
               "round": 0,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 105
             },
             {
               "round": 3,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 80
             },
             {
               "round": 4,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 40
             },
             {
               "round": 5,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 160
             },
             {
               "round": 5,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 200
             },
             {
               "round": 6,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 160
             },
             {
               "round": 8,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 40
             },
             {
               "round": 8,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 160
             },
             {
               "round": 9,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 200
             },
             {
               "round": 10,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 30
             },
             {
               "round": 11,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 200
             },
             {
               "round": 11,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 160
             },
             {
               "round": 12,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 115
             },
             {
               "round": 13,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 161
             },
             {
               "round": 14,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 285
             },
             {
               "round": 15,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 160
             },
             {
               "round": 15,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 160
             },
             {
               "round": 16,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 5
             },
             {
               "round": 17,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 156
             }
           ],
           "nameSource": "unavailable"
         },
         {
-          "subject": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+          "subject": "00000000-0000-4000-8000-000000000006",
           "gameName": null,
           "tagLine": null,
           "teamId": "Red",
@@ -5619,131 +5619,131 @@
           "roundDamage": [
             {
               "round": 0,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 60
             },
             {
               "round": 1,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 231
             },
             {
               "round": 2,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 160
             },
             {
               "round": 2,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 40
             },
             {
               "round": 4,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 40
             },
             {
               "round": 4,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 160
             },
             {
               "round": 5,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 160
             },
             {
               "round": 6,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 127
             },
             {
               "round": 6,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 42
             },
             {
               "round": 8,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 280
             },
             {
               "round": 9,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 160
             },
             {
               "round": 10,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 66
             },
             {
               "round": 10,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 26
             },
             {
               "round": 11,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 160
             },
             {
               "round": 11,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 200
             },
             {
               "round": 11,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 169
             },
             {
               "round": 12,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 145
             },
             {
               "round": 14,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 40
             },
             {
               "round": 16,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 200
             },
             {
               "round": 16,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 80
             },
             {
               "round": 18,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 200
             },
             {
               "round": 20,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 175
             },
             {
               "round": 21,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 200
             },
             {
               "round": 21,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 40
             }
           ],
           "nameSource": "unavailable"
         },
         {
-          "subject": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+          "subject": "00000000-0000-4000-8000-000000000007",
           "gameName": "SamplePlayer",
-          "tagLine": "0001",
+          "tagLine": "0000",
           "teamId": "Red",
           "characterId": "add6443a-41bd-e414-f6ad-e58d267f4e95",
           "competitiveTier": 15,
@@ -5765,94 +5765,94 @@
           "roundDamage": [
             {
               "round": 0,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 50
             },
             {
               "round": 0,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 143
             },
             {
               "round": 0,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 145
             },
             {
               "round": 3,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 50
             },
             {
               "round": 4,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 200
             },
             {
               "round": 4,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 120
             },
             {
               "round": 4,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 200
             },
             {
               "round": 8,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 160
             },
             {
               "round": 9,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 40
             },
             {
               "round": 14,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 234
             },
             {
               "round": 14,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 51
             },
             {
               "round": 15,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 200
             },
             {
               "round": 15,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 40
             },
             {
               "round": 17,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 159
             },
             {
               "round": 17,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 159
             },
             {
               "round": 18,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 160
             },
             {
               "round": 20,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 40
             }
           ],
           "nameSource": "current_account"
         },
         {
-          "subject": "7fbbc11d-9265-5161-8565-f01089f74145",
+          "subject": "00000000-0000-4000-8000-000000000008",
           "gameName": null,
           "tagLine": null,
           "teamId": "Blue",
@@ -5876,149 +5876,149 @@
           "roundDamage": [
             {
               "round": 0,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 21
             },
             {
               "round": 1,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 132
             },
             {
               "round": 1,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 150
             },
             {
               "round": 2,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 160
             },
             {
               "round": 3,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 160
             },
             {
               "round": 3,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 236
             },
             {
               "round": 4,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 160
             },
             {
               "round": 4,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 160
             },
             {
               "round": 5,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 150
             },
             {
               "round": 5,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 228
             },
             {
               "round": 6,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 150
             },
             {
               "round": 6,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 150
             },
             {
               "round": 7,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 150
             },
             {
               "round": 7,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 150
             },
             {
               "round": 8,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 150
             },
             {
               "round": 11,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 150
             },
             {
               "round": 11,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 150
             },
             {
               "round": 12,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 25
             },
             {
               "round": 13,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 120
             },
             {
               "round": 16,
-              "receiver": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+              "receiver": "00000000-0000-4000-8000-000000000007",
               "damage": 159
             },
             {
               "round": 17,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 171
             },
             {
               "round": 17,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 150
             },
             {
               "round": 18,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 40
             },
             {
               "round": 19,
-              "receiver": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+              "receiver": "00000000-0000-4000-8000-000000000006",
               "damage": 160
             },
             {
               "round": 19,
-              "receiver": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+              "receiver": "00000000-0000-4000-8000-000000000005",
               "damage": 160
             },
             {
               "round": 19,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 120
             },
             {
               "round": 20,
-              "receiver": "a52f4198-9279-5767-903b-ec33f6375348",
+              "receiver": "00000000-0000-4000-8000-000000000009",
               "damage": 40
             },
             {
               "round": 21,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 160
             }
           ],
           "nameSource": "unavailable"
         },
         {
-          "subject": "a52f4198-9279-5767-903b-ec33f6375348",
+          "subject": "00000000-0000-4000-8000-000000000009",
           "gameName": null,
           "tagLine": null,
           "teamId": "Red",
@@ -6042,124 +6042,124 @@
           "roundDamage": [
             {
               "round": 1,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 101
             },
             {
               "round": 1,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 101
             },
             {
               "round": 3,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 80
             },
             {
               "round": 3,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 30
             },
             {
               "round": 4,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 200
             },
             {
               "round": 5,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 160
             },
             {
               "round": 6,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 88
             },
             {
               "round": 8,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 160
             },
             {
               "round": 10,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 202
             },
             {
               "round": 10,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 202
             },
             {
               "round": 12,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 135
             },
             {
               "round": 12,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 20
             },
             {
               "round": 13,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 112
             },
             {
               "round": 14,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 80
             },
             {
               "round": 15,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 72
             },
             {
               "round": 16,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 160
             },
             {
               "round": 16,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 120
             },
             {
               "round": 19,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 160
             },
             {
               "round": 20,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 114
             },
             {
               "round": 20,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 171
             },
             {
               "round": 20,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 228
             },
             {
               "round": 20,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 155
             },
             {
               "round": 21,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 31
             }
           ],
           "nameSource": "unavailable"
         },
         {
-          "subject": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+          "subject": "00000000-0000-4000-8000-000000000010",
           "gameName": null,
           "tagLine": null,
           "teamId": "Red",
@@ -6183,142 +6183,142 @@
           "roundDamage": [
             {
               "round": 0,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 26
             },
             {
               "round": 0,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 26
             },
             {
               "round": 1,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 104
             },
             {
               "round": 1,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 104
             },
             {
               "round": 1,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 26
             },
             {
               "round": 2,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 165
             },
             {
               "round": 4,
-              "receiver": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+              "receiver": "00000000-0000-4000-8000-000000000010",
               "damage": 100
             },
             {
               "round": 5,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 40
             },
             {
               "round": 6,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 40
             },
             {
               "round": 8,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 160
             },
             {
               "round": 8,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 160
             },
             {
               "round": 8,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 40
             },
             {
               "round": 10,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 78
             },
             {
               "round": 11,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 35
             },
             {
               "round": 11,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 105
             },
             {
               "round": 14,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 121
             },
             {
               "round": 14,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 160
             },
             {
               "round": 15,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 200
             },
             {
               "round": 15,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 140
             },
             {
               "round": 16,
-              "receiver": "7fbbc11d-9265-5161-8565-f01089f74145",
+              "receiver": "00000000-0000-4000-8000-000000000008",
               "damage": 160
             },
             {
               "round": 16,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 181
             },
             {
               "round": 16,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 22
             },
             {
               "round": 17,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 160
             },
             {
               "round": 17,
-              "receiver": "293eb173-9cb5-5929-bf91-278f8769b2da",
+              "receiver": "00000000-0000-4000-8000-000000000004",
               "damage": 160
             },
             {
               "round": 18,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 240
             },
             {
               "round": 18,
-              "receiver": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+              "receiver": "00000000-0000-4000-8000-000000000001",
               "damage": 160
             },
             {
               "round": 18,
-              "receiver": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+              "receiver": "00000000-0000-4000-8000-000000000002",
               "damage": 193
             },
             {
               "round": 21,
-              "receiver": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+              "receiver": "00000000-0000-4000-8000-000000000003",
               "damage": 156
             }
           ],
@@ -6334,7 +6334,7 @@
           "x": 10522,
           "y": 1752
         },
-        "planterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+        "planterPuuid": "00000000-0000-4000-8000-000000000005"
       },
       {
         "round": 4,
@@ -6343,7 +6343,7 @@
           "x": 11092,
           "y": -4711
         },
-        "planterPuuid": "a52f4198-9279-5767-903b-ec33f6375348"
+        "planterPuuid": "00000000-0000-4000-8000-000000000009"
       },
       {
         "round": 5,
@@ -6352,7 +6352,7 @@
           "x": 11112,
           "y": -5172
         },
-        "planterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+        "planterPuuid": "00000000-0000-4000-8000-000000000005"
       },
       {
         "round": 6,
@@ -6361,7 +6361,7 @@
           "x": 10522,
           "y": 1747
         },
-        "planterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+        "planterPuuid": "00000000-0000-4000-8000-000000000005"
       },
       {
         "round": 8,
@@ -6370,7 +6370,7 @@
           "x": 11662,
           "y": -4909
         },
-        "planterPuuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17"
+        "planterPuuid": "00000000-0000-4000-8000-000000000005"
       },
       {
         "round": 10,
@@ -6379,7 +6379,7 @@
           "x": 11297,
           "y": -5142
         },
-        "planterPuuid": "a52f4198-9279-5767-903b-ec33f6375348"
+        "planterPuuid": "00000000-0000-4000-8000-000000000009"
       },
       {
         "round": 11,
@@ -6388,7 +6388,7 @@
           "x": 10522,
           "y": 1730
         },
-        "planterPuuid": "a52f4198-9279-5767-903b-ec33f6375348"
+        "planterPuuid": "00000000-0000-4000-8000-000000000009"
       },
       {
         "round": 12,
@@ -6397,7 +6397,7 @@
           "x": 11824,
           "y": -5249
         },
-        "planterPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2"
+        "planterPuuid": "00000000-0000-4000-8000-000000000003"
       },
       {
         "round": 13,
@@ -6406,7 +6406,7 @@
           "x": 10749,
           "y": 2952
         },
-        "planterPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2"
+        "planterPuuid": "00000000-0000-4000-8000-000000000003"
       },
       {
         "round": 14,
@@ -6415,7 +6415,7 @@
           "x": 11092,
           "y": -4874
         },
-        "planterPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da"
+        "planterPuuid": "00000000-0000-4000-8000-000000000004"
       },
       {
         "round": 16,
@@ -6424,7 +6424,7 @@
           "x": 11297,
           "y": -4557
         },
-        "planterPuuid": "293eb173-9cb5-5929-bf91-278f8769b2da"
+        "planterPuuid": "00000000-0000-4000-8000-000000000004"
       },
       {
         "round": 19,
@@ -6433,7 +6433,7 @@
           "x": 11540,
           "y": -5342
         },
-        "planterPuuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2"
+        "planterPuuid": "00000000-0000-4000-8000-000000000003"
       },
       {
         "round": 21,
@@ -6442,7 +6442,7 @@
           "x": 10047,
           "y": 3214
         },
-        "planterPuuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1"
+        "planterPuuid": "00000000-0000-4000-8000-000000000001"
       }
     ],
     "coachingFacts": {
@@ -6631,70 +6631,70 @@
       "map": "Bind",
       "players": [
         {
-          "puuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+          "puuid": "00000000-0000-4000-8000-000000000001",
           "name": "Chamber",
           "agent": "Chamber",
           "team": "Blue",
           "nameSource": "agent_label"
         },
         {
-          "puuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+          "puuid": "00000000-0000-4000-8000-000000000002",
           "name": "Raze",
           "agent": "Raze",
           "team": "Blue",
           "nameSource": "agent_label"
         },
         {
-          "puuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+          "puuid": "00000000-0000-4000-8000-000000000003",
           "name": "Skye",
           "agent": "Skye",
           "team": "Blue",
           "nameSource": "agent_label"
         },
         {
-          "puuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+          "puuid": "00000000-0000-4000-8000-000000000004",
           "name": "Clove",
           "agent": "Clove",
           "team": "Blue",
           "nameSource": "agent_label"
         },
         {
-          "puuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+          "puuid": "00000000-0000-4000-8000-000000000005",
           "name": "Cypher",
           "agent": "Cypher",
           "team": "Red",
           "nameSource": "agent_label"
         },
         {
-          "puuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+          "puuid": "00000000-0000-4000-8000-000000000006",
           "name": "Reyna",
           "agent": "Reyna",
           "team": "Red",
           "nameSource": "agent_label"
         },
         {
-          "puuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+          "puuid": "00000000-0000-4000-8000-000000000007",
           "name": "SamplePlayer",
           "agent": "Jett",
           "team": "Red",
           "nameSource": "local_identity"
         },
         {
-          "puuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+          "puuid": "00000000-0000-4000-8000-000000000008",
           "name": "Jett",
           "agent": "Jett",
           "team": "Blue",
           "nameSource": "agent_label"
         },
         {
-          "puuid": "a52f4198-9279-5767-903b-ec33f6375348",
+          "puuid": "00000000-0000-4000-8000-000000000009",
           "name": "Skye",
           "agent": "Skye",
           "team": "Red",
           "nameSource": "agent_label"
         },
         {
-          "puuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+          "puuid": "00000000-0000-4000-8000-000000000010",
           "name": "Clove",
           "agent": "Clove",
           "team": "Red",
@@ -23220,61 +23220,61 @@
       "localNameSource": "current_account",
       "playerNames": [
         {
-          "puuid": "9eb58321-ba6f-5ef0-8ac6-637ba0dd10f1",
+          "puuid": "00000000-0000-4000-8000-000000000001",
           "name": null,
           "tag": null,
           "source": "unavailable"
         },
         {
-          "puuid": "d1056776-9f34-5e21-8ac8-b9d4e55b7fdb",
+          "puuid": "00000000-0000-4000-8000-000000000002",
           "name": null,
           "tag": null,
           "source": "unavailable"
         },
         {
-          "puuid": "405c9477-5125-5fa1-a5e0-ed93db25e7a2",
+          "puuid": "00000000-0000-4000-8000-000000000003",
           "name": null,
           "tag": null,
           "source": "unavailable"
         },
         {
-          "puuid": "293eb173-9cb5-5929-bf91-278f8769b2da",
+          "puuid": "00000000-0000-4000-8000-000000000004",
           "name": null,
           "tag": null,
           "source": "unavailable"
         },
         {
-          "puuid": "3eeb59dd-af8e-5cd0-a82e-c11ddc355e17",
+          "puuid": "00000000-0000-4000-8000-000000000005",
           "name": null,
           "tag": null,
           "source": "unavailable"
         },
         {
-          "puuid": "9d37e3e9-2f1a-5ed0-926b-082f8d56e338",
+          "puuid": "00000000-0000-4000-8000-000000000006",
           "name": null,
           "tag": null,
           "source": "unavailable"
         },
         {
-          "puuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
+          "puuid": "00000000-0000-4000-8000-000000000007",
           "name": "SamplePlayer",
-          "tag": "0001",
+          "tag": "0000",
           "source": "current_account"
         },
         {
-          "puuid": "7fbbc11d-9265-5161-8565-f01089f74145",
+          "puuid": "00000000-0000-4000-8000-000000000008",
           "name": null,
           "tag": null,
           "source": "unavailable"
         },
         {
-          "puuid": "a52f4198-9279-5767-903b-ec33f6375348",
+          "puuid": "00000000-0000-4000-8000-000000000009",
           "name": null,
           "tag": null,
           "source": "unavailable"
         },
         {
-          "puuid": "1126efb3-4e21-5522-b796-1a1a87bf8229",
+          "puuid": "00000000-0000-4000-8000-000000000010",
           "name": null,
           "tag": null,
           "source": "unavailable"

@@ -36,8 +36,7 @@ the Developer table.
 
 ## Included example
 
-- [verified-bind.json](verified-bind.json): the complete, unchanged schema-3
-  export for `2242fe8e-0d68-4da5-9ab7-4cf0082a2b18`.
+- [verified-bind.json](verified-bind.json): the complete schema-3 export (IDs replaced, see below) for `00000000-0000-4000-8000-00000000aaaa`.
 - [bind-source-audit.json](bind-source-audit.json): source-audit provenance,
   the Bind results and a content hash that ignores JSON whitespace/line endings.
 - [bind-coaching-example.md](bind-coaching-example.md): a sample report based
@@ -49,10 +48,10 @@ fresh Riot match responses at 01:05:28 BST. The full audit covered ten matches,
 185 of those frames and 1,216 player-position entries. The audit file explicitly
 separates the ten-match totals from the included Bind result.
 
-This is real match data included at the account owner's request. The local
-Riot name/tag is replaced with the neutral sample `SamplePlayer#0001` (the
-`canonicalSha256` in the audit file was recomputed after that edit). It retains
-player PUUIDs, match IDs and timestamps for attribution. The file
+This example comes from a real match, with the player's Riot ID, every player
+PUUID and the match ID replaced by obviously fake values (for example
+`SamplePlayer#0000` and `00000000-0000-4000-8000-000000000001`). Timestamps and
+match facts are unchanged. The file
 contains no Riot authentication tokens, lockfile credentials, video or local
 Windows paths. The other players' account names were not provided by Riot.
 

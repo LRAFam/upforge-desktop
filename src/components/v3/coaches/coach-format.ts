@@ -107,7 +107,7 @@ export function planLabel(c: { membership_is_paid?: boolean; roster_membership_m
   return c.membership_is_paid || c.roster_membership_mode === 'paid' ? 'Paid plan' : 'Free plan'
 }
 
-/** One line instead of two limit bars: "1 match with astar now · 2 left this month". */
+/** One line instead of two limit bars: "1 match with Sample Coach now · 2 left this month". */
 export function allowanceLine(name: string, limits: CoachLimits | null | undefined): string | null {
   if (!limits) return null
   const left = Math.max(0, (limits.reviews_month_limit ?? 0) - (limits.reviews_this_month ?? 0))
@@ -165,7 +165,7 @@ export function overdueLine(coachName: string, days: number | undefined): string
   return `No activity from ${coachName} for over ${span}. This request no longer stops you sending ${coachName} another match. Message them from their page, or contact support to cancel it.`
 }
 
-/** "astar has your Summit match" / "Crystalf1sh is reviewing Lotus". */
+/** "Sample Coach has your Summit match" / "Other Coach is reviewing Lotus". */
 export function waitingPhrase(name: string, map: string, status: string): string {
   return status === 'in_progress' ? `${name} is reviewing ${map}` : `${name} has your ${map} match`
 }

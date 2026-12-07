@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "exportFile": "verified-bind.json",
-  "canonicalSha256": "2c7813bd3aeffb102fde7321c62dde746192df226d95a409caf2d2a8acf0fc6d",
+  "canonicalSha256": "1915bdee9ff4c9f6c2f6887e000f6e83148bb48c3962d2e89e2d3623a411556b",
   "hashMethod": "SHA-256 of UTF-8 JSON.stringify(JSON.parse(exportFile)); whitespace and line endings are ignored, property order is preserved",
-  "identity": "SamplePlayer#0001",
+  "identity": "SamplePlayer#0000",
   "exportGeneratedAt": "2026-10-23T00:02:49.605Z",
   "liveSourceAudit": {
     "auditedAt": "2026-10-23T00:05:28.124Z",
@@ -14,7 +14,7 @@
     "batchIssueCount": 0,
     "batchReplayFrames": 1188,
     "match": {
-      "matchId": "2242fe8e-0d68-4da5-9ab7-4cf0082a2b18",
+      "matchId": "00000000-0000-4000-8000-00000000aaaa",
       "map": "Bind",
       "mode": "COMPETITIVE",
       "agent": "Jett",

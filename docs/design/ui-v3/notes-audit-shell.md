@@ -34,4 +34,4 @@
 - `npx vitest run src/lib/shell-v3.test.ts src/components/v3/games/ src/components/v3/UfTabs.test.ts src/components/v3/accounts` — 12 files, 90 tests passed.
 - `npx eslint` on all changed files — clean.
 - `npm run type-check` — no errors in my files. The remaining errors are in other agents' in-progress files (`home-v3.test.ts`, `HomeV3.vue`, `PracticeV3.vue`, `MatchPageHeaderV3.vue`, `TrainingHubView.vue`).
-- Screenshots: `/dashboard` shows the title bar with no OBS text and the banner with its actions, the even switcher marks with the Valorant underline, and "SamplePlayer#0001". `/splash` shows the progress bar. I did not click the game switcher (it writes to production), so the per-game chrome is covered by unit tests only.
+- Screenshots: `/dashboard` shows the title bar with no OBS text and the banner with its actions, the even switcher marks with the Valorant underline, and "SamplePlayer#0000". `/splash` shows the progress bar. I did not click the game switcher (it writes to production), so the per-game chrome is covered by unit tests only.
