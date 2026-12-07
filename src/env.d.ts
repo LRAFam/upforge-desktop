@@ -312,6 +312,8 @@ export interface AppSettings {
   devModeEnabled: boolean
   /** Download VALORANT replays after each match and upload them for replay-based coaching */
   valorantReplayUpload?: boolean
+  /** Also sync Unrated and Swiftplay replays (default off) */
+  valorantReplayOtherModes?: boolean
   /** Set to true once the first-run onboarding wizard has been completed */
   onboardingComplete?: boolean
   /** Older builds: one PC-wide list of unlocked achievement IDs → ISO dates (taken over by the first account) */
@@ -1282,8 +1284,8 @@ declare global {
       }
       valorantReplay: {
         get: (matchId: string) => Promise<
-          | { ok: true; status: 'parsed'; compact: import('./lib/replay-viewer').CompactReplay }
-          | { ok: false; status: string; error?: string }
+          | { ok: true; status: 'parsed'; compact: import('./lib/replay-viewer').CompactReplay; rawKeptUntil?: string | null }
+          | { ok: false; status: string; error?: string; rawKeptUntil?: string | null }
         >
         syncStatus: () => Promise<import('../electron/main/valorant-replay-sync').ReplaySyncSummary>
         syncNow: () => Promise<import('../electron/main/valorant-replay-sync').ReplaySyncSummary>

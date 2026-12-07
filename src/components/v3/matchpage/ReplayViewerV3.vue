@@ -11,10 +11,12 @@ import {
   ABILITY_ICON, AGENT_ICON, SPIKE_ICON, deathTime, playerAt, recordingToReplayOffset, roundAt, roundClock, roundWindow,
   spikeAt, toUv, utilityAt, utilityVisible, yawToUv, type CompactReplay, type ReplayRound,
 } from '../../../lib/replay-viewer'
+import { rawKeptLine } from '../../../lib/replay-sync-status'
 
 const { timeline, activeRoundNumber, currentTime } = useVodReview()
 const replay = ref<CompactReplay | null>(null)
 const status = ref<string>('none')
+const keptLine = ref<string | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const follow = ref(true)
 const playing = ref(false)
@@ -33,11 +35,13 @@ const canFollow = computed(() => offset.value != null)
 async function load() {
   replay.value = null
   status.value = 'none'
+  keptLine.value = null
   const id = md.value?.game === 'valorant' ? md.value?.matchId : null
   if (!id || !window.api?.valorantReplay) return
   const res = await window.api.valorantReplay.get(id).catch(() => null)
   if (!res || id !== md.value?.matchId) return
   status.value = res.status
+  keptLine.value = rawKeptLine(res.rawKeptUntil)
   if (res.ok) replay.value = res.compact
 }
 watch(() => md.value?.matchId, load, { immediate: true })
@@ -278,8 +282,9 @@ watch(replay, () => { if (replay.value && !canFollow.value) follow.value = false
       </select>
       <label v-if="canFollow" class="uf-checkrow"><input v-model="follow" type="checkbox" class="uf-check"><span class="uf-t4">Follow video</span></label>
     </div>
+    <p v-if="keptLine" class="uf-t4 rv3-muted" data-testid="replay-raw-kept">{{ keptLine }}</p>
   </section>
-  <p v-else-if="status === 'uploaded'" class="uf-t4 rv3-muted">The 2D replay of this match is being prepared.</p>
+  <p v-else-if="status === 'uploaded'" class="uf-t4 rv3-muted">The 2D replay of this match is being prepared.<template v-if="keptLine"> {{ keptLine }}</template></p>
 </template>
 
 <style scoped>

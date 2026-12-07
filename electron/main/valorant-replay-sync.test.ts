@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MATCHES_PER_RUN, RETRY_AFTER_MS, ValorantReplaySync, describeReplaySyncError, summarizeReplaySync, type ReplayMatch, type ReplaySyncDeps, type ReplaySyncState } from './valorant-replay-sync'
+import { MATCHES_PER_RUN, PAUSE_FALLBACK_MS, RETRY_AFTER_MS, ValorantReplaySync, describeReplaySyncError, summarizeReplaySync, type ReplayMatch, type ReplaySyncDeps, type ReplaySyncState, type ReplayUsage } from './valorant-replay-sync'
 
 const NOW = 1_800_000_000_000
 const comp = (id: string, agoMin = 30, queueId = 'competitive'): ReplayMatch => ({ matchId: id, gameStartTimeMs: NOW - agoMin * 60_000, queueId })
@@ -25,16 +25,25 @@ describe('ValorantReplaySync', () => {
   it('downloads and uploads a new competitive replay once', async () => {
     const { sync, deps, state } = setup()
     expect((await sync.run()).uploaded).toEqual(['m1'])
-    expect(deps.upload).toHaveBeenCalledWith('m1', Buffer.from('vrf'), { gameVersion: 'release-13.09', checksum: 'abc', queueId: 'competitive' })
+    expect(deps.upload).toHaveBeenCalledWith('m1', Buffer.from('vrf'), { gameVersion: 'release-13.09', checksum: 'abc', queueId: 'competitive', includeOtherModes: false })
     expect(state().m1).toMatchObject({ status: 'uploaded', attempts: 1, sizeBytes: 3 })
     await sync.run()
     expect(deps.download).toHaveBeenCalledTimes(1)
   })
 
   it('skips modes without replays and matches older than a week', async () => {
-    const { sync, deps } = setup({}, [comp('custom', 30, ''), comp('range', 30, 'range'), comp('old', 8 * 24 * 60), comp('sp', 30, 'swiftplay')])
-    expect((await sync.run()).uploaded).toEqual(['sp'])
+    const { sync, deps } = setup({}, [comp('custom', 30, ''), comp('range', 30, 'range'), comp('old', 8 * 24 * 60), comp('pr', 30, 'premier')])
+    expect((await sync.run()).uploaded).toEqual(['pr'])
     expect(deps.download).toHaveBeenCalledTimes(1)
+  })
+
+  it('syncs only Competitive and Premier unless the player opts in to other modes', async () => {
+    const history = [comp('un', 30, 'unrated'), comp('sp', 30, 'swiftplay'), comp('dm', 30, 'deathmatch'), comp('c1', 30, 'competitive')]
+    const off = setup({}, history)
+    expect((await off.sync.run()).uploaded).toEqual(['c1'])
+    const on = setup({ includeOtherModes: () => true }, history)
+    expect((await on.sync.run()).uploaded).toEqual(['un', 'sp'])
+    expect(on.deps.upload).toHaveBeenCalledWith('un', expect.any(Buffer), expect.objectContaining({ queueId: 'unrated', includeOtherModes: true }))
   })
 
   it('never runs during a match, when switched off, or before the Riot client is ready', async () => {
@@ -117,5 +126,66 @@ describe('replay sync status for the user', () => {
     for (const code of ['riot_client_not_ready', 'riot_signed_out', 'no_replay', 'upload:presign_http_429', 'summary_http_400', 'x']) {
       expect(describeReplaySyncError(code)).toMatch(/\.$/)
     }
+  })
+})
+
+describe('replay limit (pause, not failure)', () => {
+  const PAUSE_ISO = new Date(NOW + 5 * 24 * 3600_000).toISOString()
+  const limitUsage = (over: Partial<ReplayUsage> = {}): ReplayUsage => ({ unlimited: false, limit: 30, used: 30, paused: true,
+    pausedUntil: PAUSE_ISO, resetsAt: PAUSE_ISO, planName: 'Free', nextPlan: 'Plus', nextPlanTier: 'premium', nextPlanLimit: 150, ...over })
+
+  function paused(over: Partial<ReplaySyncDeps> = {}) {
+    let pause: number | null = null
+    let t = NOW
+    const env = setup({
+      upload: vi.fn(async () => ({ ok: false as const, error: 'replay_limit', usage: limitUsage() })),
+      loadPause: () => pause, savePause: (u) => { pause = u }, now: () => t, ...over,
+    }, [comp('m1'), comp('m2')])
+    return { ...env, pause: () => pause, advance: (ms: number) => { t += ms } }
+  }
+
+  it('stops at the limit without reporting a failure or using up an attempt', async () => {
+    const { sync, deps, state, pause } = paused()
+    const run = await sync.run()
+    expect(run.reason).toBe('replay_limit')
+    expect(deps.download).toHaveBeenCalledTimes(1)          // m2 is not even downloaded
+    expect(deps.report).not.toHaveBeenCalled()
+    expect(state().m1).toMatchObject({ status: 'pending', attempts: 0, error: 'replay_limit' })
+    expect(pause()).toBe(Date.parse(PAUSE_ISO))
+  })
+
+  it('waits until paused_until, then carries on', async () => {
+    const env = paused()
+    await env.sync.run()
+    env.advance(RETRY_AFTER_MS * 3)
+    expect((await env.sync.run()).reason).toBe('replay_limit')
+    expect(env.deps.download).toHaveBeenCalledTimes(1)
+    ;(env.deps.upload as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: true })
+    env.advance(5 * 24 * 3600_000)
+    expect((await env.sync.run()).uploaded).toEqual(['m1', 'm2'])
+    expect(env.deps.report).not.toHaveBeenCalled()
+  })
+
+  it('falls back to a short pause when the API gives no date', async () => {
+    const { sync, pause } = paused({ upload: vi.fn(async () => ({ ok: false as const, error: 'replay_limit' })) })
+    await sync.run()
+    expect(pause()).toBe(NOW + PAUSE_FALLBACK_MS)
+  })
+
+  it('shows the pause and the numbers in the summary', async () => {
+    const { sync } = paused()
+    await sync.run()
+    expect(sync.summary()).toMatchObject({ health: 'paused', pausedUntilMs: Date.parse(PAUSE_ISO), usage: { used: 30, limit: 30, nextPlan: 'Plus' } })
+  })
+
+  it('lifts the pause early when the API says the limit is no longer reached (e.g. after an upgrade)', async () => {
+    const fetchUsage = vi.fn(async () => limitUsage({ paused: false, pausedUntil: null, used: 30, limit: 150 }))
+    const env = paused({ fetchUsage })
+    await env.sync.run()
+    expect(env.pause()).not.toBeNull()
+    env.advance(16 * 60_000)
+    await env.sync.run()                                      // refreshes usage after the (paused) run
+    expect(fetchUsage).toHaveBeenCalled()
+    expect(env.pause()).toBeNull()
   })
 })

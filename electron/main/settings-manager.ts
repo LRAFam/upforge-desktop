@@ -157,6 +157,8 @@ export interface AppSettings {
   devModeEnabled: boolean
   /** Download VALORANT match replays from Riot after each match and upload them for replay-based coaching */
   valorantReplayUpload: boolean
+  /** Also sync Unrated and Swiftplay replays (default off: Competitive and Premier only). Counts toward the replay limit. */
+  valorantReplayOtherModes: boolean
   /** OBS WebSocket recording — always on; kept for settings migration */
   obsEnabled: boolean
   /** OBS WebSocket host (default: localhost) */
@@ -288,6 +290,7 @@ const DEFAULTS: AppSettings = {
   cachedUseDdagrab: null,
   devModeEnabled: false,
   valorantReplayUpload: true,
+  valorantReplayOtherModes: false,
   obsEnabled: true,
   obsHost: '127.0.0.1',
   obsPort: 4455,
