@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.50",
+    "date": "2026-12-07",
+    "kind": "minor",
+    "summary": "Fixes and polish: Analysed lists every AI review, \"AI rating\" everywhere, a notice when replay sync fails, fresher stats."
+  },
+  {
     "version": "3.4.49",
     "date": "2026-12-07",
     "kind": "highlight",
