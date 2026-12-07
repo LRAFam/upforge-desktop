@@ -3,8 +3,8 @@
   "source": "riot_match_history",
   "hasRecording": false,
   "respawnMode": false,
-  "riot_name": "LRAFam",
-  "riot_tag": "1337",
+  "riot_name": "SamplePlayer",
+  "riot_tag": "0001",
   "puuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
   "game_start_time_ms": 1792711099778,
   "warnings": [],
@@ -32,8 +32,8 @@
     "map": "Bind",
     "agent": "Jett",
     "gameMode": "COMPETITIVE",
-    "playerName": "LRAFam",
-    "playerTag": "1337",
+    "playerName": "SamplePlayer",
+    "playerTag": "0001",
     "matchStartTime": 1792711099778,
     "gameplayStartTime": null,
     "recordingStartTime": null,
@@ -4623,7 +4623,7 @@
       "deaths": 18,
       "assists": 3,
       "score": 145,
-      "summonerName": "LRAFam#1337",
+      "summonerName": "SamplePlayer#0001",
       "agent": "Jett",
       "team": "Red",
       "level": 587,
@@ -4773,7 +4773,7 @@
         "nameSource": "unavailable"
       },
       {
-        "summonerName": "LRAFam",
+        "summonerName": "SamplePlayer",
         "agent": "Jett",
         "team": "Red",
         "kills": 11,
@@ -4792,7 +4792,7 @@
         },
         "totalCombatScore": 3189,
         "scoreKind": "average_combat_score",
-        "displayLabel": "LRAFam",
+        "displayLabel": "SamplePlayer",
         "nameSource": "current_account"
       },
       {
@@ -5742,8 +5742,8 @@
         },
         {
           "subject": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-          "gameName": "LRAFam",
-          "tagLine": "1337",
+          "gameName": "SamplePlayer",
+          "tagLine": "0001",
           "teamId": "Red",
           "characterId": "add6443a-41bd-e414-f6ad-e58d267f4e95",
           "competitiveTier": 15,
@@ -6674,7 +6674,7 @@
         },
         {
           "puuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-          "name": "LRAFam",
+          "name": "SamplePlayer",
           "agent": "Jett",
           "team": "Red",
           "nameSource": "local_identity"
@@ -6839,7 +6839,7 @@
               "t": 74606,
               "rt": 19546,
               "k": "kill",
-              "label": "LRAFam → Skye (Sheriff)",
+              "label": "SamplePlayer → Skye (Sheriff)",
               "p": [
                 {
                   "i": 3,
@@ -7304,7 +7304,7 @@
               "t": 82279,
               "rt": 27219,
               "k": "kill",
-              "label": "LRAFam → Jett (Sheriff)",
+              "label": "SamplePlayer → Jett (Sheriff)",
               "p": [
                 {
                   "i": 6,
@@ -7723,7 +7723,7 @@
               "t": 144051,
               "rt": 24758,
               "k": "kill",
-              "label": "Clove → LRAFam (Classic)",
+              "label": "Clove → SamplePlayer (Classic)",
               "p": [
                 {
                   "i": 3,
@@ -8213,7 +8213,7 @@
               "t": 224581,
               "rt": 23058,
               "k": "kill",
-              "label": "Chamber → LRAFam (Vandal)",
+              "label": "Chamber → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -9000,7 +9000,7 @@
               "t": 285871,
               "rt": 11287,
               "k": "kill",
-              "label": "Jett → LRAFam (Vandal)",
+              "label": "Jett → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -9730,7 +9730,7 @@
               "t": 375149,
               "rt": 10828,
               "k": "kill",
-              "label": "LRAFam → Jett (Vandal)",
+              "label": "SamplePlayer → Jett (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -10131,7 +10131,7 @@
               "t": 393712,
               "rt": 29391,
               "k": "kill",
-              "label": "LRAFam → Chamber (Vandal)",
+              "label": "SamplePlayer → Chamber (Vandal)",
               "p": [
                 {
                   "i": 1,
@@ -10212,7 +10212,7 @@
               "t": 404602,
               "rt": 40281,
               "k": "kill",
-              "label": "LRAFam → Raze (Vandal)",
+              "label": "SamplePlayer → Raze (Vandal)",
               "p": [
                 {
                   "i": 6,
@@ -10345,7 +10345,7 @@
               "t": 454979,
               "rt": 3956,
               "k": "kill",
-              "label": "Chamber → LRAFam",
+              "label": "Chamber → SamplePlayer",
               "p": [
                 {
                   "i": 3,
@@ -11143,7 +11143,7 @@
               "t": 577473,
               "rt": 1946,
               "k": "kill",
-              "label": "Jett → LRAFam (Operator)",
+              "label": "Jett → SamplePlayer (Operator)",
               "p": [
                 {
                   "i": 3,
@@ -11959,7 +11959,7 @@
               "t": 664012,
               "rt": 6651,
               "k": "kill",
-              "label": "Jett → LRAFam (Operator)",
+              "label": "Jett → SamplePlayer (Operator)",
               "p": [
                 {
                   "i": 3,
@@ -12737,7 +12737,7 @@
               "t": 754836,
               "rt": 35191,
               "k": "kill",
-              "label": "LRAFam → Clove (Vandal)",
+              "label": "SamplePlayer → Clove (Vandal)",
               "p": [
                 {
                   "i": 0,
@@ -12947,7 +12947,7 @@
               "t": 759322,
               "rt": 39677,
               "k": "kill",
-              "label": "Skye → LRAFam (Vandal)",
+              "label": "Skye → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -13930,7 +13930,7 @@
               "t": 884145,
               "rt": 49541,
               "k": "kill",
-              "label": "Skye → LRAFam (Vandal)",
+              "label": "Skye → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 1,
@@ -14196,7 +14196,7 @@
               "t": 988546,
               "rt": 33321,
               "k": "kill",
-              "label": "Clove → LRAFam (Vandal)",
+              "label": "Clove → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -15150,7 +15150,7 @@
               "t": 1059839,
               "rt": 14884,
               "k": "kill",
-              "label": "Clove → LRAFam (Vandal)",
+              "label": "Clove → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -16017,7 +16017,7 @@
               "t": 1167269,
               "rt": 6890,
               "k": "kill",
-              "label": "Skye → LRAFam (Ghost)",
+              "label": "Skye → SamplePlayer (Ghost)",
               "p": [
                 {
                   "i": 3,
@@ -16640,7 +16640,7 @@
               "t": 1264865,
               "rt": 13947,
               "k": "kill",
-              "label": "Raze → LRAFam (Ability)",
+              "label": "Raze → SamplePlayer (Ability)",
               "abilitySlot": "grenade",
               "p": [
                 {
@@ -18042,7 +18042,7 @@
               "t": 1346652,
               "rt": 32530,
               "k": "kill",
-              "label": "LRAFam → Skye (Vandal)",
+              "label": "SamplePlayer → Skye (Vandal)",
               "p": [
                 {
                   "i": 0,
@@ -18188,7 +18188,7 @@
               "t": 1420384,
               "rt": 16336,
               "k": "kill",
-              "label": "LRAFam → Jett (Vandal)",
+              "label": "SamplePlayer → Jett (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -18434,7 +18434,7 @@
               "t": 1428567,
               "rt": 24519,
               "k": "kill",
-              "label": "Skye → LRAFam (Vandal)",
+              "label": "Skye → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -19092,7 +19092,7 @@
               "t": 1483536,
               "rt": 12981,
               "k": "kill",
-              "label": "Jett → LRAFam (Sheriff)",
+              "label": "Jett → SamplePlayer (Sheriff)",
               "p": [
                 {
                   "i": 3,
@@ -19875,7 +19875,7 @@
               "t": 1591735,
               "rt": 3757,
               "k": "kill",
-              "label": "LRAFam → Raze (Sheriff)",
+              "label": "SamplePlayer → Raze (Sheriff)",
               "p": [
                 {
                   "i": 3,
@@ -20098,7 +20098,7 @@
               "t": 1598361,
               "rt": 10383,
               "k": "kill",
-              "label": "LRAFam → Jett (Sheriff)",
+              "label": "SamplePlayer → Jett (Sheriff)",
               "p": [
                 {
                   "i": 3,
@@ -20272,7 +20272,7 @@
               "t": 1609110,
               "rt": 21132,
               "k": "kill",
-              "label": "Skye → LRAFam (Vandal)",
+              "label": "Skye → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -20579,7 +20579,7 @@
               "t": 1728831,
               "rt": 35314,
               "k": "kill",
-              "label": "LRAFam → Clove (Vandal)",
+              "label": "SamplePlayer → Clove (Vandal)",
               "p": [
                 {
                   "i": 1,
@@ -20982,7 +20982,7 @@
               "t": 1774263,
               "rt": 3702,
               "k": "kill",
-              "label": "Raze → LRAFam (Vandal)",
+              "label": "Raze → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -21656,7 +21656,7 @@
               "t": 1846642,
               "rt": 9069,
               "k": "kill",
-              "label": "Raze → LRAFam (Vandal)",
+              "label": "Raze → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -23065,7 +23065,7 @@
               "t": 1965698,
               "rt": 40809,
               "k": "kill",
-              "label": "Chamber → LRAFam (Vandal)",
+              "label": "Chamber → SamplePlayer (Vandal)",
               "p": [
                 {
                   "i": 3,
@@ -23257,8 +23257,8 @@
         },
         {
           "puuid": "4df62176-7c41-5eed-8b0a-019f4452d29a",
-          "name": "LRAFam",
-          "tag": "1337",
+          "name": "SamplePlayer",
+          "tag": "0001",
           "source": "current_account"
         },
         {
