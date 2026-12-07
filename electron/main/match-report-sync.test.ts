@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ app: { isPackaged: false, getAppPath: () => process.cwd(), getPath: () => process.cwd() } }))
-import { EMPTY_SYNC_STATE, matchReportsBefore, planUploads, shouldRetryFocusSync, syncMatchReports, type SyncState } from './match-report-sync'
+import { EMPTY_SYNC_STATE, MATCHES_BACKFILL_MAX, matchReportsBefore, planMatchesBackfill, planUploads, shouldRetryFocusSync, syncMatchReports, type SyncState } from './match-report-sync'
 import type { RecentMatchFetchResult } from './recent-match-export'
 import type { Focus, FocusUpdate } from '../../src/lib/focus'
 
@@ -59,7 +59,7 @@ describe('syncMatchReports', () => {
     expect(h.posts.map(p => [p.match_id, p.history, p.played_at_ms])).toEqual([['old', true, 100], ['new', false, 300]])
     expect(h.posts[0].match_data).toEqual({ puuid: 'me', roundSummaries: [{}], id: 'old' })
     expect(res).toMatchObject({ ok: true, uploaded: 2, skipped: 0, latest: { match_id: 'new', focus_event: 'created' } })
-    expect(h.saved()).toEqual({ synced: ['old', 'new'], newestSyncedStartMs: 300, latest: res.latest })
+    expect(h.saved()).toEqual({ synced: ['old', 'new'], newestSyncedStartMs: 300, latest: res.latest, matchesBackfilledAt: expect.any(Number) })
   })
 
   it('asks for queued AI notes and keeps their status with the live match', async () => {
@@ -223,5 +223,62 @@ describe('matchReportsBefore', () => {
     expect(matchReportsBefore(42)).toBeNull()
     expect(matchReportsBefore('x'.repeat(41))).toBeNull()
     expect(matchReportsBefore('')).toBeNull()
+  })
+})
+
+describe('one-time match history backfill', () => {
+  const DAY = 24 * 60 * 60 * 1000
+  const NOW = 100 * DAY
+  const ok = () => ({ status: 200, data: { success: true, focus: null, report: { notes: {} }, matches_row: 'saved' } })
+
+  it('plans already-synced matches from the last 30 days, oldest first, capped', () => {
+    const state: SyncState = { synced: ['a', 'b', 'c', 'old'], newestSyncedStartMs: NOW - DAY }
+    expect(planMatchesBackfill([T('a', NOW - 2 * DAY), T('b', NOW - 3 * DAY), T('c', NOW - DAY, false), T('old', NOW - 31 * DAY), T('new', NOW)], state, NOW))
+      .toEqual([{ matchId: 'b', startMs: NOW - 3 * DAY, history: true }, { matchId: 'a', startMs: NOW - 2 * DAY, history: true }])
+    const many = Array.from({ length: 40 }, (_, i) => T(`m${i}`, NOW - i * 1000))
+    const plan = planMatchesBackfill(many, { synced: many.map(m => m.matchId), newestSyncedStartMs: NOW }, NOW)
+    expect(plan).toHaveLength(MATCHES_BACKFILL_MAX)
+    expect(plan[plan.length - 1].matchId).toBe('m0')
+    expect(planMatchesBackfill(many, { synced: many.map(m => m.matchId), newestSyncedStartMs: NOW, matchesBackfilledAt: 1 }, NOW)).toEqual([])
+  })
+
+  it('re-sends synced matches once as history after the new match, without counting them', async () => {
+    const state: SyncState = { synced: ['a', 'b'], newestSyncedStartMs: NOW - DAY }
+    const h = harness(fetched([['new', NOW], ['b', NOW - DAY], ['a', NOW - 2 * DAY]]), ok, state)
+    const res = await syncMatchReports({ ...h.deps, now: () => NOW })
+    expect(h.posts.map(p => [p.match_id, p.history])).toEqual([['new', false], ['a', true], ['b', true]])
+    expect(res).toMatchObject({ ok: true, uploaded: 1, skipped: 0 })
+    expect(h.saved()).toMatchObject({ synced: ['a', 'b', 'new'], matchesBackfilledAt: NOW })
+
+    // Done: the next sync sends nothing again.
+    const again = harness(fetched([['new', NOW], ['b', NOW - DAY], ['a', NOW - 2 * DAY]]), ok, h.saved()!)
+    await syncMatchReports({ ...again.deps, now: () => NOW })
+    expect(again.posts).toEqual([])
+  })
+
+  it('a server error leaves the backfill pending so it is retried on a later sync', async () => {
+    const state: SyncState = { synced: ['a', 'b'], newestSyncedStartMs: NOW - DAY }
+    const h = harness(fetched([['b', NOW - DAY], ['a', NOW - 2 * DAY]]), (body: any) => body.match_id === 'a' ? ok() : { status: 503, data: {} }, state)
+    const res = await syncMatchReports({ ...h.deps, now: () => NOW })
+    expect(res).toMatchObject({ ok: false, reason: 'http_503', uploaded: 0 })
+    expect(h.saved()?.matchesBackfilledAt).toBeUndefined()
+    expect(h.saved()?.synced).toEqual(['a', 'b'])
+  })
+
+  it('an API without match history rows gets one backfill request per sync and the backfill stays pending', async () => {
+    const state: SyncState = { synced: ['a', 'b'], newestSyncedStartMs: NOW - DAY }
+    const h = harness(fetched([['b', NOW - DAY], ['a', NOW - 2 * DAY]]), () => ({ status: 200, data: { success: true } }), state)
+    const res = await syncMatchReports({ ...h.deps, now: () => NOW })
+    expect(h.posts.map(p => p.match_id)).toEqual(['a'])
+    expect(res).toMatchObject({ ok: true, uploaded: 0 })
+    expect(h.saved()?.matchesBackfilledAt).toBeUndefined()
+  })
+
+  it('a refused (422) or unserialisable match does not block the backfill', async () => {
+    const state: SyncState = { synced: ['a', 'b'], newestSyncedStartMs: NOW - DAY }
+    const h = harness(fetched([['b', NOW - DAY], ['a', NOW - 2 * DAY]]), () => ({ status: 422, data: { error: 'not_your_match' } }), state)
+    const res = await syncMatchReports({ ...h.deps, now: () => NOW })
+    expect(res).toMatchObject({ ok: true, uploaded: 0, skipped: 0 })
+    expect(h.saved()?.matchesBackfilledAt).toBe(NOW)
   })
 })

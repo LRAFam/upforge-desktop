@@ -18,10 +18,36 @@ export interface SyncState {
   newestSyncedStartMs: number | null
   /** Last live report, retained across route changes, empty syncs and restarts. */
   latest?: FocusSyncPayload | null
+  /**
+   * When the one-time match history backfill finished (ms). Older API versions stored match
+   * reports but not the match history rows behind stats and win rates, so matches synced before
+   * then are sent once more (as history; the API dedupes them and makes no AI call).
+   */
+  matchesBackfilledAt?: number | null
 }
 
 export const EMPTY_SYNC_STATE: SyncState = { synced: [], newestSyncedStartMs: null }
 const MAX_REMEMBERED = 200
+/** One-time backfill window and cap (see SyncState.matchesBackfilledAt). */
+export const MATCHES_BACKFILL_DAYS = 30
+export const MATCHES_BACKFILL_MAX = 30
+
+/** Already-synced matches from the last 30 days to send once more, oldest first, capped. */
+export function planMatchesBackfill(
+  matches: Array<{ matchId: string; gameStartTimeMs: number | null; ok: boolean }>,
+  state: SyncState,
+  now: number,
+): PlannedUpload[] {
+  if (state.matchesBackfilledAt != null) return []
+  const done = new Set(state.synced)
+  const since = now - MATCHES_BACKFILL_DAYS * 24 * 60 * 60 * 1000
+  return matches
+    .filter(m => m.ok && done.has(m.matchId) && m.gameStartTimeMs != null && m.gameStartTimeMs >= since)
+    .sort((a, b) => (b.gameStartTimeMs ?? 0) - (a.gameStartTimeMs ?? 0))
+    .slice(0, MATCHES_BACKFILL_MAX)
+    .reverse()
+    .map(m => ({ matchId: m.matchId, startMs: m.gameStartTimeMs, history: true }))
+}
 
 export interface PlannedUpload {
   matchId: string
@@ -59,6 +85,7 @@ export interface SyncDeps {
   saveState: (state: SyncState) => Promise<void>
   onReport?: (update: FocusSyncPayload) => void
   serialize?: (timeline: NonNullable<RecentMatchFetchResult['matches'][number]['timeline']>, warnings: string[]) => string
+  now?: () => number
 }
 
 export type SyncResult = FocusSyncResult
@@ -75,10 +102,15 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
   const state = await deps.loadState()
   const serialize = deps.serialize ?? serializeRecentMatch
   const byId = new Map(fetched.matches.map(m => [m.matchId, m]))
-  const plan = planUploads(
-    fetched.matches.map(m => ({ matchId: m.matchId, gameStartTimeMs: m.gameStartTimeMs, ok: !!m.timeline })),
-    state,
-  )
+  const listed = fetched.matches.map(m => ({ matchId: m.matchId, gameStartTimeMs: m.gameStartTimeMs, ok: !!m.timeline }))
+  const plan = planUploads(listed, state)
+  // New matches first; the one-time backfill after them, never ahead of a live report.
+  const backfill = planMatchesBackfill(listed, state, (deps.now ?? Date.now)())
+  const backfillIds = new Set(backfill.map(p => p.matchId))
+  plan.push(...backfill)
+  let aborted = false
+  /** The API answered without matches_row: it predates match history rows, so keep the backfill for later. */
+  let apiLacksRows = false
 
   let uploaded = 0
   let skipped = 0
@@ -94,10 +126,12 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
 
   for (const p of plan) {
     const entry = byId.get(p.matchId)!
+    const isBackfill = backfillIds.has(p.matchId)
     let matchData: unknown
     try {
       matchData = JSON.parse(serialize(entry.timeline!, entry.warnings ?? [])).match_data
     } catch {
+      if (isBackfill) continue
       skipped++
       reason ??= 'invalid_match'
       markDone(p) // fails the data-quality gate: never retry this match
@@ -110,7 +144,19 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
       res = await deps.post({ match_id: p.matchId, played_at_ms: p.startMs, history: p.history, notes_async: true, match_data: matchData })
     } catch {
       reason = 'network_error'
+      aborted = true
       break // network: retry next sync
+    }
+    if (isBackfill) {
+      // Already counted when first synced: only stop on server / sign-in errors so the backfill is retried later.
+      if (res.status === 200 && res.data?.success && res.data.matches_row === undefined) {
+        apiLacksRows = true
+        break // older API: one request per sync is enough to notice it was updated
+      }
+      if (res.status === 200 || res.status === 422) continue
+      reason = res.status === 401 || res.status === 403 ? 'sign_in_required' : `http_${res.status}`
+      aborted = true
+      break
     }
     if (res.status === 200 && res.data?.success) {
       uploaded++
@@ -142,11 +188,16 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
       markDone(p) // not this player's match / invalid: never retry
     } else {
       reason = res.status === 401 || res.status === 403 ? 'sign_in_required' : `http_${res.status}`
+      aborted = true
       break // server or AI unavailable: retry next sync
     }
   }
 
-  await deps.saveState({ synced: synced.slice(-MAX_REMEMBERED), newestSyncedStartMs: newest, latest: cachedLatest })
+  const backfilledAt = state.matchesBackfilledAt ?? (aborted || apiLacksRows ? null : (deps.now ?? Date.now)())
+  await deps.saveState({
+    synced: synced.slice(-MAX_REMEMBERED), newestSyncedStartMs: newest, latest: cachedLatest,
+    ...(backfilledAt != null ? { matchesBackfilledAt: backfilledAt } : {}),
+  })
   return { ok: !reason, ...(reason ? { reason } : {}), uploaded, skipped, latest }
 }
 
