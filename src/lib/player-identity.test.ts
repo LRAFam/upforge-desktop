@@ -5,7 +5,7 @@ const CARD = '9fb348bc-41a0-91ad-8a3e-818035c4e561'
 
 describe('playerIdentity · Valorant', () => {
   it('uses the player card for avatar and banner, rank icon, level and title', () => {
-    const id = playerIdentity({ name: 'LRAFam', playerCardId: CARD, agent: 'Jett', rank: 'Platinum 2', level: 212.4, title: ' Ace ' })
+    const id = playerIdentity({ name: 'SamplePlayer', playerCardId: CARD, agent: 'Jett', rank: 'Platinum 2', level: 212.4, title: ' Ace ' })
     expect(id.avatar).toEqual({ src: `https://media.valorant-api.com/playercards/${CARD}/smallart.png`, kind: 'card' })
     expect(id.avatars.map(a => a.kind)).toEqual(['card', 'agent'])
     expect(id.banner).toBe(`https://media.valorant-api.com/playercards/${CARD}/wideart.png`)
@@ -13,7 +13,7 @@ describe('playerIdentity · Valorant', () => {
     expect(id.rankLabel).toBe('Platinum 2')
     expect(id.level).toBe(212)
     expect(id.title).toBe('Ace')
-    expect(id.initial).toBe('L')
+    expect(id.initial).toBe('S')
   })
 
   it('falls back to the agent portrait, then the letter', () => {

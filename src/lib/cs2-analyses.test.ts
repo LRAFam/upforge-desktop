@@ -3,7 +3,7 @@ import type { Cs2AnalysisItem } from '../env.d.ts'
 import { cs2RatingTo100, cs2Rounds, cs2StatItems, cs2StatsSourceNote, mapCs2ToAnalysisItem, parseCs2Score } from './cs2-analyses'
 
 const base: Cs2AnalysisItem = {
-  id: 1, job_id: null, status: 'completed', player_name: 'LRAFam', map: 'de_vertigo',
+  id: 1, job_id: null, status: 'completed', player_name: 'SamplePlayer', map: 'de_vertigo',
   rounds_played: null, score: null, kd_ratio: 1.2, overall_rating: 7, created_at: '2026-07-10T10:00:00Z',
   completed_at: null, source: 'desktop_vod',
 }

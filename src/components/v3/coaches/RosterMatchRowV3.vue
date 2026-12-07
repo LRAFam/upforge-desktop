@@ -1,9 +1,9 @@
 <script setup lang="ts">
-/** One match as a hairline row: map art, agent, map + subtitle, UpForge score (or the analysis's match rating /10, never the human coach's), round score, and an optional action. */
+/** One match as a hairline row: map art, agent, map + subtitle, UpForge score (or the analysis's AI rating /10, never the human coach's), round score, and an optional action. */
 import { computed } from 'vue'
 import { getMapListViewImage } from '../../../lib/valorant'
 import { rosterAgentImage, rosterMapLabel, rosterMatchGame, rosterScoreOutOf100, type RosterMatchVisual } from '../../../lib/roster-match-display'
-import { matchScore, scoreToneColor } from '../../../lib/upforge-score'
+import { AI_RATING_CAPTION, matchScore, scoreToneColor } from '../../../lib/upforge-score'
 import { resultTone, roundScore } from './coach-format'
 
 const props = defineProps<{ match: RosterMatchVisual; subtitle?: string; status?: string; statusTone?: 'win' | 'muted' | 'loss' }>()
@@ -14,7 +14,7 @@ const art = computed(() => (rosterMatchGame(props.match) === 'valorant' && props
 const agent = computed(() => rosterAgentImage(props.match))
 const score = computed(() => roundScore(props.match.rounds_won, props.match.rounds_lost))
 const tone = computed(() => resultTone(props.match))
-// Stats-based UpForge score when the API has it; else the coach rating /10 (overall_score may arrive 0–100 or ×10).
+// Stats-based UpForge score when the API has it; else the AI rating /10 (overall_score may arrive 0–100 or ×10).
 const forge = computed(() => matchScore({ upforge_score: props.match.upforge_score, overall_score: rosterScoreOutOf100(props.match.overall_score) }))
 </script>
 
@@ -28,8 +28,8 @@ const forge = computed(() => matchScore({ upforge_score: props.match.upforge_sco
         <span v-if="subtitle" class="uf-t4">{{ subtitle }}</span>
       </span>
       <span v-if="status" class="uf-mrow-status" :style="{ color: statusTone === 'win' ? 'var(--uf-win)' : statusTone === 'loss' ? 'var(--uf-loss)' : 'var(--uf-muted)' }">{{ status }}</span>
-      <span v-if="forge" class="uf-mrow-forge" :title="forge.kind === 'stats' ? `UpForge score ${forge.text} of 1000 · ${forge.label}` : `Match rating ${forge.text}: UpForge's rating of your play from the match analysis. Not a score from your coach.`">
-        <b class="uf-d4" :style="{ color: forge.tone ? scoreToneColor(forge.tone) : 'var(--uf-bone)' }">{{ forge.text }}</b><span class="uf-t4">{{ forge.kind === 'stats' ? 'UpForge' : 'Match rating' }}</span>
+      <span v-if="forge" class="uf-mrow-forge" :title="forge.kind === 'stats' ? `UpForge score ${forge.text} of 1000 · ${forge.label}` : `${AI_RATING_CAPTION} ${forge.text}: UpForge's rating of your play from the match analysis. Not a score from your coach.`">
+        <b class="uf-d4" :style="{ color: forge.tone ? scoreToneColor(forge.tone) : 'var(--uf-bone)' }">{{ forge.text }}</b><span class="uf-t4">{{ forge.kind === 'stats' ? 'UpForge' : AI_RATING_CAPTION }}</span>
       </span>
       <span v-if="score" class="uf-d4" :style="{ color: tone === 'win' ? 'var(--uf-win)' : tone === 'loss' ? 'var(--uf-loss)' : 'var(--uf-bone)' }">{{ score }}</span>
     </button>

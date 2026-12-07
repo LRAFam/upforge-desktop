@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import type { AnalysisDetailEnriched } from '../../lib/analysis-enrichment'
 import { parseCoachingEvidence, type CoachingEvidence } from '../../lib/coaching-brief'
 import { categoryScore } from './review-panel'
+import { AI_RATING_CAPTION } from '../../lib/upforge-score'
 
 const props = defineProps<{
   detail: AnalysisDetailEnriched
@@ -84,7 +85,7 @@ function seekTiming(row: AnalysisDetailEnriched['timing_comparisons'][number]): 
       <div v-for="category in detail.category_scores" :key="category.category" class="ard3-item">
         <div class="ard3-score">
           <span class="uf-t3" style="text-transform: capitalize">{{ category.category.replace(/_/g, ' ') }}</span>
-          <span v-if="categoryScore(category.score)" class="uf-d4 uf-num" title="Coach rating out of 10">{{ categoryScore(category.score)!.text }}</span>
+          <span v-if="categoryScore(category.score)" class="uf-d4 uf-num" :title="`${AI_RATING_CAPTION} out of 10`">{{ categoryScore(category.score)!.text }}</span>
         </div>
         <p v-if="category.reasoning" class="uf-t4">{{ category.reasoning }}</p>
       </div>

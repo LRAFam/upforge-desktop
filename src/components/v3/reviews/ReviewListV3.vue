@@ -7,7 +7,7 @@ import { computed, inject, nextTick, ref, watch } from 'vue'
 import UfTabs from '../UfTabs.vue'
 import { useCoachingHistory } from '../../../composables/useCoachingHistory'
 import { formatMatchDate, groupByMatchDate, matchMapArt, matchMapLabel } from '../matches/match-meta'
-import { matchScore, scoreToneColor } from '../../../lib/upforge-score'
+import { AI_RATING_CAPTION, matchScore, scoreToneColor } from '../../../lib/upforge-score'
 import UfSkeleton from '../UfSkeleton.vue'
 import EmptyArt from '../empty/EmptyArt.vue'
 import { pendingMatchLifecycleState, pendingMatchStatusLabel } from '../../../lib/match-lifecycle'
@@ -146,8 +146,8 @@ watch([selectedId, selectedRecordingId, shownQueue, () => filteredAnalyses.value
           <span class="rv3-side">
             <span v-if="scoreLine(a)" class="uf-d4" :style="{ color: toneColor(resultTone(a)) }">{{ scoreLine(a) }}</span>
             <span v-else-if="resultTone(a) !== 'none'" class="uf-d4" :style="{ color: toneColor(resultTone(a)) }">{{ resultTone(a) === 'win' ? 'W' : 'L' }}</span>
-            <span v-for="s in [matchScore(a)].filter(x => x != null)" :key="s.kind" class="uf-t4 rv3-num" :title="s.kind === 'stats' ? `UpForge score ${s.text} of 1000 · ${s.label}` : `Coach rating ${s.text}`">
-              <span :style="{ color: s.tone ? scoreToneColor(s.tone) : 'var(--uf-bone)' }">{{ s.text }}</span> {{ s.kind === 'stats' ? 'UpForge' : 'Coach rating' }}
+            <span v-for="s in [matchScore(a)].filter(x => x != null)" :key="s.kind" class="uf-t4 rv3-num" :title="s.kind === 'stats' ? `UpForge score ${s.text} of 1000 · ${s.label}` : `${AI_RATING_CAPTION} ${s.text}`">
+              <span :style="{ color: s.tone ? scoreToneColor(s.tone) : 'var(--uf-bone)' }">{{ s.text }}</span> {{ s.kind === 'stats' ? 'UpForge' : AI_RATING_CAPTION }}
             </span>
           </span>
         </button>

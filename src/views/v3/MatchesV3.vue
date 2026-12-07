@@ -3,6 +3,7 @@
  * UI v3 · Matches (board 17). Every recording on this PC and in the cloud as hairline rows,
  * grouped by match date (This week / Last week / month), filtered by game and status.
  * Valorant matches that were not recorded are listed too (they open their free match report).
+ * Under Analysed, AI-analysed matches with no video on this PC are listed too (they open the review).
  * The Coaching reviews tab renders CoachingHistoryView embedded under the same header.
  */
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
@@ -13,6 +14,9 @@ import { useRoute, useRouter } from 'vue-router'
 import MatchesTabsV3 from '../../components/v3/matches/MatchesTabsV3.vue'
 import MatchRowV3 from '../../components/v3/matches/MatchRowV3.vue'
 import ReportRowV3 from '../../components/v3/matches/ReportRowV3.vue'
+import AnalysisRowV3 from '../../components/v3/matches/AnalysisRowV3.vue'
+import { analysisOnlyRows, analysisRowPlayedAt, showAnalysisRows, type AnalysisOnlyRow } from '../../components/v3/matches/analysis-rows'
+import { openGameAnalysis } from '../../lib/open-game-analysis'
 import { insightByMatchId, matchListCount, matchListGroups, mergeReportPages, notRecordedReason, oldestPlayedAt, reportOnlyRows, showReportRows, type MatchReportRow, type RecordingSettingsLike } from '../../components/v3/matches/report-rows'
 import { statusFilters, useFootageLibrary } from '../../components/v3/matches/useFootageLibrary'
 import UfButton from '../../components/v3/UfButton.vue'
@@ -147,6 +151,25 @@ const reportRows = computed(() => showReportRows({ game: gameFilter.value, statu
   ? reportOnlyRows(reports.value, recordings.value)
   : [])
 
+// Analysed: every finished AI analysis (same list as Coaching reviews, 100 per game), so matches whose
+// video is not on this PC are listed too as "No video on this PC" rows that open the review.
+const analysedLoaded = ref<AnalysisOnlyRow[]>([])
+const analysedGames = computed((): PrimaryGame[] => gameFilter.value === 'all'
+  ? [...ANALYSIS_GAMES]
+  : (ANALYSIS_GAMES as readonly string[]).includes(gameFilter.value) ? [gameFilter.value as PrimaryGame] : [])
+watch(() => statusChip.value === 'analysed' ? analysedGames.value.join(',') : '', async (key) => {
+  if (!key) return
+  const out: AnalysisOnlyRow[] = []
+  for (const game of key.split(',') as PrimaryGame[]) {
+    try { out.push(...(await loadGameAnalyses(game, 100)).map(analysis => ({ game, analysis }))) } catch { /* that game's rows stay out */ }
+  }
+  if (statusChip.value === 'analysed' && analysedGames.value.join(',') === key) analysedLoaded.value = out
+}, { immediate: true })
+const analysisRows = computed(() => showAnalysisRows({ status: statusChip.value, account: accountFilter.value, selecting: selecting.value })
+  ? analysisOnlyRows(analysedLoaded.value.filter(r => analysedGames.value.includes(r.game)), recordings.value)
+  : [])
+function openAnalysisRow(row: AnalysisOnlyRow) { void openGameAnalysis(row.game, row.analysis, router) }
+
 // Search + filters (map, agent, mode, result, date words; played-date window; mode; recorded or not).
 // Kept for the app session, so coming back from a match finds the list as it was left.
 const session = typeof sessionStorage === 'undefined' ? null : sessionStorage
@@ -179,8 +202,21 @@ function reportFacts(r: MatchReportRow): SearchableRow {
     playedMs: Number.isFinite(played) ? played : 0,
   }
 }
+function analysisFacts(row: AnalysisOnlyRow): SearchableRow {
+  const a = row.analysis
+  return {
+    map: matchMapLabel(row.game, a.map),
+    agent: a.agent,
+    mode: modeQueueLabel(row.game, a.game_mode) || null,
+    result: a.won === true ? 'victory win' : a.won === false ? 'defeat loss' : null,
+    game: recordingGameTitle({ game: row.game }),
+    playedMs: analysisRowPlayedAt(row),
+  }
+}
 const searchedRecordings = computed(() => chipFiltered.value.filter(rec => matchesSearch({ ...recordingFacts(rec), recorded: true }, search.value)))
 const searchedReports = computed(() => reportRows.value.filter(r => matchesSearch({ ...reportFacts(r), recorded: false }, search.value)))
+// Analysed from a recording or demo, so they count as recorded for the "Recorded or not" filter.
+const searchedAnalyses = computed(() => analysisRows.value.filter(r => matchesSearch({ ...analysisFacts(r), recorded: true }, search.value)))
 /**
  * Modes present for this game (any status), for the Mode filter. Built from the game view, not the
  * status view, so the dropdown stays put when a status filter is picked.
@@ -197,8 +233,8 @@ watch(isSearching, (on) => { if (on) void loadSearchHistory() }, { immediate: tr
 // "Not recorded" rows only show under All: picking them switches the status back to All instead of an empty list.
 watch(() => search.value.recorded, (recorded) => { if (recorded === 'not_recorded' && statusChip.value !== 'all') setStatus('all') })
 
-const hasRows = computed(() => searchedRecordings.value.length > 0 || searchedReports.value.length > 0)
-const dateGroups = computed(() => matchListGroups(searchedRecordings.value, searchedReports.value, playedAt))
+const hasRows = computed(() => searchedRecordings.value.length > 0 || searchedReports.value.length > 0 || searchedAnalyses.value.length > 0)
+const dateGroups = computed(() => matchListGroups(searchedRecordings.value, searchedReports.value, playedAt, Date.now(), searchedAnalyses.value))
 
 // Coaching reviews (same header) dates each review by its match too: analysis id → archive upload time.
 provide(ARCHIVE_DATES_KEY, computed(() => {
@@ -226,10 +262,11 @@ const countLine = computed(() => {
   return storageSummary({
     // The list can hold matches that weren't recorded: count what's shown, and say how many were recorded.
     count: matchListCount(dateGroups.value),
-    noun: searchedReports.value.length
+    noun: searchedReports.value.length || searchedAnalyses.value.length
       ? (gameName.value ? [`${gameName.value} match`, `${gameName.value} matches`] : ['match', 'matches'])
       : (gameName.value ? [`${gameName.value} recording`, `${gameName.value} recordings`] : ['recording', 'recordings']),
     recorded: searchedReports.value.length ? searchedRecordings.value.length : null,
+    withVideo: searchedAnalyses.value.length ? searchedRecordings.value.length : null,
     localBytes: recordingsBytes.value > 0 ? formatRecordingBytes(recordingsBytes.value) : null,
     cloudUsed: cloud ? cloudBytes(cloud.used_bytes) : null,
     cloudCapacity: cloud?.capacity_bytes != null ? cloudBytes(cloud.capacity_bytes) : null,
@@ -276,7 +313,7 @@ const countLine = computed(() => {
       </div>
 
       <p v-if="statusChip === 'analysed' && !selecting" class="uf-t4 uf-filter-help">
-        This shows recordings still on this PC or in the cloud. Every match the AI coach reviewed is in
+        Every match the AI coach analysed. Rows marked "No video on this PC" open the review without video. Sessions still running or failed are in
         <button type="button" class="uf-link" @click="router.push({ path: '/recordings', query: { view: 'coaching' } })">Coaching reviews →</button>
       </p>
       <p v-if="statusChip === 'action_required' && !selecting" class="uf-t4 uf-filter-help">Matches waiting on you: each row says what to do (get AI coaching, retry a step, or attach a demo).</p>
@@ -336,7 +373,8 @@ const countLine = computed(() => {
             </button>
             <template v-if="lib.isGroupExpanded(group.label)">
               <template v-for="item in lib.groupVisibility(group).shown" :key="item.key">
-                <ReportRowV3 v-if="item.kind === 'report'" :report="item.report" :reason="notRecordedReason(item.report.game_mode, recordingSettings)" @open="router.push(`/report/${item.report.match_id}`)" @fix="router.push($event)" />
+                <AnalysisRowV3 v-if="item.kind === 'analysis'" :row="item.analysis" @open="openAnalysisRow(item.analysis)" />
+                <ReportRowV3 v-else-if="item.kind === 'report'" :report="item.report" :reason="notRecordedReason(item.report.game_mode, recordingSettings)" @open="router.push(`/report/${item.report.match_id}`)" @fix="router.push($event)" />
                 <MatchRowV3
                   v-else
                   :rec="item.rec"

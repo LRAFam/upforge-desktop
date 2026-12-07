@@ -47,7 +47,7 @@ describe('confidence wording stays internal', () => {
 
 describe('categoryScore', () => {
   it('shows AI category scores as coach ratings out of 10, never out of 1000', () => {
-    expect(categoryScore(7)).toMatchObject({ kind: 'coach', text: '7/10', caption: 'Coach rating' })
+    expect(categoryScore(7)).toMatchObject({ kind: 'coach', text: '7/10', caption: 'AI rating' })
     expect(categoryScore(72)?.text).toBe('7.2/10')
     expect(categoryScore(null)).toBeNull()
   })

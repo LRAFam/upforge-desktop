@@ -59,12 +59,12 @@ describe('region defaults', () => {
 })
 
 describe('valorantAccountsView', () => {
-  const user = { riot_name: 'LRAFam', riot_tag: '1337', riot_region: 'eu' }
+  const user = { riot_name: 'SamplePlayer', riot_tag: '0001', riot_region: 'eu' }
   it('shows the signed-in Riot ID as main while the list is loading', () => {
-    expect(valorantAccountsView([], false, user)).toEqual([{ id: 0, riot_name: 'LRAFam', riot_tag: '1337', riot_region: 'eu', is_active: true }])
+    expect(valorantAccountsView([], false, user)).toEqual([{ id: 0, riot_name: 'SamplePlayer', riot_tag: '0001', riot_region: 'eu', is_active: true }])
   })
   it('uses the real rows once loaded', () => {
-    const rows = [{ id: 7, riot_name: 'LRAFam', riot_tag: '1337', riot_region: 'eu', is_active: true }]
+    const rows = [{ id: 7, riot_name: 'SamplePlayer', riot_tag: '0001', riot_region: 'eu', is_active: true }]
     expect(valorantAccountsView(rows, true, user)).toEqual(rows)
   })
   it('shows nothing (so the link form appears) when loaded and none are linked', () => {

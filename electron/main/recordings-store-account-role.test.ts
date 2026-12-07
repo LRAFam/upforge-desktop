@@ -14,8 +14,8 @@ vi.mock('./vod-compressor', () => ({
 import { RecordingsStore, riotAccountRole, type NewRecording } from './recordings-store'
 
 const linked = [
-  { name: 'LRAFam', tag: '1337', isMain: true },
-  { name: 'lrasmurf', tag: '0420', isMain: false },
+  { name: 'SamplePlayer', tag: '0001', isMain: true },
+  { name: 'samplesmurf', tag: '0420', isMain: false },
 ]
 const row = (riotName?: string, riotTag?: string, game: 'valorant' | 'cs2' = 'valorant') =>
   ({ game, riotName, riotTag, timeline: null }) as Parameters<typeof riotAccountRole>[0]
@@ -31,8 +31,8 @@ function recording(riotName: string, riotTag: string, game = 'valorant'): NewRec
 
 describe('riotAccountRole', () => {
   it('marks the active linked account as main and other linked accounts as alt (case-insensitive)', () => {
-    expect(riotAccountRole(row('lrafam', '1337'), linked)).toBe('main')
-    expect(riotAccountRole(row('LRASMURF', '0420'), linked)).toBe('alt')
+    expect(riotAccountRole(row('sampleplayer', '0001'), linked)).toBe('main')
+    expect(riotAccountRole(row('SAMPLESMURF', '0420'), linked)).toBe('alt')
   })
 
   it('never tags a Riot ID the user has not linked, e.g. someone else on a shared PC', () => {
@@ -40,7 +40,7 @@ describe('riotAccountRole', () => {
   })
 
   it('leaves other games and rows without a Riot ID untagged', () => {
-    expect(riotAccountRole(row('LRAFam', '1337', 'cs2'), linked)).toBeNull()
+    expect(riotAccountRole(row('SamplePlayer', '0001', 'cs2'), linked)).toBeNull()
     expect(riotAccountRole(row(undefined, undefined), linked)).toBeNull()
   })
 })
@@ -48,13 +48,13 @@ describe('riotAccountRole', () => {
 describe('RecordingsStore.getAllLinked', () => {
   it('lists main and alt Valorant matches but hides unlinked Riot IDs', () => {
     const store = new RecordingsStore()
-    store.add(recording('LRAFam', '1337'))
-    store.add(recording('lrasmurf', '0420'))
+    store.add(recording('SamplePlayer', '0001'))
+    store.add(recording('samplesmurf', '0420'))
     store.add(recording('kiwi', '7781'))
     const names = store.getAllLinked(linked).map(r => r.riotName).sort()
-    expect(names).toEqual(['LRAFam', 'lrasmurf'])
+    expect(names).toEqual(['SamplePlayer', 'samplesmurf'])
     // The old single-account view is unchanged.
-    expect(store.getAll({ name: 'LRAFam', tag: '1337' }).map(r => r.riotName)).toEqual(['LRAFam'])
+    expect(store.getAll({ name: 'SamplePlayer', tag: '0001' }).map(r => r.riotName)).toEqual(['SamplePlayer'])
   })
 })
 
@@ -93,7 +93,7 @@ describe('riotAccountRole for League', () => {
   it('uses the League accounts, not the Valorant ones', () => {
     expect(riotAccountRole(lolRow('LolMain', 'EUW'), linked, lol)).toBe('main')
     expect(riotAccountRole(lolRow('lolsmurf', 'euw'), linked, lol)).toBe('alt')
-    expect(riotAccountRole(lolRow('LRAFam', '1337'), linked, lol)).toBeNull()
+    expect(riotAccountRole(lolRow('SamplePlayer', '0001'), linked, lol)).toBeNull()
   })
 
   it('leaves League rows untagged when no League accounts are known', () => {

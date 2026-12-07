@@ -3,7 +3,8 @@
  * (like tracker.gg's Tracker Score). No letter grades.
  *
  * The score itself is calculated by the API from match stats (`upforge_score`, see `matchScore` below).
- * The AI's rating (`overall_score`, stored 0–100) is the coach's opinion: shown as "Coach rating 7/10",
+ * The AI's rating (`overall_score`, stored 0–100) is the AI coach's opinion: shown as "AI rating 7/10"
+ * (caption `AI_RATING_CAPTION`, used by every screen),
  * never under the UpForge name. (The old ×10 helpers upforgeScore/formatScore/averageScore were removed
  * in the 2026-11-02 audit.)
  */
@@ -30,8 +31,11 @@ export function scoreToneColor(tone: ScoreTone): string {
  * The API now calculates the UpForge score from match stats against players at your rank
  * (docs/UPFORGE_SCORE.md in upforge-api): an int 0–1000, 500 = average for the baseline (your rank, else all ranks).
  * It is already out of 1000 — never multiply it. The AI's own rating (overall_score) is the
- * coach's opinion and is shown as "Coach rating 7/10", never under the UpForge name.
+ * AI coach's opinion and is shown as "AI rating 7/10", never under the UpForge name.
  */
+
+/** The one name for the AI's 1–10 rating on every screen ("AI rating 7/10"). Never "Coach rating" or "Match rating". */
+export const AI_RATING_CAPTION = 'AI rating' as const
 
 export interface MatchScoreInput {
   /** Stats-based score 0–1000 from the API, or null/undefined when not calculated. */
@@ -42,7 +46,7 @@ export interface MatchScoreInput {
 
 export type MatchScoreDisplay =
   | { kind: 'stats'; value: number; text: string; caption: 'UpForge score'; label: string; tone: ScoreTone }
-  | { kind: 'coach'; value: number; text: string; caption: 'Coach rating'; label: null; tone: null }
+  | { kind: 'coach'; value: number; text: string; caption: typeof AI_RATING_CAPTION; label: null; tone: null }
 
 /** The score to show for one match: the stats-based UpForge score, else the coach rating out of 10. */
 export function matchScore(a: MatchScoreInput | null | undefined): MatchScoreDisplay | null {
@@ -56,7 +60,7 @@ export function matchScore(a: MatchScoreInput | null | undefined): MatchScoreDis
   if (c != null && Number.isFinite(c)) {
     const outOf10 = Math.round(Math.min(100, Math.max(0, c))) / 10
     const text = `${Number.isInteger(outOf10) ? outOf10 : outOf10.toFixed(1)}/10`
-    return { kind: 'coach', value: outOf10, text, caption: 'Coach rating', label: null, tone: null }
+    return { kind: 'coach', value: outOf10, text, caption: AI_RATING_CAPTION, label: null, tone: null }
   }
   return null
 }

@@ -111,9 +111,10 @@ export function relativeTime(ms: number, now = Date.now()): string {
  * When the list also holds matches that were not recorded, `recorded` says how many were:
  * "79 matches · 61 recorded · …". Cloud storage is account-wide, so it is named as such.
  */
-export function storageSummary(opts: { count: number; noun: [string, string]; recorded?: number | null; localBytes?: string | null; cloudUsed?: string | null; cloudCapacity?: string | null; full?: boolean }): string {
+export function storageSummary(opts: { count: number; noun: [string, string]; recorded?: number | null; withVideo?: number | null; localBytes?: string | null; cloudUsed?: string | null; cloudCapacity?: string | null; full?: boolean }): string {
   const parts = [`${opts.count} ${opts.count === 1 ? opts.noun[0] : opts.noun[1]}`]
   if (opts.recorded != null) parts.push(`${opts.recorded} recorded`)
+  if (opts.withVideo != null) parts.push(`${opts.withVideo} with video`)
   if (opts.localBytes) parts.push(`${opts.localBytes} on this PC`)
   if (opts.full) parts.push('cloud storage full')
   else if (opts.cloudUsed) parts.push(`${opts.cloudUsed}${opts.cloudCapacity ? ` of ${opts.cloudCapacity}` : ''} cloud storage used`)

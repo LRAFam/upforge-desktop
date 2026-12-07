@@ -139,17 +139,17 @@ describe('createToastQueue', () => {
 })
 
 describe('titleBarAccountLabel (audit 2026-11-02)', () => {
-  const ids = { riotId: 'LRAFam#1337', userName: 'LRAFam', cs2SteamName: 'lrafam_steam', lolRiotId: 'LRAFam#EUW' }
+  const ids = { riotId: 'SamplePlayer#0001', userName: 'SamplePlayer', cs2SteamName: 'sample_steam', lolRiotId: 'SamplePlayer#EUW' }
   it('uses the in-game identity for the current game, with no game suffix', () => {
-    expect(titleBarAccountLabel('valorant', ids)).toBe('LRAFam#1337')
-    expect(titleBarAccountLabel('cs2', ids)).toBe('lrafam_steam')
-    expect(titleBarAccountLabel('lol', ids)).toBe('LRAFam#EUW')
+    expect(titleBarAccountLabel('valorant', ids)).toBe('SamplePlayer#0001')
+    expect(titleBarAccountLabel('cs2', ids)).toBe('sample_steam')
+    expect(titleBarAccountLabel('lol', ids)).toBe('SamplePlayer#EUW')
   })
   it('falls back to the UpForge username when the game has no linked identity', () => {
-    expect(titleBarAccountLabel('deadlock', ids)).toBe('LRAFam')
-    expect(titleBarAccountLabel('cs2', { ...ids, cs2SteamName: '  ' })).toBe('LRAFam')
-    expect(titleBarAccountLabel('lol', { ...ids, lolRiotId: null })).toBe('LRAFam')
-    expect(titleBarAccountLabel('valorant', { userName: 'LRAFam' })).toBe('LRAFam')
+    expect(titleBarAccountLabel('deadlock', ids)).toBe('SamplePlayer')
+    expect(titleBarAccountLabel('cs2', { ...ids, cs2SteamName: '  ' })).toBe('SamplePlayer')
+    expect(titleBarAccountLabel('lol', { ...ids, lolRiotId: null })).toBe('SamplePlayer')
+    expect(titleBarAccountLabel('valorant', { userName: 'SamplePlayer' })).toBe('SamplePlayer')
   })
   it('never adds a game suffix', () => {
     for (const g of ['valorant', 'cs2', 'deadlock', 'lol']) {

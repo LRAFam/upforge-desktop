@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useDashboard } from '../../composables/useDashboard'
 import { scoreGrade, scoreGradeBadgeClass } from '../../lib/analysis-scoring'
 import { isPaidTier } from '../../lib/web-explore-links'
-import { matchScore } from '../../lib/upforge-score'
+import { AI_RATING_CAPTION, matchScore } from '../../lib/upforge-score'
 import { uiV3 } from '../../lib/ui-v3'
 import UfIcon from '../v3/UfIcon.vue'
 
@@ -107,7 +107,7 @@ function dismissWarning() {
     <div v-if="analysisCompleteToast" class="uf-banner" role="status">
       <span class="uf-banner-dot is-win" aria-hidden="true" />
       <p class="uf-banner-text" style="margin: 0">
-        <span class="uf-banner-main">Analysis complete<template v-if="toastScore"> · {{ toastScore.kind === 'stats' ? 'UpForge' : 'Coach rating' }} <strong class="uf-num">{{ toastScore.text }}</strong></template><span v-if="analysisCompleteToast.agent"> · {{ analysisCompleteToast.agent }}</span><span v-if="analysisCompleteToast.remaining != null && analysisCompleteToast.limit != null" class="uf-banner-sub"> · <span class="uf-num">{{ analysisCompleteToast.remaining }}</span> left</span></span>
+        <span class="uf-banner-main">Analysis complete<template v-if="toastScore"> · {{ toastScore.kind === 'stats' ? 'UpForge' : AI_RATING_CAPTION }} <strong class="uf-num">{{ toastScore.text }}</strong></template><span v-if="analysisCompleteToast.agent"> · {{ analysisCompleteToast.agent }}</span><span v-if="analysisCompleteToast.remaining != null && analysisCompleteToast.limit != null" class="uf-banner-sub"> · <span class="uf-num">{{ analysisCompleteToast.remaining }}</span> left</span></span>
       </p>
       <div class="uf-banner-actions">
         <button v-if="analysisCompleteToast.analysisId" type="button" class="uf-banner-link" @click="openAnalysis(analysisCompleteToast.analysisId!)">View results</button>

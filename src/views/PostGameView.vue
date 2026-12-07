@@ -578,7 +578,7 @@ const v3ScoreLine = computed(() => {
   if (state.value !== 'ready' || !result.value) return null
   const s = matchScore(result.value)
   if (!s) return null
-  return s.kind === 'stats' ? `UpForge score ${s.text}` : `Coach rating ${s.text}`
+  return s.kind === 'stats' ? `UpForge score ${s.text}` : `${s.caption} ${s.text}`
 })
 
 function clearPreparingStuckTimer() {

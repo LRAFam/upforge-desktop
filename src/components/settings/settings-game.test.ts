@@ -34,11 +34,11 @@ describe('followSelectedGame', () => {
 
 describe('cs2SteamNameToShow', () => {
   it('shows the account name when this PC has none', () => {
-    expect(cs2SteamNameToShow('', 'LRAFam')).toBe('LRAFam')
-    expect(cs2SteamNameToShow(undefined, ' LRAFam ')).toBe('LRAFam')
+    expect(cs2SteamNameToShow('', 'SamplePlayer')).toBe('SamplePlayer')
+    expect(cs2SteamNameToShow(undefined, ' SamplePlayer ')).toBe('SamplePlayer')
   })
   it('prefers the name saved on this PC', () => {
-    expect(cs2SteamNameToShow('Other', 'LRAFam')).toBe('Other')
+    expect(cs2SteamNameToShow('Other', 'SamplePlayer')).toBe('Other')
   })
   it('is empty when neither has one', () => {
     expect(cs2SteamNameToShow('  ', null)).toBe('')
@@ -48,7 +48,7 @@ describe('cs2SteamNameToShow', () => {
 describe('cs2AccountHint', () => {
   it('never sends people to the web for FACEIT', () => {
     expect(cs2AccountHint(null, '')).not.toMatch(/web/i)
-    expect(cs2AccountHint('niko', 'LRAFam')).toBe('FACEIT: niko')
-    expect(cs2AccountHint(null, 'LRAFam')).toBe('Steam: LRAFam')
+    expect(cs2AccountHint('niko', 'SamplePlayer')).toBe('FACEIT: niko')
+    expect(cs2AccountHint(null, 'SamplePlayer')).toBe('Steam: SamplePlayer')
   })
 })

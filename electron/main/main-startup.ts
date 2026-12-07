@@ -13,6 +13,7 @@ import { submissionFocusAreas } from '../../src/lib/submission-focus'
 import { createCallRateLogger, startMainLoopLagMonitor } from './main-loop-lag'
 import { saveReplay } from './valorant-replay-download'
 import { ValorantReplaySync, type ReplaySyncState } from './valorant-replay-sync'
+import { checkReplaySyncAlert, type ReplaySyncAlertMemory } from './valorant-replay-sync-alert'
 import { ValorantReplayUploader } from './valorant-replay-uploader'
 import { fetchViewerReplay } from './valorant-replay-viewer'
 import { setupCloudStorageHandlers } from './ipc/cloud-storage-ipc'
@@ -719,6 +720,31 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       log: (msg) => log.info(msg),
       authProblem: () => mainProcess.riotLocalApi.getAuthProblem(),
     })
+    // One in-app notice per failing spell (not for the replay-limit pause); memory survives restarts.
+    const replayAlertFile = join(app.getPath('userData'), 'valorant-replay-alert.json')
+    const notifyReplaySyncIfStuck = () => {
+      let memory: ReplaySyncAlertMemory | null = null
+      try { memory = JSON.parse(fs.readFileSync(replayAlertFile, 'utf8')) as ReplaySyncAlertMemory } catch { /* first run */ }
+      const check = checkReplaySyncAlert(replaySync.summary(), replaySync.status(), Date.now(), memory)
+      if (JSON.stringify(check.memory) !== JSON.stringify(memory)) {
+        try { fs.writeFileSync(replayAlertFile, JSON.stringify(check.memory)) } catch (err) { log.warn('[ReplaySync] alert save failed', err) }
+      }
+      const notice = check.notify
+      if (!notice) return
+      log.info('[ReplaySync] notifying: sync has been failing')
+      const win = mainProcess.mainWindow
+      if (win && !win.isDestroyed()) win.webContents.send('app:warning', { message: notice.body, actionLabel: 'Open Settings', actionRoute: notice.route })
+      showAppNotification({
+        title: notice.title,
+        body: notice.body,
+        silent: mainProcess.notifySilent(),
+        deferWhileRecording: true,
+        onClick: () => {
+          mainProcess.focusMainWindow()
+          if (mainProcess.mainWindow && !mainProcess.mainWindow.isDestroyed()) mainProcess.mainWindow.webContents.send('app:navigate', notice.route)
+        },
+      })
+    }
     // Log why a run was skipped when the reason changes, so a stalled sync is visible in main.log.
     let lastSkipReason: string | undefined
     const runReplaySync = async () => {
@@ -729,6 +755,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
           log.info(`[ReplaySync] ${skip ? `skipped: ${skip}` : 'running again'}`)
           lastSkipReason = skip
         }
+        if (skip !== 'already_running') notifyReplaySyncIfStuck()
       } catch (err) {
         log.warn('[ReplaySync] run failed', err)
       }
