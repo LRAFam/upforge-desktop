@@ -165,6 +165,16 @@ export function coachBadgeCounts(unseen: number, coachRequests: unknown): { coac
   return { coaches: Math.max(0, unseen), students }
 }
 
+/**
+ * Approved coach = a coach profile the API hasn't marked as pending/rejected. Older APIs send no
+ * status on /coach/roster, so a profile without one counts (same as before).
+ */
+export function isApprovedCoachProfile(roster: { coach?: { id?: number | null; status?: string | null } | null } | null | undefined): boolean {
+  const coach = roster?.coach
+  if (!coach?.id) return false
+  return coach.status == null || coach.status === 'approved'
+}
+
 /** The Students nav item exists only for accounts with a coach profile. Never a toggle. */
 export function showStudentsNav(hasCoachProfile: boolean | null | undefined): boolean {
   return hasCoachProfile === true
