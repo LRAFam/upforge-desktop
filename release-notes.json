@@ -1,5 +1,42 @@
 [
   {
+    "version": "3.4.51",
+    "date": "2026-12-07",
+    "kind": "highlight",
+    "headline": "One thing to work on, everywhere.",
+    "hero": "3.4.51/hero.webp",
+    "highlights": [
+      {
+        "label": "Coach",
+        "title": "One focus at a time",
+        "line": "We pick the habit costing you the most rounds. Coach, Practice, Warm-up and Plan all work on it until you hit the target 3 matches in a row.",
+        "media": {
+          "image": "3.4.51/coach.webp",
+          "position": "50% 30%"
+        },
+        "action": {
+          "label": "Open Coach",
+          "route": "/dashboard"
+        }
+      }
+    ],
+    "alsoTitle": "Also fixed",
+    "also": [
+      {
+        "area": "Sidebar",
+        "text": "Coach, Matches, Practice and Progress up top. Everything else is under More."
+      },
+      {
+        "area": "Coaching",
+        "text": "If a coach request expires, you'll get a notice with a quick way to send it to another coach."
+      },
+      {
+        "area": "UpForge score",
+        "text": "Combat score was counted too low from mid-November. It's fixed and recalculated."
+      }
+    ]
+  },
+  {
     "version": "3.4.50",
     "date": "2026-12-07",
     "kind": "minor",

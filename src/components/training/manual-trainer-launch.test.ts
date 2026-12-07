@@ -9,6 +9,7 @@ import * as scenarios from '../../lib/trainer-scenarios'
 import * as practice from '../v3/practice/practice-v3'
 import * as focusDrills from '../v3/practice/focus-drills'
 import * as focusHelpers from '../../lib/focus'
+import * as practiceFocus from '../v3/practice/practice-focus'
 import * as metrics from '../../lib/training-result-metrics'
 import * as lbStart from './leaderboard-start'
 import * as rankUpLib from '../../lib/rank-up-challenge'
@@ -152,6 +153,8 @@ describe('manual run start and leaderboard contract', () => {
       '/focus-drills': focusDrills, '/lib/focus': focusHelpers,
       '/lib/focuses': { hasFocusLoop: () => true }, '/lib/rank-up-challenge': rankUpLib, '/usePracticeFocus': { usePracticeFocus: () => ({ focus: vue.ref(null), ready: vue.ref(true) }) },
       '/drill-rulebook': { useDrillRulebook: () => vue.ref({}) },
+      '/practice-focus': practiceFocus,
+      '/useActiveFocus': { useActiveFocus: () => ({ result: vue.ref({ focus: null, parked: [] }), start() {}, release() {} }) },
     })
     const tile = (label: string) => nodes(view.render()).find(node => node.type === Tile && node.props.drill.label === label)
     const startButton = () => nodes(view.render()).find(node => node.props?.variant === 'primary' && text(node) === 'Start Head Height')

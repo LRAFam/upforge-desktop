@@ -20,6 +20,9 @@ export function setCacheScope(userId: string | number | null | undefined, storag
   try { storage?.setItem(SCOPE_KEY, next) } catch { /* ignore */ }
 }
 
+/** Which signed-in user the cache belongs to now ('anon' before sign-in). */
+export function currentCacheScope(): string { return scope }
+
 function storageKey(key: string): string { return `${PREFIX}${scope}:${key}` }
 
 export function readCache<T>(key: string, storage: Storage | null = safeStorage()): { at: number; value: T } | null {
