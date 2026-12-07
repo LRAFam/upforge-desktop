@@ -26,7 +26,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useLifetime } from '../composables/useLifetime'
 import ProgressV3 from './v3/ProgressV3.vue'
-import { averageMatchScore, matchScore } from '../lib/upforge-score'
+import { AI_RATING_CAPTION, averageMatchScore, matchScore } from '../lib/upforge-score'
 import { halfDelta } from '../components/v3/progress/progress-chart'
 import { readCache, writeCache } from '../lib/stale-cache'
 import type { AnalysisItem } from '../env.d.ts'
@@ -90,7 +90,7 @@ const v3ScoreStat = computed(() => {
   if (!coach) return null
   // statDeltas.score is in stored 0–100 points; the rating is out of 10.
   const d = buildDelta([...filteredAnalyses.value].reverse().map(a => a.overall_score ?? null))
-  return { value: coach.text, caption: 'Coach rating', delta: d == null ? null : d / 10 }
+  return { value: coach.text, caption: AI_RATING_CAPTION, delta: d == null ? null : d / 10 }
 })
 // The newest analysis of any date.
 const lastAnalysedAt = computed(() => allAnalyses.value.reduce<string | null>((best, a) => (a.created_at && (!best || a.created_at > best) ? a.created_at : best), null))

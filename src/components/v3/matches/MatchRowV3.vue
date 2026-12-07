@@ -23,7 +23,7 @@ import { useReadyAnalyses } from '../../../composables/useReadyAnalyses'
 import { parseRetention, retentionLine } from '../../../lib/cloud-retention'
 import { useCloudRetention } from '../../../composables/useCloudRetention'
 import { formatMatchDate, matchMapLabel, matchRowArt } from './match-meta'
-import { matchScore, scoreToneColor } from '../../../lib/upforge-score'
+import { AI_RATING_CAPTION, matchScore, scoreToneColor } from '../../../lib/upforge-score'
 import { cs2StatItems } from '../../../lib/cs2-analyses'
 import { modeQueueLabel } from '../../../lib/game-queue'
 import type { AnalysisItem } from '../../../env.d.ts'
@@ -188,10 +188,10 @@ async function startReview() {
         <span class="uf-t4">K / D / A</span>
       </template>
     </div>
-    <div class="uf-score" :title="ufScore ? (ufScore.kind === 'stats' ? `UpForge score ${ufScore.text} of 1000 · ${ufScore.label}` : `Coach rating ${ufScore.text}`) : undefined">
+    <div class="uf-score" :title="ufScore ? (ufScore.kind === 'stats' ? `UpForge score ${ufScore.text} of 1000 · ${ufScore.label}` : `${AI_RATING_CAPTION} ${ufScore.text}`) : undefined">
       <template v-if="ufScore">
         <span class="uf-t3 uf-num" :style="{ color: ufScore.tone ? scoreToneColor(ufScore.tone) : 'var(--uf-bone)' }">{{ ufScore.text }}</span>
-        <span class="uf-t4">{{ ufScore.kind === 'stats' ? 'UpForge' : 'Coach rating' }}</span>
+        <span class="uf-t4">{{ ufScore.kind === 'stats' ? 'UpForge' : AI_RATING_CAPTION }}</span>
       </template>
     </div>
     <div class="uf-status">

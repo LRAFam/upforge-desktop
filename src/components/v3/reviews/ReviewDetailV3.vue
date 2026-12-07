@@ -24,7 +24,7 @@ import { ARCHIVE_DATES_KEY, pendingDot, resultTone, resultWord, reviewPlayedAt, 
 import { formatMatchDate, matchMapLabel } from '../matches/match-meta'
 import { normalizeAgentName } from '../../../lib/valorant'
 import { mapDisplayName, modeDisplayName } from '../games/display-names'
-import { averageMatchScore, matchScore } from '../../../lib/upforge-score'
+import { AI_RATING_CAPTION, averageMatchScore, matchScore } from '../../../lib/upforge-score'
 import ScoreWhyV3 from '../score/ScoreWhyV3.vue'
 import UfSkeleton from '../UfSkeleton.vue'
 import { cs2StatItems, cs2StatsSourceNote } from '../../../lib/cs2-analyses'
@@ -98,7 +98,7 @@ const heroStats = computed(() => {
   // CS2: ADR and KAST from the demo sit next to K/D/A (CS2 has no ACS).
   if (a.cs2_source) items.splice(items.findIndex(i => i.label === 'K/D/A') + 1, 0, ...cs2StatItems(a))
   const uf = selectedScore.value
-  if (uf) items.push({ value: uf.text, label: uf.kind === 'stats' ? 'UpForge' : 'Coach rating' })
+  if (uf) items.push({ value: uf.text, label: uf.kind === 'stats' ? 'UpForge' : AI_RATING_CAPTION })
   return items
 })
 
@@ -141,7 +141,7 @@ const avgScoreItem = computed(() => {
   const uf = averageMatchScore(allAnalyses.value)
   if (uf) return { value: String(uf.value), caption: 'Average UpForge score', sub: `${uf.count} scored ${uf.count === 1 ? 'match' : 'matches'}` }
   const coach = matchScore({ overall_score: avgScore.value })
-  return coach ? { value: coach.text, caption: 'Average coach rating' } : null
+  return coach ? { value: coach.text, caption: `Average ${AI_RATING_CAPTION}` } : null
 })
 /** The trend line plots the coach's ratings (overall_score), so it is labelled as such. */
 const trendLast = computed(() => (chartData.value ? matchScore({ overall_score: chartData.value.last })?.text ?? '' : ''))
@@ -210,8 +210,8 @@ const trendLast = computed(() => (chartData.value ? matchScore({ overall_score: 
           </div>
         </div>
         <div v-if="chartData" class="rv3-col" style="gap: 10px">
-          <div class="rv3-chart-head"><span class="uf-label">Coach rating trend</span><span class="uf-d4" :style="{ color: chartData.up ? 'var(--uf-win)' : 'var(--uf-loss)' }">{{ chartData.up ? '↑' : '↓' }} {{ trendLast }}</span></div>
-          <svg width="100%" :height="chartData.H" :viewBox="`0 0 ${chartData.W} ${chartData.H}`" preserveAspectRatio="none" class="rv3-chart" role="img" :aria-label="`Coach rating trend, latest ${trendLast}, ${chartData.up ? 'rising' : 'falling'}`">
+          <div class="rv3-chart-head"><span class="uf-label">{{ AI_RATING_CAPTION }} trend</span><span class="uf-d4" :style="{ color: chartData.up ? 'var(--uf-win)' : 'var(--uf-loss)' }">{{ chartData.up ? '↑' : '↓' }} {{ trendLast }}</span></div>
+          <svg width="100%" :height="chartData.H" :viewBox="`0 0 ${chartData.W} ${chartData.H}`" preserveAspectRatio="none" class="rv3-chart" role="img" :aria-label="`${AI_RATING_CAPTION} trend, latest ${trendLast}, ${chartData.up ? 'rising' : 'falling'}`">
             <defs>
               <linearGradient id="rv3-trend" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" :style="{ stopColor: chartData.up ? 'var(--uf-win)' : 'var(--uf-loss)' }" stop-opacity="0.3" />

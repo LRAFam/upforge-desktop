@@ -2,7 +2,7 @@
 import type { AnalysisItem } from '../../../env.d.ts'
 import { analysisCountsTowardProgress } from '../../../lib/game-queue'
 import { averageAcs, newestPlayedFirst, pooledKd, roundedMean, toMatchWon } from '../../../lib/match-stats'
-import { averageMatchScore, matchScore } from '../../../lib/upforge-score'
+import { AI_RATING_CAPTION, averageMatchScore, matchScore } from '../../../lib/upforge-score'
 import { plural } from '../../../lib/plural'
 
 export interface FormStat { value: string; caption: string; sub?: string; tone?: 'win' | 'loss' }
@@ -56,7 +56,7 @@ export function recentFormStats(
     // None scored yet: the coach's average rating under its own name (stored 0–100 for Valorant/League).
     const rated = list.map(a => a.overall_score).filter((s): s is number => s != null && Number.isFinite(s))
     const coach = rated.length ? matchScore({ overall_score: rated.reduce((s, x) => s + x, 0) / rated.length }) : null
-    if (coach) items.push({ value: coach.text, caption: 'Coach rating', sub: `Average of your last ${plural(rated.length, 'rated match', 'rated matches')}` })
+    if (coach) items.push({ value: coach.text, caption: AI_RATING_CAPTION, sub: `Average of your last ${plural(rated.length, 'rated match', 'rated matches')}` })
   }
   return items
 }

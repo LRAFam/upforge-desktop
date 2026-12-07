@@ -731,7 +731,7 @@ export interface AnalysisItem {
   assists: number | null
   kda: number | null
   combat_score: number | null
-  /** The AI coach's rating, stored 0–100 (shown as "Coach rating 7/10"). */
+  /** The AI coach's rating, stored 0–100 (shown as "AI rating 7/10"). */
   overall_score: number | null
   /** Stats-based UpForge score 0–1000 vs players at your rank; null/absent until the API scores it. */
   upforge_score?: number | null

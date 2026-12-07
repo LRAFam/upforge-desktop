@@ -6,7 +6,7 @@ function sourceLabel(source: Cs2AnalysisItem['source']): string {
   return 'Demo'
 }
 
-/** The CS2 coach rating is 1–10; the shared AnalysisItem overall_score is 0–100 (shown as "Coach rating 7/10"). */
+/** The CS2 coach rating is 1–10; the shared AnalysisItem overall_score is 0–100 (shown as "AI rating 7/10"). */
 export function cs2RatingTo100(rating: number | null | undefined): number | null {
   if (rating == null || !Number.isFinite(rating)) return null
   return rating <= 10 ? Math.round(rating * 10) : Math.min(100, Math.round(rating))
