@@ -5,10 +5,10 @@ describe('switcherView', () => {
   it('lists Valorant accounts main first and lets alts become main', () => {
     const v = switcherView('valorant', { valorant: [
       { id: 2, riot_name: 'Smurf', riot_tag: '0420', riot_region: 'eu', is_active: false },
-      { id: 1, riot_name: 'LRAFam', riot_tag: '1337', riot_region: 'eu', is_active: true },
+      { id: 1, riot_name: 'SamplePlayer', riot_tag: '0001', riot_region: 'eu', is_active: true },
     ] })
     expect(v.multi).toBe(true)
-    expect(v.rows.map(r => [r.label, r.isMain, r.canMakeMain])).toEqual([['LRAFam#1337', true, false], ['Smurf#0420', false, true]])
+    expect(v.rows.map(r => [r.label, r.isMain, r.canMakeMain])).toEqual([['SamplePlayer#0001', true, false], ['Smurf#0420', false, true]])
     expect(v.rows[0].sub).toBe('Region EU')
   })
 

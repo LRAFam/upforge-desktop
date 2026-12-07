@@ -11,14 +11,14 @@ const match: LolMatchSummary = {
 describe('lol-display', () => {
   it('prefers the League Riot ID and says when the Valorant one stands in', () => {
     expect(lolIdentity({ lol_riot_name: 'Mid', lol_riot_tag: '#EUW', riot_name: 'Val', riot_tag: '1' })).toEqual({ label: 'Mid#EUW', source: 'league' })
-    const val = lolIdentity({ riot_name: 'LRAFam', riot_tag: '1337', lol_riot_name: null })
-    expect(val).toEqual({ label: 'LRAFam#1337', source: 'valorant' })
-    expect(lolIdentityNote(val)).toBe('LRAFam#1337 · your Valorant Riot ID')
+    const val = lolIdentity({ riot_name: 'SamplePlayer', riot_tag: '0001', lol_riot_name: null })
+    expect(val).toEqual({ label: 'SamplePlayer#0001', source: 'valorant' })
+    expect(lolIdentityNote(val)).toBe('SamplePlayer#0001 · your Valorant Riot ID')
     expect(lolIdentity({ lol_riot_name: 'Half', riot_name: null })).toEqual({ label: '', source: null })
   })
 
   it('empty state names the Riot ID and the next step', () => {
-    expect(lolNoMatchesText({ label: 'LRAFam#1337', source: 'valorant' })).toContain('link it in Settings')
+    expect(lolNoMatchesText({ label: 'SamplePlayer#0001', source: 'valorant' })).toContain('link it in Settings')
     expect(lolNoMatchesText({ label: 'Mid#EUW', source: 'league' })).toContain('ARAM and other modes')
   })
 

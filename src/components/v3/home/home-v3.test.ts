@@ -100,7 +100,7 @@ describe('labels', () => {
     expect(homeMapLabel('cs2', null, label)).toBe('')
   })
   it('drops the CS2 player name and source label from the hero meta', () => {
-    const a = { map: 'de_vertigo', agent: 'LRAFam', game_mode: 'CS2 VOD', created_at: '' }
+    const a = { map: 'de_vertigo', agent: 'SamplePlayer', game_mode: 'CS2 VOD', created_at: '' }
     expect(heroMetaParts('cs2', a, 'Vertigo', m => String(m))).toEqual(['Vertigo'])
     expect(heroMetaParts('valorant', { ...a, map: 'Summit', agent: 'Fade', game_mode: 'competitive' }, 'Summit', () => 'Competitive')).toEqual(['Summit', 'Fade', 'Competitive'])
   })

@@ -58,7 +58,7 @@ const DEATHS: Death[] = [
 function mockDemo() {
   vi.mocked(parseHeader).mockReturnValue({ map_name: 'de_dust2' }) // CS2 headers carry no playback_time → 64 tick
   vi.mocked(parsePlayerInfo).mockReturnValue([
-    { name: 'LRAFam', steamid: ME, team_number: 2 },
+    { name: 'SamplePlayer', steamid: ME, team_number: 2 },
     ...ENEMIES.map((steamid, i) => ({ name: `Enemy${i}`, steamid, team_number: 3 })),
   ])
   vi.mocked(parseEvent).mockImplementation((_path, eventName) => {
@@ -69,9 +69,9 @@ function mockDemo() {
       return DEATHS.map((d) => ({
         tick: tickAt(d.sec),
         total_rounds_played: d.round,
-        attacker_name: d.attacker === ME ? 'LRAFam' : 'Enemy',
+        attacker_name: d.attacker === ME ? 'SamplePlayer' : 'Enemy',
         attacker_steamid: d.attacker,
-        user_name: d.victim === ME ? 'LRAFam' : 'Enemy',
+        user_name: d.victim === ME ? 'SamplePlayer' : 'Enemy',
         user_steamid: d.victim,
         weapon: 'ak47',
       }))
@@ -105,7 +105,7 @@ function build(cs2Live: Cs2LiveSummary | null) {
     map: 'de_dust2',
     matchStartTime: MATCH_DETECTED,
     recordingStartTime: RECORDING_START,
-    localPlayerName: 'LRAFam',
+    localPlayerName: 'SamplePlayer',
     skipSpatial: true,
     cs2Live,
   })!
