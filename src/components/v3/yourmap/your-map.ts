@@ -87,7 +87,7 @@ export function lookingSplit(looking: MapInsights['looking']): LookingSplit | nu
 export interface AngleRow { key: string; text: string; record: string; offAngle: boolean }
 
 function angleRow(a: MapInsightsAngle): AngleRow {
-  return { key: `${a.held_from}→${a.watching}`, text: `${a.held_from} watching ${a.watching}`, record: `Won ${a.won} of ${a.fights}`, offAngle: a.off_angle }
+  return { key: `${a.held_from}→${a.watching}`, text: a.held_from === a.watching ? `Close fights in ${a.held_from}` : `${a.held_from} watching ${a.watching}`, record: `Won ${a.won} of ${a.fights}`, offAngle: a.off_angle }
 }
 
 /** Angles to keep (won most) and stop (lost most); only those with a verdict, most fights first. */

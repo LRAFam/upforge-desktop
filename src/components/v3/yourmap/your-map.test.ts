@@ -60,6 +60,11 @@ describe('your-map helpers', () => {
     expect(a.stop.map(r => r.record)).toEqual(['Won 2 of 8', 'Won 1 of 5'])
   })
 
+  it('calls same-callout fights close fights, not an angle', () => {
+    const a = angleLists([{ held_from: 'A Site', watching: 'A Site', fights: 4, won: 3, verdict: 'keep', off_angle: false }])
+    expect(a.keep.map(r => r.text)).toEqual(['Close fights in A Site'])
+  })
+
   it('labels only Keep and Stop zones', () => {
     expect(zoneMarks(ins.zones).map(z => `${z.label} ${z.callout}`)).toEqual(['Stop B Main', 'Keep Market', 'Stop Catwalk', 'Keep A Rafters'])
   })
