@@ -43,21 +43,21 @@ describe('coach-format', () => {
   it('names human coaches and never uses roster jargon on the student side', () => {
     expect(planLabel({ membership_is_paid: true })).toBe('Paid plan')
     expect(planLabel({ roster_membership_mode: 'free' })).toBe('Free plan')
-    expect(allowanceLine('astar', { active_reviews: 1, active_reviews_limit: 1, reviews_this_month: 1, reviews_month_limit: 3 })).toBe('1 match with astar now · 2 left this month')
-    expect(allowanceLine('astar', { active_reviews: 0, active_reviews_limit: 1, reviews_this_month: 5, reviews_month_limit: 3 })).toBe('Nothing with astar now · 0 left this month')
-    expect(allowanceLine('astar', undefined)).toBeNull()
-    expect(blockedLine('astar', 'student_active_limit', null, 'Summit')).toBe('You can send again when astar finishes Summit.')
-    expect(blockedLine('astar', 'student_monthly_limit')).toBe('You’ve sent astar all your matches for this month. More next month.')
-    expect(blockedLine('astar', 'roster_closed')).toBe('astar isn’t taking matches right now.')
-    expect(blockedLine('astar', 'weird', 'API reason')).toBe('API reason')
+    expect(allowanceLine('Sample Coach', { active_reviews: 1, active_reviews_limit: 1, reviews_this_month: 1, reviews_month_limit: 3 })).toBe('1 match with Sample Coach now · 2 left this month')
+    expect(allowanceLine('Sample Coach', { active_reviews: 0, active_reviews_limit: 1, reviews_this_month: 5, reviews_month_limit: 3 })).toBe('Nothing with Sample Coach now · 0 left this month')
+    expect(allowanceLine('Sample Coach', undefined)).toBeNull()
+    expect(blockedLine('Sample Coach', 'student_active_limit', null, 'Summit')).toBe('You can send again when Sample Coach finishes Summit.')
+    expect(blockedLine('Sample Coach', 'student_monthly_limit')).toBe('You’ve sent Sample Coach all your matches for this month. More next month.')
+    expect(blockedLine('Sample Coach', 'roster_closed')).toBe('Sample Coach isn’t taking matches right now.')
+    expect(blockedLine('Sample Coach', 'weird', 'API reason')).toBe('API reason')
     expect(sendBlockedText([
-      { name: 'Crystalf1sh', code: 'student_active_limit', waitingMap: 'Lotus' },
-      { name: 'astar', code: 'student_active_limit', waitingMap: 'Summit' },
-    ])).toBe('You can send again when Crystalf1sh finishes Lotus or astar finishes Summit.')
+      { name: 'Other Coach', code: 'student_active_limit', waitingMap: 'Lotus' },
+      { name: 'Sample Coach', code: 'student_active_limit', waitingMap: 'Summit' },
+    ])).toBe('You can send again when Other Coach finishes Lotus or Sample Coach finishes Summit.')
     expect(sendBlockedText([{ name: 'a', code: 'student_active_limit' }, { name: 'b', code: 'roster_closed' }]))
       .toBe('You can send again when a finishes your last match. b isn’t taking matches right now.')
-    expect(waitingPhrase('astar', 'Summit', 'pending')).toBe('astar has your Summit match')
-    expect(waitingPhrase('Crystalf1sh', 'Lotus', 'in_progress')).toBe('Crystalf1sh is reviewing Lotus')
+    expect(waitingPhrase('Sample Coach', 'Summit', 'pending')).toBe('Sample Coach has your Summit match')
+    expect(waitingPhrase('Other Coach', 'Lotus', 'in_progress')).toBe('Other Coach is reviewing Lotus')
     for (const line of [allowanceLine('a', { active_reviews: 1, active_reviews_limit: 1, reviews_this_month: 0, reviews_month_limit: 3 }), blockedLine('a', 'roster_closed'), COACHES_PROMISE]) {
       expect(line).not.toMatch(/roster|community/i)
     }
@@ -66,11 +66,11 @@ describe('coach-format', () => {
   it('puts the real state in the Coaches H1: notes ready › waiting › send › your coaches', () => {
     const base = { coachCount: 2, unseenNotes: [], waiting: [], canSend: false, sendTo: null }
     expect(coachesHeadline({ ...base, coachCount: 0 })).toEqual({ title: 'Get notes from a real coach', sub: COACHES_PROMISE })
-    expect(coachesHeadline({ ...base, unseenNotes: [{ coachName: 'astar' }], waiting: ['x'] }).title).toBe('astar left you notes')
+    expect(coachesHeadline({ ...base, unseenNotes: [{ coachName: 'Sample Coach' }], waiting: ['x'] }).title).toBe('Sample Coach left you notes')
     expect(coachesHeadline({ ...base, unseenNotes: [{ coachName: 'a' }, { coachName: 'b' }] }).title).toBe('2 matches have new notes')
-    expect(coachesHeadline({ ...base, waiting: ['astar has your Summit match', 'Crystalf1sh is reviewing Lotus'] }))
-      .toEqual({ title: '2 matches waiting for notes', sub: 'astar has your Summit match · Crystalf1sh is reviewing Lotus' })
-    expect(coachesHeadline({ ...base, canSend: true, sendTo: 'astar' }).title).toBe('Send your last match to astar')
+    expect(coachesHeadline({ ...base, waiting: ['Sample Coach has your Summit match', 'Other Coach is reviewing Lotus'] }))
+      .toEqual({ title: '2 matches waiting for notes', sub: 'Sample Coach has your Summit match · Other Coach is reviewing Lotus' })
+    expect(coachesHeadline({ ...base, canSend: true, sendTo: 'Sample Coach' }).title).toBe('Send your last match to Sample Coach')
     expect(coachesHeadline({ ...base, canSend: true }).title).toBe('Send your last match to a coach')
     expect(coachesHeadline(base).title).toBe('Your coaches')
   })
@@ -83,9 +83,9 @@ describe('coach-format', () => {
 describe('open coach requests: states, last activity, overdue (UX1124-34)', () => {
   it('tells sent, reviewing and overdue apart', async () => {
     const { openReviewStatus } = await import('./coach-format')
-    expect(openReviewStatus({ status: 'pending' }, 'astar')).toEqual({ text: 'Sent · astar hasn’t started', overdue: false })
-    expect(openReviewStatus({ status: 'in_progress' }, 'astar')).toEqual({ text: 'astar is reviewing', overdue: false })
-    expect(openReviewStatus({ status: 'in_progress', overdue: true }, 'astar')).toEqual({ text: 'Overdue', overdue: true })
+    expect(openReviewStatus({ status: 'pending' }, 'Sample Coach')).toEqual({ text: 'Sent · Sample Coach hasn’t started', overdue: false })
+    expect(openReviewStatus({ status: 'in_progress' }, 'Sample Coach')).toEqual({ text: 'Sample Coach is reviewing', overdue: false })
+    expect(openReviewStatus({ status: 'in_progress', overdue: true }, 'Sample Coach')).toEqual({ text: 'Overdue', overdue: true })
   })
 
   it('shows the latest activity date when it differs from the send date', async () => {
@@ -98,8 +98,8 @@ describe('open coach requests: states, last activity, overdue (UX1124-34)', () =
 
   it('says an overdue request no longer blocks and what to do', async () => {
     const { overdueLine } = await import('./coach-format')
-    expect(overdueLine('astar', 14)).toBe('No activity from astar for over 14 days. This request no longer stops you sending astar another match. Message them from their page, or contact support to cancel it.')
-    expect(overdueLine('astar', undefined)).toContain('for over a while')
+    expect(overdueLine('Sample Coach', 14)).toBe('No activity from Sample Coach for over 14 days. This request no longer stops you sending Sample Coach another match. Message them from their page, or contact support to cancel it.')
+    expect(overdueLine('Sample Coach', undefined)).toContain('for over a while')
   })
 
   it('Coaches uses them and the match row names the rating as the analysis rating', async () => {

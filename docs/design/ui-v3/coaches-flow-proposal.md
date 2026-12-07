@@ -29,7 +29,7 @@ Other entry points:
 ## 2. Where the confusion is
 
 1. **"Coach" means three things.** Nav has **Coach** (Home = the AI coach) right above **Coaches** (humans). Post-game "Your coach" = AI; Home "Your coach replied" = human; match rows say "Coach rating 6/10" = AI. A new user can't tell which coach "Ask my coach" goes to.
-2. **Two kinds of human coaching share one tab with no explanation.** *Roster/community* (ongoing: join, send matches, get timeline notes, free or $/mo) and *marketplace* (one-off paid 1:1 sessions, Bookings). The same person can be both: astar and Crystalf1sh are this account's roster coaches **and** appear in "Find a coach" with an hourly rate, with nothing linking the two. "Find a coach" sells sessions; it never offers "join their roster".
+2. **Two kinds of human coaching share one tab with no explanation.** *Roster/community* (ongoing: join, send matches, get timeline notes, free or $/mo) and *marketplace* (one-off paid 1:1 sessions, Bookings). The same person can be both: Sample Coach and Other Coach are this account's roster coaches **and** appear in "Find a coach" with an hourly rate, with nothing linking the two. "Find a coach" sells sessions; it never offers "join their roster".
 3. **Jargon assumes you already know the feature.** "Roster", "community", "Roster open", "Community settings", "Join with invite link", "Free member", "Open with coach 1/1", "This month 0/3", "free coach plan cap". None of these is explained in one line where it first appears.
 4. **The coach/student split is a tiny toggle.** Being a coach and being coached are different jobs, but they share one H1 slot, one badge and one remembered toggle. Coaches land in coach view even when the thing waiting for them is on the student side.
 5. **Dead ends and duplicates.**
@@ -96,8 +96,8 @@ on your match timeline.
 [ Paste your coach's invite link ............ ] [Join]
 
 FIND A COACH                                    Top rated ▾
- A  astar      Radiant · Duelist     Join · free   Book $25/h
- C  Crystalf1sh Asc 2 · Controller   Join · $9.99  Book $15/h
+ A  Sample Coach      Radiant · Duelist     Join · free   Book $25/h
+ C  Other Coach Asc 2 · Controller   Join · $9.99  Book $15/h
  ...
 Coach players yourself? Apply on upforge.gg →
 ```
@@ -107,23 +107,23 @@ Hero = the one-line promise. The invite field is one row, not the hero. One "fin
 ```
 COACHES
 2 matches waiting for notes                                 (H1 = real state)
-astar has your Summit match · Crystalf1sh is reviewing Lotus
+Sample Coach has your Summit match · Other Coach is reviewing Lotus
 
 YOUR COACHES
- A  astar        $9.99 plan · 1 with astar now · 2 left this month
- C  Crystalf1sh  Free plan  · 1 with Crystalf1sh now · 3 left
+ A  Sample Coach        $9.99 plan · 1 with Sample Coach now · 2 left this month
+ C  Other Coach  Free plan  · 1 with Other Coach now · 3 left
                                          Join another coach · Find a coach
 NOTES READY            (only when there are any)
- [map] Lotus 8–13   Crystalf1sh · 4 notes          Open notes →
+ [map] Lotus 8–13   Other Coach · 4 notes          Open notes →
 SEND A MATCH
- You can send again when astar finishes Summit.     (one line, no dead buttons)
+ You can send again when Sample Coach finishes Summit.     (one line, no dead buttons)
  — or, when allowed —
- [map] Summit 13–10   [Send to astar]
+ [map] Summit 13–10   [Send to Sample Coach]
 SESSIONS               (only when booked 1:1 sessions exist)
- Tue 17 Feb · 60 min · astar · Done
+ Tue 17 Feb · 60 min · Sample Coach · Done
 Leave or change a plan on upforge.gg →
 ```
-H1 is the one thing that matters now (notes ready > waiting > "Send your last match to astar"). No stat row. Send list shows the last 5 analysed matches, not every one.
+H1 is the one thing that matters now (notes ready > waiting > "Send your last match to Sample Coach"). No stat row. Send list shows the last 5 analysed matches, not every one.
 
 **(c) Coach (also a student)** — opens on whichever nav item has a badge; no toggle.
 ```
