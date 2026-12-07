@@ -12,7 +12,7 @@
         "line": "Your best rank stays on the chart, so you always know how close you are. Games we didn't track show as a dashed line.",
         "media": {
           "image": "3.4.49/progress.webp",
-          "position": "0% 25%"
+          "position": "50% 50%"
         },
         "action": {
           "label": "Open Progress",
@@ -25,7 +25,8 @@
         "line": "Round jumps land on the right round. Ask AI about the whole match or just that one round.",
         "media": {
           "image": "3.4.49/match-review.webp",
-          "position": "0% 20%"
+          "video": "3.4.49/match-review.mp4",
+          "position": "50% 50%"
         },
         "action": {
           "label": "Review a match",
