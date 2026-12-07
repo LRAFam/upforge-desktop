@@ -66,6 +66,30 @@ async function releaseManifest(dir, version) {
   return [...records.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
+const FALLBACK_NOTES = 'See commit history for changes.'
+
+// The GitHub release body from release-notes.json (the same notes as the in-app "What's new"):
+// highlight → headline, each highlight's title and line, then the "Also" list; minor → its summary.
+// No entry (or an unreadable file) → the old fallback line.
+function releaseBody(version, notesFile = path.join(__dirname, '..', 'release-notes.json')) {
+  let entries
+  try { entries = JSON.parse(fs.readFileSync(notesFile, 'utf8')) } catch { return FALLBACK_NOTES }
+  const entry = Array.isArray(entries) ? entries.find(e => e?.version === version) : null
+  const text = value => (typeof value === 'string' ? value.trim() : '')
+  if (entry?.kind === 'minor') return text(entry.summary) || FALLBACK_NOTES
+  if (entry?.kind !== 'highlight' || !text(entry.headline)) return FALLBACK_NOTES
+  const lines = [text(entry.headline)]
+  const highlights = (Array.isArray(entry.highlights) ? entry.highlights : []).filter(h => text(h?.title))
+  if (highlights.length) {
+    lines.push('', '## Highlights', ...highlights.map(h => `- **${text(h.title)}**${text(h.line) ? ` ${text(h.line)}` : ''}`))
+  }
+  const also = (Array.isArray(entry.also) ? entry.also : []).filter(a => text(a?.text))
+  if (also.length) {
+    lines.push('', '## Also', ...also.map(a => `- ${text(a.area) ? `${text(a.area)}: ` : ''}${text(a.text)}`))
+  }
+  return lines.join('\n')
+}
+
 function execGh(args) {
   // The default 1 MB buffer is too small for gh output on a repo with many releases.
   return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
@@ -158,7 +182,7 @@ async function publishRelease({ repo, tag, dir, gh = execGh, verifyPublic = veri
   }
   if (!release) {
     gh(['release', 'create', tag, '--repo', repo, '--draft', '--verify-tag', '--title', version,
-      '--notes', 'See commit history for changes.'])
+      '--notes', releaseBody(version)])
   }
   gh(['release', 'upload', tag, '--repo', repo, ...manifest.map(asset => path.join(dir, asset.name)), '--clobber'])
   release = findRelease(gh, repo, tag)
@@ -181,7 +205,7 @@ async function publishRelease({ repo, tag, dir, gh = execGh, verifyPublic = veri
   return { tag, assets: manifest.length, alreadyPublished: false }
 }
 
-module.exports = { publishRelease, releaseManifest }
+module.exports = { publishRelease, releaseManifest, releaseBody }
 if (require.main === module) {
   publishRelease({ repo: process.env.GITHUB_REPOSITORY, tag: process.env.GITHUB_REF_NAME,
     dir: path.resolve(process.argv[2] || 'dist') })

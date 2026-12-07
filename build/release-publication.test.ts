@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
 const yaml = require('js-yaml')
-const { publishRelease, releaseManifest } = require('../scripts/publish-release.cjs')
+const { publishRelease, releaseManifest, releaseBody } = require('../scripts/publish-release.cjs')
 const temp: string[] = []
 afterEach(() => { for (const dir of temp.splice(0)) fs.rmSync(dir, { recursive: true, force: true }) })
 
@@ -236,5 +236,39 @@ describe('single release trigger and serialization', () => {
     })
     expect(workflow.jobs['publish-release'].needs).toEqual(['build-win', 'build-mac'])
     expect(workflow.jobs['build-win'].needs).toBe('packaged-selftest')
+  })
+})
+
+describe('release body', () => {
+  const write = (entries: unknown) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'upforge-notes-'))
+    const file = path.join(dir, 'release-notes.json')
+    fs.writeFileSync(file, JSON.stringify(entries))
+    return file
+  }
+
+  it('highlight: headline, highlight titles with their line, then the also list', () => {
+    const file = write([{
+      version: '9.9.9', date: '2026-01-01', kind: 'highlight', headline: 'Big one.', hero: '9.9.9/hero.webp',
+      highlights: [{ label: 'A', title: 'First thing', line: 'It does this.', media: { image: 'x.webp' }, action: { label: 'Go', route: '/stats' } }],
+      also: [{ area: 'Matches', text: 'Smaller fix.' }],
+    }])
+    expect(releaseBody('9.9.9', file)).toBe('Big one.\n\n## Highlights\n- **First thing** It does this.\n\n## Also\n- Matches: Smaller fix.')
+  })
+
+  it('minor: the one-line summary', () => {
+    const file = write([{ version: '9.9.8', date: '2026-01-01', kind: 'minor', summary: ' Fixes and polish. ' }])
+    expect(releaseBody('9.9.8', file)).toBe('Fixes and polish.')
+  })
+
+  it('no entry or no file: the old fallback line', () => {
+    const file = write([])
+    expect(releaseBody('9.9.7', file)).toBe('See commit history for changes.')
+    expect(releaseBody('9.9.7', path.join(path.dirname(file), 'missing.json'))).toBe('See commit history for changes.')
+  })
+
+  it('the shipped package version has a real release body', () => {
+    const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    expect(releaseBody(pkg.version)).not.toBe('See commit history for changes.')
   })
 })

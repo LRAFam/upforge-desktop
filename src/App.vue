@@ -247,6 +247,14 @@
     <!-- Achievement toast manager -->
     <AchievementManager v-if="!isPostGameRoute" />
 
+    <!-- What's new after an update (once per version; Help reopens it) -->
+    <WhatsNewTakeoverV3
+      v-if="uiV3 && !isPostGameRoute && whatsNewPanel.open && whatsNewPanel.takeover"
+      :key="whatsNewPanel.takeover.release.version"
+      :takeover="whatsNewPanel.takeover"
+      @close="closeWhatsNew"
+    />
+
     <RiotLinkPromptModal
       v-if="!isPostGameRoute"
       :show="riotLinkPrompt.show"
@@ -299,6 +307,8 @@ import PracticeAppointment from './components/dashboard/PracticeAppointment.vue'
 import TitleBarV3 from './components/v3/TitleBarV3.vue'
 import SidebarV3 from './components/v3/SidebarV3.vue'
 import DiskSpaceBannerV3 from './components/v3/shell/DiskSpaceBannerV3.vue'
+import WhatsNewTakeoverV3 from './components/v3/shell/WhatsNewTakeoverV3.vue'
+import { closeWhatsNew, openWhatsNew, readWhatsNewSeen, whatsNewOnLaunch, whatsNewPanel, writeWhatsNewSeen, type Takeover } from './lib/whats-new'
 import { uiV3 } from './lib/ui-v3'
 import { useWindowAttention } from './lib/window-attention'
 import { openWebFeature } from './lib/web-explore-links'
@@ -497,6 +507,20 @@ const showNav = computed(() =>
   route.path !== '/splash' &&
   route.path !== '/overlay'
 )
+
+// What's new: decided once at launch, shown once the normal app shell is on screen.
+const pendingWhatsNew = ref<Takeover | null>(null)
+function decideWhatsNew(onboarded: boolean): void {
+  const current = appVersion.value
+  const decision = whatsNewOnLaunch({ lastSeen: readWhatsNewSeen(), current, onboarded })
+  if (decision.markSeenNow) writeWhatsNewSeen(current)
+  pendingWhatsNew.value = decision.takeover
+}
+watch([pendingWhatsNew, showNav, uiV3], () => {
+  if (!pendingWhatsNew.value || !showNav.value || !uiV3.value) return
+  openWhatsNew(pendingWhatsNew.value, appVersion.value)
+  pendingWhatsNew.value = null
+})
 
 const devNavLink = computed(() =>
   (isAdmin.value || devModeEnabled.value) ? { to: '/dev', label: 'Developer' } : null
@@ -714,6 +738,7 @@ onMounted(async () => {
     const settings = await window.api.settings.get()
     applyFromSettings(settings)
     devModeEnabled.value = settings.devModeEnabled ?? false
+    decideWhatsNew(settings.onboardingComplete === true)
   } catch { /* ignore */ }
 
   await Promise.all([loadClipSummary(), loadUserProfile(), loadFromSettings()])
