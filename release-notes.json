@@ -1,5 +1,38 @@
 [
   {
+    "version": "3.4.52",
+    "date": "2026-12-07",
+    "kind": "highlight",
+    "headline": "See where you win and lose fights.",
+    "hero": "3.4.52/hero.webp",
+    "highlights": [
+      {
+        "label": "Your map",
+        "title": "Your map",
+        "line": "Your kills and deaths on each map. See which spots to keep playing, which to stop, and how often you died looking the wrong way.",
+        "media": {
+          "image": "3.4.52/map.webp",
+          "position": "50% 40%"
+        },
+        "action": {
+          "label": "Open Your map",
+          "route": "/stats/map"
+        }
+      }
+    ],
+    "alsoTitle": "Also new",
+    "also": [
+      {
+        "area": "Matches",
+        "text": "Each Valorant match now shows where you were looking when you died."
+      },
+      {
+        "area": "Replays",
+        "text": "Replays from the latest Valorant patch can be read again."
+      }
+    ]
+  },
+  {
     "version": "3.4.51",
     "date": "2026-12-07",
     "kind": "highlight",
