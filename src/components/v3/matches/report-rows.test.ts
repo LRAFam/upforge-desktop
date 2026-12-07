@@ -110,8 +110,8 @@ describe('MatchesV3 lists unrecorded matches', () => {
     expect(page).toMatch(/const REPORT_PAGE = 50/)
   })
   it('draws report rows in the same dated groups and opens the report', () => {
-    expect(page).toMatch(/matchListGroups\(searchedRecordings\.value, searchedReports\.value, playedAt\)/)
-    expect(page).toMatch(/<ReportRowV3 v-if="item\.kind === 'report'"/)
+    expect(page).toMatch(/matchListGroups\(searchedRecordings\.value, searchedReports\.value, playedAt, Date\.now\(\), searchedAnalyses\.value\)/)
+    expect(page).toMatch(/<ReportRowV3 v-else-if="item\.kind === 'report'"/)
     expect(page).toMatch(/router\.push\(`\/report\/\$\{item\.report\.match_id\}`\)/)
   })
   it('shows the list instead of "No matches yet" when only unrecorded matches exist', () => {

@@ -7,6 +7,7 @@ import type { LibraryRecording } from '../../../lib/footage-library'
 import { modeQueueLabel } from '../../../lib/game-queue'
 import { matchScore, type MatchScoreDisplay } from '../../../lib/upforge-score'
 import { formatMatchDate, groupByMatchDate, matchMapLabel, type MatchDateGroup } from './match-meta'
+import { analysisRowPlayedAt, type AnalysisOnlyRow } from './analysis-rows'
 import { getRecordedModesForGame, isModeFilteredOut, VALORANT_RECORDABLE_MODES } from '../../../../electron/main/recorded-modes-filter'
 
 /** One stored match report as GET /api/match-reports lists it. */
@@ -27,6 +28,7 @@ export interface MatchReportRow {
 export type MatchListItem =
   | { kind: 'recording'; key: string; rec: LibraryRecording }
   | { kind: 'report'; key: string; report: MatchReportRow }
+  | { kind: 'analysis'; key: string; analysis: AnalysisOnlyRow }
 
 const MATCH_ID = /^[A-Za-z0-9_-]{1,64}$/
 
@@ -59,12 +61,13 @@ export function reportPlayedAt(report: Pick<MatchReportRow, 'played_at'>): numbe
   return Number.isFinite(ms) ? ms : 0
 }
 
-/** Recordings and report-only matches in one list, newest first, grouped by match date. */
+/** Recordings, report-only and analysis-only matches in one list, newest first, grouped by match date. */
 export function matchListGroups(
   recordings: readonly LibraryRecording[],
   reports: readonly MatchReportRow[],
   recordingDate: (rec: LibraryRecording) => number,
   now = Date.now(),
+  analyses: readonly AnalysisOnlyRow[] = [],
 ): MatchDateGroup<MatchListItem>[] {
   // One row per key: a recording listed twice (e.g. while an upload state reloads) made Vue's keyed list
   // render stale rows, so a group's count and its rows disagreed ("This week 2" above 3 rows).
@@ -72,8 +75,9 @@ export function matchListGroups(
   const items: MatchListItem[] = [
     ...recordings.map((rec): MatchListItem => ({ kind: 'recording', key: `rec:${rec.id}`, rec })),
     ...reports.map((report): MatchListItem => ({ kind: 'report', key: `report:${report.match_id}`, report })),
+    ...analyses.map((analysis): MatchListItem => ({ kind: 'analysis', key: `analysis:${analysis.analysis.id}`, analysis })),
   ].filter((item) => { if (seen.has(item.key)) return false; seen.add(item.key); return true })
-  return groupByMatchDate(items, item => (item.kind === 'recording' ? recordingDate(item.rec) : reportPlayedAt(item.report)), now)
+  return groupByMatchDate(items, item => (item.kind === 'recording' ? recordingDate(item.rec) : item.kind === 'report' ? reportPlayedAt(item.report) : analysisRowPlayedAt(item.analysis)), now)
 }
 
 /** Older report pages appended to the list, once per match. */

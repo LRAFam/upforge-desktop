@@ -45,6 +45,7 @@ describe('AI rating caption (one name for the /10 rating)', () => {
       'components/v3/reviews/ReviewDetailV3.vue',
       'components/v3/home/recent-form.ts',
       'components/v3/coaches/RosterMatchRowV3.vue',
+      'components/v3/matches/AnalysisRowV3.vue',
       'components/dashboard/DashboardBanners.vue',
       'components/analysis/AnalysisReviewDetails.vue',
       'views/StatsView.vue',
