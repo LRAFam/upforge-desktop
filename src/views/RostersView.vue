@@ -18,7 +18,7 @@ import RostersV3 from './v3/RostersV3.vue'
 import { uiV3 } from '../lib/ui-v3'
 import { readCache, writeCache } from '../lib/stale-cache'
 import { useCoachBadges } from '../components/v3/roster-flow/useCoachBadges'
-import { markReplySeen, readSeenReplies, unseenReplies, type StudentHub } from '../components/v3/roster-flow/roster-flow'
+import { isApprovedCoachProfile, markReplySeen, readSeenReplies, unseenReplies, type StudentHub } from '../components/v3/roster-flow/roster-flow'
 
 type RosterMode = 'student' | 'coach'
 
@@ -245,7 +245,7 @@ async function load() {
       window.api.coach.getRoster().catch(() => undefined),
     ])
     isCoachAccount.value = Boolean(roster?.coach?.id)
-    if (uiV3.value && roster !== undefined) setCoachProfile(isCoachAccount.value)
+    if (uiV3.value && roster !== undefined) setCoachProfile(isApprovedCoachProfile(roster))
 
     coaches.value = (hub?.coaches ?? []) as RosterCoach[]
     pendingReviews.value = (hub?.pending_reviews ?? []) as HubReview[]

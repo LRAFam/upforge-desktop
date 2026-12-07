@@ -124,3 +124,25 @@ describe('focus results roll up per habit', () => {
     expect(groups[1].ids).toEqual([7])
   })
 })
+
+describe('expired coach request (review_request_expired)', () => {
+  const message = 'Your review request to Sample Coach expired after 30 days with no reply. You can send that match to another coach.'
+  const row = { id: 41, type: 'review_request_expired', title: 'Coach request expired', message, read: false, created_at: '2026-12-07T04:53:00Z', data: { review_id: 7, coach_id: 3, analysis_id: 812, action: 'send_to_coach', action_url: '/my-coaches', app_path: '/rosters' } }
+
+  it('keeps the full title and message in the bell', async () => {
+    const { inboxDisplay } = await import('./notification-inbox')
+    const snap = toInboxSnapshot({ notifications: [row] }, 0)
+    expect(snap.items[0].title).toBe('Coach request expired')
+    expect(snap.items[0].message).toBe(message)
+    expect(inboxDisplay(snap.items[0], 0)).toEqual({ title: 'Coach request expired', message })
+  })
+
+  it('opens that match with the send-to-coach sheet', () => {
+    const [item] = toInboxSnapshot({ notifications: [row] }, 0).items
+    expect(inboxTarget(item)).toEqual({ kind: 'app', path: '/vod-review', query: { timelineId: '812', sendToCoach: '1' } })
+  })
+
+  it('falls back to Coaches without a match id', () => {
+    expect(inboxTarget({ type: 'review_request_expired', data: {} })).toEqual({ kind: 'app', path: '/rosters' })
+  })
+})
