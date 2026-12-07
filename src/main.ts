@@ -68,6 +68,8 @@ const router = createRouter({
     { path: '/training/calibration', component: () => import('./views/ValorantCalibrationView.vue') },
     { path: '/trainer-results', component: TrainerResultsView },
     { path: '/stats', component: StatsView },
+    // Your map (Valorant): per-map kills, deaths and facing, under Progress.
+    { path: '/stats/map', component: () => import('./views/v3/YourMapV3.vue') },
     { path: '/history', redirect: to => ({ path: '/recordings', query: { ...to.query, view: 'coaching' } }) },
     { path: '/matches', redirect: to => ({ path: '/recordings', query: to.query }) },
     // Coaches (getting coached). Old coach-mode links (?mode=coach / ?view=students) open Students in UI v3.

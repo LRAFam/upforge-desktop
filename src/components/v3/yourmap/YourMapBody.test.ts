@@ -1,0 +1,81 @@
+import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
+import { compileScript, parse } from '@vue/compiler-sfc'
+import ts from 'typescript'
+import * as vue from 'vue'
+import { describe, expect, it } from 'vitest'
+import { renderToString } from 'vue/server-renderer'
+import * as helpers from './your-map'
+import { parseMapInsights } from '../../../../electron/main/ipc/map-insights-ipc'
+import { ASCENT_INSIGHTS_BODY, EMPTY_INSIGHTS_BODY } from './__fixtures__/ascent-insights'
+
+// Compile the SFCs by hand, as the other component tests in this repo do (no Vite Vue plugin in vitest).
+function load(file: string, deps: Record<string, unknown>) {
+  const { descriptor } = parse(readFileSync(new URL(file, import.meta.url), 'utf8'))
+  const script = compileScript(descriptor, { id: `${file}-test`, inlineTemplate: true })
+  const code = ts.transpileModule(script.content, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  const exports: any = {}
+  vm.runInNewContext(code, {
+    exports,
+    require: (id: string) => {
+      if (id === 'vue') return vue
+      if (id.endsWith('/your-map')) return helpers
+      if (deps[id]) return { default: deps[id] }
+      throw new Error(`Unexpected import: ${id}`)
+    },
+  })
+  return exports.default
+}
+const Minimap = load('./YourMapMinimap.vue', {})
+const Body = load('./YourMapBody.vue', { './YourMapMinimap.vue': Minimap })
+const render = (props: Record<string, unknown>) => renderToString(vue.createSSRApp({ render: () => vue.h(Body, props) }))
+
+describe('YourMapBody', () => {
+  it('shows the one empty line when there is no data', async () => {
+    for (const insights of [null, parseMapInsights(EMPTY_INSIGHTS_BODY)]) {
+      const html = await render({ insights })
+      expect(html).toContain('data-testid="your-map-empty"')
+      expect(html).toContain('Play a few matches with the app open and this fills in.')
+      expect(html).not.toContain('<svg')
+    }
+  })
+
+  it('shows the headline, minimap, facing split and angles when loaded', async () => {
+    const html = await render({ insights: parseMapInsights(ASCENT_INSIGHTS_BODY) })
+    expect(html).toContain('On Ascent defence you die at B Main 9 times and kill there twice.')
+    expect(html).toContain('9 matches · 201 rounds · 6 with a replay')
+    expect(html).toContain('displayicon.png')
+    expect(html.match(/class="ymm-death/g)).toHaveLength(8)
+    expect(html.match(/class="ymm-kill"/g)).toHaveLength(6)
+    expect(html).toContain('Stop · B Main')
+    expect(html).toContain('Keep · Market')
+    expect(html).toContain('7 of your 12 deaths came from your side or behind.')
+    expect(html).toContain('Keep holding')
+    expect(html).toContain('Market watching B Main')
+    expect(html).toContain('Stop holding')
+    expect(html).toContain('Click one of your 8 deaths')
+    expect(html).not.toMatch(/look_off|\bAI\b/)
+  })
+
+  it('compact (match page) keeps the deaths and facing, drops zones, kills and angles', async () => {
+    const html = await render({ insights: parseMapInsights(ASCENT_INSIGHTS_BODY), compact: true })
+    expect(html.match(/class="ymm-death/g)).toHaveLength(8)
+    expect(html).not.toContain('ymm-kill')
+    expect(html).not.toContain('Keep holding')
+    expect(html).not.toContain('Stop · B Main')
+    expect(html).toContain('7 of your 12 deaths came from your side or behind.')
+    expect(html).not.toContain('>Where you were looking<')
+  })
+})
+
+describe('YourMapMinimap', () => {
+  it('draws the line to the enemy for the picked death only', async () => {
+    const insights = parseMapInsights(ASCENT_INSIGHTS_BODY)!
+    const html = await renderToString(vue.createSSRApp({ render: () => vue.h(Minimap, { insights, selected: 0 }) }))
+    expect(html.match(/class="ymm-line"/g)).toHaveLength(1)
+    expect(html).toMatch(/x1="400" y1="700" x2="480" y2="690"/)
+    expect(html).toContain('aria-label="Death in round 7 to Sova"')
+    const none = await renderToString(vue.createSSRApp({ render: () => vue.h(Minimap, { insights, selected: null }) }))
+    expect(none).not.toContain('ymm-line')
+  })
+})

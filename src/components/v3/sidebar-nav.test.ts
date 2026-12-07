@@ -58,6 +58,13 @@ describe('sidebarNav', () => {
       expect(routes.has(r)).toBe(true)
     }
   })
+
+  it('Progress stays lit on its sub-pages (Your map)', () => {
+    const progress = sidebarNav(solo).main.find(i => i.label === 'Progress')!
+    expect(progress.match('/stats')).toBe(true)
+    expect(progress.match('/stats/map')).toBe(true)
+    expect(progress.match('/statsx')).toBe(false)
+  })
 })
 
 describe('hasCoachHistory', () => {

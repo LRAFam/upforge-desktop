@@ -25,6 +25,7 @@ import MatchStatsDrawerV3 from '../../components/v3/matchpage/MatchStatsDrawerV3
 import EnemyHabitsV3 from '../../components/v3/matchpage/EnemyHabitsV3.vue'
 import RoundReviewV3 from '../../components/v3/matchpage/RoundReviewV3.vue'
 import ReplayViewerV3 from '../../components/v3/matchpage/ReplayViewerV3.vue'
+import WhereLookingV3 from '../../components/v3/matchpage/WhereLookingV3.vue'
 import MatchRoundsStripV3 from '../../components/v3/matchpage/MatchRoundsStripV3.vue'
 import { initialSummaryOpen, saveSummaryOpen, summaryContents } from '../../components/v3/matchpage/match-summary-panel'
 import { markAnalysisSeen } from '../../composables/useReadyAnalyses'
@@ -200,6 +201,8 @@ const coachMatchLabel = computed(() => {
         <template v-if="timeline?.game === 'valorant'">
           <!-- Enemy habits this match, from Riot position snapshots. Renders nothing without enough data. -->
           <EnemyHabitsV3 :recording-id="timeline?.id ?? null" data-summary="enemy habits" />
+          <!-- Your deaths this match on the minimap and which way you faced (renders nothing without data). -->
+          <WhereLookingV3 data-summary="where you were looking" />
           <!-- 2D round viewer from the match replay (only when the app uploaded and the server parsed it). -->
           <ReplayViewerV3 data-summary="2D replay" />
         </template>

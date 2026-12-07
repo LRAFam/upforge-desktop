@@ -26,10 +26,14 @@ export interface CompactReplay {
   utility: ReplayUtility[]; effects: ReplayEffect[]; spike: ReplaySpike[]
 }
 
+/** World cm → minimap 0..1 for one map's valorant-api multipliers (the displayicon). */
+export function worldToUv(m: CompactReplay['minimap'], x: number, y: number): { u: number; v: number } {
+  return { u: y * m.xMultiplier + m.xScalarToAdd, v: x * m.yMultiplier + m.yScalarToAdd }
+}
+
 /** World cm → minimap 0..1 (the valorant-api.com displayicon). */
 export function toUv(c: CompactReplay, x: number, y: number): { u: number; v: number } {
-  const m = c.minimap
-  return { u: y * m.xMultiplier + m.xScalarToAdd, v: x * m.yMultiplier + m.yScalarToAdd }
+  return worldToUv(c.minimap, x, y)
 }
 
 /** Direction on the minimap for a world yaw (unit vector in u/v). */
