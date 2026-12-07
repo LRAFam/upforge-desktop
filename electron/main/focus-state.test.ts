@@ -41,6 +41,14 @@ describe('account focus persistence', () => {
     expect(tampered.latest?.rounds).toBeNull()
   })
 
+  it('keeps the match history backfill marker across restarts', async () => {
+    const root = await temporaryRoot()
+    await writeFocusSyncState(root, 1, { synced: ['a'], newestSyncedStartMs: 123, matchesBackfilledAt: 456 })
+    expect((await readFocusSyncState(root, 1)).matchesBackfilledAt).toBe(456)
+    await writeFile(join(root, 'focus-sync-2.json'), JSON.stringify({ synced: [], newestSyncedStartMs: null, matchesBackfilledAt: 'x' }))
+    expect((await readFocusSyncState(root, 2)).matchesBackfilledAt).toBeUndefined()
+  })
+
   it('retains legacy match IDs without requiring a resync or state reset', async () => {
     const root = await temporaryRoot()
     await writeFile(join(root, 'focus-sync-1.json'), JSON.stringify({ synced: ['old'], newestSyncedStartMs: 123 }))

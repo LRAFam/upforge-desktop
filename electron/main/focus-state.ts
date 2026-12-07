@@ -32,6 +32,7 @@ export async function readFocusSyncState(root: string, userId: number): Promise<
     return {
       synced: Array.isArray(data.synced) ? data.synced.filter((id: unknown) => typeof id === 'string') : [],
       newestSyncedStartMs: Number.isFinite(data.newestSyncedStartMs) ? data.newestSyncedStartMs : null,
+      ...(Number.isFinite(data.matchesBackfilledAt) ? { matchesBackfilledAt: data.matchesBackfilledAt } : {}),
       latest: validLatest
         ? { ...latest, rounds: sanitizeRoundFacts(latest.rounds), account: typeof latest.account?.is_main === 'boolean' ? { is_main: latest.account.is_main } : null, upforge_score: sanitizeUpforgeScore(latest.upforge_score), upforge_score_breakdown: sanitizeUpforgeScoreBreakdown(latest.upforge_score_breakdown) }
         : null,
