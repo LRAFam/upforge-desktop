@@ -119,15 +119,16 @@ describe('retired drills', () => {
 
 describe('drill list contract (API manifest)', () => {
   it('has desktop copy for every API drill and no drill the API does not list', async () => {
-    const { TRAINER_MANIFEST, DRILL_COPY, TRAINER_SCENARIO_KEYS } = await import('./trainer-scenarios')
-    const apiKeys = TRAINER_MANIFEST.scenarios.map(s => s.key)
+    const { TRAINER_MANIFEST, DRILL_COPY, TRAINER_SCENARIO_KEYS, RERUN_SCENARIO_KEY } = await import('./trainer-scenarios')
+    // "Rerun this death" is launched from a death only (unlisted in the API), never from a picker: no catalogue copy.
+    const apiKeys = TRAINER_MANIFEST.scenarios.map(s => s.key).filter(k => k !== RERUN_SCENARIO_KEY)
     expect(TRAINER_MANIFEST.version).toBe(1)
     expect(Object.keys(DRILL_COPY).sort()).toEqual([...apiKeys].sort())
     expect(TRAINER_SCENARIO_KEYS).toEqual(apiKeys)
   })
   it('takes labels, groups and flags from the manifest only', async () => {
-    const { TRAINER_MANIFEST, trainerScenarioDef } = await import('./trainer-scenarios')
-    for (const s of TRAINER_MANIFEST.scenarios) {
+    const { TRAINER_MANIFEST, trainerScenarioDef, RERUN_SCENARIO_KEY } = await import('./trainer-scenarios')
+    for (const s of TRAINER_MANIFEST.scenarios.filter(r => r.key !== RERUN_SCENARIO_KEY)) {
       const def = trainerScenarioDef(s.key)
       expect(def).toMatchObject({ label: s.label, uiGroup: s.ui_group, radar: s.radar, vodCategories: s.categories })
       expect(!!def?.beta).toBe(s.beta)

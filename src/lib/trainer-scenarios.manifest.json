@@ -318,6 +318,21 @@
                 "valorant"
             ],
             "role": "beta"
+        },
+        {
+            "key": "rerun_this_death",
+            "label": "Rerun This Death",
+            "ui_group": "duel",
+            "categories": [
+                "crosshair_placement",
+                "mechanics"
+            ],
+            "radar": false,
+            "beta": false,
+            "games": [
+                "valorant"
+            ],
+            "role": "unlisted"
         }
     ]
 }
