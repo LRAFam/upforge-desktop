@@ -1266,6 +1266,7 @@ declare global {
       settings: {
         get: () => Promise<AppSettings>
         save: (partial: Partial<AppSettings>) => Promise<AppSettings>
+        scanGameImports: () => Promise<import('./lib/game-settings-import').FoundGameSettings[]>
       }
       dialog: {
         openDirectory: () => Promise<string | null>
