@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  FOCUS_DONE_STREAK, chooseFocus, focusDoneRule, focusSamples, focusSentence, focusTrendLine, habitCount, habitDef,
+  FOCUS_DONE_STREAK, VALORANT_HABITS, chooseFocus, focusCheckLine, focusDoneLine, focusDoneRule, focusLeftLine, focusSamples, focusSentence, focusTrendLine, habitCount, habitDef,
   lastMatchHeadline, parkedLine, rankHabits, roundsToRewatch, sanitizeStoredFocus, selectActiveFocus, shareTarget,
   type FocusSample, type StoredFocus,
 } from './active-focus'
@@ -181,5 +181,62 @@ describe('sanitizeStoredFocus', () => {
     expect(sanitizeStoredFocus({ ...ok, metric: 'nope' })).toBeNull()
     expect(sanitizeStoredFocus({ ...ok, since: 'x' })).toBeNull()
     expect(sanitizeStoredFocus(null)).toBeNull()
+  })
+})
+
+describe('clutch habit (pooled, rare)', () => {
+  const clutch = habitDef('clutch_win_rate')!
+  /** A match with `of` clutches, `n` won (no clutch: no counts at all). */
+  const c = (i: number, n: number, of: number) => m(i, { opening_death_rate: 0.15, ...(of ? { clutch_win_rate: n / of } : {}) },
+    of ? { counts: { clutch_win_rate: { n, of } } } : {})
+
+  it('is the last Valorant habit and is never picked automatically', () => {
+    expect(VALORANT_HABITS[VALORANT_HABITS.length - 1].metric).toBe('clutch_win_rate')
+    const samples = Array.from({ length: 10 }, (_, i) => c(i, 0, 2))
+    const r = selectActiveFocus({ samples, stored: null, now: NOW })
+    expect(r.focus?.habit.metric).toBe('opening_death_rate')
+    expect(r.parked.find(p => p.habit.metric === 'clutch_win_rate')).toMatchObject({ rounds: null, share: 0 })
+  })
+
+  it('is not offered until there are enough clutches in the window', () => {
+    const few = [c(1, 1, 1), c(2, 0, 0), c(3, 0, 2)]
+    expect(rankHabits(few).some(r => r.habit.metric === 'clutch_win_rate')).toBe(false)
+    expect(chooseFocus('clutch_win_rate', few, null, NOW)).toBeNull()
+    const enough = [...few, c(4, 1, 2)]
+    expect(rankHabits(enough).find(r => r.habit.metric === 'clutch_win_rate')?.share).toBe(0.4)
+    expect(chooseFocus('clutch_win_rate', enough, null, NOW)).toMatchObject({ baseline: 0.4, target: 0.44 })
+  })
+
+  it('counts clutches won per match and never calls a match without one a miss', () => {
+    expect(habitCount(clutch, c(1, 1, 3))).toBe(1)
+    expect(habitCount(clutch, c(1, 0, 0))).toBeNull()
+  })
+
+  it('is done on clutches pooled since it started, never on one match', () => {
+    const before = [c(1, 0, 3), c(2, 1, 3)] // 1 of 6
+    const stored = chooseFocus('clutch_win_rate', before, null, NOW - 15 * DAY)!
+    expect(stored.target).toBe(0.18)
+    // After the start: one won clutch (100% in that match) is not enough to finish.
+    let r = selectActiveFocus({ samples: [...before, c(10, 1, 1), c(11, 0, 0)], stored, now: NOW })
+    expect(r.justDone).toBeNull()
+    expect(r.focus?.sample).toEqual({ events: 1, good: 1, needed: 5, share: null })
+    expect(focusLeftLine(r.focus!)).toBe('4 more clutches to go')
+    expect(focusSentence(r.focus!)).toBe(`You were not left in a clutch last match. ${clutch.tip}`)
+    // Five clutches since the start, 2 won = 40% ≥ 18%: done.
+    r = selectActiveFocus({ samples: [...before, c(10, 1, 1), c(12, 1, 4)], stored, now: NOW })
+    expect(r.justDone).toMatchObject({ before: 0.167, after: 0.4, events: 5 })
+    expect(focusDoneLine(r.justDone!)).toBe('Clutches won: 17% → 40% over your last 5 clutches.')
+  })
+
+  it('says how it is judged and lists clutch rounds to rewatch, lost first', () => {
+    expect(focusDoneRule({ habit: clutch, target: 0.44 })).toBe('Done when you win at least 44% of your clutches since this focus started, over at least 5 of them.')
+    expect(focusCheckLine({ habit: clutch })).toContain("A match without one doesn't count")
+    const facts = { extras: { situations: { clutches: [{ n: 3, vs: 2, won: true }, { n: 9, vs: 4, won: false }] } } }
+    expect(roundsToRewatch('clutch_win_rate', facts, [])).toEqual([{ round: 9, why: '1v4 clutch, lost' }, { round: 3, why: '1v2 clutch, won' }])
+  })
+
+  it('keeps the history counts', () => {
+    const s = focusSamples([{ match_id: 'a', played_at: null, metrics: { clutch_win_rate: 0.5 }, counts: { clutch_win_rate: { n: 1, of: 2 } } }], [])
+    expect(s[0].counts?.clutch_win_rate).toEqual({ n: 1, of: 2 })
   })
 })
