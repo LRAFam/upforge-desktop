@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fetchMapInsights, fetchMapsPlayed, insightsParams, parseMapInsights, parseMapsPlayed } from './map-insights-ipc'
+import { RERUN_MAX_TRIES, RERUN_NOT_AVAILABLE, RERUN_NOT_BUILT, fetchMapInsights, fetchMapsPlayed, fetchRerunSpec, insightsParams, parseMapInsights, parseMapsPlayed } from './map-insights-ipc'
 import { ASCENT_INSIGHTS_BODY, EMPTY_INSIGHTS_BODY, MAPS_PLAYED_BODY } from '../../../src/components/v3/yourmap/__fixtures__/ascent-insights'
 
 describe('parseMapInsights', () => {
@@ -71,5 +71,52 @@ describe('fetch', () => {
     expect(down.ok).toBe(false)
     const maps = await fetchMapsPlayed({ get: async url => { expect(url).toBe('/api/valorant/insights/maps'); return { data: MAPS_PLAYED_BODY } } })
     expect(maps.ok && maps.maps).toHaveLength(3)
+  })
+})
+
+describe('rerun', () => {
+  it('keeps a death point\'s duel id and source, drops a bad id', () => {
+    const ins = parseMapInsights({
+      map: { uuid: 'u', name: 'Bind' },
+      points: [
+        { kind: 'death', x: 0.1, y: 0.2, duel_id: 42, source: 'replay' },
+        { kind: 'death', x: 0.1, y: 0.2, duel_id: '42', source: 'api' },
+        { kind: 'death', x: 0.1, y: 0.2, duel_id: 1.5 },
+      ],
+    })!
+    expect(ins.points.map(p => [p.duel_id, p.source])).toEqual([[42, 'replay'], [null, 'api'], [null, null]])
+  })
+
+  it('fetches the spec by duel id; 404 and a bad body say there is no replay to rerun', async () => {
+    const asked: unknown[] = []
+    const body = { duel_id: 42, distance_m: 12, angle_off_deg: -20, peek: { style: 'swing' } }
+    const ok = await fetchRerunSpec({ get: async (url, config) => { asked.push([url, config]); return { data: body } } }, 42)
+    expect(asked).toEqual([['/api/valorant/insights/rerun', { params: { duel_id: 42 } }]])
+    expect(ok.ok && ok.spec.duel_id).toBe(42)
+    const missing = await fetchRerunSpec({ get: async () => { throw Object.assign(new Error('nf'), { response: { status: 404 } }) } }, 42)
+    expect(missing).toEqual({ ok: false, error: RERUN_NOT_AVAILABLE, unavailable: true })
+    expect(await fetchRerunSpec({ get: async () => ({ data: { nope: true } }) }, 42)).toEqual({ ok: false, error: RERUN_NOT_BUILT })
+    const down = await fetchRerunSpec({ get: async () => { throw new Error('offline') } }, 42)
+    expect(down.ok).toBe(false)
+  })
+
+  it('202 pending: waits retry_after_ms (kept 0.5–5 s) and asks again until the spec is ready', async () => {
+    const body = { duel_id: 42, distance_m: 12, angle_off_deg: -20, peek: { style: 'swing' } }
+    const answers = [
+      { status: 202, data: { status: 'pending', retry_after_ms: 1500 } },
+      { status: 202, data: { status: 'pending', retry_after_ms: 10 } },
+      { status: 200, data: body },
+    ]
+    const waits: number[] = []
+    const res = await fetchRerunSpec({ get: async () => answers.shift()! }, 42, async ms => { waits.push(ms) })
+    expect(res.ok).toBe(true)
+    expect(waits).toEqual([1500, 500])
+  })
+
+  it('gives up after the cap with "try again later"', async () => {
+    let asked = 0
+    const res = await fetchRerunSpec({ get: async () => { asked++; return { status: 202, data: { status: 'pending' } } } }, 42, async () => {})
+    expect(res).toEqual({ ok: false, error: RERUN_NOT_BUILT })
+    expect(asked).toBe(RERUN_MAX_TRIES)
   })
 })

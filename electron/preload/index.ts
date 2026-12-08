@@ -463,6 +463,8 @@ const api = {
     maps: () => ipcRenderer.invoke('insights:maps'),
     /** Shooting, movement and utility from parsed replays; `matchId` = one match only. */
     replayStats: (q: { days?: number; matchId?: string }) => ipcRenderer.invoke('insights:replay-stats', q),
+    /** "Rerun this death": the rerun spec of one of your own replay deaths (duel id from a Your map death point). */
+    rerun: (duelId: number) => ipcRenderer.invoke('insights:rerun', duelId),
   },
   overlay: {
     toggle: () => ipcRenderer.invoke('overlay:toggle'),

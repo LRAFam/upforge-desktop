@@ -8,6 +8,7 @@ import type {
 } from '../../../../electron/main/ipc/map-insights-ipc'
 import { worldToUv } from '../../../lib/replay-viewer'
 import { getMapMinimap } from '../../../lib/valorant'
+import { RERUN_SCENARIO_KEY, RERUN_UPDATE_MESSAGE, isBundledScenario } from '../../../lib/trainer-scenarios'
 
 export type { MapInsights, MapInsightsPoint, MapInsightsZone, MapPlayed, MapSide }
 
@@ -117,6 +118,21 @@ export function deathDetail(p: MapInsightsPoint): { title: string; facts: string
   if (p.from) facts.push(FROM_SENTENCE[p.from])
   if (p.look_off_deg != null) facts.push(`You were looking ${p.look_off_deg}° away from them.`)
   return { title, facts }
+}
+
+export const RERUN_LABEL = 'Rerun this death (10 tries)'
+
+/**
+ * The "Rerun this death" action for a picked point: hidden unless it is one of your deaths with a duel id from a
+ * replay; "update" (shown, not clickable) when the trainer in this install is older than the drill.
+ */
+export function rerunAction(
+  p: MapInsightsPoint | null | undefined,
+  trainerHasRerun: boolean = isBundledScenario(RERUN_SCENARIO_KEY),
+): { kind: 'hidden' } | { kind: 'update'; label: string } | { kind: 'ready'; label: string; duelId: number } {
+  if (!p || p.kind !== 'death' || p.duel_id == null || (p.source != null && p.source !== 'replay')) return { kind: 'hidden' }
+  if (!trainerHasRerun) return { kind: 'update', label: RERUN_UPDATE_MESSAGE }
+  return { kind: 'ready', label: RERUN_LABEL, duelId: p.duel_id }
 }
 
 /** Indexes of the death dots in `points`, so a click maps back to the point. */

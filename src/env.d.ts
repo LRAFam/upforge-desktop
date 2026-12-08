@@ -69,6 +69,8 @@ export interface TrainerLaunchInfo {
   keep_open?: boolean
   /** A run the trainer started itself from its end card (R), also sent as `trainer:run-started`: the launch it repeats. */
   repeat_of?: number
+  /** `rerun_this_death` only: the angle pack it played. */
+  angle_pack?: Record<string, unknown>
 }
 
 /** `trainer:next-drill`: the player pressed N on the trainer's end card; the app launches the next drill. */
@@ -1737,6 +1739,8 @@ declare global {
         maps: () => Promise<import('../electron/main/ipc/map-insights-ipc').MapsPlayedResult>
         /** Shooting, movement and utility from parsed replays; `matchId` = one match only. */
         replayStats: (q: import('../electron/main/ipc/replay-stats-ipc').ReplayStatsQuery) => Promise<import('../electron/main/ipc/replay-stats-ipc').ReplayStatsResult>
+        /** "Rerun this death": the rerun spec of one of your own replay deaths. */
+        rerun?: (duelId: number) => Promise<import('../electron/main/ipc/map-insights-ipc').RerunSpecResult>
       }
       progress: {
         /** Most recurring habits from the knowledge bank; null when unavailable. */

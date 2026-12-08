@@ -22,6 +22,8 @@ export interface TrainerLaunchRequest {
    * only to a trainer that stays open between runs.
    */
   next_scenario?: string
+  /** `rerun_this_death` only: the angle pack from src/lib/rerun-pack.ts. */
+  angle_pack?: Record<string, unknown>
 }
 
 /**
@@ -57,6 +59,9 @@ export function trainerLaunchConfig(req: TrainerLaunchRequest): LaunchConfig {
   if (typeof req.user_drill_id === 'number' && Number.isInteger(req.user_drill_id) && req.user_drill_id > 0) {
     config.user_drill_id = req.user_drill_id
   }
+  if (req.scenario === 'rerun_this_death' && req.angle_pack && typeof req.angle_pack === 'object') {
+    config.angle_pack = JSON.parse(JSON.stringify(req.angle_pack)) as Record<string, unknown>
+  }
   return config
 }
 
@@ -89,6 +94,7 @@ export function launchConfigFromInfo(info: unknown): LaunchConfig | null {
     difficulty: typeof i.difficulty === 'string' ? i.difficulty : 'medium',
     context: i.context as Record<string, unknown> | undefined,
     user_drill_id: i.user_drill_id,
+    ...(i.angle_pack ? { angle_pack: i.angle_pack } : {}),
     ...(i.distances_m !== undefined ? { distances_m: [...i.distances_m] as [number, number] } : {}),
   })
 }
