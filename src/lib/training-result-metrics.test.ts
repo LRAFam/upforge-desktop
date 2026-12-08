@@ -121,6 +121,13 @@ describe('scoring versions: a run is only compared with runs scored by the same 
     for (const scenario of ['flick', 'head_height', 'jiggle_peek']) expect(isComparableScoringRun(run(scenario, { scoring_version: 10 }))).toBe(false)
   })
 
+  it('keeps runs on one bot tier apart from other tiers and from runs without one (as the API)', () => {
+    const base = { game: 'valorant', movement: 'valorant_v1', run_speed_mps: 5.4 }
+    expect(trainingComparisonModel({ ...base, bot_tier: 'gold' })).toBe('game=valorant;movement=valorant_v1;run_speed_mps=5.4;bot_tier=gold')
+    expect(trainingComparisonModel({ ...base, bot_tier: 'emerald' })).toBe(trainingComparisonModel(base))
+    expect(trainingComparisonModel({ ...base, mode: 'test', bot_tier: 'iron' })).toBe('game=valorant;movement=valorant_v1;run_speed_mps=5.4;mode=test;bot_tier=iron')
+  })
+
   it('keeps Learn and Test runs apart from Practise runs (mode in the comparison model, as the API)', () => {
     expect(trainingComparisonModel({ game: 'valorant', mode: 'practise' })).toBe('game=valorant')
     expect(trainingComparisonModel({ game: 'valorant', mode: '3d' })).toBe('game=valorant')

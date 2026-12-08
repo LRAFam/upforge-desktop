@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick } from 'vue'
+import { botTierLabel } from '../lib/bot-tier'
 import { useLifetime } from '../composables/useLifetime'
 import { priorTrainingSessions, reactionMetricScore, isTrackingScenario, trainingComparisonRequest, resultCountCells, reactionMetricLabel, isTimeToHitMetric, accuracyMetricLabel, drillDetailCells, isConsistencyMeasured, drillMeasure, drillMeasureTrends, measureSparkPath } from '../lib/training-result-metrics'
 import { TRAINER_SCENARIOS, isBetaScenario, trainerScenarioDef, type TrainerUiGroup } from '../lib/trainer-scenarios'
@@ -53,6 +54,11 @@ const SCENARIO_META: Record<string, { label: string; color: string; accent: stri
 
 // ── Computed ─────────────────────────────────────────────────────────────────
 const result = computed(() => store.result!)
+/** " · Gold bots" when the run was played against a bot tier (src/lib/bot-tier.ts), else "". */
+const botTierText = computed(() => {
+  const label = botTierLabel(result.value?.metadata as Record<string, unknown> | undefined)
+  return label ? ` · ${label}` : ''
+})
 const isPB = computed(() => !!trainingComparisonRequest(result.value) && store.isPB)
 
 // Did this run reach the API, and what did it do to the assigned drill (attempt n of 3 / passed → next tier)?
@@ -438,7 +444,7 @@ onMounted(async () => {
           <section class="uf-rise uf-d3s">
             <span class="uf-label">Score trend</span>
             <p class="uf-t4" style="margin: 8px 0 12px">
-              {{ trainingComparisonRequest(result) ? `${result.metadata?.difficulty} · ${result.duration_seconds}s · Compared only with your runs on the same game, movement and settings.` : 'Older run without full settings. Saved, but not compared with current runs.' }}
+              {{ trainingComparisonRequest(result) ? `${result.metadata?.difficulty}${botTierText} · ${result.duration_seconds}s · Compared only with your runs on the same game, movement and settings${botTierText ? ', and bots' : ''}.` : 'Older run without full settings. Saved, but not compared with current runs.' }}
             </p>
             <p v-if="trendMessage" class="uf-t2" style="margin: 0">{{ trendMessage }}</p>
             <svg v-else-if="showTrendChart" :viewBox="`0 0 ${W} ${H}`" class="uf-tr-chart" role="img" :aria-label="`Score trend over ${chartScores.length} runs`">
@@ -630,7 +636,7 @@ onMounted(async () => {
       <div class="results-panel flex flex-col gap-5 p-5">
 
         <p class="text-[12px] text-white/50">
-          {{ trainingComparisonRequest(result) ? `${result.metadata?.difficulty} · ${result.duration_seconds}s · Compared only with your runs on the same game, movement and settings.` : 'Older run without full settings. Saved, but not compared with current runs.' }}
+          {{ trainingComparisonRequest(result) ? `${result.metadata?.difficulty}${botTierText} · ${result.duration_seconds}s · Compared only with your runs on the same game, movement and settings${botTierText ? ', and bots' : ''}.` : 'Older run without full settings. Saved, but not compared with current runs.' }}
         </p>
         <!-- Score trend chart -->
         <div>

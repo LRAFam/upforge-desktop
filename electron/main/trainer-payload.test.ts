@@ -38,6 +38,13 @@ describe('drillConfigFromRequest', () => {
     expect(cfg.mouse_settings?.dpi).toBe(800)
     expect(cfg.crosshair_settings?.color).toEqual([0.0, 1.0, 0.42])
   })
+  it('sends a known bot tier with its source, and never an unknown one', () => {
+    expect(drillConfigFromRequest({ scenario: 'hold_angle', bot_tier: 'gold', bot_tier_source: 'rank' }, settings))
+      .toMatchObject({ bot_tier: 'gold', bot_tier_source: 'rank' })
+    expect(drillConfigFromRequest({ scenario: 'hold_angle', bot_tier: 'radiant', bot_tier_source: 'player' }, settings).bot_tier_source).toBe('player')
+    const bad = drillConfigFromRequest({ scenario: 'hold_angle', bot_tier: 'emerald' }, settings)
+    expect('bot_tier' in bad || 'bot_tier_source' in bad).toBe(false)
+  })
   it('accepts the old `duration` key and drops a bad user_drill_id', () => {
     const cfg = drillConfigFromRequest({ scenario: 'flick', duration: 60, user_drill_id: 'x' }, settings)
     expect(cfg.duration_seconds).toBe(60)
