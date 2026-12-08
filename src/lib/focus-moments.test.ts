@@ -90,5 +90,8 @@ describe('focus moment wording', () => {
     expect(missingLine(h)).toBe('1 match has no round data, so it is not in this list.')
     expect(momentsHeading(habit, { ...h, count: 0, moments: [], matchesCounted: 1 })).toBe('No opening deaths over your last 1 match.')
     expect(momentsHeading(habitDef('traded_death_rate')!, { ...h, count: 1 })).toBe('Your 1 untraded death over your last 2 matches')
+    // Clutch rows are every clutch, won or lost: never "clutches won".
+    expect(momentsHeading(habitDef('clutch_win_rate')!, { ...h, count: 10 })).toBe('Your 10 clutches over your last 2 matches')
+    expect(momentsHeading(habitDef('clutch_win_rate')!, { ...h, count: 0, moments: [] })).toBe('No clutches over your last 2 matches.')
   })
 })

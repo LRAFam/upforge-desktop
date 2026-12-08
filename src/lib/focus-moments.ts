@@ -30,9 +30,11 @@ export function statsTarget(m: FocusMoment): RouteTarget | null {
 /** "Your 7 opening deaths over your last 10 matches" — the count is the listed rows, nothing estimated. */
 export function momentsHeading(habit: HabitDef, h: FocusMomentsHabit): string {
   const n = h.count ?? 0
-  const what = n === 1 ? habit.one : habit.many
+  // Pooled habits (clutches) list every event, won or lost, so name the event, not the outcome.
+  const unit = habit.pooled ?? habit
+  const what = n === 1 ? unit.one : unit.many
   const over = `over your last ${h.matchesCounted} ${h.matchesCounted === 1 ? 'match' : 'matches'}`
-  if (!n) return `No ${habit.many} ${over}.`
+  if (!n) return `No ${unit.many} ${over}.`
   return `Your ${n} ${what} ${over}`
 }
 
