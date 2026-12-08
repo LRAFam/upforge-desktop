@@ -9,6 +9,8 @@ import * as helpers from './your-map'
 import { parseMapInsights } from '../../../../electron/main/ipc/map-insights-ipc'
 import { ASCENT_INSIGHTS_BODY, EMPTY_INSIGHTS_BODY } from './__fixtures__/ascent-insights'
 
+let rematchOn = false
+
 // Compile the SFCs by hand, as the other component tests in this repo do (no Vite Vue plugin in vitest).
 function load(file: string, deps: Record<string, unknown>) {
   const { descriptor } = parse(readFileSync(new URL(file, import.meta.url), 'utf8'))
@@ -20,7 +22,10 @@ function load(file: string, deps: Record<string, unknown>) {
     require: (id: string) => {
       if (id === 'vue') return vue
       if (id.endsWith('/your-map')) return helpers
-      if (id.endsWith('/rerun-launch')) return { rerunDeath: async () => ({ ok: true }) }
+      if (id.endsWith('/rerun-launch')) {
+        return { rerunDeath: async () => ({ ok: true }), rematchPeeks: async () => ({ ok: true, deaths: 3 }),
+          canRematch: () => rematchOn, REMATCH_LABEL: 'Rematch the peeks that beat you' }
+      }
       if (deps[id]) return { default: deps[id] }
       throw new Error(`Unexpected import: ${id}`)
     },
@@ -110,5 +115,22 @@ describe('Rerun this death', () => {
     expect(picked).toContain('Round 7')
     const none = await render({ insights, focusDuelId: 999_999 })
     expect(none).not.toContain('data-testid="rerun-death"')
+  })
+
+  it('offers the rematch of the peeks that beat you only when the trainer can play it', async () => {
+    const insights = parseMapInsights(ASCENT_INSIGHTS_BODY)
+    rematchOn = false
+    expect(await render({ insights })).not.toContain('data-testid="rematch-peeks"')
+    rematchOn = true
+    try {
+      const html = await render({ insights })
+      expect(html).toContain('data-testid="rematch-peeks"')
+      expect(html).toContain('Rematch the peeks that beat you')
+      expect(html).toContain('The enemy moves the way it really did.')
+      expect(await render({ insights, compact: true })).not.toContain('data-testid="rematch-peeks"')
+      expect(await render({ insights: parseMapInsights(EMPTY_INSIGHTS_BODY) })).not.toContain('rematch-peeks')
+    } finally {
+      rematchOn = false
+    }
   })
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  COVER_DEPTH, CORNER_CLEARANCE_M, DEFAULT_REACTION_MS, normaliseDeg, parseRerunSpec, rerunLabel, rerunPackFromSpec, type RerunSpec,
+  COVER_DEPTH, CORNER_CLEARANCE_M, DEFAULT_REACTION_MS, MAX_PATH_MS, MAX_PATH_POINTS, REMATCH_MAX, REMATCH_TRIES, fitRealPath,
+  normaliseDeg, parseRerunSpec, rematchPackFromSpecs, rerunLabel, rerunPackFromSpec, type RerunSpec,
 } from './rerun-pack'
 
 /** Made-up spec in the contract's shape (no real match or player). */
@@ -192,5 +193,106 @@ describe('the real rerun spec (ids replaced)', () => {
     expect(pack.rerun).toMatchObject({ peek_style: 'swing', enemy_reaction_ms: 351, weapon: 'Vandal', reps: 10 })
     expect(pack.rerun.summary).toContain('42° to your left')
     expect(JSON.stringify(pack)).not.toContain('fixture-match')
+  })
+})
+
+// ── Real enemy path (spec schema 2) and the rematch session ────────────────────────────────────────
+
+/** Made-up path: 12 m ahead, behind cover 7 m to the right, swings to 3 m right in the last 600 ms before contact. */
+const swingRows = (): [number, number, number, number][] => {
+  const rows: [number, number, number, number][] = []
+  for (let t = -1500; t <= 500; t += 125) rows.push([t, 12, 7 + (3 - 7) * Math.min(1, Math.max(0, (t + 600) / 600)), 0])
+  return rows
+}
+const pathSpec = (rows = swingRows(), over: Partial<RerunSpec> = {}) =>
+  spec({ schema: 2, distance_m: 12.4, angle_off_deg: 14, enemy_path: rows, ...over })
+
+describe('real enemy path', () => {
+  it('parses a path and refuses a broken one', () => {
+    expect(parseRerunSpec({ ...SPEC_BODY, schema: 2, enemy_path: swingRows() })?.enemy_path).toHaveLength(17)
+    expect(parseRerunSpec({ ...SPEC_BODY, enemy_path: [[0, 1, 2]] })?.enemy_path).toBeNull()
+    expect(parseRerunSpec({ ...SPEC_BODY, enemy_path: [[0, 1, 2, 0], [0, 1, 2, 0]] })?.enemy_path).toBeNull()   // time must go up
+    expect(parseRerunSpec(SPEC_BODY)?.enemy_path).toBeNull()                                                     // schema 1
+  })
+
+  it('places the wall so the path starts hidden and the enemy fights from where it really was', () => {
+    const fit = fitRealPath(pathSpec())!
+    expect(fit).not.toBeNull()
+    expect(fit.enemy).toEqual([3, 0, -12])                      // 12 m ahead, 3 m right at first contact
+    expect(fit.n[0]).toBeGreaterThan(0.9)                       // it came from the right
+    expect(fit.keys[0][0]).toBe(0)
+    // Starts at the last row still behind the corner (−125 ms, 3.8 m right: the corner hides it until it is almost
+    // where it fought), then moves at its real speed, to the kill.
+    expect(fit.keys[0].slice(1)).toEqual([3.833, 0, -12])
+    expect(fit.keys[fit.keys.length - 1]).toEqual([625, 3, 0, -12])
+    const pack = rerunPackFromSpec(pathSpec())
+    expect(pack.rerun.enemy_path).toEqual(fit.keys)
+    expect(pack.rerun.enemy_from).toEqual([3.833, 0, -12])
+    expect(pack.angles[0].enemy).toEqual([3, 0, -12])
+    expect(pack.angles[0].cover_dir).toEqual(fit.n)
+    // The start's sight line crosses the wall's depth on the wall, past the corner.
+    const a = pack.angles[0]
+    const depth = COVER_DEPTH * 12.369
+    for (const p of [[3.833, 0, -12]] as V[]) {
+      expect(lateralAtDepth(p, a.enemy as V, 'right', depth)).toBeGreaterThan(CORNER_CLEARANCE_M * COVER_DEPTH)
+      expect(lateralAtDepth(p, a.enemy as V, 'right', depth)).toBeLessThan(CORNER_CLEARANCE_M * COVER_DEPTH + a.cover_length_m)
+    }
+  })
+
+  it('follows the side the enemy really came from, not the default', () => {
+    const rows = swingRows().map(([t, f, r, u]) => [t, f, -r, u] as [number, number, number, number])
+    const fit = fitRealPath(pathSpec(rows, { angle_off_deg: -14 }))!
+    expect(fit.enemy).toEqual([-3, 0, -12])
+    expect(fit.n[0]).toBeLessThan(-0.9)
+  })
+
+  it('keeps a jiggle after the first time it came out', () => {
+    const rows: [number, number, number, number][] = []
+    const r = (t: number) => (t < -1000 ? 6.5 : t < -625 ? 3 : t < -250 ? 6.5 : 3)
+    for (let t = -1500; t <= 500; t += 125) rows.push([t, 15, r(t), 0])
+    const fit = fitRealPath(pathSpec(rows, { distance_m: 15.3 }))!
+    const xs = fit.keys.map(k => k[1])
+    expect(xs[0]).toBe(6.5)
+    expect(xs).toContain(3)
+    expect(xs.indexOf(6.5, xs.indexOf(3))).toBeGreaterThan(0)   // out, back behind the wall, out again
+  })
+
+  it('falls back to the straight swing when the path cannot be played fairly', () => {
+    const standing = swingRows().map(([t]) => [t, 12, 3, 0] as [number, number, number, number])
+    expect(fitRealPath(pathSpec(standing))).toBeNull()                                         // never moved across: not a peek
+    const far = swingRows().map(([t, f, r, u]) => [t, f * 4, r, u] as [number, number, number, number])
+    expect(fitRealPath(pathSpec(far))).toBeNull()                                               // 48 m: past the trainer's range
+    // only ever in the open: in front of where any wall could stand, then straight on the line to you
+    const inOpen = swingRows().map(([t]) => (t === -1500 ? [t, 4, 3.6, 0] : [t, 12, 3, 0]) as [number, number, number, number])
+    expect(fitRealPath(pathSpec(inOpen))).toBeNull()
+    expect(fitRealPath(pathSpec(swingRows(), { peek: { style: 'hold', visible_ms_before_kill: 900, enemy_speed: 0 } }))).toBeNull()
+    expect(fitRealPath(spec())).toBeNull()                                                      // schema 1: no path
+    const pack = rerunPackFromSpec(pathSpec(standing))
+    expect(pack.rerun.enemy_path).toBeUndefined()
+    expect(pack).toEqual(rerunPackFromSpec({ ...pathSpec(standing), enemy_path: null }))
+  })
+
+  it('keeps every path point inside the trainer pack limits', () => {
+    const pack = rerunPackFromSpec(pathSpec())
+    const path = pack.rerun.enemy_path!
+    expect(path.length).toBeLessThanOrEqual(MAX_PATH_POINTS)
+    expect(path[path.length - 1][0]).toBeLessThanOrEqual(MAX_PATH_MS)
+    expect(path.every(p => Math.hypot(p[1], p[3]) < 45)).toBe(true)
+    expect(pack.rerun.peek_ms).toBeGreaterThanOrEqual(100)
+  })
+})
+
+describe('rematchPackFromSpecs', () => {
+  it('one session pack: the first death at the top level, every death in moments, 3 tries each', () => {
+    const specs = [pathSpec(swingRows(), { duel_id: 11 }), pathSpec(swingRows(), { duel_id: 12 }), spec({ duel_id: 13 })]
+    const pack = rematchPackFromSpecs(specs)!
+    expect(pack.id).toBe('rematch_11_12_13')
+    expect(pack.label).toBe('Rematch · 3 deaths')
+    expect(pack.moments.map(m => m.id)).toEqual(['rerun_11', 'rerun_12', 'rerun_13'])
+    expect(pack.moments.every(m => m.rerun.reps === REMATCH_TRIES)).toBe(true)
+    expect(pack.angles).toEqual(pack.moments[0].angles)          // an older trainer plays the first death
+    expect(pack.moments[2].rerun.enemy_path).toBeUndefined()      // no path: that death plays the straight swing
+    expect(rematchPackFromSpecs([])).toBeNull()
+    expect(rematchPackFromSpecs(Array.from({ length: 8 }, (_, i) => pathSpec(swingRows(), { duel_id: i + 1 })))!.moments).toHaveLength(REMATCH_MAX)
   })
 })
