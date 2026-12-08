@@ -15,6 +15,7 @@ import { AuthManager } from '../auth-manager'
 import type { MatchRecorder } from '../match-recorder'
 import { GameDetector } from '../game-detector'
 import { SettingsManager } from '../settings-manager'
+import { defaultScanRoots, scanGameSettings } from '../game-settings-scan'
 import type { OBSRecorder } from '../obs-recorder'
 import { buildRecorderConfig } from '../obs-output-settings'
 import { hasProAccess } from '../subscription'
@@ -222,6 +223,9 @@ export function setupAppHandlers(
       recordingPathWarning: recordingSavePathProblem(settings.savePath, getActiveUserId()),
     }
   })
+
+  // Settings › Trainer › Import from your game: reads the player's own settings files, read-only, parsed numbers only.
+  ipcMain.handle('settings:scan-game-imports', async () => scanGameSettings(await defaultScanRoots()))
 
   ipcMain.handle('settings:save', (_e, partial: Record<string, unknown>) => {
     const prev = settingsManager.get()
