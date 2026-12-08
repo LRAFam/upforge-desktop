@@ -14,6 +14,8 @@ export interface GuidedSessionState {
   stepIndex: number
   plan: SessionStep[]
   results: Array<SessionResult & { scenario: TrainerScenarioKey }>
+  /** A coach-sent warm-up playlist: marked done on the API when its last drill finishes. */
+  playlistAssignmentId?: number
 }
 
 interface RecentRun {
