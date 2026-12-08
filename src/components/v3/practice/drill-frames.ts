@@ -112,6 +112,7 @@ export const DRILL_FRAME_TARGET: Record<string, readonly [number, number] | null
   switching: [0.738, 0.5445],
   tracking: [0.5083, 0.343],
   trade_window: null,
+  stay_tradable: null,
 }
 
 export interface DrillFrame {

@@ -36,7 +36,7 @@ const NEXT_DRILL_REUSE_MS = 10_000
 export type TrainerScenario =
   | 'flick' | 'tracking' | 'microadjust' | 'switching' | 'duel'
   | 'gridshot' | 'sixshot' | 'microflick' | 'strafe_track' | 'strafe_aim' | 'head_height' | 'angle_clearing' | 'distance_switching'
-  | 'hold_angle' | 'jiggle_peek' | 'trade_window' | 'clear_site'
+  | 'hold_angle' | 'jiggle_peek' | 'trade_window' | 'stay_tradable' | 'clear_site'
   | 'flash_swing' | 'operator_hold' | 'defuse_decision' | 'retake_crossfire' | 'angle_route'
   | 'spray_control'
   | 'rerun_this_death'

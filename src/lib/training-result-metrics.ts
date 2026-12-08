@@ -47,7 +47,7 @@ export const VERSION_9_SCENARIOS: ReadonlySet<string> = new Set(['defuse_decisio
 /** Drills with version-10 rules (mirrors API TrainingComparison::VERSION_10_SCENARIOS), from trainer 1.20.0. Each 10
  * is compared only with itself. */
 export const VERSION_10_SCENARIOS: ReadonlySet<string> = new Set(['hold_angle', 'flash_swing', 'operator_hold', 'trade_window',
-  'defuse_decision', 'duel', 'strafe_aim', 'angle_route', 'spray_control'])
+  'defuse_decision', 'duel', 'strafe_aim', 'angle_route', 'spray_control', 'stay_tradable'])
 
 /**
  * Gridshot and Sixshot time to hit (and consistency), Tracking's turns below 360 fps, Strafe Aim's lane-edge
@@ -339,7 +339,7 @@ const REACTION_LABEL_SCENARIOS: ReadonlySet<string> = new Set(['flash_swing', 'o
  */
 export function reactionMetricLabel(scenario: string): string {
   if (scenario === 'jiggle_peek') return 'Exposure'
-  if (scenario === 'trade_window') return 'Trade time'
+  if (scenario === 'trade_window' || scenario === 'stay_tradable') return 'Trade time'
   if (REACTION_LABEL_SCENARIOS.has(scenario)) return 'Reaction'
   return 'Time to hit'
 }
@@ -396,7 +396,7 @@ export function isConsistencyMeasured(run: ConsistencyRun): boolean {
 
 /** What a drill's consistency is timed over ("At least two … are needed"). */
 export function consistencyTimingsLabel(scenario: string): string {
-  if (scenario === 'trade_window') return 'trades'
+  if (scenario === 'trade_window' || scenario === 'stay_tradable') return 'trades'
   if (scenario === 'defuse_decision') return 'lurker kills'
   return 'successful hits'
 }
@@ -454,6 +454,15 @@ export function drillDetailCells(run: { scenario: string; metadata?: Record<stri
       count('Too late', m.too_late)
       count('Lost duel', m.lost_duel)
       fixed('Spacing', m.mean_spacing_m, ' m')
+      break
+    case 'stay_tradable':
+      ratio('Covered', m.covered)
+      ratio('Traded', m.traded)
+      ratio('Opening kills', m.opening_kills)
+      count('Untraded', m.untraded)
+      count('Too slow', m.too_slow)
+      fixed('Teammate', m.mean_teammate_m, ' m')
+      fixed('Trade time', m.mean_cover_ms, 'ms', 0)
       break
     case 'clear_site':
       ratio('Angles cleared', m.cleared, countOf(m.angles))
