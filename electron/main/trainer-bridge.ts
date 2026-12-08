@@ -20,6 +20,7 @@ import log from 'electron-log'
 import type { AuthManager } from './auth-manager'
 import { withLaunchGame } from './trainer-payload'
 import type { TrainerTargetPalette } from '../../src/lib/trainer-display'
+import { isBotTier, type BotTier, type BotTierSource } from '../../src/lib/bot-tier'
 
 /** Legacy fixed port (trainer builds before the per-launch port). Not used for new launches. */
 export const LEGACY_TRAINER_PORT = 7891
@@ -68,6 +69,9 @@ export interface DrillConfig {
   keep_open?: boolean
   /** The drill the end card offers next (a guided session's next step). Sent only with `keep_open`. */
   next_scenario?: TrainerScenario
+  /** Bot tier, Iron to Radiant (src/lib/bot-tier.ts): from the player's rank, or their own pick in the trainer. */
+  bot_tier?: BotTier
+  bot_tier_source?: BotTierSource
   context?: {
     weakness?: string
     score?: number
@@ -171,7 +175,7 @@ const ABORT_REASONS = new Set(['user_exit', 'unknown_scenario', 'invalid_config'
 
 /** Parse one line from Godot: lifecycle event, session result, or garbage. */
 export function parseTrainerLine(line: string):
-  | { kind: 'event'; event: string; reason: string; scenario: string | null; message?: string; next?: string }
+  | { kind: 'event'; event: string; reason: string; scenario: string | null; message?: string; next?: string; bot_tier?: string }
   | { kind: 'result'; result: SessionResult }
   | null {
   let parsed: unknown
@@ -186,6 +190,7 @@ export function parseTrainerLine(line: string):
       scenario: typeof obj.scenario === 'string' ? obj.scenario : null,
       ...(typeof obj.message === 'string' ? { message: obj.message } : {}),
       ...(typeof obj.next === 'string' ? { next: obj.next } : {}),
+      ...(typeof obj.bot_tier === 'string' ? { bot_tier: obj.bot_tier } : {}),
     }
   }
   return { kind: 'result', result: obj as unknown as SessionResult }
@@ -322,6 +327,7 @@ export class TrainerBridge {
   private _onResultCallback?: (result: SessionResult, launch: TrainerLaunchInfo | null) => void
   private _onEndedCallback?: (ended: TrainerSessionEnded) => void
   private _onRunStartedCallback?: (launch: TrainerLaunchInfo) => void
+  private _onBotTierChangedCallback?: (tier: BotTier) => void
 
   constructor(getMainWindow: () => BrowserWindow | null, authManager?: AuthManager, opts: TrainerBridgeOptions = {}) {
     this._mainWindow = getMainWindow
@@ -340,6 +346,11 @@ export class TrainerBridge {
   /** A run the trainer started itself from its end card (R): a new launch with the same drill (`repeat_of` set). */
   setRunStartedCallback(cb: (launch: TrainerLaunchInfo) => void): void {
     this._onRunStartedCallback = cb
+  }
+
+  /** ← → on the trainer's start or end card picked another bot tier (the next launches keep it this session). */
+  setBotTierChangedCallback(cb: (tier: BotTier) => void): void {
+    this._onBotTierChangedCallback = cb
   }
 
   setAuthManager(authManager: AuthManager): void {
@@ -566,6 +577,10 @@ export class TrainerBridge {
           this._onNextDrillAsked(state, msg.scenario, msg.next ?? null)
         } else if (msg.event === 'back_to_app') {
           this._showMainWindow()
+        } else if (msg.event === 'bot_tier_changed' && isBotTier(msg.bot_tier)) {
+          // A run the trainer starts again (R) plays the new tier: keep the launch's config in step with it.
+          state.config = { ...state.config, bot_tier: msg.bot_tier, bot_tier_source: 'player' }
+          this._onBotTierChangedCallback?.(msg.bot_tier)
         }
         continue
       }

@@ -7,6 +7,7 @@ import SettingsToggle from './SettingsToggle.vue'
 import CrosshairSettingsPanel from '../CrosshairSettingsPanel.vue'
 import { uiV3 } from '../../lib/ui-v3'
 import CrosshairEditorV3 from '../v3/settings/CrosshairEditorV3.vue'
+import GameSettingsImportV3 from '../v3/settings/GameSettingsImportV3.vue'
 import { shortcutKeyParts } from '../v3/settings/settings-display'
 import { clampTrainerMouseInput } from '../../lib/trainer-mouse-limits'
 import { TRAINER_GAMES, TRAINER_GAME_LABELS } from '../../lib/trainer-games'
@@ -55,6 +56,7 @@ const HOTKEY_ROWS = [
 <template>
   <div v-if="uiV3" class="uf-set-pane">
     <SettingsSection title="Mouse &amp; trainer" hint="Match the aim trainer to how your mouse feels in game">
+      <GameSettingsImportV3 :can-scan="isWindows" />
       <SettingsRow label="Game" hint="The trainer copies this game's sensitivity scale. Sensitivity and FOV are kept for each game.">
         <select :value="settings.trainerMouse.game" aria-label="Game" class="uf-select is-inline" @change="selectTrainerGame(($event.target as HTMLSelectElement).value)">
           <option v-for="game in TRAINER_GAMES" :key="game" :value="game">{{ TRAINER_GAME_LABELS[game] }}</option>

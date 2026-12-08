@@ -10,6 +10,7 @@ import { crosshairSettingsToGodot, targetPaletteToGodot, trainerMouseToGodot } f
 import { TRAINER_VERSION, TRAINER_PERSONAL_DISTANCE_CAPABILITY } from './trainer-version'
 import { LAUNCHABLE_SCENARIO_KEYS, RERUN_SCENARIO_KEY, RERUN_UPDATE_MESSAGE, trainerHasScenario } from '../../src/lib/trainer-scenarios'
 import { trainerStaysOpen } from '../../src/lib/trainer-display'
+import { isBotTier } from '../../src/lib/bot-tier'
 
 /** Which app and bundled trainer produced a run (stored in metadata so support can tell builds apart). */
 export interface RunVersions {
@@ -96,6 +97,11 @@ export function drillConfigFromRequest(
   const keepOpen = opts.keepOpen === true && trainerStaysOpen(trainerVersion)
   const next = keepOpen && typeof req.next_scenario === 'string' && (LAUNCHABLE_SCENARIO_KEYS as readonly string[]).includes(req.next_scenario)
     ? req.next_scenario as DrillConfig['scenario'] : undefined
+  // Bot tier (src/lib/bot-tier.ts): a trainer without tiers ignores the keys; an unknown tier is never sent (the trainer
+  // would refuse the launch).
+  const botTier = isBotTier(req.bot_tier)
+    ? { bot_tier: req.bot_tier, bot_tier_source: req.bot_tier_source === 'player' ? 'player' as const : 'rank' as const }
+    : {}
   return {
     scenario: String(req.scenario ?? 'flick') as DrillConfig['scenario'],
     duration_seconds: duration,
@@ -107,6 +113,7 @@ export function drillConfigFromRequest(
     ...(req.lesson === true ? { lesson: true } : {}),
     ...(keepOpen ? { keep_open: true } : {}),
     ...(next ? { next_scenario: next } : {}),
+    ...botTier,
     ...targetPaletteToGodot(settings.trainerMouse, trainerVersion),
     ...distanceConfig,
     mouse_settings: mouseSettings,

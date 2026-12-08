@@ -1,0 +1,8 @@
+"config"
+{
+	"convars"
+	{
+		"sensitivity"		"0.800000"
+		"zoom_sensitivity_ratio"		"1.000000"
+	}
+}

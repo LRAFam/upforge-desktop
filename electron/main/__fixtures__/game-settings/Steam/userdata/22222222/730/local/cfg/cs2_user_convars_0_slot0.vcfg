@@ -1,0 +1,8 @@
+"config"
+{
+	"convars"
+	{
+		"m_yaw"		"0.022000"
+		"sensitivity"		"2.500000"
+	}
+}

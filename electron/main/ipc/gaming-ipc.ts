@@ -21,6 +21,7 @@ import { PerformanceManager } from '../performance-manager'
 import { TrainerBridge, trainerLaunchErrorMessage } from '../trainer-bridge'
 import { buildTrainingSessionPayload, correlationInsightsFrom, drillConfigFromRequest, drillReadConfig } from '../trainer-payload'
 import { trainerSpawnOptions } from '../trainer-settings'
+import { BotTierRanks } from '../bot-tier-ranks'
 import { sendOverlayData } from '../overlay-window'
 import { APP_VERSION } from '../app-version'
 import { TRAINER_VERSION } from '../trainer-version'
@@ -251,6 +252,16 @@ export function setupGamingHandlers(
     return trainerQueue.retryUnsaved()
   })
 
+  // Bot tier by rank (src/lib/bot-tier.ts): Valorant rank or CS2 Premier rating, or the player's own pick this session.
+  const botTierRanks = new BotTierRanks({
+    userId: () => auth.getUser()?.id ?? null,
+    fetchRanks: async () => {
+      const [profile, cs2] = await Promise.all([auth.fetchProfile(), auth.fetchCs2Profile()])
+      return { valorantRank: profile?.latest_stats?.current_rank ?? null, cs2PremierRating: cs2?.valve_stats?.premier_rating ?? null }
+    },
+  })
+  trainerBridge?.setBotTierChangedCallback((tier) => botTierRanks.setPlayerPick(tier))
+
   // A drill that ends without a result must clear the overlay's "in progress" card.
   trainerBridge?.setEndedCallback((ended) => {
     if (ended.reason !== 'completed') sendOverlayData('overlay:trainer-ended', ended)
@@ -261,7 +272,9 @@ export function setupGamingHandlers(
     if (!trainerBridge) return { ok: false, error: 'Trainer not available' }
     try {
       const saved = settingsManager.get()
-      const enrichedConfig = drillConfigFromRequest(config ?? {}, saved, TRAINER_VERSION, { keepOpen: opts.keepOpen !== false })
+      const request = config ?? {}
+      const tier = request.bot_tier === undefined ? await botTierRanks.forLaunch(saved.trainerMouse?.game) : {}
+      const enrichedConfig = drillConfigFromRequest({ ...request, ...tier }, saved, TRAINER_VERSION, { keepOpen: opts.keepOpen !== false })
       const ownerAtLaunch = auth.getUser()?.id ?? null
       const milestoneLaunchId = randomUUID()
       // Before the await: a game-started during the launch must already see it.
