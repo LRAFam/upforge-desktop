@@ -50,7 +50,7 @@ describe('match page layout', () => {
     const summary = page.indexOf('class="uf-mp-summary"')
     const body = page.indexOf('<VodReviewBody')
     expect(summary).toBeGreaterThan(-1)
-    for (const part of ['<MatchRoundsStripV3', '<MatchStatsDrawerV3', '<EnemyHabitsV3', '<RoundReviewV3', '<ReplayViewerV3']) {
+    for (const part of ['<MatchRoundsStripV3', '<MatchStatsDrawerV3', '<EnemyHabitsV3', '<EnemyPeeksV3', '<RoundReviewV3', '<ReplayViewerV3']) {
       const at = page.indexOf(part)
       expect(at, part).toBeGreaterThan(summary)
       expect(at, part).toBeLessThan(body)

@@ -27,6 +27,7 @@ import RoundReviewV3 from '../../components/v3/matchpage/RoundReviewV3.vue'
 import ReplayViewerV3 from '../../components/v3/matchpage/ReplayViewerV3.vue'
 import WhereLookingV3 from '../../components/v3/matchpage/WhereLookingV3.vue'
 import ReplayStatsMatchV3 from '../../components/v3/matchpage/ReplayStatsMatchV3.vue'
+import EnemyPeeksV3 from '../../components/v3/matchpage/EnemyPeeksV3.vue'
 import MatchRoundsStripV3 from '../../components/v3/matchpage/MatchRoundsStripV3.vue'
 import { initialSummaryOpen, saveSummaryOpen, summaryContents } from '../../components/v3/matchpage/match-summary-panel'
 import { markAnalysisSeen } from '../../composables/useReadyAnalyses'
@@ -141,6 +142,11 @@ async function skipTo(target: 'video' | 'rounds' | 'notes') {
 // Header facts before the timeline lands: the clicked row, or the last visit to this match.
 const routeKey = computed(() => matchRouteKey(route.query))
 const summary = computed(() => recallMatchSummary(routeKey.value))
+/** Riot match id for Valorant matches (the per-match insight blocks key on it). */
+const valorantMatchId = computed(() => {
+  const t = timeline.value as unknown as { game?: string; matchId?: string | null } | null
+  return t?.game === 'valorant' ? t.matchId ?? null : null
+})
 watch(timeline, t => { if (t) rememberMatchSummary(routeKey.value, summaryFromTimeline(t)) })
 
 // Roster flow: which analysis this page shows, for "Send to coach".
@@ -206,6 +212,8 @@ const coachMatchLabel = computed(() => {
           <WhereLookingV3 data-summary="where you were looking" />
           <!-- First bullet, running near enemies this match, from the replay (renders nothing without data). -->
           <ReplayStatsMatchV3 data-summary="shooting and movement" />
+          <!-- What the other team kept doing: repeat first peeks by enemy agent, from the replay (renders nothing without lines). -->
+          <EnemyPeeksV3 :match-id="valorantMatchId" data-summary="what the other team kept doing" />
           <!-- 2D round viewer from the match replay (only when the app uploaded and the server parsed it). -->
           <ReplayViewerV3 data-summary="2D replay" />
         </template>

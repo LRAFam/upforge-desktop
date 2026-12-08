@@ -23,6 +23,7 @@ import { setupRoundReviewHandlers } from './ipc/round-review-ipc'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
 import { setupReplayStatsHandlers } from './ipc/replay-stats-ipc'
+import { setupEnemyPeeksHandlers } from './ipc/enemy-peeks-ipc'
 import { setupMarketplaceHandlers } from './ipc/marketplace-ipc'
 import { setupOverstepIntegration } from './overstep-integration'
 import { initProductActivity, trackProductActivity } from './product-activity'
@@ -579,6 +580,8 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     setupMapInsightsHandlers(ipcMain, mainProcess.authManager)
     // Shooting, movement and utility (Valorant): numbers from the player's own parsed replays (read-only)
     setupReplayStatsHandlers(ipcMain, mainProcess.authManager)
+    // What the other team kept doing (Valorant, one match): repeat first peeks by enemy agent (read-only)
+    setupEnemyPeeksHandlers(ipcMain, mainProcess.authManager)
     setupCoachFlowLiveHandlers(ipcMain, mainProcess.authManager, (event) => {
       const url = event.senderFrame?.url
       return !!url && isTrustedRendererUrl(url)
