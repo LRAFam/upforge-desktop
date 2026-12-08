@@ -48,6 +48,7 @@ function renderResult(uiV3: boolean, metadata: Record<string, unknown>, scenario
       if (id.endsWith('/practice-session-v3')) return session
       if (id.endsWith('/ui-v3')) return { uiV3 }
       if (id.endsWith('/training-icons')) return { scenarioIconUrl: () => '' }
+      if (id.endsWith('/bot-tier')) return { botTierLabel: () => null }
       if (id.endsWith('.webp')) return { default: '' }
       if (id.endsWith('/TrainerPlacementDirection.vue')) return { default: Direction }
       if (id.endsWith('.vue')) return { default: stub }

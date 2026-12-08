@@ -72,6 +72,10 @@ const until = async (fn: () => boolean, ms = 2000) => {
 }
 
 describe('parseTrainerLine', () => {
+  it('reads the tier of a bot_tier_changed event', () => {
+    expect(parseTrainerLine('{"event":"bot_tier_changed","scenario":"hold_angle","bot_tier":"gold"}'))
+      .toEqual({ kind: 'event', event: 'bot_tier_changed', reason: 'error', scenario: 'hold_angle', bot_tier: 'gold' })
+  })
   it('separates lifecycle events from results', () => {
     expect(parseTrainerLine('{"event":"aborted","reason":"user_exit","scenario":"flick"}')).toEqual({ kind: 'event', event: 'aborted', reason: 'user_exit', scenario: 'flick' })
     expect(parseTrainerLine('{"scenario":"flick","score":50}')).toMatchObject({ kind: 'result' })

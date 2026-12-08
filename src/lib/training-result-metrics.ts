@@ -1,5 +1,6 @@
 import { isPersonalDistancePair, PERSONAL_DISTANCE_LAYOUT, PERSONAL_DISTANCE_SCENARIOS } from './personal-training-distance'
 import trainerPin from '../../trainer-version.json'
+import { isBotTier } from './bot-tier'
 
 export interface ComparableTrainingRun {
   scenario: string
@@ -178,6 +179,8 @@ export function trainingComparisonModel(metadata: Record<string, unknown> | null
   // A Learn or Test run (Head Height, Angle Clearing, Angle Route) is never compared with Practise runs: Test has a
   // held-out layout and order, Learn does not count. Other drills send mode "3d". Mirrors the API's model().
   if (metadata?.mode === 'learn' || metadata?.mode === 'test') parts.push(`mode=${metadata.mode}`)
+  // A run against one bot tier (Iron … Radiant) is only compared with runs against that tier. Mirrors the API's model().
+  if (isBotTier(metadata?.bot_tier)) parts.push(`bot_tier=${metadata.bot_tier}`)
   if (metadata?.layout === PERSONAL_DISTANCE_LAYOUT || metadata?.distances_m !== undefined) {
     if (game !== 'valorant' || metadata.layout !== PERSONAL_DISTANCE_LAYOUT || !isPersonalDistancePair(metadata.distances_m)) return null
     parts.push(`layout=${PERSONAL_DISTANCE_LAYOUT}`, `distances_m=${metadata.distances_m.join(',')}`)
