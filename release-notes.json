@@ -3,7 +3,7 @@
     "version": "3.4.56",
     "date": "2026-12-08",
     "kind": "minor",
-    "summary": "Bots now play at your rank, Iron to Radiant (change it with ← → in the trainer), and Settings › Trainer can find your Valorant, CS2 and Deadlock sensitivity and crosshair for you."
+    "summary": "Bots now play at your rank, Iron to Radiant, and Settings › Trainer can find your game sensitivity and crosshair for you."
   },
   {
     "version": "3.4.55",
