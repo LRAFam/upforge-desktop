@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INBOX_LIMIT, groupInbox, inboxAge, inboxTarget, toInboxSnapshot } from './notification-inbox'
+import { INBOX_LIMIT, groupInbox, inboxAge, inboxTarget, splitInbox, toInboxSnapshot } from './notification-inbox'
 
 describe('toInboxSnapshot', () => {
   it('keeps valid rows, uses the API unread count and drops junk', () => {
@@ -144,5 +144,29 @@ describe('expired coach request (review_request_expired)', () => {
 
   it('falls back to Coaches without a match id', () => {
     expect(inboxTarget({ type: 'review_request_expired', data: {} })).toEqual({ kind: 'app', path: '/rosters' })
+  })
+})
+
+describe('quiet list (badges, rank changes)', () => {
+  it('reads quiet from the API, falls back to the quiet types, and leaves quiet rows out of the own count', () => {
+    const snap = toInboxSnapshot({ notifications: [
+      { id: 4, type: 'focus_checked', title: 'Opening deaths: on target this match', message: 'm', read: false, quiet: false, data: { game: 'valorant', metric: 'opening_death_rate' } },
+      { id: 3, type: 'badge_awarded', title: 'Badge', message: 'm', read: false },
+      { id: 2, type: 'rank_up', title: 'Rank', message: 'm', read: false, quiet: false },
+      { id: 1, type: 'review_completed', title: 'Coach replied', message: 'm', read: false, quiet: 0 },
+    ] }, 0)
+    expect(snap.items.map(i => i.quiet)).toEqual([false, true, false, false])
+    expect(snap.unreadCount).toBe(3)
+    const { loud, quiet } = splitInbox(groupInbox(snap.items))
+    expect(loud.map(g => g.item.id)).toEqual([4, 2, 1])
+    expect(quiet.map(g => g.item.id)).toEqual([3])
+  })
+
+  it('rolls the per-match focus line and the result for one habit into one row', () => {
+    const row = (id: number, type: string) => ({ id, type, title: type, message: 'm', read: false, createdAt: null,
+      data: { game: 'valorant', metric: 'traded_death_rate' } })
+    const groups = groupInbox([row(3, 'focus_achieved'), row(2, 'focus_checked'), row(1, 'focus_checked')])
+    expect(groups).toHaveLength(1)
+    expect(groups[0]).toMatchObject({ count: 3, ids: [3, 2, 1], quiet: false })
   })
 })
