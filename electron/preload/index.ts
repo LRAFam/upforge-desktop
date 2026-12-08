@@ -461,6 +461,8 @@ const api = {
     map: (q: { map: string; side?: 'all' | 'attack' | 'defense'; days?: number; matchId?: string }) => ipcRenderer.invoke('insights:map', q),
     /** Maps the player has data on, with match counts (to pick a default). */
     maps: () => ipcRenderer.invoke('insights:maps'),
+    /** What the other team kept doing in one Valorant match (Riot match id). */
+    enemyHabits: (matchId: string) => ipcRenderer.invoke('insights:enemy-habits', matchId),
   },
   overlay: {
     toggle: () => ipcRenderer.invoke('overlay:toggle'),

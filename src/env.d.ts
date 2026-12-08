@@ -1735,6 +1735,8 @@ declare global {
         map: (q: import('../electron/main/ipc/map-insights-ipc').MapInsightsQuery) => Promise<import('../electron/main/ipc/map-insights-ipc').MapInsightsResult>
         /** Maps the player has data on, with match counts. */
         maps: () => Promise<import('../electron/main/ipc/map-insights-ipc').MapsPlayedResult>
+        /** What the other team kept doing in one match (Riot match id); `peeks: null` = nothing to show. */
+        enemyHabits?: (matchId: string) => Promise<import('../electron/main/ipc/enemy-peeks-ipc').EnemyPeeksResult>
       }
       progress: {
         /** Most recurring habits from the knowledge bank; null when unavailable. */

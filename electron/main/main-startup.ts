@@ -22,6 +22,7 @@ import { setupReviewNotebookHandlers } from './ipc/review-notebook-ipc'
 import { setupRoundReviewHandlers } from './ipc/round-review-ipc'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
+import { setupEnemyPeeksHandlers } from './ipc/enemy-peeks-ipc'
 import { setupMarketplaceHandlers } from './ipc/marketplace-ipc'
 import { setupOverstepIntegration } from './overstep-integration'
 import { initProductActivity, trackProductActivity } from './product-activity'
@@ -576,6 +577,8 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     setupProgressPlanHandlers(ipcMain, mainProcess.authManager)
     // Your map (Valorant): per-map fights and facing from the player's own matches (read-only)
     setupMapInsightsHandlers(ipcMain, mainProcess.authManager)
+    // What the other team kept doing (Valorant, one match): repeat first peeks by enemy agent (read-only)
+    setupEnemyPeeksHandlers(ipcMain, mainProcess.authManager)
     setupCoachFlowLiveHandlers(ipcMain, mainProcess.authManager, (event) => {
       const url = event.senderFrame?.url
       return !!url && isTrustedRendererUrl(url)
