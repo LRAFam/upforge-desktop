@@ -8,7 +8,7 @@ import type { AppSettings } from './settings-manager'
 import type { DrillConfig, SessionResult, TrainerLaunchInfo } from './trainer-bridge'
 import { crosshairSettingsToGodot, targetPaletteToGodot, trainerMouseToGodot } from './trainer-settings'
 import { TRAINER_VERSION, TRAINER_PERSONAL_DISTANCE_CAPABILITY } from './trainer-version'
-import { LAUNCHABLE_SCENARIO_KEYS } from '../../src/lib/trainer-scenarios'
+import { LAUNCHABLE_SCENARIO_KEYS, RERUN_SCENARIO_KEY, RERUN_UPDATE_MESSAGE, trainerHasScenario } from '../../src/lib/trainer-scenarios'
 import { trainerStaysOpen } from '../../src/lib/trainer-display'
 
 /** Which app and bundled trainer produced a run (stored in metadata so support can tell builds apart). */
@@ -88,6 +88,11 @@ export function drillConfigFromRequest(
   if (distanceConfig.distances_m && (opts.personalDistanceCapability ?? TRAINER_PERSONAL_DISTANCE_CAPABILITY) !== 'v1') {
     throw new Error('distances_m requires a verified trainer build with personalized distance support. Update UpForge before starting this drill.')
   }
+  // "Rerun this death" plays the pack the renderer built from the player's own death, and only on a trainer that has it.
+  const rerun = req.scenario === RERUN_SCENARIO_KEY
+  if (rerun && !trainerHasScenario(trainerVersion, RERUN_SCENARIO_KEY)) throw Object.assign(new Error(RERUN_UPDATE_MESSAGE), { code: 'outdated' })
+  const anglePack = rerun && req.angle_pack && typeof req.angle_pack === 'object' && !Array.isArray(req.angle_pack)
+    ? req.angle_pack as Record<string, unknown> : undefined
   const keepOpen = opts.keepOpen === true && trainerStaysOpen(trainerVersion)
   const next = keepOpen && typeof req.next_scenario === 'string' && (LAUNCHABLE_SCENARIO_KEYS as readonly string[]).includes(req.next_scenario)
     ? req.next_scenario as DrillConfig['scenario'] : undefined
@@ -98,6 +103,7 @@ export function drillConfigFromRequest(
     ...(typeof req.target_size_override === 'number' ? { target_size_override: req.target_size_override } : {}),
     ...(req.context && typeof req.context === 'object' ? { context: req.context as DrillConfig['context'] } : {}),
     ...(userDrillId ? { user_drill_id: userDrillId } : {}),
+    ...(anglePack ? { angle_pack: anglePack } : {}),
     ...(req.lesson === true ? { lesson: true } : {}),
     ...(keepOpen ? { keep_open: true } : {}),
     ...(next ? { next_scenario: next } : {}),

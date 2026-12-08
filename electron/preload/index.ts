@@ -461,6 +461,8 @@ const api = {
     map: (q: { map: string; side?: 'all' | 'attack' | 'defense'; days?: number; matchId?: string }) => ipcRenderer.invoke('insights:map', q),
     /** Maps the player has data on, with match counts (to pick a default). */
     maps: () => ipcRenderer.invoke('insights:maps'),
+    /** "Rerun this death": the rerun spec of one of your own replay deaths (duel id from a Your map death point). */
+    rerun: (duelId: number) => ipcRenderer.invoke('insights:rerun', duelId),
   },
   overlay: {
     toggle: () => ipcRenderer.invoke('overlay:toggle'),

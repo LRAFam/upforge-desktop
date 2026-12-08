@@ -6,12 +6,18 @@
  */
 import { computed, ref, watch } from 'vue'
 import YourMapMinimap from './YourMapMinimap.vue'
-import { EMPTY_LINE, angleLists, deathDetail, deathIndexes, headline, isEmpty, lookingSplit, sampleLine, type MapInsights } from './your-map'
+import { EMPTY_LINE, angleLists, deathDetail, deathIndexes, headline, isEmpty, lookingSplit, rerunAction, sampleLine, type MapInsights } from './your-map'
+import { rerunDeath } from '../../../lib/rerun-launch'
 
 const props = withDefaults(defineProps<{ insights: MapInsights | null; compact?: boolean }>(), { compact: false })
 
 const selected = ref<number | null>(null)
 watch(() => props.insights, () => { selected.value = null })
+const rerunBusy = ref(false)
+const rerunError = ref<string | null>(null)
+/** Deaths the API said it cannot rerun (404): their action is hidden. */
+const noRerun = ref<number[]>([])
+watch(selected, () => { rerunError.value = null })
 const empty = computed(() => isEmpty(props.insights))
 const ins = computed(() => props.insights as MapInsights)
 const looking = computed(() => (empty.value ? null : lookingSplit(ins.value.looking)))
@@ -21,6 +27,23 @@ const picked = computed(() => {
   const p = selected.value == null || empty.value ? null : ins.value.points[selected.value]
   return p && p.kind === 'death' ? deathDetail(p) : null
 })
+const rerun = computed(() => {
+  const a = rerunAction(selected.value == null || empty.value ? null : ins.value.points[selected.value])
+  return a.kind === 'ready' && noRerun.value.includes(a.duelId) ? { kind: 'hidden' as const } : a
+})
+
+async function startRerun() {
+  const r = rerun.value
+  if (r.kind !== 'ready' || rerunBusy.value) return
+  rerunBusy.value = true
+  rerunError.value = null
+  const res = await rerunDeath(r.duelId)
+  rerunBusy.value = false
+  if (!res.ok) {
+    rerunError.value = res.error
+    if (res.unavailable) noRerun.value = [...noRerun.value, r.duelId]
+  }
+}
 </script>
 
 <template>
@@ -55,6 +78,11 @@ const picked = computed(() => {
             <span class="uf-t3">{{ picked.title }}</span>
             <span v-for="f in picked.facts" :key="f" class="uf-t4">{{ f }}</span>
             <span class="uf-t4 ymb-faint">The dashed line points to where they stood.</span>
+            <button v-if="rerun.kind === 'ready'" type="button" class="uf-btn-secondary ymb-rerun" data-testid="rerun-death" :disabled="rerunBusy" @click="startRerun">
+              {{ rerunBusy ? 'Building your rerun…' : rerun.label }}
+            </button>
+            <span v-else-if="rerun.kind === 'update'" class="uf-t4 ymb-faint" data-testid="rerun-death-update">{{ rerun.label }}</span>
+            <span v-if="rerunError" class="uf-t4 ymb-lost" role="status">{{ rerunError }}</span>
           </template>
           <span v-else class="uf-t4 ymb-faint">{{ deathCount ? `Click one of your ${deathCount} deaths to see who got you and from where.` : 'No deaths placed on the map.' }}</span>
         </section>
@@ -105,6 +133,7 @@ const picked = computed(() => {
 .ymb-split-legend { display: flex; gap: 18px; }
 .ymb-split-legend b { color: var(--uf-bone); font-weight: 600; }
 .ymb-pick { min-height: 70px; }
+.ymb-rerun { align-self: flex-start; margin-top: 6px; }
 .ymb-angle { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--uf-line); }
 .ymb-won { color: var(--uf-win); }
 .ymb-lost { color: var(--uf-loss); }
