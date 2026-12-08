@@ -369,6 +369,11 @@ function createVodReview() {
       id: number
       round_number: number | null
       video_offset_ms: number | null
+      /** Replay pin (coach review room): moment on the 2D replay, point and lines on the minimap (0..1). */
+      replay_t_ms?: number | null
+      map_x?: number | null
+      map_y?: number | null
+      drawing?: { from: [number, number]; to: [number, number]; arrow: boolean }[] | null
       body: string
     }>
   } | null>(null)

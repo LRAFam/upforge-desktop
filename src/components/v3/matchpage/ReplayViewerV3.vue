@@ -3,6 +3,7 @@
  * 2D round viewer from the match replay: every player's position, where they look, abilities in flight and on
  * the map, flashes and reveals, the spike. Follows the recording by default (lined up through shared kills),
  * or plays a round on its own. Renders nothing when the match has no parsed replay.
+ * Coach pins (a sent roster review's notes on replay moments) are listed under it: click = jump to that moment.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useVodReview } from '../../../composables/useVodReview'
@@ -12,8 +13,12 @@ import {
   spikeAt, toUv, utilityAt, utilityVisible, yawToUv, type CompactReplay, type ReplayRound,
 } from '../../../lib/replay-viewer'
 import { rawKeptLine } from '../../../lib/replay-sync-status'
+import { drawPins, pinLabel, pinsAt, replayPinsFrom, type ReplayPin } from '../../../lib/replay-pins'
 
-const { timeline, activeRoundNumber, currentTime } = useVodReview()
+const { timeline, activeRoundNumber, currentTime, coachReview } = useVodReview()
+// Coach notes pinned to replay moments; the API only returns notes of a sent review.
+const pins = computed(() => replayPinsFrom(coachReview.value?.annotations))
+const activePin = ref<number | null>(null)
 const replay = ref<CompactReplay | null>(null)
 const status = ref<string>('none')
 const keptLine = ref<string | null>(null)
@@ -70,6 +75,15 @@ function pickRound(n: number) {
   const r = replay.value?.rounds.find((x) => x.n === n)
   if (r) ownT.value = roundWindow(r).from
 }
+/** Open a pinned moment: stop following the video, show that round paused at the pin. */
+function jumpTo(pin: ReplayPin) {
+  follow.value = false
+  playing.value = false
+  pickedRound.value = pin.round
+  ownT.value = pin.t
+  activePin.value = pin.id
+}
+const labelFor = (p: ReplayPin) => pinLabel(p, replay.value?.rounds.find((r) => r.n === p.round))
 function togglePlay() {
   if (follow.value) { follow.value = false; ownT.value = t.value; pickedRound.value = round.value?.n ?? null }
   playing.value = !playing.value
@@ -241,6 +255,10 @@ function draw() {
     const ic = tintedIcon(SPIKE_ICON, col, 22)
     if (ic) ctx.drawImage(ic, x - 11, y - 11)
   }
+  const shown = pinsAt(pins.value, r.n, now)
+  const open = activePin.value != null && !playing.value ? pins.value.find((p) => p.id === activePin.value && p.round === r.n) : null
+  if (open && !shown.includes(open)) shown.push(open)
+  drawPins(ctx, S, shown, activePin.value)
 }
 
 let raf = 0
@@ -283,6 +301,17 @@ watch(replay, () => { if (replay.value && !canFollow.value) follow.value = false
       <label v-if="canFollow" class="uf-checkrow"><input v-model="follow" type="checkbox" class="uf-check"><span class="uf-t4">Follow video</span></label>
     </div>
     <p v-if="keptLine" class="uf-t4 rv3-muted" data-testid="replay-raw-kept">{{ keptLine }}</p>
+    <div v-if="pins.length" class="rv3-pins" data-testid="replay-coach-pins">
+      <span class="uf-label">Coach notes on the map · {{ pins.length }}</span>
+      <ol class="rv3-pin-list">
+        <li v-for="p in pins" :key="p.id">
+          <button type="button" class="rv3-pin" :class="{ 'is-active': activePin === p.id }" :aria-label="`Show ${labelFor(p)} on the map`" @click="jumpTo(p)">
+            <span class="uf-t4 uf-num rv3-pin-at">{{ labelFor(p) }}</span>
+            <span class="uf-t3 rv3-pin-body">{{ p.body }}</span>
+          </button>
+        </li>
+      </ol>
+    </div>
   </section>
   <p v-else-if="status === 'uploaded'" class="uf-t4 rv3-muted">The 2D replay of this match is being prepared.<template v-if="keptLine"> {{ keptLine }}</template></p>
 </template>
@@ -297,5 +326,11 @@ watch(replay, () => { if (replay.value && !canFollow.value) follow.value = false
 .rv3-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .rv3-scrub { flex: 1 1 200px; }
 .rv3-muted { color: var(--uf-muted); }
+.rv3-pins { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--uf-line); }
+.rv3-pin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rv3-pin { display: flex; gap: 12px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 4px; color: inherit; cursor: pointer; }
+.rv3-pin:hover, .rv3-pin.is-active { background: var(--uf-raised); }
+.rv3-pin-at { color: #ffd23f; white-space: nowrap; }
+.rv3-pin-body { color: var(--uf-bone); overflow-wrap: anywhere; }
 @media (max-width: 900px) { .rv3-body { grid-template-columns: 1fr; } }
 </style>

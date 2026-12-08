@@ -1684,6 +1684,10 @@ declare global {
             id: number
             round_number: number | null
             video_offset_ms: number | null
+            replay_t_ms?: number | null
+            map_x?: number | null
+            map_y?: number | null
+            drawing?: { from: [number, number]; to: [number, number]; arrow: boolean }[] | null
             body: string
             created_at: string
           }>

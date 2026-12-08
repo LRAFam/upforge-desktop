@@ -1,5 +1,29 @@
 [
   {
+    "version": "3.4.54",
+    "date": "2026-12-08",
+    "kind": "highlight",
+    "headline": "Your coach's notes, on the replay.",
+    "hero": "3.4.54/hero.webp",
+    "highlights": [
+      {
+        "label": "Coach notes on the map",
+        "title": "Coach notes on the map",
+        "line": "When a coach reviews your Valorant match, their notes can sit on the 2D replay. Tap a note to jump to that moment and see the spot and arrows they drew.",
+        "media": {
+          "image": "3.4.54/pins.webp",
+          "position": "50% 0%"
+        },
+        "action": {
+          "label": "Open matches",
+          "route": "/recordings"
+        }
+      }
+    ],
+    "alsoTitle": "Also new",
+    "also": []
+  },
+  {
     "version": "3.4.53",
     "date": "2026-12-08",
     "kind": "highlight",
