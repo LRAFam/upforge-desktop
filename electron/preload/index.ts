@@ -461,6 +461,8 @@ const api = {
     map: (q: { map: string; side?: 'all' | 'attack' | 'defense'; days?: number; matchId?: string }) => ipcRenderer.invoke('insights:map', q),
     /** Maps the player has data on, with match counts (to pick a default). */
     maps: () => ipcRenderer.invoke('insights:maps'),
+    /** Shooting, movement and utility from parsed replays; `matchId` = one match only. */
+    replayStats: (q: { days?: number; matchId?: string }) => ipcRenderer.invoke('insights:replay-stats', q),
   },
   overlay: {
     toggle: () => ipcRenderer.invoke('overlay:toggle'),

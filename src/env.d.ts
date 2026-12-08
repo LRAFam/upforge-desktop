@@ -1735,6 +1735,8 @@ declare global {
         map: (q: import('../electron/main/ipc/map-insights-ipc').MapInsightsQuery) => Promise<import('../electron/main/ipc/map-insights-ipc').MapInsightsResult>
         /** Maps the player has data on, with match counts. */
         maps: () => Promise<import('../electron/main/ipc/map-insights-ipc').MapsPlayedResult>
+        /** Shooting, movement and utility from parsed replays; `matchId` = one match only. */
+        replayStats: (q: import('../electron/main/ipc/replay-stats-ipc').ReplayStatsQuery) => Promise<import('../electron/main/ipc/replay-stats-ipc').ReplayStatsResult>
       }
       progress: {
         /** Most recurring habits from the knowledge bank; null when unavailable. */
