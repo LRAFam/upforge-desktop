@@ -21,7 +21,7 @@ describe('replay stats helpers', () => {
 
   it('movement sentences, hidden parts when thin', () => {
     expect(movementView(full.movement)).toEqual({
-      ran: 'You ran near an enemy 11 times and died within 5 s in 4.',
+      ran: 'You ran where an enemy could hear you 11 times.',
       still: 'You had stopped moving before your first shot in 58% of 60 fights.',
       stillPct: 58,
       diedPct: 36,
@@ -29,6 +29,9 @@ describe('replay stats helpers', () => {
     expect(movementView({ ran_near_enemy: 0, died_within_5s: 0, first_shot_still_pct: 50, fights: 1 })?.ran).toBeNull()
     expect(movementView({ ran_near_enemy: 0, died_within_5s: 0, first_shot_still_pct: null, fights: 0 })).toBeNull()
     expect(movementView(null)).toBeNull()
+    // the coach lines already say it: don't repeat
+    expect(movementView(full.movement, ['4 of the 11 times you ran close to an enemy, you died within 5 seconds (36%, against 20% when you walked or stood still).'])?.ran).toBeNull()
+    expect(movementView(full.movement, ['58% of your fights started with you stopped before the first shot (60 fights).'])?.still).toBeNull()
   })
 
   it('weapons: enough shots only, most used first, null bars dropped', () => {

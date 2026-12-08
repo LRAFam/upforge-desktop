@@ -30,12 +30,19 @@ export function sampleLine(s: ReplayStats): string {
 export interface MovementView { ran: string | null; still: string | null; stillPct: number | null; diedPct: number | null }
 
 /** The two movement sentences; null when neither has data. */
-export function movementView(m: ReplayMovement | null): MovementView | null {
+/** True when the API judged deaths after running worth a line (clearly above walking/standing). */
+export function runDeathsMatter(lines: readonly string[]): boolean {
+  return lines.some(l => /ran close to an enemy/i.test(l))
+}
+
+/** Movement sentences that the coach lines above don't already say. Deaths after running only show
+ *  via the API's own line: for most players they're no higher than after walking. */
+export function movementView(m: ReplayMovement | null, lines: readonly string[] = []): MovementView | null {
   if (!m) return null
-  const ran = m.ran_near_enemy > 0
-    ? `You ran near an enemy ${plural(m.ran_near_enemy, 'time')} and died within 5 s in ${m.died_within_5s}.`
+  const ran = m.ran_near_enemy > 0 && !runDeathsMatter(lines)
+    ? `You ran where an enemy could hear you ${plural(m.ran_near_enemy, 'time')}.`
     : null
-  const still = m.first_shot_still_pct != null && m.fights > 0
+  const still = m.first_shot_still_pct != null && m.fights > 0 && !lines.some(l => /stopped before the first shot/i.test(l))
     ? `You had stopped moving before your first shot in ${m.first_shot_still_pct}% of ${plural(m.fights, 'fight')}.`
     : null
   if (!ran && !still) return null
@@ -43,7 +50,7 @@ export function movementView(m: ReplayMovement | null): MovementView | null {
     ran,
     still,
     stillPct: still ? m.first_shot_still_pct : null,
-    diedPct: ran ? Math.round((m.died_within_5s / m.ran_near_enemy) * 100) : null,
+    diedPct: m.ran_near_enemy > 0 ? Math.round((m.died_within_5s / m.ran_near_enemy) * 100) : null,
   }
 }
 

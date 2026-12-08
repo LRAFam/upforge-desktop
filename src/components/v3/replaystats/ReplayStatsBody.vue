@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<{ stats: ReplayStats | null; compact?: bo
 
 const empty = computed(() => isEmpty(props.stats))
 const s = computed(() => props.stats as ReplayStats)
-const movement = computed(() => (empty.value ? null : movementView(s.value.movement)))
+const movement = computed(() => (empty.value ? null : movementView(s.value.movement, s.value.lines)))
 const weapons = computed(() => (empty.value ? [] : weaponRows(s.value.weapons, props.compact ? 2 : 6)))
 const utility = computed(() => (empty.value || props.compact ? [] : utilityRows(s.value.utility)))
 const unused = computed(() => (empty.value ? null : unusedLine(s.value.unused_ability_deaths)))

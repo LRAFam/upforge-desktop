@@ -6,7 +6,7 @@ export const REPLAY_STATS_BODY = {
   sample: { matches: 6, rounds: 140 },
   lines: [
     "Your first bullet hits 41% when you're still, 12% when moving.",
-    'You ran near an enemy 11 times and died within 5 s in 4 of them.',
+    '4 of the 11 times you ran close to an enemy, you died within 5 seconds (36%, against 20% when you walked or stood still).',
     'Your Flashpoint touched an enemy in 6 of 14 casts.',
   ],
   movement: { ran_near_enemy: 11, died_within_5s: 4, first_shot_still_pct: 58, fights: 60 },
