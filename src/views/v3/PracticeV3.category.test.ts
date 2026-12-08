@@ -11,6 +11,7 @@ import { parseDrillRulebook } from '../../lib/drill-rulebook'
 import * as rankUpLib from '../../lib/rank-up-challenge'
 import * as practiceFocus from '../../components/v3/practice/practice-focus'
 import { habitDef } from '../../lib/active-focus'
+import * as landing from '../../lib/whats-new-landing'
 
 // The "Do this next" hero must not depend on the drill category. The hub gives Practice the game's
 // whole drill list, and Practice builds its hero, today's drills and the Drills groups from it.
@@ -65,6 +66,7 @@ function setup(options: { active?: string | null; focus?: focusHelpers.Focus | n
       if (id.endsWith('/drill-rulebook')) return { useDrillRulebook: () => vue.ref(rulebook) }
       if (id.endsWith('/lib/rank-up-challenge')) return rankUpLib
       if (id.endsWith('/practice-focus')) return practiceFocus
+      if (id.endsWith('/whats-new-landing')) return landing
       if (id.endsWith('/useActiveFocus')) {
         const habit = habitDef(options.active ?? null)
         return { useActiveFocus: () => ({ result: vue.ref({ focus: habit ? { habit } : null, parked: [] }), start() {}, release() {} }) }

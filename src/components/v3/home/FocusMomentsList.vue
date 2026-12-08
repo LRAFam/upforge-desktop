@@ -4,13 +4,14 @@
  * (match report round, Your map, shooting stats, Rerun this death). Rows are the API's list (GET
  * /api/focus/moments); matches without round data are named as missing, never counted as zero.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { FocusMoment, FocusMomentsHabit } from '../../../../electron/main/ipc/focus-moments-ipc'
 import type { HabitDef } from '../../../lib/active-focus'
 import { groupByMatch, mapTarget, missingLine, momentMatchLine, momentsHeading, reportTarget, statsTarget, type RouteTarget } from '../../../lib/focus-moments'
 import { rerunDeath } from '../../../lib/rerun-launch'
 import { formatMapLabel } from '../../../lib/valorant'
+import { flashLanded, landingState, takeLanding } from '../../../lib/whats-new-landing'
 
 const props = defineProps<{ habit: HabitDef }>()
 
@@ -48,6 +49,15 @@ const hidden = computed(() => (data.value ? data.value.moments.length - shown.va
 const router = useRouter()
 const go = (t: RouteTarget | null) => { if (t) router.push(t).catch(() => {}) }
 
+// "Show my rounds" in What's new: open the list and outline its first row.
+const root = ref<HTMLElement | null>(null)
+watch([data, () => landingState.pending], async () => {
+  if (!data.value?.moments.length || !takeLanding('focus_rounds')) return
+  open.value = true
+  await nextTick()
+  flashLanded(root.value?.querySelector('.fm-row'))
+})
+
 async function rerun(m: FocusMoment): Promise<void> {
   const id = m.opens.rerun?.duelId
   if (id == null || rerunBusy.value != null) return
@@ -60,7 +70,7 @@ async function rerun(m: FocusMoment): Promise<void> {
 </script>
 
 <template>
-  <section v-if="data" class="fm" aria-label="Your rounds for this focus">
+  <section v-if="data" ref="root" class="fm" aria-label="Your rounds for this focus">
     <button v-if="data.moments.length" type="button" class="fm-toggle" :aria-expanded="open" @click="open = !open">
       <span class="uf-t3">{{ heading }}</span><span class="uf-t4 fm-muted">{{ open ? 'Hide' : 'Show them' }}</span>
     </button>

@@ -11,13 +11,14 @@
  */
 import UfTabs from '../../components/v3/UfTabs.vue'
 import UfSkeleton from '../../components/v3/UfSkeleton.vue'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import UfButton from '../../components/v3/UfButton.vue'
 import FocusesV3 from '../../components/v3/focus/FocusesV3.vue'
 import { hasFocusLoop } from '../../lib/focuses'
 import PracticeHeroV3 from '../../components/v3/practice/PracticeHeroV3.vue'
 import PracticeDrillTileV3 from '../../components/v3/practice/PracticeDrillTileV3.vue'
+import { flashLanded, landingState, takeLanding } from '../../lib/whats-new-landing'
 import TrainingDrillMoments from '../../components/training/TrainingDrillMoments.vue'
 import { drillFrame, frameLayout } from '../../components/v3/practice/drill-frames'
 import {
@@ -273,6 +274,17 @@ const dailyTile = computed(() => ({
   personalBest: null, oldBest: null, globalRank: null, completed: props.daily.completed,
 }))
 
+// A What's new action for a drill: open Drills and outline that drill's tile.
+const root = ref<HTMLElement | null>(null)
+watch([() => landingState.pending, () => props.drills, showTrainerDrills], async () => {
+  const l = takeLanding('drill', d => showTrainerDrills.value && props.drills.some(x => x.scenario === d.scenario))
+  if (!l) return
+  if (props.activeTab !== 'drills') emit('update:activeTab', 'drills')
+  const tile = () => (props.activeTab === 'drills' ? root.value?.querySelector(`.uf-tiles [data-scenario="${l.scenario}"]`) : null)
+  for (let i = 0; i < 4 && !tile(); i++) await nextTick()
+  flashLanded(tile())
+}, { immediate: true })
+
 /** A drill's own frame as a small picture, cut so its target sits in the middle. */
 function thumb(scenario: string | null | undefined) {
   const frame = drillFrame(scenario)
@@ -283,7 +295,7 @@ function thumb(scenario: string | null | undefined) {
 </script>
 
 <template>
-  <div class="uf-practice" :class="{ 'is-own': ownsTab }">
+  <div ref="root" class="uf-practice" :class="{ 'is-own': ownsTab }">
     <header class="uf-practice-head">
       <div class="uf-practice-titlerow uf-rise">
         <h1 class="uf-d2" style="margin: 0">Practice</h1>

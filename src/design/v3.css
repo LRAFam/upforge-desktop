@@ -69,6 +69,11 @@
 .ui-v3 .uf-link { background: none; border: 0; padding: 0; cursor: pointer; font: 600 13px/1 var(--uf-body); color: var(--uf-muted); }
 .ui-v3 .uf-link:hover { color: var(--uf-bone); }
 .ui-v3 :focus-visible { outline: 2px solid var(--uf-red); outline-offset: 2px; }
+/* A "What's new" action landed here (whats-new-landing.ts): red outline for ~2 s, fading out at the end. */
+.ui-v3 .uf-landed { outline: 2px solid var(--uf-red); outline-offset: 4px; animation: uf-landed 2s linear both; }
+.ui-v3 .uf-landed--still { animation: none; }
+@keyframes uf-landed { 0%, 80% { outline-color: var(--uf-red); } 100% { outline-color: rgba(255, 70, 85, 0); } }
+@media (prefers-reduced-motion: reduce) { .ui-v3 .uf-landed { animation: none; } }
 
 /* ---- Motion: purposeful, once, fast. Only live things loop. ---- */
 @keyframes uf-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

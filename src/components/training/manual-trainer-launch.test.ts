@@ -155,6 +155,7 @@ describe('manual run start and leaderboard contract', () => {
       '/drill-rulebook': { useDrillRulebook: () => vue.ref({}) },
       '/practice-focus': practiceFocus,
       '/useActiveFocus': { useActiveFocus: () => ({ result: vue.ref({ focus: null, parked: [] }), start() {}, release() {} }) },
+      '/whats-new-landing': { landingState: vue.reactive({ pending: null }), takeLanding: () => null, flashLanded: () => {} },
     })
     const tile = (label: string) => nodes(view.render()).find(node => node.type === Tile && node.props.drill.label === label)
     const startButton = () => nodes(view.render()).find(node => node.props?.variant === 'primary' && text(node) === 'Start Head Height')
