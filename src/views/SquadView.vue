@@ -31,6 +31,7 @@ import {
 } from '../lib/squad-ui'
 
 interface Team {
+  id?: number
   name: string
   plan?: string
   max_members?: number

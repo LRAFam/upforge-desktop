@@ -1612,8 +1612,8 @@ declare global {
       }
       squad: {
         getTeam: () => Promise<{
-          team: { name: string; plan?: string; max_members?: number; credits_remaining?: number; credits_total?: number; invite_code?: string; members: { id: number; name: string; riot_name?: string; riot_tag?: string; role?: string }[] } | null
-          activity: { id: number; user_id: number; user_name?: string; map?: string; agent?: string; result?: string; kills?: number | null; deaths?: number | null; assists?: number | null; share_token?: string; created_at?: string }[]
+          team: { id?: number; name: string; plan?: string; max_members?: number; credits_remaining?: number; credits_total?: number; invite_code?: string; members: { id: number; name: string; riot_name?: string; riot_tag?: string; role?: string }[] } | null
+          activity: { id: number; user_id: number; user_name?: string; match_id?: string | null; map?: string; agent?: string; result?: string; kills?: number | null; deaths?: number | null; assists?: number | null; share_token?: string; created_at?: string }[]
           presence: Record<number, { online: boolean; is_recording: boolean; game?: string | null }>
           stats?: { user_id: number; name: string; current_rank?: string | null; rr?: number | null; kd_ratio?: number | null; win_rate?: number | null; headshot_percentage?: number | null; most_played_agent?: string | null; has_stats?: boolean }[]
           leaderboard?: { user_id: number; name: string; analyses_count?: number; role?: string }[]
@@ -1621,6 +1621,8 @@ declare global {
         } | null>
         sendPresence: (recording: boolean, game: string | null) => Promise<{ ok: boolean }>
         syncPresence: () => Promise<{ ok: boolean }>
+        /** Team review of one Valorant match (state none = hide: not in that Squad or no member's replay). */
+        replayReview?: (q: { teamId: number; matchId: string }) => Promise<import('../electron/main/ipc/squad-review-ipc').SquadReviewResult>
       }
       // Coach marketplace (UI v3): read-only. Shapes are validated in src/components/v3/booking/marketplace.ts.
       market: {
