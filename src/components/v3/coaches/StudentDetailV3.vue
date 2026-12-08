@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /**
  * Students (UI v3): one student opened under their row. Their allowance with you this month and every
- * match they sent you, newest first; a row opens the match with your notes. Read-only (one GET).
+ * match they sent you, newest first; a row opens the match with your notes. Below: send them a warm-up
+ * playlist (SendPlaylistV3).
  */
 import { onMounted, ref } from 'vue'
 import UfSkeleton from '../UfSkeleton.vue'
 import RosterMatchRowV3 from './RosterMatchRowV3.vue'
+import SendPlaylistV3 from './SendPlaylistV3.vue'
 import { studentAllowanceLine, studentReviewStatus } from './coach-format'
 import { rosterFormatDate } from '../../../lib/roster-match-display'
 import { plural } from '../../../lib/plural'
@@ -58,6 +60,7 @@ function open(r: Row) {
         <RosterMatchRowV3 v-for="r in detail.reviews" :key="r.id" :match="r.analysis ?? {}" :subtitle="subtitle(r)"
           :status="studentReviewStatus(r.status)" :status-tone="r.status === 'completed' ? 'muted' : undefined" @open="open(r)" />
       </template>
+      <SendPlaylistV3 :student-id="studentId" />
     </template>
   </div>
 </template>
