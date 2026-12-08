@@ -39,6 +39,10 @@ export type TrainerScenario =
   | 'hold_angle' | 'jiggle_peek' | 'trade_window' | 'clear_site'
   | 'flash_swing' | 'operator_hold' | 'defuse_decision' | 'retake_crossfire' | 'angle_route'
   | 'spray_control'
+  | 'rerun_this_death'
+
+/** "Rerun this death": the angle pack built by src/lib/rerun-pack.ts (one angle + a `rerun` block). */
+export type RerunAnglePackConfig = Record<string, unknown>
 
 export interface DrillConfig {
   distances_m?: [number, number]
@@ -48,6 +52,8 @@ export interface DrillConfig {
   target_size_override?: number
   /** Assigned/user drill this run counts towards (never set for free play). Sent to the API in metadata. */
   user_drill_id?: number
+  /** Only for `rerun_this_death`: the pack to play (trainer 1.25.0 and later). */
+  angle_pack?: RerunAnglePackConfig
   /**
    * `true` runs the drill's guided lesson before the clock even when this PC has seen it ("Show the lesson").
    * Left out, the trainer shows a lesson the first time only. Drills without a lesson ignore it.
@@ -136,6 +142,8 @@ export interface TrainerLaunchInfo {
   keep_open?: boolean
   /** Set on a run the trainer started itself from its end card (R): the launchId of the run it repeats. */
   repeat_of?: number
+  /** `rerun_this_death` only: the pack it played, so "Play again" reruns the same death. */
+  angle_pack?: RerunAnglePackConfig
 }
 
 /** `trainer:next-drill`: the player pressed N on the trainer's end card. The app sends the next drill (a launch). */
@@ -207,6 +215,8 @@ export function trainerLaunchErrorMessage(err: unknown, packaged: boolean = app.
   if (code === 'ENOENT') return TRAINER_MISSING_MESSAGE
   // Windows reports a process an antivirus refused to start as UNKNOWN; macOS / Linux as EACCES / EPERM.
   if (code === 'EACCES' || code === 'EPERM' || code === 'UNKNOWN') return TRAINER_BLOCKED_MESSAGE
+  // A drill this build's trainer does not have yet: the message is written for players (one action: update).
+  if (code === 'outdated' && (err as Error).message) return (err as Error).message
   const detail = (err as Error | null)?.message
   return !packaged && detail ? detail : TRAINER_START_FAILED_MESSAGE
 }
@@ -667,6 +677,7 @@ function launchInfo(id: number, config: DrillConfig): TrainerLaunchInfo {
     ...(config.user_drill_id ? { user_drill_id: config.user_drill_id } : {}),
     ...(config.context ? { context: config.context } : {}),
     ...(config.keep_open === true ? { keep_open: true } : {}),
+    ...(config.angle_pack ? { angle_pack: config.angle_pack } : {}),
   }
 }
 

@@ -390,6 +390,8 @@ const api = {
     getTeam: () => ipcRenderer.invoke('squad:get-team'),
     sendPresence: (recording: boolean, game: string | null) => ipcRenderer.invoke('squad:send-presence', { recording, game }),
     syncPresence: () => ipcRenderer.invoke('squad:sync-presence'),
+    /** Team review of one Valorant match for the user's Squad (team id + Riot match id). */
+    replayReview: (q: { teamId: number; matchId: string }) => ipcRenderer.invoke('squad:replay-review', q),
   },
   // Coach marketplace (UI v3): read-only browse + my bookings. Booking/payment stays on the web.
   market: {
@@ -461,6 +463,12 @@ const api = {
     map: (q: { map: string; side?: 'all' | 'attack' | 'defense'; days?: number; matchId?: string }) => ipcRenderer.invoke('insights:map', q),
     /** Maps the player has data on, with match counts (to pick a default). */
     maps: () => ipcRenderer.invoke('insights:maps'),
+    /** Shooting, movement and utility from parsed replays; `matchId` = one match only. */
+    replayStats: (q: { days?: number; matchId?: string }) => ipcRenderer.invoke('insights:replay-stats', q),
+    /** "Rerun this death": the rerun spec of one of your own replay deaths (duel id from a Your map death point). */
+    rerun: (duelId: number) => ipcRenderer.invoke('insights:rerun', duelId),
+    /** What the other team kept doing in one Valorant match (Riot match id). */
+    enemyHabits: (matchId: string) => ipcRenderer.invoke('insights:enemy-habits', matchId),
   },
   overlay: {
     toggle: () => ipcRenderer.invoke('overlay:toggle'),

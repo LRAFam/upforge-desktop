@@ -6,8 +6,9 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron'
 import type { AuthManager } from '../auth-manager'
 import { isTrustedRendererUrl } from '../renderer-trust'
+import { parseRerunSpec, type RerunSpec } from '../../../src/lib/rerun-pack'
 
-type Api = { get: (url: string, config?: { params?: Record<string, string | number> }) => Promise<{ data?: unknown }> }
+type Api = { get: (url: string, config?: { params?: Record<string, string | number> }) => Promise<{ data?: unknown; status?: number }> }
 type Refusal = { ok: false; error: string }
 
 export type MapSide = 'all' | 'attack' | 'defense'
@@ -45,6 +46,10 @@ export interface MapInsightsPoint {
   match_id: string | null
   weapon: string | null
   enemy_agent: string | null
+  /** The duel row behind this point (GET /insights/rerun?duel_id=); null when the API does not send it. */
+  duel_id: number | null
+  /** "replay" when the point comes from a parsed replay (only those can be rerun). */
+  source: string | null
 }
 export interface MapInsightsAngle {
   held_from: string
@@ -67,6 +72,8 @@ export interface MapPlayed { uuid: string; name: string; matches: number; minima
 
 export type MapInsightsResult = { ok: true; insights: MapInsights | null } | Refusal
 export type MapsPlayedResult = { ok: true; maps: MapPlayed[] } | Refusal
+/** `unavailable`: the API answered 404 (no replay / not rerunnable): the screen hides the action for that death. */
+export type RerunSpecResult = { ok: true; spec: RerunSpec } | (Refusal & { unavailable?: true })
 export interface MapInsightsQuery { map: string; side?: MapSide; days?: number; matchId?: string }
 
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {})
@@ -121,6 +128,8 @@ function parsePoint(v: unknown): MapInsightsPoint | null {
     match_id: str(p.match_id),
     weapon: str(p.weapon),
     enemy_agent: str(p.enemy_agent),
+    duel_id: num(p.duel_id) != null && Number.isInteger(p.duel_id) && (p.duel_id as number) > 0 ? p.duel_id as number : null,
+    source: str(p.source),
   }
 }
 
@@ -198,6 +207,42 @@ export async function fetchMapsPlayed(api: Api): Promise<MapsPlayedResult> {
   }
 }
 
+export const RERUN_NOT_AVAILABLE = 'This death has no replay to rerun.'
+export const RERUN_NOT_BUILT = 'Couldn’t build this one. Try again later.'
+/** The first open queues a job: 202 {status: "pending", retry_after_ms}. Ask again at most this many times. */
+export const RERUN_MAX_TRIES = 20
+const RERUN_WAIT_MS = { min: 500, max: 5000, default: 1500 }
+
+/**
+ * GET /api/valorant/insights/rerun?duel_id= → the rerun spec (own replay deaths only). 202 = still building: wait
+ * `retry_after_ms` and ask again, up to RERUN_MAX_TRIES. 404 = no rerun for this death (`unavailable`).
+ */
+export async function fetchRerunSpec(
+  api: Api,
+  duelId: number,
+  wait: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms)),
+): Promise<RerunSpecResult> {
+  for (let tries = 1; tries <= RERUN_MAX_TRIES; tries++) {
+    let res: { data?: unknown; status?: number }
+    try {
+      res = await api.get('/api/valorant/insights/rerun', { params: { duel_id: duelId } })
+    } catch (e) {
+      if ((e as { response?: { status?: number } })?.response?.status === 404) return { ok: false, error: RERUN_NOT_AVAILABLE, unavailable: true }
+      return { ok: false, error: 'Could not load this death. Try again.' }
+    }
+    const body = rec(res.data)
+    if (res.status === 202 || body.status === 'pending') {
+      if (tries === RERUN_MAX_TRIES) break
+      const ms = num(body.retry_after_ms) ?? RERUN_WAIT_MS.default
+      await wait(Math.min(RERUN_WAIT_MS.max, Math.max(RERUN_WAIT_MS.min, ms)))
+      continue
+    }
+    const spec = parseRerunSpec(res.data)
+    return spec ? { ok: true, spec } : { ok: false, error: RERUN_NOT_BUILT }
+  }
+  return { ok: false, error: RERUN_NOT_BUILT }
+}
+
 const safeId = (v: unknown, max = 128): string | null => (typeof v === 'string' && v.length > 0 && v.length <= max && /^[\w\-./:]+$/.test(v) ? v : null)
 
 export function setupMapInsightsHandlers(ipcMain: IpcMain, auth: AuthManager): void {
@@ -220,4 +265,10 @@ export function setupMapInsightsHandlers(ipcMain: IpcMain, auth: AuthManager): v
     })
   })
   ipcMain.handle('insights:maps', event => refusal(event) ?? fetchMapsPlayed(auth.getApi()))
+  ipcMain.handle('insights:rerun', (event, duelId: unknown) => {
+    const r = refusal(event)
+    if (r) return r
+    if (typeof duelId !== 'number' || !Number.isInteger(duelId) || duelId <= 0) return { ok: false, error: 'Invalid request' }
+    return fetchRerunSpec(auth.getApi(), duelId)
+  })
 }

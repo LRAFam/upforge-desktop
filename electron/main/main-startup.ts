@@ -22,6 +22,9 @@ import { setupReviewNotebookHandlers } from './ipc/review-notebook-ipc'
 import { setupRoundReviewHandlers } from './ipc/round-review-ipc'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
+import { setupReplayStatsHandlers } from './ipc/replay-stats-ipc'
+import { setupEnemyPeeksHandlers } from './ipc/enemy-peeks-ipc'
+import { setupSquadReviewHandlers } from './ipc/squad-review-ipc'
 import { setupMarketplaceHandlers } from './ipc/marketplace-ipc'
 import { setupOverstepIntegration } from './overstep-integration'
 import { initProductActivity, trackProductActivity } from './product-activity'
@@ -576,6 +579,12 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     setupProgressPlanHandlers(ipcMain, mainProcess.authManager)
     // Your map (Valorant): per-map fights and facing from the player's own matches (read-only)
     setupMapInsightsHandlers(ipcMain, mainProcess.authManager)
+    // Shooting, movement and utility (Valorant): numbers from the player's own parsed replays (read-only)
+    setupReplayStatsHandlers(ipcMain, mainProcess.authManager)
+    // What the other team kept doing (Valorant, one match): repeat first peeks by enemy agent (read-only)
+    setupEnemyPeeksHandlers(ipcMain, mainProcess.authManager)
+    // Squad team review (Valorant, one match) from a member's replay (read-only; Squad members only)
+    setupSquadReviewHandlers(ipcMain, mainProcess.authManager)
     setupCoachFlowLiveHandlers(ipcMain, mainProcess.authManager, (event) => {
       const url = event.senderFrame?.url
       return !!url && isTrustedRendererUrl(url)

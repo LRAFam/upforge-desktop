@@ -23,6 +23,8 @@ export interface LaunchConfig {
   context?: Record<string, unknown>
   /** Assigned/user drill this run counts towards (never for free play); kept so "Play again" keeps it. */
   user_drill_id?: number
+  /** `rerun_this_death` only: the pack it played, so "Play again" reruns the same death. */
+  angle_pack?: Record<string, unknown>
 }
 
 export const useTrainerResultStore = defineStore('trainerResult', () => {

@@ -165,15 +165,23 @@ export const DRILL_COPY: Record<TrainerScenarioKey, { description: string; tip: 
   },
 }
 
+/**
+ * "Rerun this death" (trainer docs/drills/rerun_this_death.md): launched only from a death with a replay, never from
+ * a drill picker, so it is not in the catalogue (manifest / DRILL_COPY). It plays an angle pack (src/lib/rerun-pack.ts).
+ */
+export const RERUN_SCENARIO_KEY = 'rerun_this_death'
+export const RERUN_UPDATE_MESSAGE = 'Rerun this death needs the latest UpForge. Update UpForge to play it.'
+
 /** Drills that only exist from a trainer build on (the drill's key → first build). */
-export const SCENARIO_SINCE_TRAINER: Partial<Record<TrainerScenarioKey, readonly [number, number, number]>> = {
+export const SCENARIO_SINCE_TRAINER: Partial<Record<TrainerScenarioKey | typeof RERUN_SCENARIO_KEY, readonly [number, number, number]>> = {
   angle_route: [1, 19, 0],
   spray_control: [1, 24, 0],
+  rerun_this_death: [1, 25, 0],
 }
 
 /** True when a trainer build ("1.19.0", "v1.19.2") has this drill. A version that cannot be read counts as older. */
 export function trainerHasScenario(trainerVersion: string, key: string): boolean {
-  const since = SCENARIO_SINCE_TRAINER[key as TrainerScenarioKey]
+  const since = SCENARIO_SINCE_TRAINER[key as keyof typeof SCENARIO_SINCE_TRAINER]
   if (!since) return true
   const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(trainerVersion).trim())
   if (!m) return false
