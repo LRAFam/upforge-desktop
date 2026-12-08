@@ -269,7 +269,9 @@ const api = {
   },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
-    save: (partial: Record<string, unknown>) => ipcRenderer.invoke('settings:save', partial)
+    save: (partial: Record<string, unknown>) => ipcRenderer.invoke('settings:save', partial),
+    /** Sensitivity / crosshair read from this PC's Valorant, CS2 and Deadlock settings files (read-only). */
+    scanGameImports: () => ipcRenderer.invoke('settings:scan-game-imports'),
   },
   dialog: {
     openDirectory: () => ipcRenderer.invoke('dialog:open-directory')
