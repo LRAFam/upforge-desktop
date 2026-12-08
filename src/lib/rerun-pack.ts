@@ -19,6 +19,11 @@
  * u = unit floor vector you → E; n = the side the enemy comes from (perpendicular to u, away from where you were
  * looking, so it swings toward your crosshair). C sits at COVER_DEPTH of the way to E, CORNER_CLEARANCE_M × depth
  * off the line, so E is fully in view from you and H (and, for a hold, E from A) is behind the wall.
+ *
+ * Real path (spec schema 2, `enemy_path`): the enemy's real movement from the replay, in your own frame. When it
+ * fits the grey box fairly (fitRealPath: hidden behind the wall before it came out, never through the wall, the
+ * real distance inside the trainer's range), the pack sends it as `rerun.enemy_path` and the bot moves exactly
+ * that way; n is then the side the enemy really came from. Otherwise the straight swing above plays, as before.
  */
 
 export type PeekStyle = 'swing' | 'shoulder' | 'hold'
@@ -41,7 +46,12 @@ export interface RerunSpec {
   peek: { style: PeekStyle; visible_ms_before_kill: number | null; enemy_speed: number | null }
   player: { speed: number | null; was_moving: boolean }
   summary: string | null
+  /** Schema 2: the enemy's real movement, rows [t_ms from first contact, forward_m, right_m, up_m]; null = none. */
+  enemy_path: PathRow[] | null
 }
+
+/** [t_ms (0 = first contact), forward_m, right_m, up_m] in your frame at first contact. */
+export type PathRow = [number, number, number, number]
 
 type Vec3 = [number, number, number]
 
@@ -68,6 +78,8 @@ export interface RerunBlock {
   glide_mps: number
   weapon: string
   summary: string
+  /** The real enemy path in trainer space, [ms from 0, x, y, z]; only when it fits (fitRealPath). */
+  enemy_path?: [number, number, number, number][]
 }
 
 /** The trainer's angle pack with one angle and a `rerun` block (trainer scripts/RerunPack.gd checks it). */
@@ -77,6 +89,11 @@ export interface RerunAnglePack {
   player_start: Vec3
   angles: [RerunAngle]
   rerun: RerunBlock
+}
+
+/** "Rematch: the peeks that beat you": the first death at the top level (an older trainer plays that one) + all. */
+export interface RematchPack extends RerunAnglePack {
+  moments: RerunAnglePack[]
 }
 
 export const RERUN_REPS = 10
@@ -101,6 +118,17 @@ export const RUN_MPS = 5.4
 export const DEFAULT_GLIDE_MPS = 4
 /** Replay speeds are game units per second; 100 units = 1 m. */
 const UNITS_PER_M = 100
+/** Real path: the enemy must have moved at least this far across your line of sight to count as a peek. */
+export const MIN_PATH_LATERAL_M = 0.5
+/** Real path: a body (radius 0.22 m) plus margin, kept clear of the wall and of the corner's sight line. */
+export const PATH_BODY_MARGIN_M = 0.35
+export const MAX_COVER_LENGTH_M = 15
+/** The trainer's limits for a path (scripts/RerunPack.gd). */
+export const MAX_PATH_POINTS = 80
+export const MAX_PATH_MS = 6000
+/** A rematch session: deaths and tries per death. */
+export const REMATCH_MAX = 5
+export const REMATCH_TRIES = 3
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const r3 = (v: number) => Math.round(v * 1000) / 1000 + 0 // + 0 turns -0 into 0
@@ -138,7 +166,19 @@ export function parseRerunSpec(body: unknown): RerunSpec | null {
     peek: { style, visible_ms_before_kill: num(peek.visible_ms_before_kill), enemy_speed: num(peek.enemy_speed) },
     player: { speed: num(player.speed), was_moving: player.was_moving === true },
     summary: str(b.summary, 240),
+    enemy_path: parsePath(b.enemy_path),
   }
+}
+
+function parsePath(v: unknown): PathRow[] | null {
+  if (!Array.isArray(v) || v.length < 2 || v.length > MAX_PATH_POINTS) return null
+  const rows: PathRow[] = []
+  for (const row of v) {
+    if (!Array.isArray(row) || row.length !== 4 || !row.every(x => typeof x === 'number' && Number.isFinite(x))) return null
+    if (rows.length && row[0] <= rows[rows.length - 1][0]) return null
+    rows.push([row[0], row[1], row[2], row[3]])
+  }
+  return rows
 }
 
 /** Angle in (-180, 180]. */
@@ -161,8 +201,122 @@ export function rerunSummary(spec: RerunSpec): string {
   return `${who} at ${Math.round(spec.distance_m)} m, ${side}, ${spec.peek.style === 'hold' ? 'holding the angle' : `${spec.peek.style === 'swing' ? 'swung' : 'shoulder-peeked'} out`}.`
 }
 
-/** The rerun spec → the trainer's angle pack. */
-export function rerunPackFromSpec(spec: RerunSpec): RerunAnglePack {
+export interface FittedPath {
+  /** Where the enemy is at first contact (the pack's `enemy`), trainer space. */
+  enemy: Vec3
+  /** The side it came from (unit, floor): the wall runs from the corner this way. */
+  n: Vec3
+  coverLength: number
+  /** [ms from 0, x, y, z]: from the last moment it was hidden before it came out, to the kill. */
+  keys: [number, number, number, number][]
+}
+
+/**
+ * The real path → trainer space, with the one wall placed so the enemy starts hidden behind it, or null when the
+ * path cannot be played fairly in a one-wall grey box (then the straight swing plays). Trainer space: x right,
+ * -Z forward, so a row [t, forward, right, up] sits at (right, y, -forward).
+ */
+export function fitRealPath(spec: RerunSpec, enemyY = Math.max(0, clamp(spec.enemy_height_m, -MAX_HEIGHT_M, MAX_HEIGHT_M))): FittedPath | null {
+  const rows = spec.enemy_path
+  if (!rows || rows.length < 2 || spec.peek.style === 'hold') return null
+  const pts = rows.map(([t, f, r]) => ({ t, x: r, z: -f }))
+  // Where it was at first contact (t = 0), between the two rows around it; a kill with no shot before it (contact =
+  // the kill, after the last 8 Hz row) uses the last row.
+  const after = pts.findIndex(p => p.t >= 0)
+  if (after === 0) return null
+  const k = after < 0 ? pts.length - 1 : after
+  const a0 = pts[Math.max(0, k - 1)], a1 = pts[k]
+  const w = after < 0 || a1.t === a0.t ? 1 : (0 - a0.t) / (a1.t - a0.t)
+  const E = { x: a0.x + (a1.x - a0.x) * w, z: a0.z + (a1.z - a0.z) * w }
+  const d = Math.hypot(E.x, E.z)
+  if (d < DISTANCE_RANGE_M[0] || d > DISTANCE_RANGE_M[1]) return null
+  const u = { x: E.x / d, z: E.z / d }
+  const right = { x: -u.z, z: u.x }
+  const lateral0 = (pts[0].x - E.x) * right.x + (pts[0].z - E.z) * right.z
+  if (Math.abs(lateral0) < MIN_PATH_LATERAL_M) return null
+  const sign = lateral0 > 0 ? 1 : -1
+  const n = { x: right.x * sign, z: right.z * sign }
+  const D = COVER_DEPTH * d
+  const corner = CORNER_CLEARANCE_M * COVER_DEPTH
+  const along = (p: { x: number; z: number }) => p.x * u.x + p.z * u.z
+  const across = (p: { x: number; z: number }) => p.x * n.x + p.z * n.z
+  // Hidden: behind the wall's depth, and its near edge's sight line passes the corner on the wall side.
+  const hidden = (p: { x: number; z: number }) => {
+    const a = along(p)
+    return a > D + COVER_THICKNESS_M + PATH_BODY_MARGIN_M && ((across(p) - PATH_BODY_MARGIN_M) * D) / a >= corner + 0.05
+  }
+  // Start at the last hidden row before it first came out (jiggles after that are kept).
+  const firstHidden = pts.findIndex((p, i) => i < k && hidden(p))
+  if (firstHidden < 0) return null
+  let out = firstHidden
+  while (out + 1 < k && hidden(pts[out + 1])) out++
+  const kept = pts.slice(out)
+  if (kept[kept.length - 1].t - kept[0].t > MAX_PATH_MS) return null
+  // The wall reaches past every hidden row's sight line; no row may stand inside it.
+  let reach = 0
+  for (const p of kept) if (hidden(p)) reach = Math.max(reach, ((across(p) + PATH_BODY_MARGIN_M) * D) / along(p))
+  const coverLength = Math.max(reach - corner + 1, 2)
+  if (coverLength > MAX_COVER_LENGTH_M) return null
+  const inWall = (p: { x: number; z: number }) => {
+    const a = along(p), c = across(p)
+    return a > D - PATH_BODY_MARGIN_M && a < D + COVER_THICKNESS_M + PATH_BODY_MARGIN_M
+      && c > corner - PATH_BODY_MARGIN_M && c < corner + coverLength + PATH_BODY_MARGIN_M
+  }
+  if (kept.some(inWall)) return null
+  const start = kept[0]
+  if (Math.hypot(start.x - E.x, start.z - E.z) < 0.3) return null
+  return {
+    enemy: vec(E.x, enemyY, E.z),
+    n: vec(n.x, 0, n.z),
+    coverLength: r3(coverLength),
+    keys: kept.map(p => [Math.round(p.t - start.t), r3(p.x), r3(enemyY), r3(p.z)]),
+  }
+}
+
+/** The rerun spec → the trainer's angle pack (with the real enemy path when it fits). */
+export function rerunPackFromSpec(spec: RerunSpec, reps = RERUN_REPS): RerunAnglePack {
+  const pack = syntheticPackFromSpec(spec, reps)
+  const fit = fitRealPath(spec)
+  if (!fit) return pack
+  const angle = pack.angles[0]
+  const D = COVER_DEPTH * Math.hypot(fit.enemy[0], fit.enemy[2])
+  const ux = fit.enemy[0] / Math.hypot(fit.enemy[0], fit.enemy[2])
+  const uz = fit.enemy[2] / Math.hypot(fit.enemy[0], fit.enemy[2])
+  const c = CORNER_CLEARANCE_M * COVER_DEPTH
+  const first = fit.keys[0]
+  const rest = fit.keys[fit.keys.length - 1]
+  return {
+    ...pack,
+    angles: [{
+      ...angle,
+      cover_edge: vec(ux * D + fit.n[0] * c, 0, uz * D + fit.n[2] * c),
+      cover_dir: fit.n,
+      cover_length_m: fit.coverLength,
+      enemy: fit.enemy,
+    }],
+    rerun: {
+      ...pack.rerun,
+      enemy_from: vec(first[1], first[2], first[3]),
+      // Kept for an older trainer (it plays the straight move): its real time out to where it fought.
+      peek_ms: Math.round(clamp(rest[0] || pack.rerun.peek_ms, 100, 2000)),
+      enemy_path: fit.keys,
+    },
+  }
+}
+
+/** Several rerun specs → one session pack ("Rematch: the peeks that beat you"), REMATCH_TRIES tries each. */
+export function rematchPackFromSpecs(specs: readonly RerunSpec[], tries = REMATCH_TRIES): RematchPack | null {
+  const moments = specs.slice(0, REMATCH_MAX).map(s => rerunPackFromSpec(s, tries))
+  if (!moments.length) return null
+  return {
+    ...moments[0],
+    id: `rematch_${specs.slice(0, REMATCH_MAX).map(s => s.duel_id).join('_')}`.slice(0, 120),
+    label: `Rematch · ${moments.length} death${moments.length === 1 ? '' : 's'}`,
+    moments,
+  }
+}
+
+function syntheticPackFromSpec(spec: RerunSpec, reps: number): RerunAnglePack {
   const theta = (normaliseDeg(spec.angle_off_deg) * Math.PI) / 180
   const d = clamp(spec.distance_m, DISTANCE_RANGE_M[0], DISTANCE_RANGE_M[1])
   const h = clamp(spec.enemy_height_m, -MAX_HEIGHT_M, MAX_HEIGHT_M)
@@ -210,7 +364,7 @@ export function rerunPackFromSpec(spec: RerunSpec): RerunAnglePack {
       side,
     }],
     rerun: {
-      reps: RERUN_REPS,
+      reps,
       peek_style: style,
       enemy_reaction_ms: reaction,
       enemy_from: enemyFrom,

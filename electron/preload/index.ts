@@ -467,6 +467,8 @@ const api = {
     replayStats: (q: { days?: number; matchId?: string }) => ipcRenderer.invoke('insights:replay-stats', q),
     /** "Rerun this death": the rerun spec of one of your own replay deaths (duel id from a Your map death point). */
     rerun: (duelId: number) => ipcRenderer.invoke('insights:rerun', duelId),
+    /** "Rematch: the peeks that beat you": recent replay deaths with the real enemy path. */
+    rematch: () => ipcRenderer.invoke('insights:rematch'),
     /** "Your N rounds": the rounds behind a Valorant focus count, with what to open at each (one habit or all). */
     focusMoments: (metric?: string) => ipcRenderer.invoke('insights:focus-moments', metric),
     /** What the other team kept doing in one Valorant match (Riot match id). */
