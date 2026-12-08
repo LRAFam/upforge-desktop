@@ -7,6 +7,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import UfButton from '../UfButton.vue'
+import FocusMomentsList from './FocusMomentsList.vue'
 import { useActiveFocus } from '../../../composables/useActiveFocus'
 import {
   VALORANT_HABITS, costLine, focusDoneRule, focusSentence, focusTrendLine, lastMatchHeadline, parkedLine, pctText, pickerLine,
@@ -119,6 +120,8 @@ const done = af.done
         <p v-if="rankText" class="uf-t4 fl-muted">{{ rankText }}</p>
       </div>
     </header>
+
+    <FocusMomentsList :habit="focus.habit" />
 
     <div class="fl-cols">
       <div class="fl-col">

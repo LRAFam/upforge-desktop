@@ -56,6 +56,8 @@ describe('insightsParams', () => {
     expect(insightsParams({ map: 'm', side: 'nope' as never })).toEqual({ map: 'm', side: 'all' })
     expect(insightsParams({ map: 'm', side: 'defense', days: 29.6, matchId: 'x' })).toEqual({ map: 'm', side: 'defense', days: 30, match_id: 'x' })
     expect(insightsParams({ map: 'm', days: -1 })).toEqual({ map: 'm', side: 'all' })
+    // One match only: the API shows that match's map.
+    expect(insightsParams({ map: '', matchId: 'x' })).toEqual({ side: 'all', match_id: 'x' })
   })
 })
 
