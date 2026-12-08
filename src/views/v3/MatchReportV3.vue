@@ -51,6 +51,8 @@ import { matchCheckLine } from '../../lib/focuses'
 const route = useRoute()
 const router = useRouter()
 const matchId = computed(() => String(route.params.matchId ?? ''))
+/** `?round=N`: the round the player came here for (a focus round from Coach). */
+const askedRound = computed(() => { const n = Number(route.query.round); return Number.isInteger(n) && n > 0 ? n : null })
 const game = computed<ReportGame>(() => {
   const g = route.query.game
   return g === 'lol' || g === 'deadlock' || g === 'cs2' ? g : 'valorant'
@@ -478,6 +480,10 @@ function back(): void { if (window.history.length > 1) router.back(); else route
 
         <DeadlockItemBuildV3 v-if="game === 'deadlock' && view.itemBuild !== undefined" :steps="view.itemBuild" />
 
+        <p v-if="askedRound" class="uf-t3 mr3-asked" data-testid="report-asked-round">
+          You opened round {{ askedRound }}.
+          <button v-if="canWatchRounds" type="button" class="uf-link" @click="watchRound(askedRound)">Watch round {{ askedRound }} →</button>
+        </p>
         <section v-if="cells.length" class="mr3-visual">
           <span class="uf-label">Your match, round by round</span>
           <RoundStripV3 :cells="cells" />
@@ -562,6 +568,7 @@ function back(): void { if (window.history.length > 1) router.back(); else route
 .mr3-coach { display: flex; flex-direction: column; gap: 10px; max-width: 760px; }
 .mr3-evidence { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .mr3-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; }
+.mr3-asked { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; }
 .mr3-visual { display: flex; flex-direction: column; gap: 16px; }
 .mr3-hero-rounds { width: min(520px, 100%); }
 .mr3-facts dl { margin: 12px 0 0; }

@@ -23,6 +23,7 @@ import { setupRoundReviewHandlers } from './ipc/round-review-ipc'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
 import { setupReplayStatsHandlers } from './ipc/replay-stats-ipc'
+import { setupFocusMomentsHandlers } from './ipc/focus-moments-ipc'
 import { setupEnemyPeeksHandlers } from './ipc/enemy-peeks-ipc'
 import { setupSquadReviewHandlers } from './ipc/squad-review-ipc'
 import { setupMarketplaceHandlers } from './ipc/marketplace-ipc'
@@ -581,6 +582,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     setupMapInsightsHandlers(ipcMain, mainProcess.authManager)
     // Shooting, movement and utility (Valorant): numbers from the player's own parsed replays (read-only)
     setupReplayStatsHandlers(ipcMain, mainProcess.authManager)
+    setupFocusMomentsHandlers(ipcMain, mainProcess.authManager)
     // What the other team kept doing (Valorant, one match): repeat first peeks by enemy agent (read-only)
     setupEnemyPeeksHandlers(ipcMain, mainProcess.authManager)
     // Squad team review (Valorant, one match) from a member's replay (read-only; Squad members only)
