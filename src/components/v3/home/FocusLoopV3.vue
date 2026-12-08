@@ -9,8 +9,8 @@ import { useRouter } from 'vue-router'
 import UfButton from '../UfButton.vue'
 import { useActiveFocus } from '../../../composables/useActiveFocus'
 import {
-  VALORANT_HABITS, costLine, focusDoneRule, focusSentence, focusTrendLine, lastMatchHeadline, parkedLine, pctText, pickerLine,
-  rankHabits, roundsToRewatch,
+  VALORANT_HABITS, costLine, focusCheckLine, focusDoneLine, focusDoneRule, focusLeftLine, focusSentence, focusTrendLine, lastMatchHeadline,
+  parkedLine, pickerLine, rankHabits, roundsToRewatch,
 } from '../../../lib/active-focus'
 import { focusMetricScenario } from '../practice/focus-drills'
 import { drillFrame } from '../practice/drill-frames'
@@ -19,7 +19,7 @@ import { drillDisplayName } from '../../../lib/trainer-scenarios'
 import { formatMapLabel, getMapImage } from '../../../lib/valorant'
 import { useStaleLoad } from '../../../lib/stale-cache'
 import type { RankSnapshot } from '../progress/progress-chart'
-import { afterSlots, matchesLeftLine, rankLine, trendBars } from './focus-loop'
+import { afterSlots, rankLine, trendBars } from './focus-loop'
 
 const props = defineProps<{
   /** Newest trainer run (any drill), to say how the focus drill went last time. */
@@ -96,7 +96,7 @@ const done = af.done
 <template>
   <section v-if="done" class="fl-done uf-rise" aria-label="Focus done">
     <p class="uf-label">Focus done</p>
-    <p class="uf-t2">{{ done.habit.label }}: {{ pctText(done.before) }} → {{ pctText(done.after) }} over your last 3 matches. On target 3 in a row.</p>
+    <p class="uf-t2">{{ focusDoneLine(done) }}</p>
     <p v-if="focus" class="uf-t4">Next up: {{ focus.habit.label.toLowerCase() }}.</p>
     <button type="button" class="uf-link" @click="af.dismissDone()">Got it</button>
   </section>
@@ -152,9 +152,9 @@ const done = af.done
 
       <div class="fl-col">
         <p class="uf-label">3 · After you play</p>
-        <p class="uf-d3">{{ matchesLeftLine(focus.matchesLeft) }}</p>
-        <p class="uf-t4 fl-muted">Each new ranked match is checked for {{ focus.habit.many }}. It's done after 3 matches in a row on target.</p>
-        <ul class="fl-rows" aria-label="Matches to go">
+        <p class="uf-d3">{{ focusLeftLine(focus) }}</p>
+        <p class="uf-t4 fl-muted">{{ focusCheckLine(focus) }}</p>
+        <ul v-if="!focus.sample" class="fl-rows" aria-label="Matches to go">
           <li v-for="(s, i) in slots" :key="i" class="fl-row fl-row--static">
             <span>{{ s.label }}</span><span :class="s.state === 'hit' ? 'fl-teal' : 'fl-muted'">{{ s.state === 'hit' ? 'on target' : 'waiting' }}</span>
           </li>

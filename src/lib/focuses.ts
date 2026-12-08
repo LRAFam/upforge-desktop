@@ -33,6 +33,8 @@ export interface FocusesState {
   max_active: number
   focuses: FocusItem[]
   options: FocusOption[]
+  /** Habits too rare to offer yet ("not enough clutches yet: 3 of 5"), newer API. */
+  waiting?: Array<{ metric: string; label: string; reason: string; events: number; needed: number; word: string }>
   recent: FocusItem[]
   /** Ranked matches in a row on target in this game, across consecutive focuses (newer API). */
   streak?: number
@@ -46,7 +48,7 @@ export function hasFocusLoop(game: string | null | undefined): boolean {
   return (FOCUS_GAMES as readonly string[]).includes(game ?? '')
 }
 
-const SHARE_OF: Record<string, string> = { share_of_rounds: ' of rounds', share_of_deaths: ' of deaths', share_of_hits: ' of hits' }
+const SHARE_OF: Record<string, string> = { share_of_rounds: ' of rounds', share_of_deaths: ' of deaths', share_of_hits: ' of hits', share_of_clutches: ' of clutches' }
 export function isShareUnit(unit: FocusUnit | null | undefined): boolean {
   return unit === 'share' || (typeof unit === 'string' && unit.startsWith('share_of_'))
 }
@@ -74,6 +76,17 @@ export function focusGoal(f: Pick<FocusItem, 'better' | 'target' | 'unit'>): str
 export function focusProgressLine(f: FocusItem): string {
   const p = f.progress
   const status = f.status ?? p.status
+  const sm = p.sample
+  if (sm) {
+    // Pooled (clutches): "1 of 3 clutches won so far · 2 more to go", never a per-game verdict.
+    const won = `${sm.good} of ${sm.events} ${sm.word} won`
+    if (status === 'achieved') return `Done: ${won}`
+    if (status === 'missed') return `Not this time: ${won}`
+    if (status === 'replaced') return sm.events ? `Dropped after ${sm.events} ${sm.word}` : `Dropped before a ${sm.word.replace(/es$/, '')} counted`
+    if (sm.events === 0) return `Starts with your next ${sm.word.replace(/es$/, '')} in a ranked game · judged over ${sm.needed} ${sm.word}`
+    const left = Math.max(0, sm.needed - sm.events)
+    return `${won} so far · ${left} more to go`
+  }
   if (status === 'achieved') return `Done: on target in ${p.hits} of ${p.games_played} games`
   if (status === 'missed') return `Not this time: on target in ${p.hits} of ${p.games_played} games`
   if (status === 'replaced') return p.games_played ? `Dropped after ${p.games_played} ${p.games_played === 1 ? 'game' : 'games'}` : 'Dropped before a game counted'
@@ -84,6 +97,11 @@ export function focusProgressLine(f: FocusItem): string {
 
 export function focusOriginLabel(f: Pick<FocusItem, 'origin'>): string {
   return f.origin === 'player' ? 'Your pick' : 'From your coach'
+}
+
+/** "Clutches won: not enough clutches yet (3 of 5)" */
+export function waitingLine(w: NonNullable<FocusesState['waiting']>[number]): string {
+  return `${w.label}: not enough ${w.word} yet (${w.events} of ${w.needed})`
 }
 
 /** "Now 40% of rounds, aim for at most 24%" */
@@ -129,6 +147,7 @@ export function refusalText(code: string | null | undefined): string {
     case 'limit_reached': return 'You are already working on the most focuses allowed at once. Drop one first.'
     case 'already_active': return 'You are already working on that one.'
     case 'no_data': return 'There is not enough match data for that one yet.'
+    case 'not_enough_clutches': return 'Not enough clutches yet. It opens after 5 clutches in your recent ranked matches.'
     case 'nothing_to_aim_for': return 'You are already at the best that one measures.'
     case 'invalid_target': return 'That target is not an improvement on where you are now.'
     case 'unknown_metric': case 'unsupported_game': return 'That focus is not available for this game.'
