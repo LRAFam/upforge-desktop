@@ -19,8 +19,8 @@ export const ASCENT_INSIGHTS_BODY = {
     { callout: 'Boat House', super_region: 'B', x: 0.27, y: 0.887, kills: 1, deaths: 1, verdict: 'few' },
   ],
   points: [
-    { kind: 'death', x: 0.40, y: 0.70, enemy_x: 0.48, enemy_y: 0.69, from: 'side', look_off_deg: 112, round: 7, match_id: 'fixture-match-1', weapon: 'Vandal', enemy_agent: 'Sova' },
-    { kind: 'death', x: 0.41, y: 0.72, enemy_x: 0.40, enemy_y: 0.64, from: 'front', look_off_deg: 18, round: 3, match_id: 'fixture-match-1', weapon: 'Phantom', enemy_agent: 'Jett' },
+    { kind: 'death', x: 0.40, y: 0.70, enemy_x: 0.48, enemy_y: 0.69, from: 'side', look_off_deg: 112, round: 7, match_id: 'fixture-match-1', weapon: 'Vandal', enemy_agent: 'Sova', duel_id: 101, source: 'replay' },
+    { kind: 'death', x: 0.41, y: 0.72, enemy_x: 0.40, enemy_y: 0.64, from: 'front', look_off_deg: 18, round: 3, match_id: 'fixture-match-1', weapon: 'Phantom', enemy_agent: 'Jett', duel_id: 102, source: 'api' },
     { kind: 'death', x: 0.39, y: 0.73, enemy_x: 0.33, enemy_y: 0.80, from: 'behind', look_off_deg: 164, round: 15, match_id: 'fixture-match-2', weapon: 'Spectre', enemy_agent: 'Raze' },
     { kind: 'death', x: 0.42, y: 0.70, enemy_x: 0.52, enemy_y: 0.70, from: 'side', look_off_deg: 88, round: 19, match_id: 'fixture-match-3', weapon: 'Vandal', enemy_agent: 'Omen' },
     { kind: 'death', x: 0.52, y: 0.42, enemy_x: 0.60, enemy_y: 0.38, from: 'front', look_off_deg: 31, round: 4, match_id: 'fixture-match-2', weapon: 'Operator', enemy_agent: 'Chamber' },

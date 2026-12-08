@@ -20,6 +20,7 @@ function load(file: string, deps: Record<string, unknown>) {
     require: (id: string) => {
       if (id === 'vue') return vue
       if (id.endsWith('/your-map')) return helpers
+      if (id.endsWith('/rerun-launch')) return { rerunDeath: async () => ({ ok: true }) }
       if (deps[id]) return { default: deps[id] }
       throw new Error(`Unexpected import: ${id}`)
     },
@@ -77,5 +78,28 @@ describe('YourMapMinimap', () => {
     expect(html).toContain('aria-label="Death in round 7 to Sova"')
     const none = await renderToString(vue.createSSRApp({ render: () => vue.h(Minimap, { insights, selected: null }) }))
     expect(none).not.toContain('ymm-line')
+  })
+})
+
+describe('Rerun this death', () => {
+  const points = parseMapInsights(ASCENT_INSIGHTS_BODY)!.points
+  it('is offered for a replay death with a duel id, on a trainer that has the drill', () => {
+    expect(helpers.rerunAction(points[0], true)).toEqual({ kind: 'ready', label: 'Rerun this death (10 tries)', duelId: 101 })
+  })
+  it('says an update is needed instead of failing on an older trainer', () => {
+    const a = helpers.rerunAction(points[0], false)
+    expect(a.kind).toBe('update')
+    expect(a.kind === 'update' && a.label).toMatch(/Update UpForge/)
+  })
+  it('is hidden for kills, deaths without a replay, and deaths without a duel id', () => {
+    expect(helpers.rerunAction(points[1], true).kind).toBe('hidden') // source "api": no replay
+    expect(helpers.rerunAction(points[2], true).kind).toBe('hidden') // no duel id
+    expect(helpers.rerunAction(points.find(p => p.kind === 'kill'), true).kind).toBe('hidden')
+    expect(helpers.rerunAction(null, true).kind).toBe('hidden')
+  })
+  it('the bundled trainer pin decides by default (rerun_this_death needs 1.25.0)', async () => {
+    const { trainerHasScenario } = await import('../../../lib/trainer-scenarios')
+    expect(trainerHasScenario('1.24.0', 'rerun_this_death')).toBe(false)
+    expect(trainerHasScenario('1.25.0', 'rerun_this_death')).toBe(true)
   })
 })

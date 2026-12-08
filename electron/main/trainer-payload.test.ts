@@ -98,6 +98,15 @@ describe('drillConfigFromRequest', () => {
       expect('lesson' in drillConfigFromRequest({ scenario: 'hold_angle', lesson }, settings), String(lesson)).toBe(false)
     }
   })
+  it('sends the rerun pack only with rerun_this_death, and only to a trainer that has the drill', () => {
+    const pack = { id: 'rerun_1', angles: [], rerun: { reps: 10 } }
+    expect(drillConfigFromRequest({ scenario: 'rerun_this_death', angle_pack: pack }, settings, '1.25.0').angle_pack).toEqual(pack)
+    expect('angle_pack' in drillConfigFromRequest({ scenario: 'flick', angle_pack: pack }, settings, '1.25.0')).toBe(false)
+    expect('angle_pack' in drillConfigFromRequest({ scenario: 'rerun_this_death', angle_pack: [1] }, settings, '1.25.0')).toBe(false)
+    // An older trainer would refuse the unknown drill: the player is told to update instead.
+    expect(() => drillConfigFromRequest({ scenario: 'rerun_this_death', angle_pack: pack }, settings, '1.24.0'))
+      .toThrow('Rerun this death needs the latest UpForge')
+  })
 })
 
 describe('correlationInsightsFrom', () => {

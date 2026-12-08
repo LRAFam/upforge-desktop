@@ -106,3 +106,13 @@ describe('the results screen shows a drill’s lesson again', () => {
     expect(view).toMatch(/<UfButton v-if="canShowLesson"[^>]*@click="showLesson">Show the lesson<\/UfButton>/)
   })
 })
+
+describe('Rerun this death launch', () => {
+  it('keeps the rerun pack with the launch (so "Play again" reruns the same death), and only for that drill', () => {
+    const pack = { id: 'rerun_7', rerun: { reps: 10 } }
+    expect(trainerLaunchConfig({ scenario: 'rerun_this_death', angle_pack: pack }).angle_pack).toEqual(pack)
+    expect('angle_pack' in trainerLaunchConfig({ scenario: 'flick', angle_pack: pack })).toBe(false)
+    const again = launchConfigFromInfo({ launchId: 1, scenario: 'rerun_this_death', duration_seconds: 300, difficulty: 'medium', angle_pack: pack })
+    expect(again?.angle_pack).toEqual(pack)
+  })
+})

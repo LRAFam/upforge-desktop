@@ -171,6 +171,8 @@ const forecast = computed(() => rankForecast(forecastSource.value, 100, valorant
       <div class="pv3-links">
         <!-- Your map (Valorant): where you win and lose fights on each map. -->
         <RouterLink v-if="isValorant && !demoGame" to="/stats/map" class="uf-btn-secondary pv3-map">Your map</RouterLink>
+        <!-- Shooting, movement and utility (Valorant): first bullet, sprays, running near enemies, abilities. -->
+        <RouterLink v-if="isValorant && !demoGame" to="/stats/shooting" class="uf-btn-secondary pv3-map">Shooting and movement</RouterLink>
         <RouterLink :to="`/starting-report/${primaryGame}`" class="uf-btn-secondary pv3-start">Your starting report</RouterLink>
       </div>
       <UfTabs :items="rangeItems" :model-value="range" size="filter" label="Range" @update:model-value="setRange" />

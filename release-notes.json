@@ -1,5 +1,64 @@
 [
   {
+    "version": "3.4.53",
+    "date": "2026-12-08",
+    "kind": "highlight",
+    "headline": "Learn from your own replays.",
+    "hero": "3.4.53/hero.webp",
+    "highlights": [
+      {
+        "label": "Shooting and movement",
+        "title": "Shooting, movement and utility",
+        "line": "How often your first bullet hits when you stand still versus moving, how often you ran near an enemy, and what your abilities reached.",
+        "media": {
+          "image": "3.4.53/stats.webp",
+          "position": "50% 0%"
+        },
+        "action": {
+          "label": "Open Shooting",
+          "route": "/stats/shooting"
+        }
+      },
+      {
+        "label": "Rerun this death",
+        "title": "Rerun this death",
+        "line": "Pick a death on Your map and play it again in the trainer: same distance, same peek. Ten tries.",
+        "media": {
+          "image": "3.4.53/rerun.webp",
+          "position": "50% 50%"
+        },
+        "action": {
+          "label": "Open Your map",
+          "route": "/stats/map"
+        }
+      },
+      {
+        "label": "Squad team review",
+        "title": "Squad team review",
+        "line": "Open a Valorant match in Squad activity to see which deaths were traded, who took fights alone and how fast you got from utility to plant.",
+        "media": {
+          "image": "3.4.53/squad.webp",
+          "position": "50% 0%"
+        },
+        "action": {
+          "label": "Open Squad",
+          "route": "/squad"
+        }
+      }
+    ],
+    "alsoTitle": "Also new",
+    "also": [
+      {
+        "area": "Matches",
+        "text": "Each Valorant match shows what the other team kept doing, when a habit repeats."
+      },
+      {
+        "area": "Your map",
+        "text": "Fights in one area now read \"Close fights in A Main\" instead of \"A Main → A Main\"."
+      }
+    ]
+  },
+  {
     "version": "3.4.52",
     "date": "2026-12-07",
     "kind": "highlight",
