@@ -1,5 +1,55 @@
 [
   {
+    "version": "3.4.55",
+    "date": "2026-12-08",
+    "kind": "highlight",
+    "headline": "See the rounds behind your focus.",
+    "hero": "3.4.55/hero.webp",
+    "highlights": [
+      {
+        "label": "Your focus rounds",
+        "title": "Your focus, round by round",
+        "line": "Under your Valorant focus, tap Show them to see the exact rounds it cost you. Open each in the match report, on Your map, or as Rerun this death.",
+        "media": {
+          "image": "3.4.55/rounds.webp",
+          "position": "50% 0%"
+        },
+        "action": {
+          "label": "Open Coach",
+          "route": "/dashboard"
+        }
+      },
+      {
+        "label": "Clutches",
+        "title": "Clutches as your focus",
+        "line": "Clutches won can be your focus once you've had 5 clutches in your last 10 ranked matches. Every clutch round is listed: 1v2, 1v3, won or lost.",
+        "media": {
+          "image": "3.4.55/clutches.webp",
+          "position": "50% 0%"
+        },
+        "action": {
+          "label": "Open Coach",
+          "route": "/dashboard"
+        }
+      },
+      {
+        "label": "Stay Tradable",
+        "title": "New drill: Stay Tradable (beta)",
+        "line": "Trade Window's other side. You go in first and take the fight only where your teammate can trade you within 3 s. Suggested when your deaths go untraded.",
+        "media": {
+          "image": "3.4.55/stay-tradable.webp",
+          "position": "50% 50%"
+        },
+        "action": {
+          "label": "Open Practice",
+          "route": "/training"
+        }
+      }
+    ],
+    "alsoTitle": "Also new",
+    "also": []
+  },
+  {
     "version": "3.4.54",
     "date": "2026-12-08",
     "kind": "highlight",
