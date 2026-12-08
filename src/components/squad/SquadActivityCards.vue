@@ -14,6 +14,8 @@ export interface SquadActivityItem {
   id: number
   user_id: number
   user_name?: string
+  /** Riot match id (Valorant rows; newer API) — keys the Squad team review. */
+  match_id?: string | null
   map?: string | null
   agent?: string | null
   result?: string | null

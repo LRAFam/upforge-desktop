@@ -390,6 +390,8 @@ const api = {
     getTeam: () => ipcRenderer.invoke('squad:get-team'),
     sendPresence: (recording: boolean, game: string | null) => ipcRenderer.invoke('squad:send-presence', { recording, game }),
     syncPresence: () => ipcRenderer.invoke('squad:sync-presence'),
+    /** Team review of one Valorant match for the user's Squad (team id + Riot match id). */
+    replayReview: (q: { teamId: number; matchId: string }) => ipcRenderer.invoke('squad:replay-review', q),
   },
   // Coach marketplace (UI v3): read-only browse + my bookings. Booking/payment stays on the web.
   market: {

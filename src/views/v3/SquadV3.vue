@@ -20,10 +20,12 @@ import {
 import { formatMapLabel, getAgentImage, getMapListViewImage } from '../../lib/valorant'
 import { playerIdentity } from '../../lib/player-identity'
 import PlayerAvatar from '../../components/v3/identity/PlayerAvatar.vue'
+import SquadReviewV3 from '../../components/v3/squad/SquadReviewV3.vue'
 import RankIcon from '../../components/v3/identity/RankIcon.vue'
 import { plural } from '../../lib/plural'
 
 interface Team {
+  id?: number
   name: string
   plan?: string
   credits_remaining?: number
@@ -165,6 +167,17 @@ function activityResult(a: SquadActivityItem): { text: string; tone: 'win' | 'lo
   return { text: score ?? (won ? 'Win' : 'Loss'), tone: won ? 'win' : 'loss' }
 }
 
+/** Team review (replay plan 09): Valorant rows with a Riot match id, in a Squad with an id. One open at a time. */
+const reviewOpen = ref<number | null>(null)
+const noReview = ref(new Set<string>())
+function reviewable(a: SquadActivityItem): boolean {
+  return props.team?.id != null && !!a.match_id && inferActivityGame(a) === 'valorant' && !noReview.value.has(a.match_id)
+}
+function markNoReview(matchId: string) {
+  noReview.value = new Set(noReview.value).add(matchId)
+  reviewOpen.value = null
+}
+
 function kda(a: SquadActivityItem): string | null {
   if (a.kills == null || a.deaths == null) return null
   return `${a.kills}/${a.deaths}/${a.assists ?? 0}`
@@ -289,7 +302,8 @@ function kda(a: SquadActivityItem): string | null {
                 </UfButton>
               </div>
               <EmptyArt v-if="!activity.length" size="section" game="valorant" title="No squad matches yet" text="They show up here after a teammate’s match is analysed." />
-              <button v-for="a in shownActivity" :key="a.id" type="button" class="uf-act" @click="emit('openActivity', a)">
+              <template v-for="a in shownActivity" :key="a.id">
+              <button type="button" class="uf-act" @click="emit('openActivity', a)">
                 <span class="uf-act-art"><img v-if="activityArt(a).map" :src="activityArt(a).map" alt="" loading="lazy" decoding="async"></span>
                 <img v-if="activityArt(a).agent" :src="activityArt(a).agent" :alt="a.agent ?? ''" class="uf-act-agent" loading="lazy" decoding="async">
                 <span v-else class="uf-act-agent" aria-hidden="true" />
@@ -300,6 +314,13 @@ function kda(a: SquadActivityItem): string | null {
                 <span v-if="kda(a)" class="uf-t4 uf-num">{{ kda(a) }}</span>
                 <b v-if="activityResult(a)" class="uf-d4" :style="{ color: activityResult(a)!.tone === 'win' ? 'var(--uf-win)' : 'var(--uf-loss)' }">{{ activityResult(a)!.text }}</b>
               </button>
+              <div v-if="reviewable(a)" class="uf-act-review">
+                <UfButton variant="link" :aria-expanded="reviewOpen === a.id" @click="reviewOpen = reviewOpen === a.id ? null : a.id">
+                  {{ reviewOpen === a.id ? 'Hide team review' : 'Team review' }}
+                </UfButton>
+                <SquadReviewV3 v-if="reviewOpen === a.id" :team-id="team!.id!" :match-id="a.match_id!" @none="markNoReview(a.match_id!)" />
+              </div>
+              </template>
             </section>
           </div>
 
@@ -372,6 +393,7 @@ function kda(a: SquadActivityItem): string | null {
 .uf-act-who { display: inline-flex; align-items: center; gap: 8px; }
 .uf-act-art { width: 96px; height: 54px; flex: none; background: var(--uf-raised); overflow: hidden; }
 .uf-act-art img { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.7); }
+.uf-act-review { padding: 0 0 6px 110px; }
 .uf-act-agent { width: 32px; height: 32px; flex: none; object-fit: cover; }
 .uf-member-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .uf-member-name > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
