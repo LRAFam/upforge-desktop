@@ -144,7 +144,7 @@ onBeforeUnmount(() => {
             :aria-label="feature.title"
             :style="{ objectPosition: feature.media.position }"
           />
-          <img v-else-if="featureImage" class="wn-media-el wn-pan" :src="featureImage" :alt="feature.title" :style="{ objectPosition: feature.media.position }">
+          <img v-else-if="featureImage" class="wn-media-el wn-shot wn-pan" :src="featureImage" :alt="feature.title" :style="{ objectPosition: feature.media.position }">
           <div class="wn-media-fade" />
           <div class="wn-media-top" />
           <div class="wn-media-line" />
@@ -213,7 +213,8 @@ onBeforeUnmount(() => {
 .wn-row { display: flex; gap: 16px; align-items: center; margin-top: 12px; }
 
 /* Intro */
-.wn-hero { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 30%; }
+/* App screenshots: always shown whole and at most at their own size (contain, no zoom), never cropped or blown up. */
+.wn-hero { position: absolute; top: 72px; right: 0; bottom: 24px; width: 64%; height: calc(100% - 96px); object-fit: contain; object-position: right center; }
 .wn-hero-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, var(--uf-chrome) 0%, rgba(11, 14, 18, 0.92) 34%, rgba(11, 14, 18, 0.2) 70%, rgba(11, 14, 18, 0) 100%); }
 .wn-hero-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--uf-red); }
 .wn-intro { position: absolute; left: clamp(48px, 7.5vw, 96px); top: 50%; transform: translateY(-50%); width: min(560px, calc(100% - 96px)); display: flex; flex-direction: column; gap: 20px; }
@@ -225,6 +226,7 @@ onBeforeUnmount(() => {
 .wn-feature { display: flex; }
 .wn-media { position: relative; width: 61%; height: 100%; overflow: hidden; background: var(--uf-bg); flex: none; }
 .wn-media-el { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.wn-shot { inset: 96px 96px 96px 32px; width: calc(100% - 128px); height: calc(100% - 192px); object-fit: contain; object-position: center !important; }
 .wn-media-fade { position: absolute; top: 0; right: 0; bottom: 0; width: 220px; background: linear-gradient(90deg, rgba(11, 14, 18, 0), var(--uf-chrome)); }
 .wn-media-top { position: absolute; left: 0; right: 0; top: 0; height: 140px; background: linear-gradient(180deg, var(--uf-chrome), rgba(11, 14, 18, 0)); }
 .wn-media-line { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--uf-red); }
@@ -248,13 +250,13 @@ onBeforeUnmount(() => {
 /* Motion */
 @keyframes wn-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes wn-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes wn-art { from { transform: scale(1.12) translateX(2%); } to { transform: scale(1.02) translateX(0); } }
-@keyframes wn-pan { from { transform: scale(1.18) translate(4%, 3%); } to { transform: scale(1.04) translate(-1%, 0); } }
+@keyframes wn-art { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes wn-pan { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .wn-in { animation: wn-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .wn-in2 { animation-delay: 0.15s; }
 .wn-in3 { animation-delay: 0.3s; }
-.wn-art { animation: wn-art 9s ease-out both; }
-.wn-pan { animation: wn-pan 8s ease-out both; }
+.wn-art { animation: wn-art 0.8s ease-out both; }
+.wn-pan { animation: wn-pan 0.7s ease-out both; }
 /* Reduced motion: nothing moves, the current segment shows full and never advances on its own. */
 .wn-still .wn-in, .wn-still .wn-art, .wn-still .wn-pan { animation: none; }
 .wn-still .wn-seg-fill { animation: none; transform: none; }
