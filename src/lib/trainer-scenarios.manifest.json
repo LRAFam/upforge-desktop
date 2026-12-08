@@ -219,6 +219,18 @@
             "role": "beta"
         },
         {
+            "key": "stay_tradable",
+            "label": "Stay Tradable",
+            "ui_group": "duel",
+            "categories": [
+                "positioning"
+            ],
+            "radar": false,
+            "beta": true,
+            "games": null,
+            "role": "beta"
+        },
+        {
             "key": "clear_site",
             "label": "Clear the Site",
             "ui_group": "duel",

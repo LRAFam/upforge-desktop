@@ -29,7 +29,7 @@ describe('resolveTrainerScenario', () => {
 describe('beta drills', () => {
   it('are registered, launchable and never auto-picked', async () => {
     const { BETA_SCENARIO_KEYS, RADAR_SCENARIO_KEYS, TRAINER_SCENARIO_KEYS, isBetaScenario, trainerScenarioDef } = await import('./trainer-scenarios')
-    const beta = ['hold_angle', 'jiggle_peek', 'trade_window', 'clear_site', 'flash_swing', 'operator_hold', 'defuse_decision', 'retake_crossfire', 'angle_route', 'spray_control']
+    const beta = ['hold_angle', 'jiggle_peek', 'trade_window', 'stay_tradable', 'clear_site', 'flash_swing', 'operator_hold', 'defuse_decision', 'retake_crossfire', 'angle_route', 'spray_control']
     expect(BETA_SCENARIO_KEYS).toEqual(beta)
     for (const key of beta) {
       expect(TRAINER_SCENARIO_KEYS).toContain(key)
@@ -79,6 +79,9 @@ describe('drills that need a newer trainer', () => {
     expect(['1.18.0', '1.18.9', 'not a version'].map(v => trainerHasScenario(v, 'angle_route'))).toEqual([false, false, false])
     expect(['1.19.0', 'v1.19.0', '1.20.1', '2.0.0'].map(v => trainerHasScenario(v, 'angle_route'))).toEqual([true, true, true, true])
     expect(trainerHasScenario('1.12.0', 'flick')).toBe(true)
+    // Stay Tradable (Trade Window's other side) is in the trainer after 1.25.0: never offered on 1.25.0.
+    expect(['1.25.0', '1.25.9'].map(v => trainerHasScenario(v, 'stay_tradable'))).toEqual([false, false])
+    expect(trainerHasScenario('1.26.0', 'stay_tradable')).toBe(true)
     const bundled = trainerHasScenario(trainerPin.version, 'angle_route')
     expect(isBundledScenario('angle_route')).toBe(bundled)
     expect(LAUNCHABLE_SCENARIO_KEYS.includes('angle_route')).toBe(bundled)
