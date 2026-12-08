@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.56",
+    "date": "2026-12-08",
+    "kind": "minor",
+    "summary": "Bots now play at your rank, Iron to Radiant, and Settings › Trainer can find your game sensitivity and crosshair for you."
+  },
+  {
     "version": "3.4.55",
     "date": "2026-12-08",
     "kind": "highlight",
