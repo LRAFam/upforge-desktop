@@ -9,10 +9,14 @@ import YourMapMinimap from './YourMapMinimap.vue'
 import { EMPTY_LINE, angleLists, deathDetail, deathIndexes, headline, isEmpty, lookingSplit, rerunAction, sampleLine, type MapInsights } from './your-map'
 import { rerunDeath } from '../../../lib/rerun-launch'
 
-const props = withDefaults(defineProps<{ insights: MapInsights | null; compact?: boolean }>(), { compact: false })
+/** `focusDuelId`: select that fight when the insights load (a focus round opened from Coach). */
+const props = withDefaults(defineProps<{ insights: MapInsights | null; compact?: boolean; focusDuelId?: number | null }>(), { compact: false, focusDuelId: null })
 
 const selected = ref<number | null>(null)
-watch(() => props.insights, () => { selected.value = null })
+watch(() => props.insights, (ins) => {
+  const i = props.focusDuelId != null && ins && !isEmpty(ins) ? ins.points.findIndex(p => p.duel_id === props.focusDuelId) : -1
+  selected.value = i >= 0 ? i : null
+}, { immediate: true })
 const rerunBusy = ref(false)
 const rerunError = ref<string | null>(null)
 /** Deaths the API said it cannot rerun (404): their action is hidden. */

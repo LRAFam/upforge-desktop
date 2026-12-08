@@ -102,4 +102,13 @@ describe('Rerun this death', () => {
     expect(trainerHasScenario('1.24.0', 'rerun_this_death')).toBe(false)
     expect(trainerHasScenario('1.25.0', 'rerun_this_death')).toBe(true)
   })
+
+  it('selects the death a focus round opened (duel id), and nothing for an unknown one', async () => {
+    const insights = parseMapInsights(ASCENT_INSIGHTS_BODY)
+    const picked = await render({ insights, focusDuelId: 101 })
+    expect(picked).toContain('data-testid="rerun-death"')
+    expect(picked).toContain('Round 7')
+    const none = await render({ insights, focusDuelId: 999_999 })
+    expect(none).not.toContain('data-testid="rerun-death"')
+  })
 })

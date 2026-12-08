@@ -11,7 +11,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { readCache, writeCache } from '../../../lib/stale-cache'
 import {
-  addBlockedLine, canAddFocus, focusGoal, focusOriginLabel, focusProgressLine, focusSlots, isShareUnit, optionLine,
+  addBlockedLine, canAddFocus, focusGoal, focusOriginLabel, focusProgressLine, focusSlots, isShareUnit, optionLine, waitingLine,
   parseTargetInput, refusalText, targetInputValue,
   type FocusItem, type FocusOption, type FocusesResult, type FocusesState,
 } from '../../../lib/focuses'
@@ -190,6 +190,7 @@ watch(() => props.game, () => {
           </form>
         </li>
       </ul>
+      <p v-for="w in state.waiting ?? []" :key="w.metric" class="uf-t4 fz-sub">{{ waitingLine(w) }}</p>
       <button type="button" class="uf-link" @click="closePicker">Close</button>
     </div>
 

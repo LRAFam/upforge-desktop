@@ -36,13 +36,19 @@ export interface HabitDef {
   /** What a single one is called in a count: "untraded death". */
   one: string
   many: string
-  /** What the count is out of in a match. Null: no count (hit shares). */
-  per: 'rounds' | 'deaths' | null
+  /** What the count is out of in a match. Null: no count (hit shares). 'clutches': counted from the match's clutch counts. */
+  per: 'rounds' | 'deaths' | 'clutches' | null
   invert: boolean
   /** Lower share is better once `invert` is applied. */
   better: 'lower' | 'higher'
   /** One practical line for the next match. Says only what the number measures. */
   tip: string
+  /**
+   * Rare habits (clutches: 0–3 a match) are judged on events pooled over matches, never on one match:
+   * picked only with `events` of them in the window, done once `events` since the start are on target.
+   * Never picked automatically.
+   */
+  pooled?: { events: number; one: string; many: string }
 }
 
 /**
@@ -75,6 +81,12 @@ export const VALORANT_HABITS: readonly HabitDef[] = [
     one: 'leg hit', many: 'leg hits', per: null, invert: false, better: 'lower',
     tip: 'Raise your crosshair to head height before you peek.',
   },
+  {
+    metric: 'clutch_win_rate', label: 'Clutches won', title: 'Win more of your clutches',
+    one: 'clutch won', many: 'clutches won', per: 'clutches', invert: false, better: 'higher',
+    tip: 'When you are last alive, check the spike timer, then take one fight at a time.',
+    pooled: { events: 5, one: 'clutch', many: 'clutches' },
+  },
 ]
 
 export function habitDef(metric: string | null | undefined): HabitDef | null {
@@ -86,11 +98,13 @@ export interface FocusSample {
   matchId: string
   playedAt: string | null
   metrics: Record<string, number | null | undefined>
+  /** Event counts for pooled habits (n went right, of happened); missing = not measured. */
+  counts?: Record<string, { n: number; of: number } | null | undefined>
   rounds: number | null
   deaths: number | null
 }
 
-export interface HistoryRow { match_id: string; played_at: string | null; metrics: Record<string, number | null> }
+export interface HistoryRow { match_id: string; played_at: string | null; metrics: Record<string, number | null>; counts?: Record<string, { n: number; of: number } | null> }
 export interface ReportRowLike {
   match_id: string
   score?: { ally?: number | null; enemy?: number | null } | null
@@ -114,6 +128,7 @@ export function focusSamples(history: readonly HistoryRow[] | null | undefined, 
         matchId: h.match_id,
         playedAt: h.played_at ?? null,
         metrics: h.metrics,
+        counts: h.counts && typeof h.counts === 'object' ? h.counts : undefined,
         rounds: num(ally) && num(enemy) && ally + enemy > 0 ? ally + enemy : null,
         deaths: num(deaths) && deaths >= 0 ? deaths : null,
       }
@@ -127,8 +142,27 @@ export function habitShare(h: HabitDef, s: FocusSample): number | null {
   return h.invert ? 1 - v : v
 }
 
+/** A pooled habit's counts in one match, or null when not measured / none happened. */
+export function habitEvents(h: HabitDef, s: FocusSample): { n: number; of: number } | null {
+  const c = s.counts?.[h.metric]
+  return c && num(c.n) && num(c.of) && c.of > 0 && c.n >= 0 && c.n <= c.of ? { n: c.n, of: c.of } : null
+}
+
+/** Pooled over samples: how many happened, how many went right, and the share (null below the minimum). */
+export function pooledShare(h: HabitDef, samples: readonly FocusSample[]): { events: number; good: number; share: number | null } {
+  let events = 0
+  let good = 0
+  for (const s of samples) {
+    const e = habitEvents(h, s)
+    if (e) { events += e.of; good += e.n }
+  }
+  const share = h.pooled && events >= h.pooled.events ? Math.round((good / events) * 1000) / 1000 : null
+  return { events, good, share }
+}
+
 /** How many times it happened in one match ("6 untraded deaths"), or null without a count. */
 export function habitCount(h: HabitDef, s: FocusSample): number | null {
+  if (h.per === 'clutches') return habitEvents(h, s)?.n ?? null
   const share = habitShare(h, s)
   if (share == null || h.per == null) return null
   const of = h.per === 'rounds' ? s.rounds : s.deaths
@@ -149,6 +183,11 @@ export interface HabitCost {
 export function rankHabits(samples: readonly FocusSample[], habits: readonly HabitDef[] = VALORANT_HABITS): HabitCost[] {
   const window = samples.slice(-FOCUS_WINDOW_MATCHES)
   const rows = habits.map((habit) => {
+    if (habit.pooled) {
+      // Never ranked by rounds (never picked automatically); listed once there are enough events.
+      const p = pooledShare(habit, window)
+      return { habit, rounds: null, matches: window.filter(s => habitEvents(habit, s)).length, share: p.share }
+    }
     const counts = window.map(s => habitCount(habit, s)).filter(num)
     const shares = window.map(s => habitShare(habit, s)).filter(num)
     return {
@@ -234,9 +273,11 @@ export interface ActiveFocus {
   matchesLeft: number
   /** Newest match in the window, with this habit's count in it. */
   last: { matchId: string; share: number | null; count: number | null; of: number | null } | null
+  /** Pooled habits: events since the focus started, how many went right, and how many are needed. */
+  sample: { events: number; good: number; needed: number; share: number | null } | null
 }
 
-export interface FocusDone { habit: HabitDef; before: number; after: number }
+export interface FocusDone { habit: HabitDef; before: number; after: number; events?: number }
 
 export interface SelectResult {
   focus: ActiveFocus | null
@@ -256,9 +297,17 @@ const playedAfter = (s: FocusSample, since: string) => {
 const isHit = (share: number, target: number, better: 'lower' | 'higher') => (better === 'lower' ? share <= target : share >= target)
 
 function startFocus(habit: HabitDef, by: FocusPicker, samples: readonly FocusSample[], now: number, done: StoredFocus['done'], serverTarget?: number | null): StoredFocus | null {
-  const shares = samples.slice(-5).map(s => habitShare(habit, s)).filter(num)
-  if (!shares.length) return null
-  const baseline = Math.round(median(shares) * 1000) / 1000
+  let baseline: number
+  if (habit.pooled) {
+    // Rare events: the share over the whole window, and only with enough of them.
+    const p = pooledShare(habit, samples.slice(-FOCUS_WINDOW_MATCHES))
+    if (p.share == null) return null
+    baseline = p.share
+  } else {
+    const shares = samples.slice(-5).map(s => habitShare(habit, s)).filter(num)
+    if (!shares.length) return null
+    baseline = Math.round(median(shares) * 1000) / 1000
+  }
   const target = serverTarget ?? shareTarget(baseline, habit.better)
   if (target == null) return null
   return { v: 1, metric: habit.metric, by, since: new Date(now).toISOString(), baseline, target, done }
@@ -311,7 +360,15 @@ export function selectActiveFocus(input: SelectInput): SelectResult {
     const h = habitDef(stored.metric)!
     const since = samples.filter(s => playedAfter(s, stored!.since)).map(s => habitShare(h, s)).filter(num)
     const tail = since.slice(-FOCUS_DONE_STREAK)
-    if (tail.length === FOCUS_DONE_STREAK && tail.every(v => isHit(v, stored!.target, h.better))) {
+    const pooled = h.pooled ? pooledShare(h, samples.filter(s => playedAfter(s, stored!.since))) : null
+    if (pooled) {
+      // Done on every event since the start, once there are enough (never on one match's clutches).
+      if (pooled.share != null && isHit(pooled.share, stored.target, h.better)) {
+        justDone = { habit: h, before: stored.baseline, after: pooled.share, events: pooled.events }
+        doneList = [...done, { metric: h.metric, at: new Date(now).toISOString(), before: stored.baseline, after: pooled.share }].slice(-20)
+        stored = null
+      }
+    } else if (tail.length === FOCUS_DONE_STREAK && tail.every(v => isHit(v, stored!.target, h.better))) {
       const after = Math.round((tail.reduce((a, b) => a + b, 0) / tail.length) * 1000) / 1000
       justDone = { habit: h, before: stored.baseline, after }
       doneList = [...done, { metric: h.metric, at: new Date(now).toISOString(), before: stored.baseline, after }].slice(-20)
@@ -343,8 +400,9 @@ export function selectActiveFocus(input: SelectInput): SelectResult {
   for (let i = checks.length - 1; i >= 0 && checks[i].hit; i--) streak++
   const newest = samples[samples.length - 1]
   const last = newest
-    ? { matchId: newest.matchId, share: habitShare(habit, newest), count: habitCount(habit, newest), of: habit.per === 'rounds' ? newest.rounds : habit.per === 'deaths' ? newest.deaths : null }
+    ? { matchId: newest.matchId, share: habitShare(habit, newest), count: habitCount(habit, newest), of: habit.per === 'rounds' ? newest.rounds : habit.per === 'deaths' ? newest.deaths : habit.per === 'clutches' ? habitEvents(habit, newest)?.of ?? null : null }
     : null
+  const pooledSince = habit.pooled ? pooledShare(habit, samples.filter(m => playedAfter(m, s.since))) : null
   const sinceMs = Date.parse(s.since)
   return {
     focus: {
@@ -359,6 +417,7 @@ export function selectActiveFocus(input: SelectInput): SelectResult {
       streak,
       matchesLeft: Math.max(0, FOCUS_DONE_STREAK - streak),
       last,
+      sample: pooledSince && habit.pooled ? { events: pooledSince.events, good: pooledSince.good, needed: habit.pooled.events, share: pooledSince.share } : null,
     },
     parked: costs.filter(c => c.habit.metric !== habit.metric),
     stored: s,
@@ -384,7 +443,11 @@ export function focusSentence(f: ActiveFocus): string {
   const h = f.habit
   const l = f.last
   let fact = ''
-  if (l?.count != null && l.of != null) {
+  if (h.metric === 'clutch_win_rate') {
+    fact = l?.count != null && l.of != null
+      ? `You won ${l.count} of ${l.of} ${l.of === 1 ? 'clutch' : 'clutches'} last match.`
+      : 'You were not left in a clutch last match.'
+  } else if (l?.count != null && l.of != null) {
     if (h.metric === 'traded_death_rate') fact = `${l.count} of your ${l.of} deaths last match went untraded.`
     else if (h.metric === 'opening_death_rate') fact = `You died first in ${l.count} of ${l.of} rounds last match.`
     else if (h.metric === 'zero_damage_round_rate') fact = `${l.count} of ${l.of} rounds last match ended with no damage from you.`
@@ -399,6 +462,7 @@ export function focusSentence(f: ActiveFocus): string {
 /** "Done when it's at most 19% of your deaths for 3 matches in a row." */
 export function focusDoneRule(f: Pick<ActiveFocus, 'habit' | 'target'>): string {
   const h = f.habit
+  if (h.pooled) return `Done when you win at least ${pctText(f.target)} of your ${h.pooled.many} since this focus started, over at least ${h.pooled.events} of them.`
   const of = h.per === 'rounds' ? ' of your rounds' : h.per === 'deaths' ? ' of your deaths' : ' of your hits'
   return `Done when it's ${h.better === 'lower' ? 'at most' : 'at least'} ${pctText(f.target)}${of} for ${FOCUS_DONE_STREAK} matches in a row.`
 }
@@ -439,10 +503,34 @@ export function parkedLine(parked: readonly HabitCost[]): string {
 
 /** "Showed up in 31 rounds over your last 10 matches" (or the share when there is no count). */
 export function costLine(c: HabitCost): string {
+  if (c.habit.pooled && c.share != null) return `${pctText(c.share)} of ${c.habit.pooled.many} won over your last ${plural(c.matches)}`
   if (c.rounds != null) return `${c.rounds} ${c.habit.per === 'deaths' ? (c.rounds === 1 ? 'death' : 'deaths') : (c.rounds === 1 ? 'round' : 'rounds')} over your last ${plural(c.matches)}`
   return c.share != null ? `${pctText(c.share)} on average` : ''
 }
 const plural = (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`
+
+/** The "after you play" count: "2 matches left", or for a pooled habit "3 more clutches to go". */
+export function focusLeftLine(f: Pick<ActiveFocus, 'habit' | 'matchesLeft' | 'sample'>): string {
+  if (f.habit.pooled && f.sample) {
+    const left = Math.max(0, f.sample.needed - f.sample.events)
+    if (left > 0) return `${left} more ${left === 1 ? f.habit.pooled.one : f.habit.pooled.many} to go`
+    return `${f.sample.good} of ${f.sample.events} ${f.habit.pooled.many} won so far`
+  }
+  return f.matchesLeft === 1 ? '1 match left' : `${f.matchesLeft} matches left`
+}
+
+/** How the focus is checked, in one line. */
+export function focusCheckLine(f: Pick<ActiveFocus, 'habit'>): string {
+  const p = f.habit.pooled
+  if (p) return `Each new ranked match adds its ${p.many}. A match without one doesn't count. Judged once you've had ${p.events} ${p.many}, not on one match.`
+  return `Each new ranked match is checked for ${f.habit.many}. It's done after ${FOCUS_DONE_STREAK} matches in a row on target.`
+}
+
+/** The "focus done" line: "Clutches won: 20% → 60% over your last 5 clutches." */
+export function focusDoneLine(d: FocusDone): string {
+  if (d.habit.pooled) return `${d.habit.label}: ${pctText(d.before)} → ${pctText(d.after)} over your last ${d.events ?? d.habit.pooled.events} ${d.habit.pooled.many}.`
+  return `${d.habit.label}: ${pctText(d.before)} → ${pctText(d.after)} over your last ${FOCUS_DONE_STREAK} matches. On target ${FOCUS_DONE_STREAK} in a row.`
+}
 
 /** "Picked because it cost you the most rounds" / "You picked this" / "Your coach picked this". */
 export function pickerLine(by: FocusPicker): string {
@@ -454,7 +542,7 @@ export function pickerLine(by: FocusPicker): string {
 /** Rounds of the last match to rewatch for this habit, from its report facts and coach notes (1-based, at most 3). */
 export function roundsToRewatch(
   metric: string,
-  facts: { first_death_rounds?: unknown; zero_damage_rounds?: unknown } | null | undefined,
+  facts: { first_death_rounds?: unknown; zero_damage_rounds?: unknown; extras?: { situations?: { clutches?: unknown } | null } | null } | null | undefined,
   watch: ReadonlyArray<{ round?: unknown; finding_id?: unknown; why?: unknown }> | null | undefined,
 ): Array<{ round: number; why: string | null }> {
   const FINDINGS: Record<string, string[]> = {
@@ -463,6 +551,7 @@ export function roundsToRewatch(
     zero_damage_round_rate: ['zero_damage'],
     headshot_hit_rate: ['aim', 'headshots', 'low_headshot'],
     leg_hit_rate: ['aim_legs', 'leg_hits'],
+    clutch_win_rate: ['clutches', 'clutch'],
   }
   const out: Array<{ round: number; why: string | null }> = []
   const seen = new Set<number>()
@@ -474,5 +563,13 @@ export function roundsToRewatch(
   for (const w of watch ?? []) if (FINDINGS[metric]?.includes(String(w?.finding_id ?? ''))) add(w.round, w.why)
   const list = metric === 'opening_death_rate' ? facts?.first_death_rounds : metric === 'zero_damage_round_rate' ? facts?.zero_damage_rounds : null
   if (Array.isArray(list)) for (const r of list) add(r, null)
+  const clutches = metric === 'clutch_win_rate' ? facts?.extras?.situations?.clutches : null
+  if (Array.isArray(clutches)) {
+    // Lost clutches first: those are the ones to rewatch.
+    const rows = clutches.filter((c): c is { n: number; vs: number; won?: unknown } => !!c && Number.isInteger(c.n) && Number.isInteger(c.vs))
+    for (const c of [...rows.filter(c => c.won === false), ...rows.filter(c => c.won !== false)]) {
+      add(c.n, `1v${c.vs} clutch${c.won === true ? ', won' : c.won === false ? ', lost' : ''}`)
+    }
+  }
   return out
 }

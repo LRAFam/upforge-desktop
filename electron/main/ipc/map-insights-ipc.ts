@@ -74,6 +74,7 @@ export type MapInsightsResult = { ok: true; insights: MapInsights | null } | Ref
 export type MapsPlayedResult = { ok: true; maps: MapPlayed[] } | Refusal
 /** `unavailable`: the API answered 404 (no replay / not rerunnable): the screen hides the action for that death. */
 export type RerunSpecResult = { ok: true; spec: RerunSpec } | (Refusal & { unavailable?: true })
+/** `map` may be empty with `matchId`: the API then shows that match's map. */
 export interface MapInsightsQuery { map: string; side?: MapSide; days?: number; matchId?: string }
 
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {})
@@ -180,7 +181,7 @@ const SIDES: readonly MapSide[] = ['all', 'attack', 'defense']
 
 /** Query params for /insights/map; bad values are dropped, not sent. */
 export function insightsParams(q: MapInsightsQuery): Record<string, string | number> {
-  const out: Record<string, string | number> = { map: q.map }
+  const out: Record<string, string | number> = q.map ? { map: q.map } : {}
   out.side = SIDES.includes(q.side as MapSide) ? q.side as MapSide : 'all'
   if (typeof q.days === 'number' && Number.isFinite(q.days) && q.days > 0) out.days = Math.min(365, Math.round(q.days))
   if (q.matchId) out.match_id = q.matchId
@@ -256,12 +257,13 @@ export function setupMapInsightsHandlers(ipcMain: IpcMain, auth: AuthManager): v
     if (r) return r
     const o = rec(q)
     const map = safeId(o.map, 300)
-    if (!map) return { ok: false, error: 'Invalid request' }
+    const matchId = safeId(o.matchId) ?? undefined
+    if (!map && !matchId) return { ok: false, error: 'Invalid request' }
     return fetchMapInsights(auth.getApi(), {
-      map,
+      map: map ?? '',
       side: o.side as MapSide,
       days: num(o.days) ?? undefined,
-      matchId: safeId(o.matchId) ?? undefined,
+      matchId,
     })
   })
   ipcMain.handle('insights:maps', event => refusal(event) ?? fetchMapsPlayed(auth.getApi()))

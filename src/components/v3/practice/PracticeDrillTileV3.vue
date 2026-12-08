@@ -53,7 +53,7 @@ const state = computed(() => {
 </script>
 
 <template>
-  <li class="uf-tile-item">
+  <li class="uf-tile-item" :data-scenario="drill.scenario">
     <button type="button" class="uf-tile" :class="{ 'is-running': running, 'is-focus': focus }" :disabled="busy"
       :aria-label="`Play ${drill.label}`" @click="emit('play', drill.scenario)"
       @mouseenter="play(true)" @mouseleave="play(false)" @focus="play(true)" @blur="play(false)">

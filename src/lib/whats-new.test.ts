@@ -8,11 +8,16 @@ import { renderToString } from 'vue/server-renderer'
 import pkg from '../../package.json'
 import releaseNotes from '../../release-notes.json'
 import * as whatsNew from './whats-new'
+import * as landing from './whats-new-landing'
 import {
-  RELEASE_NOTES, WHATS_NEW_SEEN_KEY, closeWhatsNew, compareVersions, notesBetween, openWhatsNew,
-  readWhatsNewSeen, whatsNewMediaUrl, whatsNewOnLaunch, whatsNewPanel,
-  type HighlightRelease, type MinorRelease, type ReleaseNote,
+  RELEASE_NOTES, SAMPLE_CLUTCH, SAMPLE_ROUNDS, WHATS_NEW_SEEN_KEY, closeWhatsNew, compareVersions, fillCopy, isPersonalRelease,
+  loadPersonalInputs, notesBetween, openWhatsNew, personalScreen, readWhatsNewSeen, resolveClutchProgress, resolveFocusRounds,
+  resolveUntradedLastMatch, whatsNewMediaUrl, whatsNewOnLaunch, whatsNewPanel,
+  type HighlightRelease, type MinorRelease, type PersonalInputs, type ReleaseNote, type WhatsNewPersonal,
 } from './whats-new'
+import { focusSamples, selectActiveFocus, type HistoryRow } from './active-focus'
+import { parseFocusMoments, type FocusMomentsHabit } from '../../electron/main/ipc/focus-moments-ipc'
+import { TRAINER_SCENARIOS } from './trainer-scenarios'
 
 const minor = (version: string): MinorRelease => ({ version, date: '2026-01-01', kind: 'minor', summary: `Fixes in ${version}.` })
 const big = (version: string): HighlightRelease => ({
@@ -30,7 +35,10 @@ const entries = releaseNotes as ReleaseNote[]
 /** Every player-facing string in an entry. */
 function texts(e: ReleaseNote): string[] {
   if (e.kind === 'minor') return [e.summary]
-  return [e.headline, e.alsoTitle ?? '', ...e.highlights.flatMap(h => [h.label, h.title, h.line, h.action.label]), ...e.also.flatMap(a => [a.area, a.text])]
+  const personal = (p: WhatsNewPersonal | undefined) => (p
+    ? [...Object.values(p.copy), p.fallback, ...(p.empty ? [p.empty] : [])].flatMap(c => [c.sentence, c.muted, c.action, c.note ?? ''])
+    : [])
+  return [e.headline, e.alsoTitle ?? '', ...e.highlights.flatMap(h => [h.label, h.title, h.line, h.action.label, ...personal(h.personal)]), ...e.also.flatMap(a => [a.area, a.text])]
 }
 function mediaPaths(e: ReleaseNote): string[] {
   if (e.kind === 'minor') return []
@@ -195,13 +203,19 @@ describe('takeover state', () => {
   })
 })
 
+/** What the stubbed useWhatsNewPersonal hands the takeover in the SSR tests. */
+let personalInputs: PersonalInputs | null = null
+
 // Compile the SFC by hand, as the other component tests in this repo do (no Vite Vue plugin in vitest).
 function loadTakeover(push: (to: string) => Promise<void>) {
   const { descriptor } = parse(readFileSync(new URL('../components/v3/shell/WhatsNewTakeoverV3.vue', import.meta.url), 'utf8'))
   const script = compileScript(descriptor, { id: 'wn-test', inlineTemplate: true })
   const code = ts.transpileModule(script.content, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   const exports: any = {}
-  const modules: Record<string, unknown> = { vue, 'vue-router': { useRouter: () => ({ push }) }, '../../../lib/whats-new': whatsNew }
+  const modules: Record<string, unknown> = {
+    vue, 'vue-router': { useRouter: () => ({ push }) }, '../../../lib/whats-new': whatsNew, '../../../lib/whats-new-landing': landing,
+    '../../../composables/useWhatsNewPersonal': { useWhatsNewPersonal: (on: boolean) => ({ inputs: vue.shallowRef(on ? personalInputs : null), settled: vue.ref(true), mapLabel: (m: string) => m }) },
+  }
   vm.runInNewContext(code, { exports, window: undefined, document: undefined, require: (id: string) => {
     if (id in modules) return modules[id]
     throw new Error(`Unexpected import: ${id}`)
@@ -223,5 +237,224 @@ describe('WhatsNewTakeoverV3', () => {
     expect(html.match(/class="wn-seg"/g)).toHaveLength(3) // intro + 1 highlight + also
     expect(html).toContain('>Skip<')
     expect(html).toContain('See what&#39;s new')
+  })
+})
+
+// ── Your patch ───────────────────────────────────────────────────────────────
+
+const DAY = 86_400_000
+const NOW = Date.parse('2026-12-08T12:00:00Z')
+const mid = (i: number) => `00000000-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`
+/** Fictional player: 10 ranked matches, untraded share ~0.5, clutch counts on some matches. */
+function fixture(opts: { clutches?: Array<[number, number]>; counts?: boolean; deaths?: number } = {}) {
+  const clutches = opts.clutches ?? [[0, 1], [1, 2], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]
+  const history: HistoryRow[] = clutches.map((c, i) => ({
+    match_id: mid(i + 1),
+    played_at: new Date(NOW - (10 - i) * DAY).toISOString(),
+    metrics: { traded_death_rate: 0.5, opening_death_rate: 0.12, zero_damage_round_rate: 0.1, headshot_hit_rate: 0.2, leg_hit_rate: 0.15 },
+    ...(opts.counts === false ? {} : { counts: (c[1] ? { clutch_win_rate: { n: c[0], of: c[1] } } : {}) as Record<string, { n: number; of: number }> }),
+  }))
+  const reports = history.map((h, i) => ({ match_id: h.match_id, map: i % 2 ? 'Ascent' : 'Bind', score: { ally: 13, enemy: 9 }, kda: { kills: 15, deaths: opts.deaths ?? 14, assists: 4 } }))
+  const samples = focusSamples(history, reports)
+  const focus = selectActiveFocus({ samples, stored: null, now: NOW }).focus
+  return { samples, reports, focus }
+}
+function momentsFor(metric: string, n: number): FocusMomentsHabit {
+  const r = parseFocusMoments({ success: true, window: { matches: 10 }, habits: { [metric]: {
+    label: 'x', per_moment: true, matches_counted: 10,
+    moments: Array.from({ length: n }, (_, k) => ({ match_id: mid(10 - Math.floor(k / 4)), played_at: null, map: 'Ascent', round: k + 2, label: `Round ${k + 2}: died alone in Mid`, kind: 'untraded_death', opens: { report: true, map: { duel_id: 100 + k }, replay_stats: true, rerun: k % 2 ? { duel_id: 100 + k } : null } })),
+    missing: [],
+  } } })
+  if (!r.ok) throw new Error('fixture')
+  return r.habits[metric]
+}
+function inputs(over: Partial<PersonalInputs> = {}, fx = fixture()): PersonalInputs {
+  return { hasData: true, focus: fx.focus, samples: fx.samples, reports: fx.reports, moments: { traded_death_rate: momentsFor('traded_death_rate', 9) }, ...over }
+}
+const entry355 = () => entries.find((e): e is HighlightRelease => e.version === '3.4.55')!
+const personalOf = (key: string) => entry355().highlights.find(h => h.personal?.key === key)!.personal!
+
+describe('your patch: resolvers', () => {
+  it('fixture picks untraded deaths as the focus (sanity)', () => {
+    expect(fixture().focus?.habit.metric).toBe('traded_death_rate')
+  })
+
+  it('focus_rounds: the listed rounds behind the focus, newest first, first 6 shown', () => {
+    const r = resolveFocusRounds(inputs())
+    expect(r && r !== 'empty' && r.number).toBe(9)
+    if (!r || r === 'empty' || r.proof.kind !== 'rounds') throw new Error('expected rounds')
+    expect(r.variant).toBe('default')
+    expect(r.vars).toEqual({ many: 'untraded deaths', matches: '10 matches' })
+    expect(r.proof.heading).toBe('Your 9 untraded deaths over your last 10 matches')
+    expect(r.proof.groups.flatMap(g => g.rows)).toHaveLength(6)
+    expect(r.proof.more).toBe(3)
+    expect(r.proof.groups[0].rows[0].acts).toEqual(['Report', 'Your map', 'Shooting'])
+  })
+
+  it('focus_rounds: zero listed → the "none" copy; no matches → empty; error / no list → fallback', () => {
+    const none = resolveFocusRounds(inputs({ moments: { traded_death_rate: momentsFor('traded_death_rate', 0) } }))
+    expect(none && none !== 'empty' && [none.number, none.variant]).toEqual([0, 'none'])
+    expect(resolveFocusRounds(inputs({ samples: [], focus: null }))).toBe('empty')
+    expect(resolveFocusRounds(inputs({ hasData: false }))).toBeNull()
+    expect(resolveFocusRounds(inputs({ moments: {} }))).toBeNull()
+    const noPer = { ...momentsFor('traded_death_rate', 3), perMoment: false, count: null }
+    expect(resolveFocusRounds(inputs({ moments: { traded_death_rate: noPer } }))).toBeNull()
+  })
+
+  it('clutch_progress: counts clutches over the window, locked below 5, lands on Change focus', () => {
+    const r = resolveClutchProgress(inputs({ moments: {} }))
+    if (!r || r === 'empty' || r.proof.kind !== 'clutch') throw new Error('expected clutch')
+    expect([r.number, r.of, r.variant]).toEqual([3, '/ 5', 'locked'])
+    expect(r.vars).toMatchObject({ left: 2, matches: '10 ranked matches' })
+    expect(r.proof.strip.slice(0, 2).map(s => [s.map, s.won, s.lost])).toEqual([['Bind', 0, 1], ['Ascent', 1, 1]])
+    expect(r.land).toEqual({ kind: 'focus_choose', metric: 'clutch_win_rate' })
+  })
+
+  it('clutch_progress: 5+ unlocked; as the focus it lands on the rounds list', () => {
+    const fx = fixture({ clutches: [[1, 2], [1, 2], [0, 2], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]] })
+    const r = resolveClutchProgress(inputs({}, fx))
+    expect(r && r !== 'empty' && [r.number, r.variant]).toEqual([6, 'unlocked'])
+    const asFocus = resolveClutchProgress(inputs({ focus: { ...fx.focus!, habit: { ...fx.focus!.habit, metric: 'clutch_win_rate' } } }, fx))
+    expect(asFocus && asFocus !== 'empty' && [asFocus.variant, asFocus.land]).toEqual(['focus', { kind: 'focus_rounds' }])
+  })
+
+  it('clutch_progress: an API without clutch counts is never read as 0 clutches', () => {
+    expect(resolveClutchProgress(inputs({}, fixture({ counts: false })))).toBeNull()
+    expect(resolveClutchProgress(inputs({ hasData: false }))).toBeNull()
+    expect(resolveClutchProgress(inputs({ samples: [] }))).toBe('empty')
+  })
+
+  it('untraded_last_match: untraded deaths of the newest match', () => {
+    const r = resolveUntradedLastMatch(inputs())
+    expect(r && r !== 'empty' && [r.number, r.vars]).toEqual([7, { deaths: 14 }])
+    expect(resolveUntradedLastMatch(inputs({ samples: [] }))).toBe('empty')
+    expect(resolveUntradedLastMatch(inputs({ hasData: false }))).toBeNull()
+    const noDeaths = inputs({}, fixture())
+    expect(resolveUntradedLastMatch({ ...noDeaths, samples: noDeaths.samples.map(s => ({ ...s, deaths: null })) })).toBeNull()
+  })
+})
+
+describe('your patch: screens from release-notes.json', () => {
+  it('with data: the player\'s number and filled copy, own proof, resolver landing', () => {
+    const s = personalScreen(personalOf('focus_rounds'), inputs())
+    expect(s).toMatchObject({ own: true, number: '9', sample: false, action: 'Show my rounds', land: { kind: 'focus_rounds' } })
+    expect(s.sentence).toBe('untraded deaths in your last 10 matches. Every one is now listed by round.')
+    const c = personalScreen(personalOf('clutch_progress'), inputs())
+    expect([c.number, c.of, c.sentence]).toEqual(['3', '/ 5', 'clutches in your last 10 ranked matches. 2 more and you can pick Clutches won as your focus.'])
+    const d = personalScreen(personalOf('untraded_last_match'), inputs())
+    expect([d.number, d.sentence, d.land]).toEqual(['7', 'of your 14 deaths last match went untraded. No teammate got the kill back.', { kind: 'drill', scenario: 'stay_tradable' }])
+  })
+
+  it('no matches yet: muted 0 and the faded sample, labelled as such', () => {
+    const s = personalScreen(personalOf('focus_rounds'), inputs({ samples: [], focus: null }))
+    expect(s).toMatchObject({ own: false, number: '0', sample: true, proof: SAMPLE_ROUNDS })
+    expect(personalScreen(personalOf('clutch_progress'), inputs({ samples: [] }))).toMatchObject({ own: false, number: '0', of: '/ 5', proof: SAMPLE_CLUTCH })
+    // The drill has no sample: its clip is the proof either way.
+    expect(personalScreen(personalOf('untraded_last_match'), inputs({ samples: [] }))).toMatchObject({ own: false, number: '3 s', sample: false, proof: { kind: 'clip' } })
+  })
+
+  it('API error / nothing loaded: the fallback fact, never a number of zero', () => {
+    for (const key of ['focus_rounds', 'clutch_progress', 'untraded_last_match']) {
+      const p = personalOf(key)
+      for (const i of [null, inputs({ hasData: false })]) {
+        const s = personalScreen(p, i)
+        expect(s.own).toBe(false)
+        expect(s.number).toBe(p.fallback.number)
+        expect(s.number).not.toBe('0')
+        expect(s.land).toEqual(p.land)
+      }
+    }
+  })
+
+  it('a missing copy variant, an unfilled {name} or a throwing resolver falls back', () => {
+    const p = personalOf('focus_rounds')
+    expect(personalScreen({ ...p, copy: {} }, inputs()).own).toBe(false)
+    expect(personalScreen({ ...p, copy: { default: { ...p.copy.default, sentence: '{nope} rounds' } } }, inputs()).own).toBe(false)
+    const boom = { ...inputs(), get samples(): never { throw new Error('boom') } }
+    expect(personalScreen(p, boom as PersonalInputs).own).toBe(false)
+    expect(fillCopy('{a} of {b}', { a: 1, b: 'x' })).toBe('1 of x')
+    expect(fillCopy('{a} of {b}', { a: 1 })).toBeNull()
+  })
+
+  it('loadPersonalInputs: the focus and its moments; an error in either never throws', async () => {
+    const fx = fixture()
+    const ok = await loadPersonalInputs({
+      focus: async () => ({ hasData: true, ...fx }),
+      moments: async m => (m === 'traded_death_rate' ? { ok: true, window: 10, habits: { [m]: momentsFor(m, 2) } } : { ok: false, error: 'x' }),
+    })
+    expect(Object.keys(ok.moments)).toEqual(['traded_death_rate'])
+    expect(resolveFocusRounds(ok)).toMatchObject({ number: 2 })
+    const focusDown = await loadPersonalInputs({ focus: async () => { throw new Error('offline') } })
+    expect(focusDown.hasData).toBe(false)
+    const momentsDown = await loadPersonalInputs({ focus: async () => ({ hasData: true, ...fx }), moments: async () => { throw new Error('500') } })
+    expect(momentsDown.moments).toEqual({})
+    expect(personalScreen(personalOf('focus_rounds'), momentsDown).own).toBe(false)
+    expect(personalScreen(personalOf('untraded_last_match'), momentsDown).own).toBe(true)
+  })
+
+  it('release-notes personal blocks are complete: known key, every copy part, a fallback, a real landing', () => {
+    const vars: Record<string, string[]> = { focus_rounds: ['many', 'matches'], clutch_progress: ['matches', 'left', 'need'], untraded_last_match: ['deaths'] }
+    const variants: Record<string, string[]> = { focus_rounds: ['default', 'none'], clutch_progress: ['locked', 'unlocked', 'focus'], untraded_last_match: ['default', 'none'] }
+    for (const e of entries.filter((x): x is HighlightRelease => x.kind === 'highlight')) {
+      for (const h of e.highlights) {
+        const p = h.personal
+        if (!p) continue
+        expect(Object.keys(vars)).toContain(p.key)
+        expect(Object.keys(p.copy).sort()).toEqual([...variants[p.key]].sort())
+        for (const c of Object.values(p.copy)) {
+          for (const t of [c.sentence, c.muted, c.action]) {
+            expect(t.trim().length).toBeGreaterThan(0)
+            for (const [, k] of t.matchAll(/\{(\w+)\}/g)) expect(vars[p.key], `${e.version} {${k}}`).toContain(k)
+          }
+          expect(c.sentence.length).toBeLessThanOrEqual(110)
+          expect(c.action.length).toBeLessThanOrEqual(22)
+        }
+        for (const f of [p.fallback, p.empty].filter(Boolean)) {
+          expect(f!.number.trim().length).toBeGreaterThan(0)
+          expect(f!.sentence).not.toMatch(/\{/)
+        }
+        if (p.land.kind === 'drill') expect(TRAINER_SCENARIOS.map(s => s.key)).toContain(p.land.scenario)
+        if (p.land.kind === 'focus_choose') expect(p.land.metric).toMatch(/^[a-z_]+$/)
+      }
+    }
+  })
+
+  it('3.4.55 is a "your patch" release; 3.4.54 and older keep the old layout', () => {
+    expect(isPersonalRelease(entry355())).toBe(true)
+    for (const e of entries.filter((x): x is HighlightRelease => x.kind === 'highlight' && compareVersions(x.version, '3.4.54') <= 0)) {
+      expect(isPersonalRelease(e), e.version).toBe(false)
+    }
+  })
+})
+
+describe('WhatsNewTakeoverV3 · your patch', () => {
+  async function render(i: PersonalInputs | null, extra: Array<{ area: string; text: string }> = []) {
+    personalInputs = i
+    const Takeover = loadTakeover(async () => {})
+    const ctx: any = {}
+    await renderToString(vue.createSSRApp({ render: () => vue.h(Takeover, { takeover: { release: entry355(), extra } }) }), ctx)
+    personalInputs = null
+    return String(ctx.teleports?.body ?? '')
+  }
+
+  it('no intro: opens on the first highlight with the player\'s number, sentence, red action and live rows', async () => {
+    const html = await render(inputs())
+    expect(html.match(/class="wn-seg"/g)).toHaveLength(3)
+    expect(html).not.toContain('See what&#39;s new')
+    expect(html).toContain('1 of 3 · Focus rounds')
+    expect(html).toMatch(/class="wn-you-num[^"]*"[^>]*>9</)
+    expect(html).toContain('Show my rounds')
+    expect(html).toContain('Your 9 untraded deaths over your last 10 matches')
+    expect(html).not.toContain('Example · sample player')
+  })
+
+  it('without data: muted 0 and the sample list, labelled', async () => {
+    const html = await render(inputs({ samples: [], focus: null }))
+    expect(html).toMatch(/class="wn-you-num[^"]*is-muted[^"]*"[^>]*>0</)
+    expect(html).toContain('Example · sample player')
+  })
+
+  it('other skipped versions still get their Also screen', async () => {
+    expect((await render(inputs(), [{ area: '3.4.54', text: 'Older.' }])).match(/class="wn-seg"/g)).toHaveLength(4)
   })
 })

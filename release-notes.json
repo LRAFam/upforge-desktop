@@ -1,5 +1,157 @@
 [
   {
+    "version": "3.4.55",
+    "date": "2026-12-08",
+    "kind": "highlight",
+    "headline": "See the rounds behind your focus.",
+    "hero": "3.4.55/hero.webp",
+    "highlights": [
+      {
+        "label": "Focus rounds",
+        "title": "Your focus, round by round",
+        "line": "Every round your focus cost you is now listed under it in Coach. Open each one in the match report, on Your map, or rerun it in the trainer.",
+        "media": {
+          "image": "3.4.55/rounds.webp",
+          "position": "50% 0%"
+        },
+        "action": {
+          "label": "Open Coach",
+          "route": "/dashboard"
+        },
+        "personal": {
+          "key": "focus_rounds",
+          "copy": {
+            "default": {
+              "sentence": "{many} in your last {matches}. Every one is now listed by round.",
+              "muted": "Open any of them in the match report, on Your map, or rerun it in the trainer.",
+              "action": "Show my rounds"
+            },
+            "none": {
+              "sentence": "{many} in your last {matches}. When one happens, it's listed by round.",
+              "muted": "Open each one in the match report, on Your map, or rerun it in the trainer.",
+              "action": "Open my focus"
+            }
+          },
+          "empty": {
+            "number": "0",
+            "sentence": "ranked Valorant matches checked so far. Play one and this lists the rounds your focus cost you.",
+            "muted": "Here's what it looks like with a sample player's matches.",
+            "action": "Open Coach",
+            "note": "Your numbers appear here after your first analysed match"
+          },
+          "fallback": {
+            "number": "4",
+            "sentence": "ways into every round your focus cost you: the report, Your map, your shooting and a rerun.",
+            "muted": "The rounds are listed under your focus in Coach.",
+            "action": "Open Coach"
+          },
+          "land": {
+            "kind": "focus_rounds"
+          }
+        }
+      },
+      {
+        "label": "Clutches won",
+        "title": "Clutches as your focus",
+        "line": "Clutches won can be your focus once you've had 5 clutches in your last 10 ranked matches. Every clutch round is listed, won or lost.",
+        "media": {
+          "image": "3.4.55/clutches.webp",
+          "position": "50% 0%"
+        },
+        "action": {
+          "label": "Open Coach",
+          "route": "/dashboard"
+        },
+        "personal": {
+          "key": "clutch_progress",
+          "copy": {
+            "locked": {
+              "sentence": "clutches in your last {matches}. {left} more and you can pick Clutches won as your focus.",
+              "muted": "Once it unlocks, every clutch round is listed, won or lost, like your other focus rounds.",
+              "action": "Show me where",
+              "note": "Counted from ranked matches with a full round timeline"
+            },
+            "unlocked": {
+              "sentence": "clutches in your last {matches}. You can pick Clutches won as your focus now.",
+              "muted": "Then every clutch round is listed, won or lost, like your other focus rounds.",
+              "action": "Pick it in Coach",
+              "note": "Counted from ranked matches with a full round timeline"
+            },
+            "focus": {
+              "sentence": "clutches in your last {matches}, and Clutches won is your focus. Every one is listed by round.",
+              "muted": "Open each one in the match report or on Your map.",
+              "action": "Show my clutches",
+              "note": "Counted from ranked matches with a full round timeline"
+            }
+          },
+          "empty": {
+            "number": "0",
+            "of": "/ 5",
+            "sentence": "clutches counted so far. After 5 in your last 10 ranked matches, Clutches won can be your focus.",
+            "muted": "Here's what it looks like with a sample player's matches.",
+            "action": "Open Coach"
+          },
+          "fallback": {
+            "number": "5",
+            "sentence": "clutches in your last 10 ranked matches unlock Clutches won as a focus.",
+            "muted": "Then every clutch round is listed, won or lost, like your other focus rounds.",
+            "action": "Open Coach"
+          },
+          "land": {
+            "kind": "focus_choose",
+            "metric": "clutch_win_rate"
+          }
+        }
+      },
+      {
+        "label": "New beta drill",
+        "title": "New drill: Stay Tradable (beta)",
+        "line": "You go in first and take the fight only where your teammate can trade you within 3 s. Suggested when your deaths go untraded.",
+        "media": {
+          "image": "3.4.55/stay-tradable-poster.webp",
+          "video": "3.4.55/stay-tradable.mp4",
+          "position": "50% 50%"
+        },
+        "action": {
+          "label": "Open Practice",
+          "route": "/training"
+        },
+        "personal": {
+          "key": "untraded_last_match",
+          "copy": {
+            "default": {
+              "sentence": "of your {deaths} deaths last match went untraded. No teammate got the kill back.",
+              "muted": "Stay Tradable: you're the entry. Take the fight only where your teammate can trade you within 3 s.",
+              "action": "Open Stay Tradable"
+            },
+            "none": {
+              "sentence": "of your {deaths} deaths last match went untraded. Keep it that way.",
+              "muted": "Stay Tradable: you're the entry. Take the fight only where your teammate can trade you within 3 s.",
+              "action": "Open Stay Tradable"
+            }
+          },
+          "fallback": {
+            "number": "3 s",
+            "sentence": "is how long your teammate has to trade you. Stay Tradable trains you to fight only where they can.",
+            "muted": "New beta drill: you're the entry, and your teammate runs up behind you.",
+            "action": "Open Stay Tradable"
+          },
+          "land": {
+            "kind": "drill",
+            "scenario": "stay_tradable"
+          }
+        }
+      }
+    ],
+    "alsoTitle": "Also fixed",
+    "also": [
+      {
+        "area": "What's new",
+        "text": "What's new pictures are no longer cropped or blurred."
+      }
+    ]
+  },
+  {
     "version": "3.4.54",
     "date": "2026-12-08",
     "kind": "highlight",

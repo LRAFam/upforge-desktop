@@ -16,7 +16,11 @@ export interface Focus {
   baseline: number
   target: number
   checks: FocusCheck[]
-  progress: { games_played: number; hits: number; games_required: number; hits_required: number; status: string }
+  progress: {
+    games_played: number; hits: number; games_required: number; hits_required: number; status: string
+    /** Rare habits (clutches) are judged on events pooled since the focus started, not per game. */
+    sample?: { events: number; good: number; needed: number; word: string; value: number | null; enough: boolean }
+  }
   started_at: string | null
   completed_at: string | null
   /** 1 for a new habit; 2+ when retrying a habit the player just missed (API ≥ 2026-11-07). */

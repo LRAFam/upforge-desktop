@@ -42,6 +42,10 @@ export interface ActiveFocusState {
   samples: Ref<FocusSample[]>
   /** Something has been read (cache or network). */
   ready: Ref<boolean>
+  /** Focus data is held (from the cache or a successful load); false when nothing could be read. */
+  hasData: Ref<boolean>
+  /** The match-report rows the samples were joined with (map, score, result). */
+  reports: Ref<FocusReportRow[]>
   loading: Ref<boolean>
   /** A habit that just finished, until the player dismisses it. */
   done: Ref<FocusDone | null>
@@ -117,6 +121,8 @@ export function createActiveFocusState(api: ActiveFocusApi | undefined, now: () 
     latest: computed(() => data.value?.latest ?? null),
     samples,
     ready,
+    hasData: computed(() => data.value != null),
+    reports: computed(() => data.value?.reports ?? []),
     loading,
     done,
     load,

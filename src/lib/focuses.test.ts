@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addBlockedLine, canAddFocus, focusGoal, focusOriginLabel, focusProgressLine, formatFocusValue, hasFocusLoop,
-  matchCheckLine, optionLine, parseTargetInput, refusalText, sanitizeMatchChecks, targetInputValue,
+  matchCheckLine, optionLine, parseTargetInput, refusalText, sanitizeMatchChecks, targetInputValue, waitingLine,
   type FocusItem, type FocusOption,
 } from './focuses'
 
@@ -125,5 +125,23 @@ describe('match focus checks', () => {
     expect(sanitizeMatchChecks([check, { label: 'x' }, null, { ...check, better: 'sideways' }])).toEqual([check])
     expect(sanitizeMatchChecks(undefined)).toEqual([])
     expect(sanitizeMatchChecks('nope')).toEqual([])
+  })
+})
+
+describe('clutch focus (pooled)', () => {
+  const base = { id: 1, metric: 'clutch_win_rate', label: 'Clutches won', better: 'higher' as const, baseline: 0.3, target: 0.33, unit: 'share_of_clutches', checks: [], started_at: null }
+  const item = (sample: Record<string, unknown>, status = 'active') => ({ ...base, status, progress: { games_played: 2, hits: 1, games_required: 3, hits_required: 2, status, sample } }) as never
+
+  it('says clutches so far, never a per-game verdict', () => {
+    expect(focusProgressLine(item({ events: 3, good: 1, needed: 5, word: 'clutches', value: null, enough: false }))).toBe('1 of 3 clutches won so far · 2 more to go')
+    expect(focusProgressLine(item({ events: 0, good: 0, needed: 5, word: 'clutches', value: null, enough: false }))).toBe('Starts with your next clutch in a ranked game · judged over 5 clutches')
+    expect(focusProgressLine(item({ events: 5, good: 3, needed: 5, word: 'clutches', value: 0.6, enough: true }, 'achieved'))).toBe('Done: 3 of 5 clutches won')
+    expect(focusGoal({ better: 'higher', target: 0.33, unit: 'share_of_clutches' })).toBe('At least 33% of clutches')
+  })
+
+  it('says why the clutch habit cannot be added yet', () => {
+    expect(waitingLine({ metric: 'clutch_win_rate', label: 'Clutches won', reason: 'not_enough_clutches', events: 3, needed: 5, word: 'clutches' }))
+      .toBe('Clutches won: not enough clutches yet (3 of 5)')
+    expect(refusalText('not_enough_clutches')).toContain('Not enough clutches yet')
   })
 })

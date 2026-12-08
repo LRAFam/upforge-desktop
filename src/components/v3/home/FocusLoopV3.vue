@@ -4,13 +4,14 @@
  * you queue, what the last match showed about it, and what happens after you play. Every number is the
  * player's own (focus metrics + match reports); nothing here invents progress.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import UfButton from '../UfButton.vue'
+import FocusMomentsList from './FocusMomentsList.vue'
 import { useActiveFocus } from '../../../composables/useActiveFocus'
 import {
-  VALORANT_HABITS, costLine, focusDoneRule, focusSentence, focusTrendLine, lastMatchHeadline, parkedLine, pctText, pickerLine,
-  rankHabits, roundsToRewatch,
+  FOCUS_WINDOW_MATCHES, VALORANT_HABITS, costLine, focusCheckLine, habitDef, pooledShare, focusDoneLine, focusDoneRule, focusLeftLine, focusSentence, focusTrendLine, lastMatchHeadline,
+  parkedLine, pickerLine, rankHabits, roundsToRewatch,
 } from '../../../lib/active-focus'
 import { focusMetricScenario } from '../practice/focus-drills'
 import { drillFrame } from '../practice/drill-frames'
@@ -19,7 +20,8 @@ import { drillDisplayName } from '../../../lib/trainer-scenarios'
 import { formatMapLabel, getMapImage } from '../../../lib/valorant'
 import { useStaleLoad } from '../../../lib/stale-cache'
 import type { RankSnapshot } from '../progress/progress-chart'
-import { afterSlots, matchesLeftLine, rankLine, trendBars } from './focus-loop'
+import { afterSlots, rankLine, trendBars } from './focus-loop'
+import { flashLanded, landingState, takeLanding } from '../../../lib/whats-new-landing'
 
 const props = defineProps<{
   /** Newest trainer run (any drill), to say how the focus drill went last time. */
@@ -91,17 +93,37 @@ function choose(metric: string): void {
   if (af.choose(metric)) picking.value = false
 }
 const done = af.done
+
+// A What's new action for a habit (Clutches won): open Change focus with that row outlined. A pooled habit
+// that isn't unlocked yet gets one static row saying how far along it is.
+const root = ref<HTMLElement | null>(null)
+const landedMetric = ref<string | null>(null)
+const lockedRow = computed(() => {
+  const h = habitDef(landedMetric.value)
+  if (!h?.pooled || choices.value.some(c => c.habit.metric === h.metric)) return null
+  const { events } = pooledShare(h, af.samples.value.slice(-FOCUS_WINDOW_MATCHES))
+  return { habit: h, line: `${Math.min(events, h.pooled.events)} of ${h.pooled.events} ${h.pooled.many} in your last ${FOCUS_WINDOW_MATCHES} ranked · unlocks at ${h.pooled.events}` }
+})
+watch([focus, () => landingState.pending], async () => {
+  if (!focus.value) return
+  const l = takeLanding('focus_choose')
+  if (!l) return
+  landedMetric.value = l.metric
+  picking.value = true
+  await nextTick()
+  flashLanded(root.value?.querySelector(`[data-habit="${l.metric}"]`))
+}, { immediate: true })
 </script>
 
 <template>
   <section v-if="done" class="fl-done uf-rise" aria-label="Focus done">
     <p class="uf-label">Focus done</p>
-    <p class="uf-t2">{{ done.habit.label }}: {{ pctText(done.before) }} → {{ pctText(done.after) }} over your last 3 matches. On target 3 in a row.</p>
+    <p class="uf-t2">{{ focusDoneLine(done) }}</p>
     <p v-if="focus" class="uf-t4">Next up: {{ focus.habit.label.toLowerCase() }}.</p>
     <button type="button" class="uf-link" @click="af.dismissDone()">Got it</button>
   </section>
 
-  <section v-if="focus" class="fl uf-rise" aria-label="Your focus">
+  <section v-if="focus" ref="root" class="fl uf-rise" aria-label="Your focus">
     <header class="fl-head">
       <div class="fl-say">
         <p class="uf-label">Your focus · week {{ focus.week }}</p>
@@ -119,6 +141,8 @@ const done = af.done
         <p v-if="rankText" class="uf-t4 fl-muted">{{ rankText }}</p>
       </div>
     </header>
+
+    <FocusMomentsList :habit="focus.habit" />
 
     <div class="fl-cols">
       <div class="fl-col">
@@ -152,9 +176,9 @@ const done = af.done
 
       <div class="fl-col">
         <p class="uf-label">3 · After you play</p>
-        <p class="uf-d3">{{ matchesLeftLine(focus.matchesLeft) }}</p>
-        <p class="uf-t4 fl-muted">Each new ranked match is checked for {{ focus.habit.many }}. It's done after 3 matches in a row on target.</p>
-        <ul class="fl-rows" aria-label="Matches to go">
+        <p class="uf-d3">{{ focusLeftLine(focus) }}</p>
+        <p class="uf-t4 fl-muted">{{ focusCheckLine(focus) }}</p>
+        <ul v-if="!focus.sample" class="fl-rows" aria-label="Matches to go">
           <li v-for="(s, i) in slots" :key="i" class="fl-row fl-row--static">
             <span>{{ s.label }}</span><span :class="s.state === 'hit' ? 'fl-teal' : 'fl-muted'">{{ s.state === 'hit' ? 'on target' : 'waiting' }}</span>
           </li>
@@ -178,10 +202,16 @@ const done = af.done
       <p class="uf-t4 fl-muted">Pick the one habit to work on. The others wait until it's done.</p>
       <ul class="fl-rows" aria-label="Change focus">
         <li v-for="c in choices" :key="c.habit.metric">
-          <button type="button" class="fl-row" :aria-current="c.habit.metric === focus.habit.metric" @click="choose(c.habit.metric)">
+          <button type="button" class="fl-row" :data-habit="c.habit.metric" :aria-current="c.habit.metric === focus.habit.metric" @click="choose(c.habit.metric)">
             <span>{{ c.habit.label }}<template v-if="c.habit.metric === focus.habit.metric"> · current</template></span>
             <span class="fl-muted">{{ c.cost ? costLine(c.cost) : '' }}</span>
           </button>
+        </li>
+        <li v-if="lockedRow">
+          <div class="fl-row fl-row--static" :data-habit="lockedRow.habit.metric">
+            <span class="fl-muted">{{ lockedRow.habit.label }} · not unlocked yet</span>
+            <span class="fl-muted">{{ lockedRow.line }}</span>
+          </div>
         </li>
       </ul>
     </div>

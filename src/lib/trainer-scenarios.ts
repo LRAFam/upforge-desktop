@@ -19,6 +19,7 @@ export type TrainerScenarioKey =
   | 'hold_angle'
   | 'jiggle_peek'
   | 'trade_window'
+  | 'stay_tradable'
   | 'clear_site'
   | 'flash_swing'
   | 'operator_hold'
@@ -135,6 +136,10 @@ export const DRILL_COPY: Record<TrainerScenarioKey, { description: string; tip: 
     description: 'Your teammate dies on an angle. Swing and trade before the enemy resets.',
     tip: 'Stay a few metres behind and swing the moment they drop.',
   },
+  stay_tradable: {
+    description: 'You go in first. Take the fight only when your teammate can trade you within 3 s.',
+    tip: 'Check how far back your teammate is before you peek.',
+  },
   clear_site: {
     description: 'Glide through a site and pre-aim each corner before it opens.',
     tip: 'Crosshair on the next corner at head height before you reach it.',
@@ -177,6 +182,8 @@ export const SCENARIO_SINCE_TRAINER: Partial<Record<TrainerScenarioKey | typeof 
   angle_route: [1, 19, 0],
   spray_control: [1, 24, 0],
   rerun_this_death: [1, 25, 0],
+  // Trade Window's other side: in the trainer after 1.25.0 (the next release).
+  stay_tradable: [1, 26, 0],
 }
 
 /** True when a trainer build ("1.19.0", "v1.19.2") has this drill. A version that cannot be read counts as older. */

@@ -44,6 +44,7 @@ export const TRAINING_SCENARIO_ICONS: Record<TrainerScenarioKey, string> = {
   hold_angle: duelIcon,
   jiggle_peek: strafeAimIcon,
   trade_window: duelIcon,
+  stay_tradable: duelIcon,
   clear_site: strafeAimIcon,
   flash_swing: duelIcon,
   operator_hold: duelIcon,
