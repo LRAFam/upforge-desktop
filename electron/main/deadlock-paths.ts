@@ -29,7 +29,7 @@ function parseLibraryFolders(vdfPath: string): string[] {
   }
 }
 
-async function getSteamPath(): Promise<string | null> {
+export async function getSteamPath(): Promise<string | null> {
   if (!IS_WIN) return null
   for (const key of [
     'HKCU\\Software\\Valve\\Steam',
