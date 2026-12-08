@@ -18,6 +18,10 @@ export interface Focus {
   checks: FocusCheck[]
   progress: {
     games_played: number; hits: number; games_required: number; hits_required: number; status: string
+    /** Newer API: 'in_a_row' (done after 3 on target in a row), the current run and matches left. */
+    rule?: 'in_a_row' | string
+    streak?: number
+    matches_left?: number
     /** Rare habits (clutches) are judged on events pooled since the focus started, not per game. */
     sample?: { events: number; good: number; needed: number; word: string; value: number | null; enough: boolean }
   }
@@ -25,6 +29,11 @@ export interface Focus {
   completed_at: string | null
   /** 1 for a new habit; 2+ when retrying a habit the player just missed (API ≥ 2026-11-07). */
   attempt?: number
+  /** Who picked it (newer API): automatically, the player, or their roster coach. */
+  picked_by?: 'auto' | 'player' | 'coach'
+  coach?: { id: number; name: string | null } | null
+  /** Set by the player's roster coach: the player cannot change it. */
+  locked?: boolean
 }
 
 export interface FocusResponse {
@@ -38,6 +47,8 @@ export interface FocusResponse {
   last_completed?: Focus | null
   /** Ranked matches in a row on target, across consecutive focuses (newer API). */
   focus_streak?: number
+  /** The player's one active focus (newer API); null when there is none yet. */
+  active?: Focus | null
 }
 
 export interface NoteClaim { finding_id: string; text: string; rounds?: number[] }

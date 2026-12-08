@@ -89,8 +89,8 @@ const choices = computed(() => {
   return VALORANT_HABITS.map(h => ({ habit: h, cost: costs.find(c => c.habit === h) ?? null }))
     .filter(c => c.cost)
 })
-function choose(metric: string): void {
-  if (af.choose(metric)) picking.value = false
+async function choose(metric: string): Promise<void> {
+  if (await af.choose(metric)) picking.value = false
 }
 const done = af.done
 
@@ -129,7 +129,7 @@ watch([focus, () => landingState.pending], async () => {
         <p class="uf-label">Your focus · week {{ focus.week }}</p>
         <h1 class="uf-d2 fl-title">{{ focus.habit.title }}</h1>
         <p class="uf-t1">{{ focusSentence(focus) }}</p>
-        <p class="uf-t4 fl-muted">{{ pickerLine(focus.by) }} Coach and Practice stay on this one habit until it's done.</p>
+        <p class="uf-t4 fl-muted">{{ pickerLine(focus.by, focus.coachName) }} Coach and Practice stay on this one habit until it's done.</p>
       </div>
       <div v-if="trend && trend.bars.length" class="fl-trend">
         <p class="uf-label">{{ focus.habit.label }} · last {{ trend.bars.length }} matches</p>
@@ -190,7 +190,7 @@ watch([focus, () => landingState.pending], async () => {
       <p class="uf-t4 fl-muted">{{ parkedText || 'No other habits to work on right now.' }}</p>
       <span class="fl-links">
         <button v-if="parked.length" type="button" class="uf-link" :aria-expanded="showParked" @click="showParked = !showParked">{{ showParked ? 'Hide parked habits' : 'See parked habits' }}</button>
-        <button type="button" class="uf-link" :aria-expanded="picking" @click="picking = !picking">Change focus</button>
+        <button v-if="!focus.locked" type="button" class="uf-link" :aria-expanded="picking" @click="picking = !picking">Change focus</button>
       </span>
     </footer>
     <ul v-if="showParked && !picking" class="fl-rows fl-list" aria-label="Parked habits">
@@ -198,7 +198,7 @@ watch([focus, () => landingState.pending], async () => {
         <span>{{ p.habit.label }}</span><span class="fl-muted">{{ costLine(p) }}</span>
       </li>
     </ul>
-    <div v-if="picking" class="fl-list">
+    <div v-if="picking && !focus.locked" class="fl-list">
       <p class="uf-t4 fl-muted">Pick the one habit to work on. The others wait until it's done.</p>
       <ul class="fl-rows" aria-label="Change focus">
         <li v-for="c in choices" :key="c.habit.metric">

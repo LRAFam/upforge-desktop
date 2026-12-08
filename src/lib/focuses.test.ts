@@ -145,3 +145,12 @@ describe('clutch focus (pooled)', () => {
     expect(refusalText('not_enough_clutches')).toContain('Not enough clutches yet')
   })
 })
+
+describe('in-a-row progress (newer API)', () => {
+  const base = { id: 1, metric: 'deaths', label: 'Deaths per game', better: 'lower' as const, baseline: 7, target: 6, checks: [], started_at: null, completed_at: null }
+  it('says the run and the matches left', () => {
+    expect(focusProgressLine({ ...base, progress: { games_played: 4, hits: 3, games_required: 5, hits_required: 4, status: 'active', rule: 'in_a_row', streak: 2, matches_left: 1 } })).toBe('On target 2 in a row · 1 match left')
+    expect(focusProgressLine({ ...base, progress: { games_played: 0, hits: 0, games_required: 3, hits_required: 3, status: 'active', rule: 'in_a_row', streak: 0, matches_left: 3 } })).toBe('Starts with your next ranked game · on target 3 matches in a row to pass')
+    expect(focusProgressLine({ ...base, progress: { games_played: 5, hits: 4, games_required: 5, hits_required: 4, status: 'achieved', rule: 'in_a_row', streak: 3, matches_left: 0 } })).toBe('Done: on target 3 matches in a row')
+  })
+})

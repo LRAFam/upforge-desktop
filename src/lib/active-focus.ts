@@ -5,6 +5,10 @@
  * unless the player (or a coach) chose one. It stays put between visits, and it is done after the
  * target is hit 3 matches in a row; then the next habit takes over.
  *
+ * The server keeps the one active focus too (GET /api/focus `active`, same pick and done rules), so
+ * web, notifications and the report agree with the app. When the server sends one, it wins: this file
+ * then only adds the player's own counts around it. The local pick is the fallback for an older API.
+ *
  * Pure: no Vue, no network. Inputs are the API's per-match focus metrics (GET /api/focus `history`,
  * oldest first, ranked, main account) joined with the match-report list (score and K/D/A), so the
  * round counts are the player's own numbers, never estimates.
@@ -240,10 +244,17 @@ export function sanitizeStoredFocus(raw: unknown): StoredFocus | null {
   return { v: 1, metric: s.metric, by: s.by, since: s.since, baseline: s.baseline, target: s.target, done }
 }
 
-/** Server focus as far as the selector needs it (GET /api/focus `focuses`). */
+/** Server focus as far as the selector needs it (GET /api/focus `focuses` / `active`). */
 export interface ServerFocusLike extends Pick<Focus, 'id' | 'metric' | 'target' | 'baseline' | 'started_at'> {
   origin?: 'coach' | 'player'
   status?: string
+  /** Who picked it (newer API): auto, the player, or their roster coach. */
+  picked_by?: FocusPicker
+  /** The roster coach who set it (picked_by coach). */
+  coach?: { id: number; name: string | null } | null
+  /** The player cannot change it: their roster coach set it. */
+  locked?: boolean
+  progress?: Partial<Focus['progress']> & { streak?: number; matches_left?: number }
 }
 
 export interface SelectInput {
@@ -253,6 +264,10 @@ export interface SelectInput {
   serverFocuses?: readonly ServerFocusLike[]
   /** A human coach's pick, when there is one. Wins over everything else. */
   coachMetric?: string | null
+  /** The server's one active focus (GET /api/focus `active`). When set, it is the focus; null = the server has none; undefined = older API. */
+  serverActive?: ServerFocusLike | null
+  /** The server's last finished focus, for the one "done" moment when the server moved on. */
+  serverLastCompleted?: ServerFocusLike | null
   now?: number
 }
 
@@ -275,6 +290,10 @@ export interface ActiveFocus {
   last: { matchId: string; share: number | null; count: number | null; of: number | null } | null
   /** Pooled habits: events since the focus started, how many went right, and how many are needed. */
   sample: { events: number; good: number; needed: number; share: number | null } | null
+  /** Set by the player's roster coach: the player cannot change it. */
+  locked: boolean
+  /** The roster coach's name when they set it. */
+  coachName: string | null
 }
 
 export interface FocusDone { habit: HabitDef; before: number; after: number; events?: number }
@@ -326,12 +345,31 @@ function autoPick(costs: readonly HabitCost[], done: StoredFocus['done'], now: n
   return pick?.habit ?? null
 }
 
+const toShare = (h: HabitDef, v: number) => (h.invert ? Math.round((1 - v) * 1000) / 1000 : v)
+
+/** The server's active focus as the remembered state (habit shares, after `invert`). Null when unusable. */
+export function storedFromServer(f: ServerFocusLike | null | undefined, done: StoredFocus['done'] = []): StoredFocus | null {
+  const h = habitDef(f?.metric)
+  if (!f || !h || (f.status ?? 'active') !== 'active' || !num(f.target) || !num(f.baseline)) return null
+  const since = f.started_at && !Number.isNaN(Date.parse(f.started_at)) ? f.started_at : null
+  if (!since) return null
+  const by: FocusPicker = f.picked_by && ['auto', 'player', 'coach'].includes(f.picked_by) ? f.picked_by : f.origin === 'player' ? 'player' : 'auto'
+  return { v: 1, metric: h.metric, by, since, baseline: toShare(h, f.baseline), target: toShare(h, f.target), done }
+}
+
 /**
- * The one active focus. Order: a coach's pick, then a habit the player chose on the server after the
- * remembered one started, then the remembered one, then the habit costing the most rounds. A focus on
- * target FOCUS_DONE_STREAK matches in a row is done and the next habit takes over.
+ * The one active focus. The server's (GET /api/focus `active`) when it sent one. Otherwise, on an older
+ * API: a coach's pick, then a habit the player chose on the server after the remembered one started, then
+ * the remembered one, then the habit costing the most rounds. A focus on target FOCUS_DONE_STREAK matches
+ * in a row is done and the next habit takes over.
  */
 export function selectActiveFocus(input: SelectInput): SelectResult {
+  const fromServer = storedFromServer(input.serverActive, input.stored?.done ?? [])
+  if (fromServer) return fromServerFocus(input, fromServer)
+  if (input.serverActive === null) {
+    // A newer API said there is no focus yet (too few matches, or every habit passed recently): none here either.
+    return { focus: null, parked: rankHabits(input.samples.slice(-FOCUS_WINDOW_MATCHES)), stored: input.stored, justDone: null }
+  }
   const now = input.now ?? Date.now()
   const samples = input.samples.slice(-FOCUS_WINDOW_MATCHES)
   const costs = rankHabits(samples)
@@ -386,7 +424,33 @@ export function selectActiveFocus(input: SelectInput): SelectResult {
     return { focus: null, parked: costs, stored: justDone ? null : input.stored, justDone }
   }
 
-  const s = stored
+  return { ...describe(stored, samples, costs, now, null), justDone }
+}
+
+/** The server decides the focus and when it is done; the counts around it come from the player's matches. */
+function fromServerFocus(input: SelectInput, stored: StoredFocus): SelectResult {
+  const now = input.now ?? Date.now()
+  const samples = input.samples.slice(-FOCUS_WINDOW_MATCHES)
+  const costs = rankHabits(samples)
+  // The one "done" moment: the habit remembered last time is the server's newest achieved focus.
+  let justDone: FocusDone | null = null
+  let done = stored.done
+  const prev = input.stored
+  const last = input.serverLastCompleted
+  const lastHabit = habitDef(last?.metric)
+  if (prev && prev.metric !== stored.metric && last?.status === 'achieved' && lastHabit && lastHabit.metric === prev.metric) {
+    const checks = (last as ServerFocusLike & { checks?: Array<{ value?: unknown }> }).checks ?? []
+    const values = checks.map(c => c?.value).filter(num).map(v => toShare(lastHabit, v)).slice(-FOCUS_DONE_STREAK)
+    const after = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 1000) / 1000 : prev.target
+    justDone = { habit: lastHabit, before: prev.baseline, after }
+    done = [...done, { metric: lastHabit.metric, at: new Date(now).toISOString(), before: prev.baseline, after }].slice(-20)
+  }
+  const server = input.serverActive!
+  const res = describe({ ...stored, done }, samples, costs, now, server)
+  return { ...res, justDone }
+}
+
+function describe(s: StoredFocus, samples: readonly FocusSample[], costs: HabitCost[], now: number, server: ServerFocusLike | null): Omit<SelectResult, 'justDone'> {
   const habit = habitDef(s.metric)!
   const trend = samples.slice(-FOCUS_TREND_MATCHES).flatMap((m) => {
     const share = habitShare(habit, m)
@@ -398,6 +462,9 @@ export function selectActiveFocus(input: SelectInput): SelectResult {
   })
   let streak = 0
   for (let i = checks.length - 1; i >= 0 && checks[i].hit; i--) streak++
+  // The server counted every ranked match it saw (this PC may hold fewer): its run wins when it sent one.
+  const serverStreak = server?.progress?.streak
+  if (num(serverStreak) && serverStreak >= 0) streak = Math.min(FOCUS_DONE_STREAK, serverStreak)
   const newest = samples[samples.length - 1]
   const last = newest
     ? { matchId: newest.matchId, share: habitShare(habit, newest), count: habitCount(habit, newest), of: habit.per === 'rounds' ? newest.rounds : habit.per === 'deaths' ? newest.deaths : habit.per === 'clutches' ? habitEvents(habit, newest)?.of ?? null : null }
@@ -418,10 +485,11 @@ export function selectActiveFocus(input: SelectInput): SelectResult {
       matchesLeft: Math.max(0, FOCUS_DONE_STREAK - streak),
       last,
       sample: pooledSince && habit.pooled ? { events: pooledSince.events, good: pooledSince.good, needed: habit.pooled.events, share: pooledSince.share } : null,
+      locked: server?.locked === true,
+      coachName: s.by === 'coach' && typeof server?.coach?.name === 'string' && server.coach.name.trim() ? server.coach.name.trim() : null,
     },
     parked: costs.filter(c => c.habit.metric !== habit.metric),
     stored: s,
-    justDone,
   }
 }
 
@@ -532,10 +600,10 @@ export function focusDoneLine(d: FocusDone): string {
   return `${d.habit.label}: ${pctText(d.before)} → ${pctText(d.after)} over your last ${FOCUS_DONE_STREAK} matches. On target ${FOCUS_DONE_STREAK} in a row.`
 }
 
-/** "Picked because it cost you the most rounds" / "You picked this" / "Your coach picked this". */
-export function pickerLine(by: FocusPicker): string {
+/** "Picked because it cost you the most rounds" / "You picked this" / "Set by your coach". */
+export function pickerLine(by: FocusPicker, coachName?: string | null): string {
   if (by === 'player') return 'You picked this focus.'
-  if (by === 'coach') return 'Your coach picked this focus.'
+  if (by === 'coach') return coachName ? `Set by your coach, ${coachName}.` : 'Set by your coach.'
   return 'Picked because it showed up in the most rounds over your last 10 matches.'
 }
 
