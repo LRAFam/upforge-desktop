@@ -88,7 +88,7 @@ describe('real trainer launch hook', () => {
   function fixture(fail = false) {
     const track = vi.fn(), taskStart = vi.fn(), appointmentStart = vi.fn()
     const ctx = vm.createContext({ trainerBridge: { launch: async () => { if (fail) throw new Error('could not start') }, lastLaunch: { launchId: 42 } },
-      settingsManager: { get: () => ({}) }, drillConfigFromRequest: () => ({ scenario: 'flick', mouse_settings: { game: 'valorant' }, user_drill_id: 123 }),
+      settingsManager: { get: () => ({}) }, botTierRanks: { forLaunch: async () => ({}) }, drillConfigFromRequest: () => ({ scenario: 'flick', mouse_settings: { game: 'valorant' }, user_drill_id: 123 }),
       auth: { getUser: () => ({ id: 7 }) }, randomUUID: () => uuid, gameDetector: { currentGame: () => null }, trainerSpawnOptions: () => ({}),
       setLaunchOwner: vi.fn(), sendOverlayData: vi.fn(), trackDrillStarted: track, trackDiscordPracticeTaskStart: taskStart, trackPracticeAppointmentStart: appointmentStart, TRAINER_VERSION: 'test',
       log: { error: vi.fn() }, trainerLaunchErrorMessage: () => 'Could not launch', trainerLaunchGame: null })

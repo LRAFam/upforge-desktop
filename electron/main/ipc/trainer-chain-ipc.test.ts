@@ -9,7 +9,7 @@ const preload = readFileSync(new URL('../../preload/index.ts', import.meta.url),
 describe('staying open between runs: main process', () => {
   it('Practice launches ask the trainer to stay open; the warm-up offer (a game is open) does not', () => {
     expect(gaming).toMatch(/async function launchDrill\(config: Record<string, unknown>, opts: TrainerLaunchOptions = \{\}\)/)
-    expect(gaming).toMatch(/drillConfigFromRequest\(config \?\? \{\}, saved, TRAINER_VERSION, \{ keepOpen: opts\.keepOpen !== false \}\)/)
+    expect(gaming).toMatch(/drillConfigFromRequest\(\{ \.\.\.request, \.\.\.tier \}, saved, TRAINER_VERSION, \{ keepOpen: opts\.keepOpen !== false \}\)/)
     expect(gaming).toMatch(/ipcMain\.handle\('trainer:launch', \(_e, config: Record<string, unknown>\) => launchDrill\(config\)\)/)
     expect(gaming).toMatch(/launchTrainerDrillRef\(config, \{ keepOpen: false \}\)/)
   })
