@@ -1,6 +1,7 @@
 {
-  "version": "1.27.0",
+  "version": "1.28.0",
   "capabilities": {
-    "personalized_distance_v1": true
+    "personalized_distance_v1": true,
+    "rerun_moments_v1": true
   }
 }

@@ -7,7 +7,7 @@
 import { computed, ref, watch } from 'vue'
 import YourMapMinimap from './YourMapMinimap.vue'
 import { EMPTY_LINE, angleLists, deathDetail, deathIndexes, headline, isEmpty, lookingSplit, rerunAction, sampleLine, type MapInsights } from './your-map'
-import { rerunDeath } from '../../../lib/rerun-launch'
+import { REMATCH_LABEL, canRematch, rematchPeeks, rerunDeath } from '../../../lib/rerun-launch'
 
 /** `focusDuelId`: select that fight when the insights load (a focus round opened from Coach). */
 const props = withDefaults(defineProps<{ insights: MapInsights | null; compact?: boolean; focusDuelId?: number | null }>(), { compact: false, focusDuelId: null })
@@ -36,6 +36,21 @@ const rerun = computed(() => {
   return a.kind === 'ready' && noRerun.value.includes(a.duelId) ? { kind: 'hidden' as const } : a
 })
 
+/** "Rematch: the peeks that beat you": shown when you have replay deaths here and the trainer can play a session. */
+const rematchShown = computed(() => !props.compact && deathCount.value > 0 && canRematch()
+  && ins.value.points.some(p => p.kind === 'death' && p.duel_id != null && (p.source == null || p.source === 'replay')))
+const rematchBusy = ref(false)
+const rematchError = ref<string | null>(null)
+
+async function startRematch() {
+  if (rematchBusy.value) return
+  rematchBusy.value = true
+  rematchError.value = null
+  const res = await rematchPeeks()
+  rematchBusy.value = false
+  if (!res.ok) rematchError.value = res.error
+}
+
 async function startRerun() {
   const r = rerun.value
   if (r.kind !== 'ready' || rerunBusy.value) return
@@ -56,6 +71,13 @@ async function startRerun() {
     <div v-if="!compact" class="ymb-lead">
       <p class="uf-t1 ymb-headline">{{ headline(ins) }}</p>
       <span class="uf-t4">{{ sampleLine(ins) }}</span>
+      <div v-if="rematchShown" class="ymb-rematch">
+        <button type="button" class="uf-btn-secondary" data-testid="rematch-peeks" :disabled="rematchBusy" @click="startRematch">
+          {{ rematchBusy ? 'Building your rematch…' : REMATCH_LABEL }}
+        </button>
+        <span class="uf-t4 ymb-faint">Up to 5 of your recent deaths. The enemy moves the way it really did.</span>
+        <span v-if="rematchError" class="uf-t4 ymb-lost" role="status">{{ rematchError }}</span>
+      </div>
     </div>
     <div class="ymb-grid">
       <div class="ymb-map">
@@ -138,6 +160,7 @@ async function startRerun() {
 .ymb-split-legend b { color: var(--uf-bone); font-weight: 600; }
 .ymb-pick { min-height: 70px; }
 .ymb-rerun { align-self: flex-start; margin-top: 6px; }
+.ymb-rematch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-top: 6px; }
 .ymb-angle { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--uf-line); }
 .ymb-won { color: var(--uf-win); }
 .ymb-lost { color: var(--uf-loss); }

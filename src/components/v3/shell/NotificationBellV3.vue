@@ -7,7 +7,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import UfIcon from '../UfIcon.vue'
-import { groupInbox, inboxAge, inboxDisplay, inboxTarget, type InboxGroup, type InboxSnapshot } from './notification-inbox'
+import { groupInbox, inboxAge, inboxDisplay, inboxTarget, splitInbox, type InboxGroup, type InboxSnapshot } from './notification-inbox'
 import { openWebFeature } from '../../../lib/web-explore-links'
 import { openAnalysisInApp } from '../../../lib/open-analysis-in-app'
 
@@ -27,12 +27,14 @@ async function refresh(): Promise<void> {
 }
 
 // Repeats of the same event show once with a count; each row names its match (see inboxDisplay).
-const groups = computed(() => groupInbox(snap.value?.items ?? []))
+// Badges and rank changes sit in a collapsed "Quiet" list and never count as unread.
+const split = computed(() => splitInbox(groupInbox(snap.value?.items ?? [])))
+const showQuiet = ref(false)
 
 function markLocally(ids: readonly number[]): void {
   if (!snap.value) return
   const set = new Set(ids)
-  const newlyRead = snap.value.items.filter(n => set.has(n.id) && !n.read).length
+  const newlyRead = snap.value.items.filter(n => set.has(n.id) && !n.read && n.quiet !== true).length
   snap.value = {
     ...snap.value,
     unreadCount: Math.max(0, snap.value.unreadCount - newlyRead),
@@ -105,20 +107,39 @@ onBeforeUnmount(() => {
       </div>
       <p v-if="!snap" class="uf-t4">Checking for notifications…</p>
       <p v-else-if="!snap.items.length" class="uf-t4">No notifications yet.</p>
-      <ul v-else class="uf-bell-list">
-        <li v-for="g in groups" :key="g.key">
-          <button type="button" class="uf-bell-row" :class="{ 'is-unread': g.unread }" @click="openItem(g)">
-            <span class="uf-bell-text">
-              <span class="uf-t3"><span v-if="g.unread" class="uf-bell-sr">Unread: </span>{{ inboxDisplay(g.item, now).title }}<template v-if="g.count > 1"> ×{{ g.count }}</template></span>
-              <span v-if="inboxDisplay(g.item, now).message" class="uf-t4">{{ inboxDisplay(g.item, now).message }}</span>
-            </span>
-            <span class="uf-t4 uf-bell-age">
-              <span v-if="g.unread" class="uf-bell-new">New</span>
-              {{ inboxAge(g.item.createdAt, now) }}
-            </span>
+      <div v-else class="uf-bell-list">
+        <p v-if="!split.loud.length" class="uf-t4 uf-bell-empty">Nothing new.</p>
+        <ul class="uf-bell-ul">
+          <li v-for="g in split.loud" :key="g.key">
+            <button type="button" class="uf-bell-row" :class="{ 'is-unread': g.unread }" @click="openItem(g)">
+              <span class="uf-bell-text">
+                <span class="uf-t3"><span v-if="g.unread" class="uf-bell-sr">Unread: </span>{{ inboxDisplay(g.item, now).title }}<template v-if="g.count > 1"> ×{{ g.count }}</template></span>
+                <span v-if="inboxDisplay(g.item, now).message" class="uf-t4">{{ inboxDisplay(g.item, now).message }}</span>
+              </span>
+              <span class="uf-t4 uf-bell-age">
+                <span v-if="g.unread" class="uf-bell-new">New</span>
+                {{ inboxAge(g.item.createdAt, now) }}
+              </span>
+            </button>
+          </li>
+        </ul>
+        <template v-if="split.quiet.length">
+          <button type="button" class="uf-link uf-t4 uf-bell-quiet-toggle" :aria-expanded="showQuiet" @click="showQuiet = !showQuiet">
+            {{ showQuiet ? 'Hide quiet' : `Quiet · ${split.quiet.length}` }}
           </button>
-        </li>
-      </ul>
+          <ul v-if="showQuiet" class="uf-bell-ul" aria-label="Quiet notifications">
+            <li v-for="g in split.quiet" :key="g.key">
+              <button type="button" class="uf-bell-row is-quiet" @click="openItem(g)">
+                <span class="uf-bell-text">
+                  <span class="uf-t3">{{ inboxDisplay(g.item, now).title }}<template v-if="g.count > 1"> ×{{ g.count }}</template></span>
+                  <span v-if="inboxDisplay(g.item, now).message" class="uf-t4">{{ inboxDisplay(g.item, now).message }}</span>
+                </span>
+                <span class="uf-t4 uf-bell-age">{{ inboxAge(g.item.createdAt, now) }}</span>
+              </button>
+            </li>
+          </ul>
+        </template>
+      </div>
     </div>
   </div>
 </template>
@@ -130,7 +151,11 @@ onBeforeUnmount(() => {
 .uf-bell-count { position: absolute; top: 8px; right: 4px; min-width: 15px; padding: 2px 3px; background: var(--uf-red); color: #fff; font: 600 12px/1 var(--uf-body); text-align: center; border-radius: 1px; }
 .uf-bell-menu { position: absolute; top: 44px; right: 0; width: 340px; max-height: 440px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: var(--uf-bg); border: 1px solid var(--uf-line-2); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5); z-index: 40; }
 .uf-bell-menu p { margin: 0; }
-.uf-bell-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.uf-bell-list { display: flex; flex-direction: column; overflow-y: auto; }
+.uf-bell-ul { list-style: none; margin: 0; padding: 0; }
+.uf-bell-empty { padding: 4px 0 8px; }
+.uf-bell-quiet-toggle { align-self: flex-start; margin: 10px 0 4px; padding: 0; background: none; border: 0; cursor: pointer; }
+.uf-bell-row.is-quiet .uf-t3 { color: var(--uf-muted); }
 .uf-bell-row { width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 0 9px 10px; background: none; border: 0; border-top: 1px solid var(--uf-line); text-align: left; cursor: pointer; box-shadow: inset 2px 0 0 transparent; }
 .uf-bell-row:hover { background: var(--uf-hover); }
 .uf-bell-row.is-unread { box-shadow: inset 2px 0 0 var(--uf-red); }

@@ -140,7 +140,7 @@ watch(() => props.game, () => {
   <section v-else class="fz" :aria-label="heading">
     <div class="fz-head">
       <p class="uf-label">{{ heading }}</p>
-      <span class="uf-t4">{{ state.focuses.length }} of {{ state.max_active }} in use</span>
+      <span v-if="state.max_active > 1" class="uf-t4">{{ state.focuses.length }} of {{ state.max_active }} in use</span>
     </div>
 
     <ul v-if="shown.length" class="fz-list">
@@ -162,13 +162,13 @@ watch(() => props.game, () => {
             <button type="button" class="uf-link" :disabled="busy" @click="drop(f)">Yes, drop it</button>
             <button type="button" class="uf-link" @click="confirmDropId = null">Keep it</button>
           </template>
-          <button v-else type="button" class="uf-link" :aria-label="`Drop the focus: ${f.label}`" @click="confirmDropId = f.id">Drop</button>
+          <button v-else-if="!f.locked" type="button" class="uf-link" :aria-label="`Drop the focus: ${f.label}`" @click="confirmDropId = f.id">Drop</button>
         </p>
       </li>
     </ul>
     <p v-else-if="!skipNewest" class="uf-t4 fz-sub">No focus yet. Your coach sets the first one from your recent matches, or you can pick one.</p>
 
-    <button v-if="canAdd && !picking" type="button" class="uf-link fz-add" @click="openPicker">Add a focus</button>
+    <button v-if="canAdd && !picking" type="button" class="uf-link fz-add" @click="openPicker">{{ state.focuses.length && state.max_active === 1 ? 'Change focus' : 'Add a focus' }}</button>
     <p v-else-if="blocked && !picking" class="uf-t4 fz-sub">{{ blocked }}</p>
 
     <div v-if="picking && state.options.length" ref="pickerEl" class="fz-picker">

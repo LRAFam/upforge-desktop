@@ -1,12 +1,12 @@
 /**
- * Several focuses per game (API /api/focuses): turns what the renderer asks and what the API
+ * The focus per game (API /api/focuses; one at a time since the server keeps the one active focus): turns what the renderer asks and what the API
  * answers into safe, typed values. Pure, so the rules are tested without Electron.
  */
 import type { FocusesResult, FocusesState } from '../../src/lib/focuses'
 
 const FOCUS_GAMES = new Set(['valorant', 'lol', 'deadlock', 'cs2'])
 /** Refusal codes the renderer understands. Anything else from the API is reported as "unavailable". */
-const KNOWN_ERRORS = new Set(['limit_reached', 'already_active', 'no_data', 'nothing_to_aim_for', 'invalid_target', 'unknown_metric', 'unsupported_game', 'not_found'])
+const KNOWN_ERRORS = new Set(['coach_set', 'limit_reached', 'already_active', 'no_data', 'nothing_to_aim_for', 'invalid_target', 'unknown_metric', 'unsupported_game', 'not_found'])
 
 export function isFocusGame(game: unknown): game is string {
   return typeof game === 'string' && FOCUS_GAMES.has(game)

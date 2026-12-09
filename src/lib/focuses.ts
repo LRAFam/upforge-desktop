@@ -1,6 +1,6 @@
 /**
- * Several focuses per game (GET/POST/DELETE /api/focuses): what the player is working on, what
- * they could add, and what recently ended. Display rules only; the API decides and checks.
+ * The focus per game (GET/POST/DELETE /api/focuses; one at a time on newer APIs): what the player is
+ * working on, what they could pick, and what recently ended. Display rules only; the API decides and checks.
  */
 import { focusSlots, type Focus } from './focus'
 
@@ -87,6 +87,17 @@ export function focusProgressLine(f: FocusItem): string {
     const left = Math.max(0, sm.needed - sm.events)
     return `${won} so far · ${left} more to go`
   }
+  const inARow = (p as { rule?: string }).rule === 'in_a_row'
+  if (inARow) {
+    // Newer API: done after 3 on target in a row.
+    const streak = (p as { streak?: number }).streak ?? 0
+    const matchesLeft = (p as { matches_left?: number }).matches_left ?? Math.max(0, 3 - streak)
+    if (status === 'achieved') return `Done: on target ${streak} matches in a row`
+    if (status === 'missed') return `Not this time: on target in ${p.hits} of ${p.games_played} games`
+    if (status === 'replaced') return p.games_played ? `Dropped after ${p.games_played} ${p.games_played === 1 ? 'game' : 'games'}` : 'Dropped before a game counted'
+    if (p.games_played === 0) return 'Starts with your next ranked game · on target 3 matches in a row to pass'
+    return `On target ${streak} in a row · ${matchesLeft} ${matchesLeft === 1 ? 'match' : 'matches'} left`
+  }
   if (status === 'achieved') return `Done: on target in ${p.hits} of ${p.games_played} games`
   if (status === 'missed') return `Not this time: on target in ${p.hits} of ${p.games_played} games`
   if (status === 'replaced') return p.games_played ? `Dropped after ${p.games_played} ${p.games_played === 1 ? 'game' : 'games'}` : 'Dropped before a game counted'
@@ -95,8 +106,11 @@ export function focusProgressLine(f: FocusItem): string {
   return `On target in ${p.hits} of ${p.games_played} so far · ${left} ${left === 1 ? 'game' : 'games'} left`
 }
 
-export function focusOriginLabel(f: Pick<FocusItem, 'origin'>): string {
-  return f.origin === 'player' ? 'Your pick' : 'From your coach'
+/** Who picked it: "Set by your coach, Sam" / "Your pick" / "Picked from your matches". */
+export function focusOriginLabel(f: Pick<FocusItem, 'origin' | 'picked_by' | 'coach'>): string {
+  if (f.picked_by === 'coach') return f.coach?.name ? `Set by your coach, ${f.coach.name}` : 'Set by your coach'
+  if (f.picked_by === 'auto') return 'Picked from your matches'
+  return f.origin === 'player' || f.picked_by === 'player' ? 'Your pick' : 'From your coach'
 }
 
 /** "Clutches won: not enough clutches yet (3 of 5)" */
@@ -130,20 +144,33 @@ export function targetInputValue(option: Pick<FocusOption, 'unit' | 'target'>): 
   return isShareUnit(option.unit) ? String(Math.round(option.target * 100)) : trimNumber(option.target)
 }
 
+/** A focus the player's roster coach set: only the coach changes it. */
+export function isCoachLocked(state: Pick<FocusesState, 'focuses'> | null | undefined): boolean {
+  return !!state?.focuses.some(f => f.locked === true)
+}
+
+/**
+ * The player can pick a habit now. One focus at a time (max_active 1): picking replaces the current one,
+ * so a full list does not block it, unless their roster coach set it. Older APIs with room for several
+ * still need a free slot.
+ */
 export function canAddFocus(state: Pick<FocusesState, 'focuses' | 'max_active' | 'options'> | null | undefined): boolean {
-  return !!state && state.focuses.length < state.max_active && state.options.length > 0
+  if (!state || state.options.length === 0 || isCoachLocked(state)) return false
+  return state.max_active === 1 || state.focuses.length < state.max_active
 }
 
 /** Why nothing can be added right now, or null when something can. */
 export function addBlockedLine(state: Pick<FocusesState, 'focuses' | 'max_active' | 'options'> | null | undefined): string | null {
   if (!state || canAddFocus(state)) return null
-  if (state.focuses.length >= state.max_active) return `You can work on ${state.max_active} at once. Drop one to add another.`
+  if (isCoachLocked(state)) return 'Your coach set this focus. It changes when it is done or your coach picks another.'
+  if (state.max_active > 1 && state.focuses.length >= state.max_active) return `You can work on ${state.max_active} at once. Drop one to add another.`
   return state.focuses.length ? 'Nothing else to add right now.' : 'Play a few ranked matches and your choices appear here.'
 }
 
 /** Refusal codes from the API, in plain words. */
 export function refusalText(code: string | null | undefined): string {
   switch (code) {
+    case 'coach_set': return 'Your coach set this focus. Ask them to change it.'
     case 'limit_reached': return 'You are already working on the most focuses allowed at once. Drop one first.'
     case 'already_active': return 'You are already working on that one.'
     case 'no_data': return 'There is not enough match data for that one yet.'

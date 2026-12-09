@@ -74,6 +74,8 @@ export type MapInsightsResult = { ok: true; insights: MapInsights | null } | Ref
 export type MapsPlayedResult = { ok: true; maps: MapPlayed[] } | Refusal
 /** `unavailable`: the API answered 404 (no replay / not rerunnable): the screen hides the action for that death. */
 export type RerunSpecResult = { ok: true; spec: RerunSpec } | (Refusal & { unavailable?: true })
+/** "Rematch: the peeks that beat you": the recent deaths with the real enemy path, newest first (may be empty). */
+export type RematchResult = { ok: true; specs: RerunSpec[] } | Refusal
 /** `map` may be empty with `matchId`: the API then shows that match's map. */
 export interface MapInsightsQuery { map: string; side?: MapSide; days?: number; matchId?: string }
 
@@ -244,6 +246,35 @@ export async function fetchRerunSpec(
   return { ok: false, error: RERUN_NOT_BUILT }
 }
 
+export const REMATCH_NONE = 'No replay deaths to rematch yet. Play a match with replays on, then try again.'
+/** Rematch builds up to 5 specs on the first open: ask again while the API says some are still building. */
+export const REMATCH_MAX_TRIES = 12
+
+/**
+ * GET /api/valorant/insights/rematch → the specs of up to 5 recent replay deaths where the enemy peeked with a real
+ * path. `pending` > 0 = more are still building: wait and ask again (up to REMATCH_MAX_TRIES), then play what is ready.
+ */
+export async function fetchRematch(
+  api: Api,
+  wait: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms)),
+): Promise<RematchResult> {
+  let specs: RerunSpec[] = []
+  for (let tries = 1; tries <= REMATCH_MAX_TRIES; tries++) {
+    let body: Record<string, unknown>
+    try {
+      body = rec((await api.get('/api/valorant/insights/rematch')).data)
+    } catch {
+      return specs.length ? { ok: true, specs } : { ok: false, error: 'Could not load your deaths. Try again.' }
+    }
+    specs = (Array.isArray(body.moments) ? body.moments : []).map(m => parseRerunSpec(m)).filter((s): s is RerunSpec => s !== null)
+    const pending = num(body.pending) ?? 0
+    if (pending <= 0 || tries === REMATCH_MAX_TRIES) break
+    const ms = num(body.retry_after_ms) ?? RERUN_WAIT_MS.default
+    await wait(Math.min(RERUN_WAIT_MS.max, Math.max(RERUN_WAIT_MS.min, ms)))
+  }
+  return specs.length ? { ok: true, specs } : { ok: false, error: REMATCH_NONE }
+}
+
 const safeId = (v: unknown, max = 128): string | null => (typeof v === 'string' && v.length > 0 && v.length <= max && /^[\w\-./:]+$/.test(v) ? v : null)
 
 export function setupMapInsightsHandlers(ipcMain: IpcMain, auth: AuthManager): void {
@@ -273,4 +304,5 @@ export function setupMapInsightsHandlers(ipcMain: IpcMain, auth: AuthManager): v
     if (typeof duelId !== 'number' || !Number.isInteger(duelId) || duelId <= 0) return { ok: false, error: 'Invalid request' }
     return fetchRerunSpec(auth.getApi(), duelId)
   })
+  ipcMain.handle('insights:rematch', event => refusal(event) ?? fetchRematch(auth.getApi()))
 }

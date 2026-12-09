@@ -403,6 +403,14 @@ const api = {
     mySessions: () => ipcRenderer.invoke('market:my-sessions'),
     myReviews: () => ipcRenderer.invoke('market:my-reviews'),
   },
+  // Warm-up playlists: trainer drills played in one go, shared by code.
+  playlists: {
+    list: () => ipcRenderer.invoke('playlists:list'),
+    save: (payload: { id?: number; game: string; title: string; items: unknown[] }) => ipcRenderer.invoke('playlists:save', payload),
+    remove: (id: number) => ipcRenderer.invoke('playlists:remove', id),
+    lookup: (code: string) => ipcRenderer.invoke('playlists:lookup', code),
+    finishAssigned: (id: number, outcome: 'complete' | 'skip') => ipcRenderer.invoke('playlists:finish-assigned', { id, outcome }),
+  },
   coach: {
     getMyCoaches: () => ipcRenderer.invoke('coach:get-my-coaches'),
     requestRosterReview: (opts: {
@@ -426,6 +434,10 @@ const api = {
     }) => ipcRenderer.invoke('coach:update-roster-settings', payload),
     getReviewRequests: () => ipcRenderer.invoke('coach:get-review-requests'),
     getRosterStudent: (studentId: number) => ipcRenderer.invoke('coach:get-roster-student', { studentId }),
+    /** The student's training panel: your playlists to send and the ones already sent. */
+    getStudentTraining: (studentId: number) => ipcRenderer.invoke('coach:get-student-training', studentId),
+    assignPlaylist: (payload: { studentId: number; playlistId: number; note?: string | null }) =>
+      ipcRenderer.invoke('coach:assign-playlist', payload),
     startReview: (reviewId: number) => ipcRenderer.invoke('coach:start-review', { reviewId }),
     // Coach notes (desktop, UI v3)
     addAnnotation: (reviewId: number, note: { body: string; roundNumber?: number | null; videoOffsetMs?: number | null }) =>
@@ -469,6 +481,8 @@ const api = {
     replayStats: (q: { days?: number; matchId?: string }) => ipcRenderer.invoke('insights:replay-stats', q),
     /** "Rerun this death": the rerun spec of one of your own replay deaths (duel id from a Your map death point). */
     rerun: (duelId: number) => ipcRenderer.invoke('insights:rerun', duelId),
+    /** "Rematch: the peeks that beat you": recent replay deaths with the real enemy path. */
+    rematch: () => ipcRenderer.invoke('insights:rematch'),
     /** "Your N rounds": the rounds behind a Valorant focus count, with what to open at each (one habit or all). */
     focusMoments: (metric?: string) => ipcRenderer.invoke('insights:focus-moments', metric),
     /** What the other team kept doing in one Valorant match (Riot match id). */

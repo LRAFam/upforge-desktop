@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RERUN_MAX_TRIES, RERUN_NOT_AVAILABLE, RERUN_NOT_BUILT, fetchMapInsights, fetchMapsPlayed, fetchRerunSpec, insightsParams, parseMapInsights, parseMapsPlayed } from './map-insights-ipc'
+import { REMATCH_MAX_TRIES, REMATCH_NONE, RERUN_MAX_TRIES, RERUN_NOT_AVAILABLE, RERUN_NOT_BUILT, fetchMapInsights, fetchRematch, fetchMapsPlayed, fetchRerunSpec, insightsParams, parseMapInsights, parseMapsPlayed } from './map-insights-ipc'
 import { ASCENT_INSIGHTS_BODY, EMPTY_INSIGHTS_BODY, MAPS_PLAYED_BODY } from '../../../src/components/v3/yourmap/__fixtures__/ascent-insights'
 
 describe('parseMapInsights', () => {
@@ -120,5 +120,35 @@ describe('rerun', () => {
     const res = await fetchRerunSpec({ get: async () => { asked++; return { status: 202, data: { status: 'pending' } } } }, 42, async () => {})
     expect(res).toEqual({ ok: false, error: RERUN_NOT_BUILT })
     expect(asked).toBe(RERUN_MAX_TRIES)
+  })
+})
+
+describe('fetchRematch', () => {
+  const moment = (id: number) => ({ schema: 2, duel_id: id, distance_m: 12, angle_off_deg: 14, peek: { style: 'swing' },
+    enemy_path: [[-125, 12, 4, 0], [0, 12, 3, 0]] })
+
+  it('asks again while specs are building, then returns what is ready (newest first, bad rows dropped)', async () => {
+    const asked: string[] = []
+    const answers = [
+      { data: { schema: 2, moments: [], pending: 5, retry_after_ms: 1500 } },
+      { data: { schema: 2, moments: [moment(3), { nope: 1 }], pending: 2, retry_after_ms: 50 } },
+      { data: { schema: 2, moments: [moment(3), moment(2), moment(1)], pending: 0 } },
+    ]
+    const waits: number[] = []
+    const res = await fetchRematch({ get: async (url) => { asked.push(url); return answers.shift()! } }, async ms => { waits.push(ms) })
+    expect(asked).toEqual(Array(3).fill('/api/valorant/insights/rematch'))
+    expect(waits).toEqual([1500, 500])
+    expect(res.ok && res.specs.map(s => s.duel_id)).toEqual([3, 2, 1])
+    expect(res.ok && res.specs[0].enemy_path).toEqual([[-125, 12, 4, 0], [0, 12, 3, 0]])
+  })
+
+  it('nothing to rematch, a cap on the polls, and the network failing', async () => {
+    expect(await fetchRematch({ get: async () => ({ data: { moments: [], pending: 0 } }) }, async () => {})).toEqual({ ok: false, error: REMATCH_NONE })
+    let n = 0
+    const capped = await fetchRematch({ get: async () => { n++; return { data: { moments: [moment(1)], pending: 1 } } } }, async () => {})
+    expect(n).toBe(REMATCH_MAX_TRIES)
+    expect(capped.ok && capped.specs).toHaveLength(1)                       // plays what was ready
+    const down = await fetchRematch({ get: async () => { throw new Error('offline') } }, async () => {})
+    expect(down.ok).toBe(false)
   })
 })

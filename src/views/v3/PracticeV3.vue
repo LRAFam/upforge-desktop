@@ -49,6 +49,7 @@ import { useActiveFocus } from '../../composables/useActiveFocus'
 import { practiceFocusMetric, practiceHeroKind, type PracticeHeroKind } from '../../components/v3/practice/practice-focus'
 import { usePrimaryGame } from '../../composables/usePrimaryGame'
 import RankUpWeekV3 from '../../components/v3/practice/RankUpWeekV3.vue'
+import PlaylistsV3, { type PlayPlaylist } from '../../components/v3/practice/PlaylistsV3.vue'
 import { benchmarkTomorrowNote, nextScheduleSession, rankUpNextStep, sessionDrillLines, type RankUpNextStep, type RankUpState } from '../../lib/rank-up-challenge'
 import type { ExpiredDrillRow } from '../../lib/expired-drills'
 import '../../components/v3/practice/practice-v3.css'
@@ -115,6 +116,8 @@ const emit = defineEmits<{
   /** A drill started from the Drills tab: the player picks its difficulty and length first. */
   'play-manual-drill': [scenario: string]
   'play-daily': []
+  /** A warm-up playlist: its drills run one after another (a guided session). */
+  'play-playlist': [playlist: PlayPlaylist]
   'launch-free': []
   /** The Rank Up Challenge step's drill (a session drill or the cold benchmark). */
   'rank-up-step': [step: RankUpNextStep]
@@ -495,6 +498,9 @@ function thumb(scenario: string | null | undefined) {
             </li>
           </ul>
         </section>
+
+        <!-- Warm-up playlists: coach-sent and the player's own, played in one go; shared by code. -->
+        <PlaylistsV3 v-if="aimTrainer" :game="primaryGame" :busy="busy" @play="emit('play-playlist', $event)" />
 
         <!-- Expired coaching drills (no try in 30 days, or replaced): shown so nothing vanishes, never active. -->
         <section v-if="expiredDrills?.length" class="uf-rise uf-d2s" aria-labelledby="uf-expired-head">

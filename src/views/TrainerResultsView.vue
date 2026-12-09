@@ -9,6 +9,7 @@ import upforgeLogo from '../assets/upforge-logo.webp'
 import TrainingIcon from '../components/training/TrainingIcon.vue'
 import TrainingDrillMoments from '../components/training/TrainingDrillMoments.vue'
 import TrainerPlacementDirection from '../components/training/TrainerPlacementDirection.vue'
+import TrainerShotGraph from '../components/training/TrainerShotGraph.vue'
 import { useRouter } from 'vue-router'
 import { useTrainerResultStore } from '../stores/trainerResult'
 import type { CoachingDrill, TrainingHistory } from '../env'
@@ -478,6 +479,8 @@ onMounted(async () => {
 
           <TrainerPlacementDirection :scenario="result.scenario" :metadata="result.metadata" class="uf-tr-block uf-rise uf-d3s" />
 
+          <TrainerShotGraph :metadata="result.metadata" class="uf-tr-block uf-rise uf-d3s" />
+
           <section v-if="showVerticalBlock" class="uf-tr-block uf-rise uf-d3s">
             <span class="uf-label">Crosshair placement</span>
             <span class="uf-t4">Average vertical correction when the head first became visible</span>
@@ -686,6 +689,7 @@ onMounted(async () => {
         </div>
 
         <TrainerPlacementDirection :scenario="result.scenario" :metadata="result.metadata" class="border border-white/10 rounded-lg p-4" />
+        <TrainerShotGraph :metadata="result.metadata" class="border border-white/10 rounded-lg p-4" />
 
         <div v-if="showVerticalBlock" class="border border-white/10 rounded-lg p-4 space-y-2 text-sm">
           <p class="font-semibold text-white">Crosshair placement</p>

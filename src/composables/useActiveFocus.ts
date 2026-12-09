@@ -2,10 +2,11 @@
  * The one active focus, shared by Coach, Practice, Warm-up and Plan (UXR1206-D1). Every screen reads
  * the same state, so they can never disagree about what to work on.
  *
- * Data: GET /api/focus (last 10 ranked matches' focus metrics + the active server focuses) and the
- * match-report list (score and K/D/A for round counts). The choice is remembered per signed-in user
- * (stale cache), so the focus does not flip between visits. Valorant only: the other games keep
- * their own focus lists.
+ * Data: GET /api/focus (last 10 ranked matches' focus metrics + the server's one active focus) and the
+ * match-report list (score and K/D/A for round counts). The server's focus wins when it sends one, so
+ * web, notifications and the report name the same habit; "Change focus" saves the pick there. The choice
+ * is also remembered per signed-in user (stale cache) for offline starts and older APIs. Valorant only:
+ * the other games keep their own focus lists.
  */
 import { computed, ref, type Ref } from 'vue'
 import type { FocusResponse, FocusUpdate } from '../lib/focus'
@@ -19,6 +20,8 @@ export interface ActiveFocusApi {
   getFocus?: () => Promise<FocusResponse | null>
   listMatchReports?: (limit?: number) => Promise<{ ok: true; reports: unknown[] } | { ok: false; error: string }>
   onFocusUpdated?: (cb: (payload: FocusUpdate) => void) => () => void
+  /** POST /api/focuses: the player's pick, saved on the server (replaces the current one). */
+  addFocus?: (game: string, metric: string, target?: number | null) => Promise<{ ok: boolean; error?: string }>
 }
 
 /** A report row as the list sends it: what the loop shows about the last match. */
@@ -31,7 +34,15 @@ export interface FocusReportRow extends ReportRowLike {
 const STORED_KEY = 'focus:active:valorant'
 const DATA_KEY = 'focus:active-data:valorant'
 
-interface Loaded { history: HistoryRow[]; server: ServerFocusLike[]; reports: FocusReportRow[]; latest: FocusUpdate | null }
+interface Loaded {
+  history: HistoryRow[]
+  server: ServerFocusLike[]
+  reports: FocusReportRow[]
+  latest: FocusUpdate | null
+  /** The server's one active focus (newer API); undefined on an older API. */
+  active?: ServerFocusLike | null
+  lastCompleted?: ServerFocusLike | null
+}
 
 export interface ActiveFocusState {
   result: Ref<SelectResult>
@@ -50,7 +61,8 @@ export interface ActiveFocusState {
   /** A habit that just finished, until the player dismisses it. */
   done: Ref<FocusDone | null>
   load: () => Promise<void>
-  choose: (metric: string) => boolean
+  /** Change focus. False when it could not be saved (no data for it, or the coach set the focus). */
+  choose: (metric: string) => Promise<boolean>
   dismissDone: () => void
 }
 
@@ -63,7 +75,10 @@ export function createActiveFocusState(api: ActiveFocusApi | undefined, now: () 
   const done = ref<FocusDone | null>(null)
 
   const samples = computed(() => focusSamples(data.value?.history, data.value?.reports))
-  const result = computed(() => selectActiveFocus({ samples: samples.value, stored: stored.value, serverFocuses: data.value?.server, now: now() }))
+  const result = computed(() => selectActiveFocus({
+    samples: samples.value, stored: stored.value, serverFocuses: data.value?.server,
+    serverActive: data.value?.active, serverLastCompleted: data.value?.lastCompleted ?? null, now: now(),
+  }))
 
   /** Remember what the selector settled on (a first pick, a finished habit, an adopted player pick). */
   function persist(): void {
@@ -85,12 +100,15 @@ export function createActiveFocusState(api: ActiveFocusApi | undefined, now: () 
       ])
       // null = offline / server error: keep what we had.
       if (focusRes?.success) {
-        const server = (focusRes as FocusResponse & { focuses?: ServerFocusLike[] }).focuses
+        const res = focusRes as FocusResponse & { focuses?: ServerFocusLike[]; active?: ServerFocusLike | null }
+        const server = res.focuses
         const next: Loaded = {
           history: Array.isArray(focusRes.history) ? focusRes.history : [],
           server: Array.isArray(server) ? server : focusRes.focus ? [focusRes.focus] : [],
           reports: reportsRes && reportsRes.ok ? reportsRes.reports as FocusReportRow[] : data.value?.reports ?? [],
           latest: focusRes.latest ?? null,
+          active: 'active' in res ? res.active ?? null : undefined,
+          lastCompleted: (focusRes.last_completed ?? null) as ServerFocusLike | null,
         }
         data.value = next
         writeCache(DATA_KEY, next)
@@ -102,7 +120,16 @@ export function createActiveFocusState(api: ActiveFocusApi | undefined, now: () 
     }
   }
 
-  function choose(metric: string): boolean {
+  async function choose(metric: string): Promise<boolean> {
+    const focus = result.value.focus
+    if (focus?.locked) return false
+    // Newer API: the server holds the one focus, so the pick is saved there and every app follows it.
+    if (data.value?.active !== undefined && api?.addFocus) {
+      const res = await api.addFocus('valorant', metric).catch(() => null)
+      if (!res?.ok && res?.error !== 'already_active') return false
+      await load()
+      return true
+    }
     const next = chooseFocus(metric, samples.value, stored.value, now(), data.value?.server)
     if (!next) return false
     stored.value = next

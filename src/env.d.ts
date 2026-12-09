@@ -1633,6 +1633,15 @@ declare global {
         mySessions: () => Promise<{ ok: true; sessions: unknown[] } | { ok: false; error: string }>
         myReviews: () => Promise<{ ok: true; reviews: unknown[] } | { ok: false; error: string }>
       }
+      /** Warm-up playlists (Practice): raw API replies, normalised by src/lib/drill-playlists.ts. Optional: older preloads lack them. */
+      playlists?: {
+        /** GET /api/drill-playlists; null when signed out or offline. */
+        list: () => Promise<unknown | null>
+        save: (payload: { id?: number; game: string; title: string; items: unknown[] }) => Promise<{ ok: true; playlist: unknown } | { ok: false; error: string }>
+        remove: (id: number) => Promise<{ ok: true } | { ok: false; error: string }>
+        lookup: (code: string) => Promise<{ ok: true; playlist: unknown } | { ok: false; error: string }>
+        finishAssigned: (id: number, outcome: 'complete' | 'skip') => Promise<{ ok: true } | { ok: false; error: string }>
+      }
       coach: {
         getMyCoaches: () => Promise<Array<{
           coach_id: number
@@ -1722,6 +1731,10 @@ declare global {
         getReviewRequests: () => Promise<Array<Record<string, unknown>>>
         /** One student on your roster (API Nov 2026+); null when not found or on an older API. */
         getRosterStudent: (studentId: number) => Promise<RosterStudentDetail | null>
+        /** GET /api/coach/roster/students/{id}/training (raw; read coach_playlists / assigned_playlists). Null when not allowed. */
+        getStudentTraining?: (studentId: number) => Promise<unknown | null>
+        /** POST /api/coach/roster/students/{id}/playlists: send one of your playlists. */
+        assignPlaylist?: (payload: { studentId: number; playlistId: number; note?: string | null }) => Promise<{ ok: true; assignment: unknown } | { ok: false; error: string }>
         startReview: (reviewId: number) => Promise<{ ok: boolean; review?: unknown; error?: string }>
         // Coach notes (desktop, UI v3)
         addAnnotation: (reviewId: number, note: { body: string; roundNumber?: number | null; videoOffsetMs?: number | null }) => Promise<{ ok: true; id: number | null } | { ok: false; error: string }>
@@ -1748,6 +1761,8 @@ declare global {
         replayStats: (q: import('../electron/main/ipc/replay-stats-ipc').ReplayStatsQuery) => Promise<import('../electron/main/ipc/replay-stats-ipc').ReplayStatsResult>
         /** "Rerun this death": the rerun spec of one of your own replay deaths. */
         rerun?: (duelId: number) => Promise<import('../electron/main/ipc/map-insights-ipc').RerunSpecResult>
+        /** "Rematch: the peeks that beat you": recent replay deaths with the real enemy path. */
+        rematch?: () => Promise<import('../electron/main/ipc/map-insights-ipc').RematchResult>
         /** "Your N rounds": the rounds behind a Valorant focus count (one habit or all). */
         focusMoments?: (metric?: string) => Promise<import('../electron/main/ipc/focus-moments-ipc').FocusMomentsResult>
         /** What the other team kept doing in one match (Riot match id); `peeks: null` = nothing to show. */

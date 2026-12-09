@@ -101,6 +101,7 @@ import { buildTimelineFromDemo } from './demo-timeline'
 import { resolveCs2LocalPlayerName } from './cs2-player-identity'
 import { shouldDeferHeavyBackgroundWork } from './match-priority-guard'
 import { registerEnemyHabitsIpc } from './ipc/enemy-habits-ipc'
+import { registerDrillPlaylistsIpc } from './ipc/drill-playlists-ipc'
 import { setupGameDataCaptureHandlers } from './ipc/game-data-capture-ipc'
 import { pregameQuery, sanitizePregameContext } from './pregame-view'
 import { findDeepLinkInArgv } from './deep-link'
@@ -596,6 +597,8 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     registerCs2FaceitMatchIpc(ipcMain, () => mainProcess.authManager.getApi(), new FaceitLinkStore(app.getPath('userData')))
     // r7-val: enemy habits for the match page (read-only, local data).
     registerEnemyHabitsIpc(ipcMain, (id) => mainProcess.recordingsStore.getById(id)?.timeline ?? null)
+    // Warm-up playlists (Practice) and a coach sending one to a roster student (Students).
+    registerDrillPlaylistsIpc(ipcMain, mainProcess.authManager)
     setupCloudStorageHandlers(ipcMain, mainProcess.authManager, (file) => {
       if (file.kind === 'clip') {
         for (const clip of mainProcess.clipStore.getAll()) if (String(clip.apiClipId) === file.id) mainProcess.clipStore.update(clip.id, { apiClipId: null, uploadStatus: 'local' })

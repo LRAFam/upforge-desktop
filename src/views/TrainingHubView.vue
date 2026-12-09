@@ -41,6 +41,8 @@ import { useTrainerUploadStatus } from '../composables/useTrainerUploadStatus'
 import TrainingLeaderboardsTab from '../components/training/TrainingLeaderboardsTab.vue'
 import TrainingLoadoutsTab from '../components/training/TrainingLoadoutsTab.vue'
 import PracticeV3 from './v3/PracticeV3.vue'
+import type { PlayPlaylist } from '../components/v3/practice/PlaylistsV3.vue'
+import { playlistSessionSteps } from '../lib/drill-playlists'
 import { bestForSettings, bestGroup } from '../components/v3/practice/best-settings'
 import { uiV3 } from '../lib/ui-v3'
 import { readCache, writeCache } from '../lib/stale-cache'
@@ -1558,6 +1560,17 @@ async function startStructuredSession(focusScenario?: string) {
   await launchStructuredStep(0)
 }
 
+/** A warm-up playlist (Practice · Playlists): its drills run one after another as a guided session. */
+async function startPlaylist(playlist: PlayPlaylist) {
+  if (launching.value || drillRunning.value || structuredSessionActive.value) return
+  const plan = playlistSessionSteps(playlist.title, playlist.items)
+  if (!plan.length) return
+  structuredSession.value = { active: true, stepIndex: 0, plan, results: [], ...(playlist.assignmentId ? { playlistAssignmentId: playlist.assignmentId } : {}) }
+  showSessionSummary.value = false
+  sessionSummary.value = null
+  await launchStructuredStep(0)
+}
+
 function startSessionCountdown(nextStep: number) {
   sessionCountdown.value = SESSION_AUTO_ADVANCE_SEC
   sessionAdvanceTimer = setInterval(() => {
@@ -1571,7 +1584,9 @@ function startSessionCountdown(nextStep: number) {
 
 function finishStructuredSession() {
   if (!structuredSession.value) return
-  const { plan, results } = structuredSession.value
+  const { plan, results, playlistAssignmentId } = structuredSession.value
+  // A coach-sent playlist played through: the coach sees it as done.
+  if (playlistAssignmentId) void window.api.playlists?.finishAssigned(playlistAssignmentId, 'complete').catch(() => {})
   const focus = results[plan.findIndex(s => s.phase === 'focus')]
   sessionSummary.value = buildSessionSummary(plan, results, focus ? scoreDelta(focus) : null)
   structuredSession.value = null
@@ -2074,6 +2089,7 @@ const CATEGORY_ICON: Record<string, string> = {
       @play-drill="(k: string) => launchScenarioCard(k as ScenarioKey)"
       @play-manual-drill="openManualDrill"
       @play-daily="launchDailyChallenge"
+      @play-playlist="startPlaylist"
       @launch-free="launchFreePlay"
     />
 

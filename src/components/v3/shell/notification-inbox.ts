@@ -14,6 +14,8 @@ export interface InboxItem {
   read: boolean
   createdAt: string | null
   data: Record<string, unknown>
+  /** Automatic progress (badges, rank changes): listed under "Quiet", never in the unread count. */
+  quiet?: boolean
 }
 
 export interface InboxSnapshot {
@@ -21,6 +23,9 @@ export interface InboxSnapshot {
   unreadCount: number
   fetchedAt: number
 }
+
+/** Quiet types for an API that does not send `quiet` yet (same list as the API's Notification::QUIET_TYPES). */
+const QUIET_TYPES = new Set(['badge_awarded', 'rank_up'])
 
 /** Most recent items kept for the dropdown. */
 export const INBOX_LIMIT = 20
@@ -42,21 +47,23 @@ export function toInboxSnapshot(raw: unknown, now: number): InboxSnapshot {
     const title = str(n.title)
     const message = str(n.message)
     if (!title && !message) continue
+    const type = str(n.type)
     items.push({
       id,
-      type: str(n.type),
+      type,
       title: title || message,
       message: title ? message : '',
       read: n.read === true || n.read === 1,
       createdAt: str(n.created_at) || null,
       data: n.data && typeof n.data === 'object' && !Array.isArray(n.data) ? (n.data as Record<string, unknown>) : {},
+      quiet: n.quiet === undefined || n.quiet === null ? QUIET_TYPES.has(type) : n.quiet === true || n.quiet === 1,
     })
     if (items.length >= INBOX_LIMIT) break
   }
   const count = body.unread_count
   const unreadCount = typeof count === 'number' && Number.isFinite(count) && count >= 0
     ? Math.floor(count)
-    : items.filter(i => !i.read).length
+    : items.filter(i => !i.read && !i.quiet).length
   return { items, unreadCount, fetchedAt: now }
 }
 
@@ -185,11 +192,14 @@ export interface InboxGroup {
   ids: number[]
   count: number
   unread: boolean
+  quiet: boolean
 }
 
-/** Focus results (hit / not this time) for one game + habit share a key, newest first wins. */
+const FOCUS_TYPES = new Set(['focus_checked', 'focus_achieved', 'focus_missed'])
+
+/** The per-match focus line and focus results for one game + habit share a key, newest first wins. */
 function focusKey(item: InboxItem): string | null {
-  if (item.type !== 'focus_achieved' && item.type !== 'focus_missed') return null
+  if (!FOCUS_TYPES.has(item.type)) return null
   const metric = str(item.data?.metric)
   return metric ? `focus:${str(item.data?.game) || 'valorant'}:${metric}` : null
 }
@@ -211,9 +221,14 @@ export function groupInbox(items: readonly InboxItem[]): InboxGroup[] {
       hit.unread = hit.unread || !item.read
       continue
     }
-    const g: InboxGroup = { key, item, ids: [item.id], count: 1, unread: !item.read }
+    const g: InboxGroup = { key, item, ids: [item.id], count: 1, unread: !item.read, quiet: item.quiet === true }
     byKey.set(key, g)
     groups.push(g)
   }
   return groups
+}
+
+/** Loud groups first in the list; quiet ones (badges, rank changes) go to the collapsed "Quiet" section. */
+export function splitInbox(groups: readonly InboxGroup[]): { loud: InboxGroup[]; quiet: InboxGroup[] } {
+  return { loud: groups.filter(g => !g.quiet), quiet: groups.filter(g => g.quiet) }
 }

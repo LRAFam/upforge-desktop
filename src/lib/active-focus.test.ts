@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   FOCUS_DONE_STREAK, VALORANT_HABITS, chooseFocus, focusCheckLine, focusDoneLine, focusDoneRule, focusLeftLine, focusSamples, focusSentence, focusTrendLine, habitCount, habitDef,
-  lastMatchHeadline, parkedLine, rankHabits, roundsToRewatch, sanitizeStoredFocus, selectActiveFocus, shareTarget,
+  lastMatchHeadline, parkedLine, pickerLine, rankHabits, roundsToRewatch, sanitizeStoredFocus, selectActiveFocus, shareTarget,
   type FocusSample, type StoredFocus,
 } from './active-focus'
 
@@ -240,3 +240,28 @@ describe('clutch habit (pooled, rare)', () => {
     expect(s[0].counts?.clutch_win_rate).toEqual({ n: 1, of: 2 })
   })
 })
+
+describe('server focus', () => {
+  it('the one done moment when the server moved on from the remembered habit', () => {
+    const prev = selectActiveFocus({ samples: window, stored: null, now: NOW - 5 * DAY }).stored!
+    expect(prev.metric).toBe('traded_death_rate')
+    const r = selectActiveFocus({
+      samples: window, stored: prev, now: NOW,
+      serverActive: { id: 2, metric: 'opening_death_rate', target: 0.09, baseline: 0.15, started_at: new Date(NOW - DAY).toISOString(), status: 'active', picked_by: 'auto' },
+      serverLastCompleted: { id: 1, metric: 'traded_death_rate', target: 0.66, baseline: 0.6, started_at: prev.since, status: 'achieved',
+        checks: [{ value: 0.7 }, { value: 0.8 }, { value: 0.9 }] } as never,
+    })
+    expect(r.focus?.habit.metric).toBe('opening_death_rate')
+    expect(r.justDone?.habit.metric).toBe('traded_death_rate')
+    expect(r.justDone?.after).toBe(0.2)
+    // Remembered: the next load has nothing new to celebrate.
+    const again = selectActiveFocus({ samples: window, stored: r.stored, now: NOW, serverActive: { id: 2, metric: 'opening_death_rate', target: 0.09, baseline: 0.15, started_at: new Date(NOW - DAY).toISOString(), status: 'active' }, serverLastCompleted: null })
+    expect(again.justDone).toBeNull()
+  })
+
+  it('says who set it', () => {
+    expect(pickerLine('coach')).toBe('Set by your coach.')
+    expect(pickerLine('coach', 'Sam')).toBe('Set by your coach, Sam.')
+  })
+})
+
