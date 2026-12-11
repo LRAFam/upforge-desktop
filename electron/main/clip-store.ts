@@ -82,6 +82,10 @@ export interface ClipRecord {
   favorited: boolean
   /** True when the UpForge logo is burned into the file (absent on older clips). */
   watermarked?: boolean
+  /** Vertical 1080x1920 cover JPG next to the clip (shareable clips only; absent on older clips). */
+  coverPath?: string | null
+  /** True once `thumbPath` has been sent to the API as the clip's preview image. */
+  thumbnailUploaded?: boolean
 }
 
 export type NewClip = Pick<ClipRecord,
@@ -207,7 +211,7 @@ export class ClipStore {
   }
 
   private _deleteClipFiles(clip: ClipRecord): void {
-    for (const p of [clip.path, clip.thumbPath]) {
+    for (const p of [clip.path, clip.thumbPath, clip.coverPath]) {
       if (p) try { if (fs.existsSync(p)) fs.unlinkSync(p) } catch { /* ignore */ }
     }
   }
@@ -315,10 +319,10 @@ export class ClipStore {
     if (this.userId == null) return
     const clipsDir = path.join(path.dirname(this.filePath), 'clips')
     if (!fs.existsSync(clipsDir)) return
-    const knownThumbs = new Set(this.clips.map(c => c.thumbPath).filter(Boolean))
+    const knownThumbs = new Set(this.clips.flatMap(c => [c.thumbPath, c.coverPath]).filter(Boolean))
     try {
       for (const file of fs.readdirSync(clipsDir)) {
-        if (!file.endsWith('_thumb.jpg')) continue
+        if (!file.endsWith('_thumb.jpg') && !file.endsWith('_cover.jpg')) continue
         const full = path.join(clipsDir, file)
         if (!knownThumbs.has(full)) {
           try { fs.unlinkSync(full) } catch { /* ignore */ }

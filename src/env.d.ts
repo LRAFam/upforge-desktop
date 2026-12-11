@@ -684,6 +684,8 @@ export interface ClipRecord {
   path: string
   /** Path to thumbnail JPG on disk, if generated */
   thumbPath: string | null
+  /** Vertical 1080x1920 cover JPG on disk (shareable clips from this version on) */
+  coverPath?: string | null
   trigger: 'manual' | 'kill' | 'death' | 'objective' | 'ace' | 'multikill' | 'clutch' | 'hotkey'
   map: string | null
   agent: string | null
@@ -1588,6 +1590,8 @@ declare global {
       clips: {
         get: (opts?: { game?: string; allGames?: boolean }) => Promise<ClipRecord[]>
         getThumbnail: (id: string) => Promise<string | null>
+        /** Save the vertical 1080x1920 cover JPG via a save dialog. */
+        saveCover: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
         delete: (id: string) => Promise<{ ok: boolean }>
         deleteMany: (ids: string[]) => Promise<{ ok: boolean; count?: number; error?: string }>
         bulkFavorite: (ids: string[], favorited: boolean) => Promise<{ ok: boolean; count?: number }>
