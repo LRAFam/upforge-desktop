@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.58",
+    "date": "2026-12-11",
+    "kind": "minor",
+    "summary": "Shared clips now carry a small UpForge logo, and no-kill matches still get death clips, which now run a bit longer."
+  },
+  {
     "version": "3.4.57",
     "date": "2026-12-08",
     "kind": "minor",
