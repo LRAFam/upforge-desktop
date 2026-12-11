@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.59",
+    "date": "2026-12-11",
+    "kind": "minor",
+    "summary": "Shared clips now get a bold cover showing each kill, plus a tall version for phones."
+  },
+  {
     "version": "3.4.58",
     "date": "2026-12-11",
     "kind": "minor",
