@@ -994,6 +994,11 @@ declare global {
         login: (email: string, password: string) => Promise<{ ok: boolean; user?: unknown; error?: string; code?: string }>
         logout: () => Promise<void>
         resendVerificationEmail: (email: string) => Promise<{ ok: boolean; message?: string; error?: string }>
+        /** "Sign in with your browser": opens upforge.gg to approve; returns the code shown there. */
+        startBrowserLogin: () => Promise<{ ok: boolean; userCode?: string; error?: string }>
+        /** Resolves once the web approves (signed in), or it expires / is cancelled. */
+        waitBrowserLogin: () => Promise<{ ok: boolean; error?: string; reason?: string }>
+        cancelBrowserLogin: () => Promise<{ ok: boolean }>
         getUser: () => Promise<unknown>
         refreshUser: () => Promise<unknown>
         getOnboardingCampaign: () => Promise<import('./lib/desktop-onboarding-campaign').DesktopOnboardingCampaignResult>
