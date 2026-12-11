@@ -2067,8 +2067,11 @@ async function togglePublishClip(clip: ClipRecord) {
 
 async function shareClip(clip: ClipRecord) {
   const result = await window.api.clips.share(clip.id)
-  if (result.ok && result.shareToken) {
-    const url = `https://upforge.gg/match/${result.shareToken}`
+  if (result.ok && (result.shareUrl || result.shareToken)) {
+    // The API's share_url is used as-is (it may carry referral params); token URL only for old replies.
+    const url = result.shareUrl || `https://upforge.gg/match/${result.shareToken}`
+    clip.shareToken = result.shareToken ?? clip.shareToken
+    clip.shareUrl = url
     await navigator.clipboard.writeText(url)
     showToastMsg('Share link copied to clipboard!', 'success')
   } else {

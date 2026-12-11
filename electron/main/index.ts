@@ -94,6 +94,7 @@ import {
 } from './match-wait-guard'
 import { Recorder } from './recorder'
 import { OBSRecorder } from './obs-recorder'
+import { liveReplayTrigger } from './live-replay-trigger'
 import { shouldResumeMatchDetectionOnObsConnect } from './obs-match-resume'
 import { buildRecorderConfig } from './obs-output-settings'
 import { hasProAccess } from './subscription'
@@ -1262,39 +1263,62 @@ trainerBridge.setAuthManager(authManager)
 wireRecorderStatus(obsRecorder, 'OBS')
 
 // When OBS saves a replay buffer clip during a live match, add it to the clip store immediately
+// TODO(clips watermark): replay-buffer files go straight to the clip store and never pass through
+// ClipExtractor.extract, so a watermark applied at extraction does not reach them. Burn it in here
+// (or on upload/export) once the watermark flag lands.
 obsRecorder.onReplayClipSaved = (clipPath, trigger, meta) => {
-  log.info('[Main] OBS replay clip saved during match:', clipPath, trigger)
-  const live = riotLocalApi.getLiveMatchContext()
-  const momentOffsetMs = meta?.eventTimeSec != null
+  log.info('[Main] OBS replay clip saved during match:', clipPath, trigger, meta?.trigger ?? 'kill')
+  const replayGame = currentRecordingOwnerGame()
+  const game = replayGame ? normalizePrimaryGame(replayGame) : null
+  // Riot live context only describes Valorant / League; other games use their own live feeds.
+  const riotGame = game === 'valorant' || game === 'lol'
+  const live = riotGame
+    ? riotLocalApi.getLiveMatchContext()
+    : { map: game === 'cs2' ? getLatestGsiMap() : game === 'deadlock' ? getDeadlockMap() : null, agent: game === 'deadlock' ? getDeadlockHero() : null, gameMode: null, matchId: null }
+  const momentOffsetMs = meta?.momentOffsetMs ?? (meta?.eventTimeSec != null
     ? riotLocalApi.estimateLiveEventVideoOffsetMs(meta.eventTimeSec)
-    : null
+    : null)
   const durationSeconds = settingsManager?.get().obsReplayBufferSeconds ?? 30
   const clipStartMs = momentOffsetMs != null
     ? Math.max(0, momentOffsetMs - Math.round(durationSeconds * 1000))
     : null
-  const replayGame = currentRecordingOwnerGame()
+  const clipTrigger = meta?.trigger ?? 'kill'
   const rec = clipStore.forUser(replayCaptureOwnerId).add({
     path: clipPath,
     thumbPath: null,
-    trigger: 'kill',
+    trigger: clipTrigger,
     map: live.map,
     agent: live.agent,
     durationSeconds,
-    round: riotLocalApi.getLiveRoundIndex(),
-    killCount: 1,
+    round: meta?.round !== undefined ? meta.round : riotGame ? riotLocalApi.getLiveRoundIndex() : null,
+    killCount: meta?.killCount ?? (clipTrigger === 'kill' ? 1 : null),
     analysisJobId: null,
     matchId: live.matchId,
     gameMode: live.gameMode,
     weapon: null,
     abilitySlot: null,
     // Replay buffer runs only during a detected match; label by that, never by the game tab.
-    game: replayGame ? normalizePrimaryGame(replayGame) : null,
+    game,
     momentOffsetMs,
     clipStartMs,
   })
-  logActivity('OBS kill clip saved')
+  if (meta?.title) clipStore.forUser(replayCaptureOwnerId).update(rec.id, { title: meta.title })
+  logActivity(clipTrigger === 'hotkey' ? 'Instant clip saved' : `OBS ${clipTrigger === 'manual' ? 'round' : clipTrigger} clip saved`)
   mainWindow?.webContents.send('clips:new', [rec.id])
   mainWindow?.webContents.send('obs:replay-saved', { clipId: rec.id, path: clipPath })
+}
+
+// Clips-only sessions: save the replay buffer on live game events (CS2 GSI kills, Valorant
+// round ends) and on the clip hotkey. Full-match sessions never arm this (no replay buffer).
+liveReplayTrigger.configure({
+  isArmed: () => obsRecorder.isClipsOnlySession() && obsRecorder.isReplayBufferActive(),
+  save: (meta) => obsRecorder.saveReplayClipWithMeta(meta),
+  getRecordingStartTime: () => currentRecordingStartTime,
+})
+// Valorant has no live kill feed; the last seconds of each round are the clip.
+riotLocalApi.onRoundEnded = (roundIndex) => liveReplayTrigger.roundEnd('valorant', roundIndex)
+cs2GsiTracker.onLiveEvent = (event) => {
+  if (event.type === 'kill') liveReplayTrigger.kill('cs2', event.round)
 }
 
 const performanceManager = new PerformanceManager()

@@ -16,7 +16,7 @@ import { clipTimingAfterTrim, replaceClipFileKeepingOriginal } from '../clip-tim
 import { clipMatchesGame, normalizeClipGame } from '../clip-game'
 import { ClipExtractor, FREE_CLIP_UPLOAD_MAX_HEIGHT } from '../clip-extractor'
 import { openPathSafe } from '../shell-open'
-import { HotkeyManager } from '../hotkey-manager'
+import { HotkeyManager, isHotkeyAction } from '../hotkey-manager'
 import { UpgradeRequiredError } from '../errors'
 import { _clipInFlight, apiPost, pollClipAnalysis } from './api-helpers'
 import type { RecordingsStore } from '../recordings-store'
@@ -28,6 +28,7 @@ import { hasProAccess } from '../subscription'
 import { getApiBaseUrl } from '../api-base'
 import { clipReviewRequestFailure } from '../../../src/lib/clip-review-errors'
 import { publishError } from './clip-publish-error'
+import { reusableShareLink, shareLinkFromApi } from '../clip-share-link'
 
 export function setupClipHandlers(
   ipcMain: IpcMain,
@@ -160,16 +161,20 @@ export function setupClipHandlers(
 
   ipcMain.handle('clips:get-hotkey-status', () => {
     // Opening Settings re-checks keys another app held at startup, so closing that app recovers F9.
+    // With no game running the keys are not held; this reports whether they are free to claim.
     hotkeyManager.retryFailed()
     return {
-      saveClipRegistered: hotkeyManager.isRegistered('save-clip'),
-      toggleOverlayRegistered: hotkeyManager.isRegistered('toggle-overlay'),
-      screenshotRegistered: hotkeyManager.isRegistered('take-screenshot'),
+      saveClipRegistered: hotkeyManager.isAvailable('save-clip'),
+      toggleOverlayRegistered: hotkeyManager.isAvailable('toggle-overlay'),
+      screenshotRegistered: hotkeyManager.isAvailable('take-screenshot'),
     }
   })
 
   ipcMain.handle('clips:set-hotkey', (_e, { action, accelerator }: { action: string; accelerator: string }) => {
-    const ok = hotkeyManager.update(action as 'save-clip' | 'toggle-overlay' | 'take-screenshot', accelerator)
+    if (!isHotkeyAction(action) || typeof accelerator !== 'string' || !accelerator.trim()) return { ok: false }
+    const ok = hotkeyManager.update(action, accelerator)
+    // Save the new key so it survives a restart.
+    if (ok && settingsManager) settingsManager.save({ hotkeyBindings: hotkeyManager.getBindings() })
     return { ok }
   })
 
@@ -298,13 +303,17 @@ export function setupClipHandlers(
     const token = auth.getToken()
     if (!token) return { ok: false, error: 'Not authenticated' }
 
+    // Reuse the saved link: asking again used to replace the token and break links already posted.
+    const saved = reusableShareLink(clip)
+    if (saved) return { ok: true, ...saved, reused: true }
+
     try {
-      const res = await apiPost(apiBase, `/api/clips/${clip.apiClipId}/share`, '{}', token) as Record<string, string>
-      const shareToken = res.share_token
-      const shareUrl = res.share_url
-      if (shareToken) clipStore.update(id, { shareToken })
-      if (shareUrl && activityOwner !== undefined) trackProductActivity('clip_share_link_created', clip.game, activityOwner)
-      return { ok: true, shareUrl, shareToken }
+      const res = await apiPost(apiBase, `/api/clips/${clip.apiClipId}/share`, '{}', token) as Record<string, unknown>
+      const link = shareLinkFromApi(res)
+      if (!link) return { ok: false, error: 'Share link missing from server reply' }
+      clipStore.update(id, { shareToken: link.shareToken, shareUrl: link.shareUrl, shareApiClipId: clip.apiClipId })
+      if (activityOwner !== undefined) trackProductActivity('clip_share_link_created', clip.game, activityOwner)
+      return { ok: true, ...link }
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
     }

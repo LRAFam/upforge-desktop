@@ -232,6 +232,9 @@ export class RiotLocalApi {
     }
   }
 
+  /** Live round end from the score (0-indexed round that just finished). */
+  onRoundEnded: ((roundIndex: number) => void) | null = null
+
   /** Live map/agent/mode for clips and Rich Presence during an active match. */
   getLiveMatchContext(): {
     map: string | null
@@ -855,6 +858,11 @@ export class RiotLocalApi {
     const last = this.matchData.roundScores[this.matchData.roundScores.length - 1]
     if (!last || last.allyScore !== allyScore || last.enemyScore !== enemyScore) {
       this.matchData.roundScores.push({ allyScore, enemyScore, detectedAt: Date.now() })
+      // A score that went up by one round is a live round end (not a reset to 0-0 or a jump on rejoin).
+      const prevRounds = last ? last.allyScore + last.enemyScore : 0
+      if (sessionLoopState === 'INGAME' && last && allyScore + enemyScore === prevRounds + 1) {
+        try { this.onRoundEnded?.(prevRounds) } catch { /* listeners never break match polling */ }
+      }
       if (sessionLoopState === 'INGAME' && (allyScore > 0 || enemyScore > 0))
         console.log(`[RiotLocalApi] Score: ${allyScore}-${enemyScore}`)
     }
