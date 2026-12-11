@@ -363,6 +363,7 @@ const api = {
   clips: {
     get: (opts?: { game?: string; allGames?: boolean }) => ipcRenderer.invoke('clips:get', opts ?? {}),
     getThumbnail: (id: string) => ipcRenderer.invoke('clips:get-thumbnail', { id }),
+    saveCover: (id: string) => ipcRenderer.invoke('clips:save-cover', { id }),
     delete: (id: string) => ipcRenderer.invoke('clips:delete', { id }),
     deleteMany: (ids: string[]) => ipcRenderer.invoke('clips:delete-many', { ids }),
     bulkFavorite: (ids: string[], favorited: boolean) => ipcRenderer.invoke('clips:bulk-favorite', { ids, favorited }),

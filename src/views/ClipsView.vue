@@ -1156,6 +1156,7 @@
             <button v-if="!editingTitle" type="button" class="uf-link" @click="startTitleEdit">Rename</button>
             <button type="button" class="uf-link" @click="copyClipPath(playingClip)">Copy file path</button>
             <button type="button" class="uf-link" @click="revealInExplorer(playingClip)">Show in folder</button>
+            <button v-if="playingClip.coverPath" type="button" class="uf-link" title="Vertical 1080x1920 image for TikTok, Reels and Shorts" data-test="clip-save-cover" @click="saveCover(playingClip)">Save cover</button>
             <button type="button" class="uf-link" @click="videoEl?.requestFullscreen()">Fullscreen</button>
           </div>
           <div v-else class="uf-cl-tools">
@@ -2162,6 +2163,12 @@ async function toggleFavorite(clip: ClipRecord) {
     if (idx !== -1) clips.value[idx] = { ...clips.value[idx], favorited: result.favorited ?? !clip.favorited }
     if (playingClip.value?.id === clip.id) playingClip.value = { ...playingClip.value, favorited: result.favorited ?? !clip.favorited }
   }
+}
+
+async function saveCover(clip: ClipRecord) {
+  const result = await window.api.clips.saveCover(clip.id)
+  if (result.ok) showToastMsg('Cover saved', 'success')
+  else if (!result.canceled) showToastMsg(result.error || 'Cover could not be saved', 'error')
 }
 
 async function revealInExplorer(clip: ClipRecord) {

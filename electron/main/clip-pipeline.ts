@@ -37,6 +37,7 @@ import {
 import { buildClipEventsFromKills } from './live-kill-stamps'
 import type { ClipRecord, NewClip } from './clip-store'
 import { isShareableClipTrigger } from './clip-watermark'
+import { clipCoverPath, clipGetsStyledThumbnail, planClipThumbnail } from './clip-thumbnail'
 import { formatLolClipsSkippedActivity } from './lol-enrich-activity'
 
 function reportClipExtractError(prefix: string, err: unknown): void {
@@ -151,8 +152,12 @@ export class ClipPipeline {
         sourcePath: spec.videoPath, startOffsetMs: spec.startMs, durationMs: spec.durationMs, outputPath: clipPath,
         watermark, game: spec.draft.game,
       }, spec.vodDurationMs)
-      const resolvedThumb = await this.safeThumb(spec.videoPath, spec.thumbMs, spec.startMs, thumbPath)
-      clipStore.update(rec.id, { ...spec.patch, path: clipPath, thumbPath: resolvedThumb, watermarked: result?.watermarked === true })
+      const styled = await this.styledThumbnails(rec, spec, thumbPath)
+      const resolvedThumb = styled?.thumbPath ?? await this.safeThumb(spec.videoPath, spec.thumbMs, spec.startMs, thumbPath)
+      clipStore.update(rec.id, {
+        ...spec.patch, path: clipPath, thumbPath: resolvedThumb, coverPath: styled?.coverPath ?? null,
+        watermarked: result?.watermarked === true,
+      })
       spec.out.push(rec.id)
       return true
     } catch (err) {
@@ -331,7 +336,7 @@ export class ClipPipeline {
     if (!id) return
     this.ctx.clipStore.remove(id)
     const dir = this.ctx.clipStore.getClipsMediaDir()
-    for (const file of [`${id}.mp4`, `${id}_thumb.jpg`]) {
+    for (const file of [`${id}.mp4`, `${id}_thumb.jpg`, `${id}_cover.jpg`]) {
       try { fs.rmSync(path.join(dir, file), { force: true }) } catch { /* partial output only */ }
     }
   }
@@ -359,6 +364,37 @@ export class ClipPipeline {
       if (base.accurateSeek === false) throw firstErr
       log.info('[ClipExtract] Accurate seek failed — retrying with keyframe seek')
       return await this.ctx.clipExtractor.extract({ ...base, accurateSeek: false })
+    }
+  }
+
+  /**
+   * Style C share thumbnail + vertical cover for shareable clips, cut from the source
+   * recording (so the burned-in clip logo is not doubled) at the same per-kill offsets the clip
+   * window was built from. Never fails the clip: returns null and the caller falls back to a
+   * plain frame.
+   */
+  private async styledThumbnails(
+    rec: ClipRecord,
+    spec: { draft: Omit<NewClip, 'path' | 'thumbPath'>; videoPath: string; vodDurationMs: number | null; thumbMs: number; patch: Partial<ClipRecord> },
+    thumbPath: string,
+  ): Promise<{ thumbPath: string; coverPath: string } | null> {
+    if (!clipGetsStyledThumbnail(spec.draft.trigger)) return null
+    const coverPath = clipCoverPath(path.dirname(thumbPath), rec.id)
+    try {
+      const plan = planClipThumbnail({
+        trigger: spec.draft.trigger,
+        killCount: spec.draft.killCount,
+        agent: spec.draft.agent,
+        map: spec.draft.map,
+        game: spec.draft.game,
+        clipEvents: spec.patch.clipEvents ?? null,
+        momentOffsetMs: spec.patch.momentOffsetMs ?? null,
+      }, spec.thumbMs, spec.vodDurationMs)
+      await this.ctx.clipExtractor.renderClipThumbnails({ sourcePath: spec.videoPath, plan, widePath: thumbPath, coverPath })
+      return { thumbPath, coverPath }
+    } catch (err) {
+      log.warn('[ClipExtract] Styled thumbnail failed — using a plain frame:', err instanceof Error ? err.message : String(err))
+      return null
     }
   }
 

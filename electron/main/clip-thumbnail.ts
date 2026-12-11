@@ -64,8 +64,9 @@ export function clipGetsStyledThumbnail(trigger: ClipTrigger | null | undefined)
 export function sanitizeThumbnailText(value: string | null | undefined): string {
   return (value ?? '')
     .toUpperCase()
+    .replace(/\s/g, ' ')
     .replace(/[^A-Z0-9 /&.\-]/g, '')
-    .replace(/\s+/g, ' ')
+    .replace(/ {3,}/g, '  ')
     .trim()
 }
 

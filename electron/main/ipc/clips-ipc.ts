@@ -4,10 +4,9 @@ import { trackProductActivity } from '../product-activity'
  * IPC handlers for clips: CRUD, upload, S3 streaming, analysis polling, trim, hotkeys.
  */
 
-import { IpcMain, shell } from 'electron'
+import { IpcMain, app, dialog, shell } from 'electron'
+import log from 'electron-log'
 import fs from 'fs'
-import https from 'https'
-import http from 'http'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { AuthManager } from '../auth-manager'
@@ -29,6 +28,12 @@ import { clipWatermarkEnabled, isShareableClipTrigger } from '../clip-watermark'
 import { getApiBaseUrl } from '../api-base'
 import { clipReviewRequestFailure } from '../../../src/lib/clip-review-errors'
 import { publishError } from './clip-publish-error'
+import {
+  buildClipCompleteBody,
+  buildClipPresignBody,
+  clipThumbnailUploadSize,
+  putFileToPresignedUrl,
+} from '../clip-thumbnail-upload'
 
 export function setupClipHandlers(
   ipcMain: IpcMain,
@@ -61,6 +66,21 @@ export function setupClipHandlers(
 
   function clipWatermarkOn(): boolean {
     return clipWatermarkEnabled(hasProAccess(auth.getUser()), settingsManager?.get().showClipWatermark)
+  }
+
+  /** Best effort: send the local preview image for a clip already in the cloud. */
+  async function backfillClipThumbnail(clip: import('../clip-store').ClipRecord, token: string): Promise<void> {
+    const size = clipThumbnailUploadSize(clip.thumbPath)
+    if (!clip.apiClipId || !size || !clip.thumbPath) return
+    try {
+      const { upload_url: url } = await apiPost(apiBase, `/api/clips/${clip.apiClipId}/thumbnail/presign`,
+        JSON.stringify({ thumbnail_size_bytes: size }), token) as { upload_url: string }
+      await putFileToPresignedUrl(url, clip.thumbPath, 'image/jpeg', 60_000)
+      await apiPost(apiBase, `/api/clips/${clip.apiClipId}/thumbnail/complete`, '{}', token)
+      clipStore.update(clip.id, { thumbnailUploaded: true })
+    } catch (err) {
+      log.warn('[ClipUpload] Preview image backfill failed:', err instanceof Error ? err.message : String(err))
+    }
   }
 
   async function resolveClipUploadPath(
@@ -103,11 +123,29 @@ export function setupClipHandlers(
     }
   })
 
+  ipcMain.handle('clips:save-cover', async (_e, { id }: { id: string }) => {
+    const clip = clipStore.getById(id)
+    if (!clip?.coverPath || !fs.existsSync(clip.coverPath)) return { ok: false, error: 'No cover for this clip' }
+    const name = `upforge-cover-${[clip.agent, clip.map].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'clip'}-${clip.id.slice(0, 8)}.jpg`
+    const { canceled, filePath } = await dialog.showSaveDialog({
+      title: 'Save cover image',
+      defaultPath: join(app.getPath('pictures'), name),
+      filters: [{ name: 'JPEG image', extensions: ['jpg'] }],
+    })
+    if (canceled || !filePath) return { ok: false, canceled: true }
+    try {
+      fs.copyFileSync(clip.coverPath, filePath)
+      return { ok: true, path: filePath }
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    }
+  })
+
   ipcMain.handle('clips:delete', (_e, { id }: { id: string }) => {
     if (_clipInFlight.has(id)) return { ok: false, error: 'Cannot delete while an operation is in progress' }
     const clip = clipStore.remove(id)
     if (!clip) return { ok: false, error: 'Not found' }
-    for (const p of [clip.path, clip.thumbPath]) {
+    for (const p of [clip.path, clip.thumbPath, clip.coverPath]) {
       if (p && fs.existsSync(p)) {
         try { fs.unlinkSync(p) } catch { /* ignore */ }
       }
@@ -122,7 +160,7 @@ export function setupClipHandlers(
     }
     const removed = clipStore.removeMany(ids)
     for (const clip of removed) {
-      for (const p of [clip.path, clip.thumbPath]) {
+      for (const p of [clip.path, clip.thumbPath, clip.coverPath]) {
         if (p && fs.existsSync(p)) {
           try { fs.unlinkSync(p) } catch { /* ignore */ }
         }
@@ -202,45 +240,32 @@ export function setupClipHandlers(
       const extras = timeline && settingsManager
         ? buildCoachingSubmissionExtras(timeline, settingsManager.get(), await auth.fetchRRHistory().catch(() => []))
         : undefined
-      const presignPayload = JSON.stringify({ ...buildClipUploadPayload(clip, timeline, extras), file_size_bytes: fs.statSync(uploadPath).size })
-      const { upload_url: uploadUrl, clip_uuid: clipUuid } = await apiPost(
-        apiBase, '/api/clips/presign', presignPayload, token
-      ) as { upload_url: string; clip_uuid: string }
+      const basePayload = buildClipUploadPayload(clip, timeline, extras) as Record<string, unknown>
+      const thumbSize = clipThumbnailUploadSize(clip.thumbPath)
+      const presign = await apiPost(
+        apiBase, '/api/clips/presign',
+        JSON.stringify(buildClipPresignBody(basePayload, fs.statSync(uploadPath).size, thumbSize)), token,
+      ) as { upload_url: string; clip_uuid: string; thumbnail_upload_url?: string }
+      const { upload_url: uploadUrl, clip_uuid: clipUuid } = presign
 
-      const fileSize = fs.statSync(uploadPath).size
-      const s3Url = new URL(uploadUrl)
-      const s3Proto = s3Url.protocol === 'https:' ? https : http
-      await new Promise<void>((resolve, reject) => {
-        const req = s3Proto.request({
-          method:   'PUT',
-          hostname: s3Url.hostname,
-          port:     s3Url.port || (s3Url.protocol === 'https:' ? 443 : 80),
-          path:     s3Url.pathname + s3Url.search,
-          headers: {
-            'Content-Type':   'video/mp4',
-            'Content-Length': fileSize,
-          },
-        }, (res) => {
-          res.resume()
-          res.on('end', () => {
-            if ((res.statusCode ?? 0) >= 400) reject(new Error(`S3 upload failed (${res.statusCode})`))
-            else resolve()
-          })
-        })
-        req.on('error', reject)
-        req.setTimeout(300_000, () => req.destroy(new Error('S3 upload timed out')))
-        fs.createReadStream(uploadPath).pipe(req)
-      })
+      await putFileToPresignedUrl(uploadUrl, uploadPath, 'video/mp4')
 
-      const completePayload = JSON.stringify({
-        clip_uuid: clipUuid,
-        ...buildClipUploadPayload(clip, timeline, extras),
-      })
+      // Preview image goes up with the clip; a failure only costs the preview, never the clip.
+      let hasThumbnail = false
+      if (thumbSize && presign.thumbnail_upload_url && clip.thumbPath) {
+        try {
+          await putFileToPresignedUrl(presign.thumbnail_upload_url, clip.thumbPath, 'image/jpeg', 60_000)
+          hasThumbnail = true
+        } catch (err) {
+          log.warn('[ClipUpload] Preview image upload failed — clip uploads without it:', err instanceof Error ? err.message : String(err))
+        }
+      }
+
       const { id: apiClipId } = await apiPost(
-        apiBase, '/api/clips/complete', completePayload, token
+        apiBase, '/api/clips/complete', JSON.stringify(buildClipCompleteBody(clipUuid, basePayload, hasThumbnail)), token
       ) as { id: number }
 
-      clipStore.update(id, { uploadStatus: 'uploaded', apiClipId })
+      clipStore.update(id, { uploadStatus: 'uploaded', apiClipId, thumbnailUploaded: hasThumbnail })
       return { ok: true, apiClipId, uploadResolution }
     } catch (err) {
       if (err instanceof UpgradeRequiredError) {
@@ -305,6 +330,9 @@ export function setupClipHandlers(
 
     const token = auth.getToken()
     if (!token) return { ok: false, error: 'Not authenticated' }
+
+    // Clips uploaded before previews existed: add the preview first so the link unfurls with it.
+    if (!clip.thumbnailUploaded) await backfillClipThumbnail(clip, token)
 
     try {
       const res = await apiPost(apiBase, `/api/clips/${clip.apiClipId}/share`, '{}', token) as Record<string, string>

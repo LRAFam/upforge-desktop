@@ -20,6 +20,8 @@ import {
   isWatermarkAvailable,
   watermarkLogoPath,
 } from './clip-watermark'
+import { buildThumbnailArgs, isThumbnailRenderAvailable, thumbnailFontDir } from './clip-thumbnail'
+import type { ThumbnailPlan } from './clip-thumbnail'
 
 const IS_WIN = process.platform === 'win32'
 
@@ -203,6 +205,24 @@ export class ClipExtractor {
       '-q:v', '3',
       opts.outputPath,
     ], 30_000)
+  }
+
+  /**
+   * Style C share thumbnail (1280x720) + vertical cover (1080x1920) in one ffmpeg call.
+   * Runs in the font folder so drawtext needs no (Windows-unsafe) absolute font path.
+   * Throws on failure; partial outputs are removed.
+   */
+  async renderClipThumbnails(opts: { sourcePath: string; plan: ThumbnailPlan; widePath: string; coverPath: string }): Promise<void> {
+    if (!isThumbnailRenderAvailable()) throw new Error('Thumbnail font or logo missing')
+    mkdirSync(dirname(opts.widePath), { recursive: true })
+    try {
+      await this._run(buildThumbnailArgs({ ...opts, logoPath: watermarkLogoPath() }), 45_000, thumbnailFontDir())
+    } catch (err) {
+      for (const p of [opts.widePath, opts.coverPath]) {
+        try { if (fs.existsSync(p)) fs.unlinkSync(p) } catch { /* ignore */ }
+      }
+      throw err
+    }
   }
 
   /** Trim a clip to a new start/end window in-place (writes to outputPath). */
@@ -432,9 +452,9 @@ export class ClipExtractor {
     }
   }
 
-  private async _run(args: string[], timeoutMs = 60_000): Promise<void> {
+  private async _run(args: string[], timeoutMs = 60_000, cwd?: string): Promise<void> {
     if (!args.includes('libx264')) {
-      return backgroundWork.run((signal) => this._runOnce(args, timeoutMs, signal))
+      return backgroundWork.run((signal) => this._runOnce(args, timeoutMs, signal, cwd))
     }
     const encoders = [...new Set([...(this.encoder ? [this.encoder] : []), ...clipEncoders(process.platform)])]
     for (const encoder of encoders) {
@@ -449,13 +469,13 @@ export class ClipExtractor {
     }
   }
 
-  private _runOnce(args: string[], timeoutMs: number, signal: AbortSignal): Promise<void> {
+  private _runOnce(args: string[], timeoutMs: number, signal: AbortSignal, cwd?: string): Promise<void> {
     return new Promise((resolve, reject) => {
       const bin = ffmpegPath()
       const IS_WIN = process.platform === 'win32'
       const IS_MAC = process.platform === 'darwin'
       const proc = spawn(bin, ['-threads', '2', '-filter_threads', '2', '-filter_complex_threads', '2', ...args], {
-        stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true,
+        stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, ...(cwd ? { cwd } : {}),
       })
       let stderr = ''
       let settled = false
