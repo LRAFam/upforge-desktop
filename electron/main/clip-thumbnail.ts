@@ -246,7 +246,8 @@ export function buildThumbnailFilterGraph(plan: ThumbnailPlan): string {
     parts.push(`[w0]${cropFilter(WIDE_W, WIDE_H, { maxH: 0.8, centerY: 0.52 })},${GRADE}[wbg]`)
     parts.push(`color=c=black@0.0:s=${WIDE_W}x${WIDE_H},format=rgba,geq=r=0:g=0:b=0:a='235*pow(max(0\\,(Y-300)/420)\\,1.4)'[wshade]`)
     parts.push('[wbg][wshade]overlay=0:0[wb1]')
-    const size = fitFontSize(label, 760, 250)
+    // One frame: keep the word modest so the kill itself stays the hero.
+    const size = fitFontSize(label, 760, 160)
     const draws = [
       `drawbox=x=66:y=${640 - Math.round(size * 0.82) - 26}:w=70:h=8:color=${accent}@1:t=fill`,
       text(label, size, 56, `640-${Math.round(size * 0.82)}`, ':fontcolor=white:shadowcolor=black@0.5:shadowy=6'),
@@ -273,7 +274,7 @@ export function buildThumbnailFilterGraph(plan: ThumbnailPlan): string {
     if (c.y > VERT_GRID_Y) vdraws.push(`drawbox=x=${c.x}:y=${c.y - 2}:w=${c.w}:h=4:color=${accent}@0.9:t=fill`)
   }
   if (n > 1) cells.forEach((c, i) => vdraws.push(text(String(i + 1), 60, c.x + 24, c.y + 18, ':fontcolor=white@0.92:shadowcolor=black@0.5:shadowy=3')))
-  const vSize = fitFontSize(label, 900, 330)
+  const vSize = fitFontSize(label, 900, n > 1 ? 330 : 240)
   vdraws.push(`drawbox=x=84:y=1340:w=110:h=12:color=${accent}@1:t=fill`)
   vdraws.push(text(label, vSize, 74, `1372+${330 - vSize}*0.6`, ':fontcolor=white:shadowcolor=black@0.55:shadowy=10'))
   if (meta) vdraws.push(text(meta, 72, 84, 1660, ':fontcolor=white@0.9'))
