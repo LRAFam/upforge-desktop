@@ -120,6 +120,11 @@ export interface AppSettings {
    * Manual hotkey bookmarks are always saved regardless of these toggles.
    */
   clipCapture: ClipCaptureSettings
+  /**
+   * Burn the UpForge logo into shareable clips. Pro only — free clips always show it.
+   * Default on.
+   */
+  showClipWatermark: boolean
   /** Auto-delete local-only match recordings older than this many days (0 = disabled) */
   recordingRetentionDays: number
   /** When false, only save replay-buffer highlight clips (no full-match VOD). */
@@ -278,6 +283,7 @@ const DEFAULTS: AppSettings = {
   clipRetentionDays: 0,
   clipKillRetentionDays: 0,
   clipCapture: { ...DEFAULT_CLIP_CAPTURE },
+  showClipWatermark: true,
   recordingRetentionDays: 14,
   fullMatchRecording: true,
   notificationSound: true,

@@ -13,6 +13,13 @@ import {
   parseRecordingDurationMs,
   probeTimeoutMs,
 } from './ffmpeg-probe'
+import type { ClipGame } from './clip-game'
+import {
+  WATERMARK_FALLBACK_FRAME_HEIGHT,
+  buildClipWatermarkFilterComplex,
+  isWatermarkAvailable,
+  watermarkLogoPath,
+} from './clip-watermark'
 
 const IS_WIN = process.platform === 'win32'
 
@@ -45,6 +52,24 @@ export interface ExtractOptions {
    * duel timestamps remain aligned without decoding the entire VOD prefix.
    */
   accurateSeek?: boolean
+  /**
+   * Burn the UpForge logo into the clip (opt-in). Only for clips made to be shared —
+   * never for AI-review inputs (duel windows, analysis clips).
+   */
+  watermark?: boolean
+  /** Game the clip is from — picks the logo corner. */
+  game?: ClipGame | null
+}
+
+export interface ExtractResult {
+  /** True when the UpForge logo was burned in. */
+  watermarked: boolean
+}
+
+export interface CloudUploadTranscodeOptions {
+  /** Burn the UpForge logo in while re-encoding. */
+  watermark?: boolean
+  game?: ClipGame | null
 }
 
 export interface ThumbnailOptions {
@@ -65,8 +90,32 @@ export interface TrimOptions {
 
 export class ClipExtractor {
   private encoder: string | null = null
+  private frameHeights = new Map<string, number>()
+  private watermarkMissingLogged = false
+
+  /** True when a watermark was asked for and the logo asset is present. */
+  private canWatermark(requested: boolean | undefined): boolean {
+    if (!requested) return false
+    if (isWatermarkAvailable()) return true
+    if (!this.watermarkMissingLogged) {
+      this.watermarkMissingLogged = true
+      log.warn('[ClipExtractor] Watermark logo missing — clips saved without it:', watermarkLogoPath())
+    }
+    return false
+  }
+
+  /** Source frame height (cached per file) for sizing the logo. */
+  private async frameHeight(sourcePath: string): Promise<number> {
+    const cached = this.frameHeights.get(sourcePath)
+    if (cached) return cached
+    const height = (await this.probeDimensions(sourcePath))?.height ?? WATERMARK_FALLBACK_FRAME_HEIGHT
+    if (this.frameHeights.size > 32) this.frameHeights.clear()
+    this.frameHeights.set(sourcePath, height)
+    return height
+  }
+
   /** Extract a clip from a source recording using FFmpeg seek + trim. */
-  async extract(opts: ExtractOptions): Promise<void> {
+  async extract(opts: ExtractOptions): Promise<ExtractResult> {
     mkdirSync(dirname(opts.outputPath), { recursive: true })
 
     const startSec = Math.max(0, opts.startOffsetMs / 1000)
@@ -80,13 +129,21 @@ export class ClipExtractor {
     // Hardware encoding is preferred by _run, with software fallback. Optional
     // audio mapping also supports recordings where audio capture was unavailable.
     const extractTimeoutMs = Math.min(600_000, Math.max(120_000, Math.ceil(durSec * 5) * 1000))
+    const watermarked = this.canWatermark(opts.watermark)
+    const videoArgs = watermarked
+      ? [
+          '-i', watermarkLogoPath(),
+          '-t', String(durSec),
+          '-filter_complex', buildClipWatermarkFilterComplex({ frameHeight: await this.frameHeight(opts.sourcePath), game: opts.game }),
+          '-map', '[v]',
+        ]
+      : ['-t', String(durSec), '-map', '0:v:0']
     try {
       await this._run(
         [
           '-y',
           ...inputArgs,
-          '-t', String(durSec),
-          '-map', '0:v:0',
+          ...videoArgs,
           '-map', '0:a:0?',
           '-c:v', 'libx264', '-crf', '22', '-preset', 'veryfast', '-threads', '2', '-pix_fmt', 'yuv420p',
           '-c:a', 'aac', '-b:a', '128k',
@@ -100,6 +157,35 @@ export class ClipExtractor {
       try { if (fs.existsSync(opts.outputPath)) fs.unlinkSync(opts.outputPath) } catch { /* ignore */ }
       throw err
     }
+    return { watermarked }
+  }
+
+  /**
+   * Re-encode a whole saved clip with the UpForge logo burned in. For clips that never went
+   * through `extract()` (e.g. OBS replay-buffer saves). Writes nothing and returns
+   * `{ watermarked: false }` when the logo asset is missing.
+   */
+  async applyClipWatermark(inputPath: string, outputPath: string, game?: ClipGame | null): Promise<ExtractResult> {
+    if (!this.canWatermark(true)) return { watermarked: false }
+    mkdirSync(dirname(outputPath), { recursive: true })
+    try {
+      await this._run([
+        '-y',
+        '-i', inputPath,
+        '-i', watermarkLogoPath(),
+        '-filter_complex', buildClipWatermarkFilterComplex({ frameHeight: await this.frameHeight(inputPath), game }),
+        '-map', '[v]',
+        '-map', '0:a:0?',
+        '-c:v', 'libx264', '-crf', '22', '-preset', 'veryfast', '-threads', '2', '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac', '-b:a', '128k',
+        '-movflags', '+faststart',
+        outputPath,
+      ], 600_000)
+    } catch (err) {
+      try { if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath) } catch { /* ignore */ }
+      throw err
+    }
+    return { watermarked: true }
   }
 
   /** Extract a single JPEG thumbnail frame from a source recording. */
@@ -183,17 +269,28 @@ export class ClipExtractor {
    * Downscale a clip to coaching resolution for free-tier cloud upload.
    * Local files stay at full resolution — only the upload copy is capped.
    */
-  async transcodeForCloudUpload(sourcePath: string, outputPath: string): Promise<void> {
+  async transcodeForCloudUpload(
+    sourcePath: string,
+    outputPath: string,
+    opts: CloudUploadTranscodeOptions = {},
+  ): Promise<ExtractResult> {
     mkdirSync(dirname(outputPath), { recursive: true })
-    const scale = '1280:720'
+    const scale = `1280:${FREE_CLIP_UPLOAD_MAX_HEIGHT}`
     const videoFilters = `scale=${scale}:force_original_aspect_ratio=decrease,pad=${scale}:(ow-iw)/2:(oh-ih)/2`
+    const watermarked = this.canWatermark(opts.watermark)
+    const videoArgs = watermarked
+      ? [
+          '-i', watermarkLogoPath(),
+          '-filter_complex', buildClipWatermarkFilterComplex({ frameHeight: FREE_CLIP_UPLOAD_MAX_HEIGHT, game: opts.game, preFilter: videoFilters }),
+          '-map', '[v]',
+          '-map', '0:a:0?',
+        ]
+      : ['-map', '0:v:0', '-map', '0:a:0?', '-vf', videoFilters]
     try {
       await this._run([
         '-y',
         '-i', sourcePath,
-        '-map', '0:v:0',
-        '-map', '0:a:0?',
-        '-vf', videoFilters,
+        ...videoArgs,
         '-c:v', 'libx264', '-crf', '22', '-preset', 'veryfast', '-threads', '2', '-pix_fmt', 'yuv420p',
         '-c:a', 'aac', '-b:a', '128k',
         '-avoid_negative_ts', '1',
@@ -204,6 +301,7 @@ export class ClipExtractor {
       try { if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath) } catch { /* ignore */ }
       throw err
     }
+    return { watermarked }
   }
 
   /**

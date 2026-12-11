@@ -159,6 +159,13 @@
         ]
       },
       {
+        "from": "resources/branding",
+        "to": "branding",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
         "from": "node_modules/@akiver/boiler-writter/dist/bin/win32-x64",
         "to": "boiler-writter/win32-x64",
         "filter": [

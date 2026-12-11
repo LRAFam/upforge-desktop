@@ -5,6 +5,7 @@ import log from 'electron-log'
 import { ClipExtractor } from './clip-extractor'
 import type { ClipStore } from './clip-store'
 import type { RecordingsStore } from './recordings-store'
+import { normalizeClipGame } from './clip-game'
 
 export interface RecapHighlightInput {
   id: string
@@ -17,6 +18,8 @@ export interface RecapExportDeps {
   clipStore: ClipStore
   clipExtractor: ClipExtractor
   recordingsStore: RecordingsStore
+  /** Burn the UpForge logo into the recap (free: always; Pro: setting). Defaults to on. */
+  shouldWatermark?: () => boolean
 }
 
 export async function exportMatchRecap(
@@ -45,13 +48,24 @@ export async function exportMatchRecap(
 
   const segmentPaths: string[] = []
   const tempIds: string[] = []
+  const watermark = deps.shouldWatermark?.() ?? true
+  const game = normalizeClipGame(recording.game)
 
   try {
     for (const h of sorted) {
       if (h.clipId) {
         const clip = deps.clipStore.getById(h.clipId)
         if (clip?.path && fs.existsSync(clip.path)) {
-          segmentPaths.push(clip.path)
+          if (!watermark || clip.watermarked) {
+            segmentPaths.push(clip.path)
+            continue
+          }
+          // Saved without the logo (older clip / death clip): branded copy for the recap only.
+          const tempId = randomUUID()
+          tempIds.push(tempId)
+          const outPath = ClipExtractor.clipPath(`recap_${tempId}`)
+          const branded = await deps.clipExtractor.applyClipWatermark(clip.path, outPath, clip.game ?? game)
+          segmentPaths.push(branded.watermarked ? outPath : clip.path)
           continue
         }
       }
@@ -68,6 +82,8 @@ export async function exportMatchRecap(
         startOffsetMs: startMs,
         durationMs: 13_000,
         outputPath: outPath,
+        watermark,
+        game,
       })
       segmentPaths.push(outPath)
     }

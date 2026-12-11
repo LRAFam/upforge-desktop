@@ -49,6 +49,7 @@ const {
   storageUploadProgress,
   storageUsagePercent,
   toggleClipCapture,
+  toggleClipWatermark,
   toggleFullMatchRecording,
   toggleMode,
   uploadPendingToCloud,
@@ -80,6 +81,10 @@ const clipCaptureOptions = [
   { key: 'deaths', label: 'Your deaths', hint: 'Up to 4 per match, opening deaths first — see what went wrong (Valorant)' },
   { key: 'objectives', label: 'Objectives', hint: 'Up to 4 per match: Baron, Dragon, Herald and towers (League)' },
 ] as const
+
+const clipWatermarkHint = computed(() => hasProAccess.value
+  ? 'Adds a small UpForge logo to your highlight clips. Death clips stay clean.'
+  : 'Free clips always show a small UpForge logo. Pro can turn it off.')
 
 const budget = computed(() => localBudgetStatus(storageBytes.value, storageSoftLimitBytes, formatBytes))
 
@@ -257,6 +262,10 @@ const statusItems = computed<StatusItem[]>(() => {
           </SettingsRow>
         </div>
       </div>
+
+      <SettingsRow label="Show UpForge logo on clips" :hint="clipWatermarkHint">
+        <SettingsToggle label="Show UpForge logo on clips" :on="!hasProAccess || settings.showClipWatermark !== false" :disabled="!hasProAccess" @click="toggleClipWatermark" />
+      </SettingsRow>
 
       <SettingsRow v-for="toggle in recordingAutomationToggles" :key="toggle.key" :label="toggle.label" :hint="toggle.hint">
         <SettingsToggle :label="toggle.label" :on="!!settings[toggle.key]" @click="toggleKey(toggle.key)" />
@@ -550,6 +559,10 @@ const statusItems = computed<StatusItem[]>(() => {
           </button>
         </div>
       </div>
+
+      <SettingsRow label="Show UpForge logo on clips" :hint="clipWatermarkHint">
+        <SettingsToggle label="Show UpForge logo on clips" :on="!hasProAccess || settings.showClipWatermark !== false" :disabled="!hasProAccess" @click="toggleClipWatermark" />
+      </SettingsRow>
 
       <div>
         <label class="mb-1 block text-xs text-gray-400">Auto-delete local clips</label>

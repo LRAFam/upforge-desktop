@@ -77,4 +77,37 @@ describe('runLateClipRetry', () => {
     expect(enrichTimelineMatchDetails).toHaveBeenCalled()
     expect(fetchMatchDetailsLate).toHaveBeenCalledWith('recovered-match-id')
   })
+  it('still clips a 0-kill match when it has deaths', async () => {
+    const death = { EventID: 1, round: 0, videoOffsetMs: 60_000, timeSinceGameStartMillis: 60_000 }
+    const timeline = { matchId: 'm-1', playerKills: [] as unknown[], playerDeaths: [death], killEvents: [death] }
+    const extractKillClipsOnly = vi.fn()
+    const deps = {
+      waitUntilAllowed: vi.fn(async () => {}),
+      retryCs2DemoClips: vi.fn(),
+      riotLocalApi: {
+        enrichTimelineMatchDetails: vi.fn(),
+        fetchMatchDetailsLate: vi.fn(async () => ({})),
+        populateMatchDataFromDetails: vi.fn(),
+        getDiagnostics: () => ({ clientVersion: '1' }),
+      },
+      recordingsStore: { updateTimeline: vi.fn() },
+      mainWindow: { webContents: { send: vi.fn() } },
+      extractKillClipsOnly,
+      syncScoutMomentsForJob: vi.fn(),
+      enrichTimelineSpatial: vi.fn(),
+      finalizeTimelineOffsetsForClips: vi.fn(),
+      authManager: { fetchRRHistory: vi.fn(async () => []) },
+      settingsManager: { get: () => ({}) },
+      uploadManager: { patchMatchData: vi.fn() },
+      buildCoachingSubmissionExtras: vi.fn(),
+    }
+
+    await runLateClipRetry(
+      { game: 'valorant', readyPath: 'match.mp4', savedRecordingId: 'r-1', timeline: timeline as never, matchSessionStart: 1, matchId: 'm-1' },
+      deps as never,
+      { analysisJobId: null },
+    )
+
+    expect(extractKillClipsOnly).toHaveBeenCalledWith('match.mp4', timeline, null, 'valorant')
+  })
 })

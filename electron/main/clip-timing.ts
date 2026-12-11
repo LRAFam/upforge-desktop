@@ -1,5 +1,8 @@
 import fs from 'fs'
 import type { ClipRecord } from './clip-store'
+import type { MatchData } from './riot-types'
+import { pickDeathClips } from './death-clips'
+import { pickObjectiveClips } from './objective-clips'
 
 /**
  * Timing fields after keeping [startSec, endSec] of a clip file. `momentOffsetMs` is an absolute
@@ -44,6 +47,21 @@ export function replaceClipFileKeepingOriginal(targetPath: string, replacementPa
   try { fs.unlinkSync(backupPath) } catch { /* backup cleanup — non-fatal */ }
 }
 
+/**
+ * Single kill / death clip padding. The post-roll is wider than the known ±5 s Valorant
+ * video-offset drift, so an early stamp still shows the moment before the clip ends.
+ */
+export const KILL_CLIP_BEFORE_MS = 8_000
+export const KILL_CLIP_AFTER_MS = 6_000
+export const DEATH_CLIP_BEFORE_MS = 8_000
+export const DEATH_CLIP_AFTER_MS = 6_000
+
+/** Clip window around one moment: `beforeMs` before it (clamped at 0) to `afterMs` after. */
+export function momentClipWindow(offsetMs: number, beforeMs: number, afterMs: number): { startMs: number; durationMs: number } {
+  const startMs = Math.max(0, offsetMs - beforeMs)
+  return { startMs, durationMs: offsetMs - startMs + afterMs }
+}
+
 /** Longest multi-kill / ace clip, unless the kills themselves span longer. */
 export const COMBINED_CLIP_MAX_MS = 120_000
 
@@ -73,4 +91,15 @@ export function clutchClipWindow(firstKillMs: number, lastKillMs: number): { sta
   const startMs = Math.max(0, firstKillMs - 15_000)
   const toLast = lastKillMs - startMs
   return { startMs, durationMs: Math.min(toLast + 20_000, Math.max(COMBINED_CLIP_MAX_MS, toLast + 3_000)) }
+}
+
+/**
+ * True when the timeline has anything to clip: kills, or deaths / objectives with a video
+ * offset. A 0-kill match can still have death clips (bad games matter most for coaching).
+ */
+export function timelineHasClipMoments(timeline: MatchData | null | undefined): boolean {
+  if (!timeline) return false
+  return (timeline.playerKills?.length ?? 0) > 0
+    || pickDeathClips(timeline).length > 0
+    || pickObjectiveClips(timeline).length > 0
 }

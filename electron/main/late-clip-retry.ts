@@ -13,6 +13,7 @@ import type { MatchData } from './riot-types'
 import type { SettingsManager } from './settings-manager'
 import type { CoachingSubmissionExtras } from './match-coaching-context'
 import { normalizeGameId } from './game-capabilities'
+import { timelineHasClipMoments } from './clip-timing'
 
 export interface LateClipRetryContext {
   game: string
@@ -165,8 +166,8 @@ export async function runLateClipRetry(
     }
   }
 
-  if ((timeline.playerKills?.length ?? 0) === 0) {
-    log.warn('[LateClipExtract] No kills after retry')
+  if (!timelineHasClipMoments(timeline)) {
+    log.warn('[LateClipExtract] No kills, deaths or objectives after retry')
     return
   }
 
@@ -184,7 +185,7 @@ export async function runLateClipRetry(
     })
   }
 
-  log.info(`[LateClipExtract] Got ${timeline.playerKills.length} kills — extracting clips`)
+  log.info(`[LateClipExtract] Got ${timeline.playerKills?.length ?? 0} kills — extracting clips`)
   await deps.extractKillClipsOnly(ctx.readyPath, timeline, opts.analysisJobId, ctx.game)
 
   if (opts.patchJobWhenReady) {

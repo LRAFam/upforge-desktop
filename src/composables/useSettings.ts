@@ -507,6 +507,7 @@ function createSettings() {
     clipRetentionDays: 0,
     clipKillRetentionDays: 0,
     clipCapture: { singleKills: true, multiKills: true, aces: true, clutches: true, deaths: true, objectives: true },
+    showClipWatermark: true,
     recordingRetentionDays: 14,
     fullMatchRecording: true,
     notificationSound: true,
@@ -949,6 +950,13 @@ function createSettings() {
       settings.clipCapture = { singleKills: true, multiKills: true, aces: true, clutches: true, deaths: true, objectives: true }
     }
     settings.clipCapture[key] = !settings.clipCapture[key]
+    debouncedSave()
+  }
+
+  /** Pro only — free clips always carry the UpForge logo. */
+  function toggleClipWatermark(): void {
+    if (!hasProAccess.value) return
+    settings.showClipWatermark = settings.showClipWatermark === false
     debouncedSave()
   }
   
@@ -1594,6 +1602,7 @@ function createSettings() {
     toggleFullMatchRecording,
     toggleKey,
     toggleClipCapture,
+    toggleClipWatermark,
     toggleLaunchOnStartup,
     toggleMode,
     toggleSection,

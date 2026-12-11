@@ -285,6 +285,8 @@ export interface AppSettings {
   clipKillRetentionDays: number
   /** Which auto-extracted highlight clip types to keep. Manual hotkey clips are always saved. */
   clipCapture: ClipCaptureSettings
+  /** Show the UpForge logo on shareable clips (Pro can turn it off; free always on). */
+  showClipWatermark?: boolean
   /** Auto-delete local-only match recordings after this many days (0 = disabled) */
   recordingRetentionDays: number
   /** When false, only replay-buffer highlight clips are saved (no full-match VOD). */

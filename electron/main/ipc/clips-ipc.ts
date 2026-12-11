@@ -25,6 +25,7 @@ import { buildClipUploadPayload, resolveClipTimeline } from '../clip-coaching-co
 import { buildCoachingSubmissionExtras } from '../match-coaching-context'
 import { exportMatchRecap } from '../recap-export'
 import { hasProAccess } from '../subscription'
+import { clipWatermarkEnabled, isShareableClipTrigger } from '../clip-watermark'
 import { getApiBaseUrl } from '../api-base'
 import { clipReviewRequestFailure } from '../../../src/lib/clip-review-errors'
 import { publishError } from './clip-publish-error'
@@ -58,22 +59,29 @@ export function setupClipHandlers(
     )
   }
 
+  function clipWatermarkOn(): boolean {
+    return clipWatermarkEnabled(hasProAccess(auth.getUser()), settingsManager?.get().showClipWatermark)
+  }
+
   async function resolveClipUploadPath(
-    clipId: string,
-    sourcePath: string,
+    clip: import('../clip-store').ClipRecord,
   ): Promise<{ path: string; cleanup: string | null; uploadResolution: 'hd' | '720p' }> {
+    const sourcePath = clip.path
     const user = auth.getUser()
     if (hasProAccess(user)) {
       return { path: sourcePath, cleanup: null, uploadResolution: 'hd' }
     }
 
+    // Free: shareable clips saved without the logo (older clips, OBS replay saves) get it
+    // burned in on the upload copy. Death clips stay clean.
+    const needsLogo = !clip.watermarked && isShareableClipTrigger(clip.trigger) && clipWatermarkOn()
     const dims = await clipExtractor.probeDimensions(sourcePath)
-    if (!dims || dims.height <= FREE_CLIP_UPLOAD_MAX_HEIGHT) {
+    if (!needsLogo && (!dims || dims.height <= FREE_CLIP_UPLOAD_MAX_HEIGHT)) {
       return { path: sourcePath, cleanup: null, uploadResolution: '720p' }
     }
 
-    const tempPath = join(tmpdir(), `upforge_clip_upload_${clipId}_${Date.now()}.mp4`)
-    await clipExtractor.transcodeForCloudUpload(sourcePath, tempPath)
+    const tempPath = join(tmpdir(), `upforge_clip_upload_${clip.id}_${Date.now()}.mp4`)
+    await clipExtractor.transcodeForCloudUpload(sourcePath, tempPath, { watermark: needsLogo, game: clip.game })
     return { path: tempPath, cleanup: tempPath, uploadResolution: '720p' }
   }
 
@@ -187,7 +195,7 @@ export function setupClipHandlers(
 
     let uploadCleanup: string | null = null
     try {
-      const { path: uploadPath, cleanup, uploadResolution } = await resolveClipUploadPath(id, clip.path)
+      const { path: uploadPath, cleanup, uploadResolution } = await resolveClipUploadPath(clip)
       uploadCleanup = cleanup
 
       const timeline = clipTimeline(clip)
@@ -380,7 +388,7 @@ export function setupClipHandlers(
       return { ok: false, error: 'Recordings store unavailable' }
     }
     return exportMatchRecap(
-      { clipStore, clipExtractor, recordingsStore },
+      { clipStore, clipExtractor, recordingsStore, shouldWatermark: clipWatermarkOn },
       payload.recordingId,
       payload.highlights ?? [],
       payload.maxMoments ?? 5,
