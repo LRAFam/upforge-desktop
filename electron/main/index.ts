@@ -97,6 +97,7 @@ import { OBSRecorder } from './obs-recorder'
 import { shouldResumeMatchDetectionOnObsConnect } from './obs-match-resume'
 import { buildRecorderConfig } from './obs-output-settings'
 import { hasProAccess } from './subscription'
+import { clipWatermarkEnabled } from './clip-watermark'
 import {
   MIN_RECORDING_DURATION_SECONDS,
   MIN_RECORDING_FILE_BYTES,
@@ -2395,6 +2396,7 @@ function clipPipelineForOwner(ownerId: number | null, context: LocalClipContext)
     hotkeyBookmarks: context.bookmarks,
     getRecordingStartTime: () => context.recordingStartTime,
     getClipCapture: () => settingsManager?.get().clipCapture ?? DEFAULT_CLIP_CAPTURE,
+    shouldWatermark: () => clipWatermarkEnabled(hasProAccess(authManager.getUser()), settingsManager?.get().showClipWatermark),
     logActivity: (msg) => logActivity(msg),
     notifySilent: () => notifySilent(),
     notifyMainWindow: (channel, data) => mainWindow?.webContents.send(channel, data),

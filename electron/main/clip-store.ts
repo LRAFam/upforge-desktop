@@ -80,6 +80,8 @@ export interface ClipRecord {
   published: boolean
   /** Whether the user has starred/favourited this clip */
   favorited: boolean
+  /** True when the UpForge logo is burned into the file (absent on older clips). */
+  watermarked?: boolean
 }
 
 export type NewClip = Pick<ClipRecord,
