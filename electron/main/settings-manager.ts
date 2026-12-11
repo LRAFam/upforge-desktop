@@ -122,6 +122,8 @@ export interface AppSettings {
   clipCapture: ClipCaptureSettings
   /** Auto-delete local-only match recordings older than this many days (0 = disabled) */
   recordingRetentionDays: number
+  /** Rebound global hotkeys (action → Electron accelerator). Missing actions use F8/F9/F10. */
+  hotkeyBindings?: Partial<Record<'save-clip' | 'toggle-overlay' | 'take-screenshot', string>>
   /** When false, only save replay-buffer highlight clips (no full-match VOD). */
   fullMatchRecording: boolean
   /** Play a sound when a notification fires */

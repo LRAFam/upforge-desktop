@@ -91,3 +91,25 @@ describe('CS2 GSI live timeline', () => {
     ])
   })
 })
+
+describe('CS2 GSI live event listener (clips-only replay saves)', () => {
+  it('reports each kill and death as it is recorded', () => {
+    const t = new Cs2GsiTracker()
+    const seen: string[] = []
+    t.onLiveEvent = (e) => seen.push(`${e.type}@${e.round}`)
+    t.start(0)
+    t.ingest(p(2), 1_000)
+    t.ingest(p(2, { match_stats: { kills: 2, deaths: 0, assists: 0 } }), 2_000)
+    t.ingest(p(2, { state: { health: 0 } }), 3_000)
+    expect(seen).toEqual(['kill@2', 'kill@2', 'death@2'])
+  })
+
+  it('a throwing listener never breaks GSI ingest', () => {
+    const t = new Cs2GsiTracker()
+    t.onLiveEvent = () => { throw new Error('boom') }
+    t.start(0)
+    t.ingest(p(0), 1_000)
+    t.ingest(p(0, { match_stats: { kills: 1, deaths: 0, assists: 0 } }), 2_000)
+    expect(t.summary()!.events).toHaveLength(1)
+  })
+})

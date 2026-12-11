@@ -71,6 +71,8 @@ import { RecordingsStore, riotAccountRole, type PendingRecording } from './recor
 import { rowTimelineSummary } from './recordings-store-files'
 import { requestOverlayToggle, sendOverlayData, isOverlayVisible } from './overlay-window'
 import { deliverInGameFeedback } from './in-game-feedback'
+import { liveReplayTrigger } from './live-replay-trigger'
+import { sanitizeHotkeyBindings } from './hotkey-manager'
 import { captureAndSaveScreenshot } from './screenshot-capture'
 import log from 'electron-log'
 import { reportError } from './error-reporter'
@@ -927,7 +929,36 @@ export function createMainStartup(mainProcess: MainStartupContext) {
 
     // recorder:audio-status and recorder:fix-audio are registered in ipc/media-ipc.ts
 
-    ipcMain.handle('clips:save-bookmark', () => {
+    /** Clips-only: save the replay buffer now and tell the player when OBS has written it. */
+    const saveInstantClip = (source: string): Promise<boolean> => liveReplayTrigger.hotkey().then((savedPath) => {
+      if (savedPath) {
+        mainProcess.logActivity(`Instant clip saved (${source})`)
+        deliverInGameFeedback(mainProcess.inGameFeedbackDeps(), {
+          kind: 'clip-saved',
+          title: 'Clip saved',
+          body: 'Saved to your clips',
+          overlayChannel: 'overlay:clip-bookmarked',
+          overlayData: { instant: true },
+          beep: 'success',
+        })
+        return true
+      }
+      mainProcess.logActivity(`Instant clip failed (${source}) — OBS did not save the replay buffer`)
+      deliverInGameFeedback(mainProcess.inGameFeedbackDeps(), {
+        kind: 'clip-failed',
+        title: 'Clip not saved',
+        body: 'OBS did not save the replay buffer — try again',
+        beep: 'warning',
+        flashOverlayMs: 0,
+      })
+      return false
+    })
+
+    ipcMain.handle('clips:save-bookmark', async () => {
+      if (liveReplayTrigger.isArmed()) {
+        const ok = await saveInstantClip('overlay button')
+        return ok ? { ok: true, instant: true } : { ok: false, reason: 'save-failed' }
+      }
       if (mainProcess.obsRecorder.isRecording() && mainProcess.currentRecordingStartTime !== null) {
         mainProcess.hotkeyBookmarks.push(Date.now())
         mainProcess.logActivity('Clip moment bookmarked (overlay button)')
@@ -998,6 +1029,11 @@ export function createMainStartup(mainProcess: MainStartupContext) {
 
     // Register global hotkeys
     mainProcess.hotkeyManager.on('save-clip', () => {
+      // Clips-only sessions have no full recording to cut from later: save the replay buffer now.
+      if (liveReplayTrigger.isArmed()) {
+        void saveInstantClip('F9')
+        return
+      }
       if (mainProcess.obsRecorder.isRecording() && mainProcess.currentRecordingStartTime !== null) {
         mainProcess.hotkeyBookmarks.push(Date.now())
         mainProcess.logActivity('Clip moment bookmarked (F9)')
@@ -1009,7 +1045,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         deliverInGameFeedback(mainProcess.inGameFeedbackDeps(), {
           kind: 'clip-saved',
           title: 'Clip moment saved',
-          body: `#${mainProcess.hotkeyBookmarks.length} marked · ${timeLabel}`,
+          body: `#${mainProcess.hotkeyBookmarks.length} marked · ${timeLabel} · ready after the match`,
           overlayChannel: 'overlay:clip-bookmarked',
           overlayData: { bookmarkCount: mainProcess.hotkeyBookmarks.length, elapsedSec },
           beep: 'success',
@@ -1072,7 +1108,29 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         })
       }
     })
-    const hotkeyResults = mainProcess.hotkeyManager.registerAll()
+    // Saved bindings survive restarts. Keys are only claimed while a game runs, so F8/F9/F10
+    // stay free for other apps otherwise; with no game running this only checks they are free.
+    const hotkeys = mainProcess.hotkeyManager
+    hotkeys.setBindings(sanitizeHotkeyBindings(mainProcess.settingsManager.get().hotkeyBindings))
+    const syncHotkeysToGame = (): void => {
+      if (mainProcess.gameDetector.currentGame()) {
+        if (!hotkeys.isArmed()) {
+          const armed = hotkeys.arm()
+          if (!armed['save-clip']) mainProcess.logActivity('WARNING: clip hotkey could not be claimed (another app may be using it)')
+        }
+      } else if (hotkeys.isArmed()) {
+        hotkeys.disarm()
+      }
+    }
+    mainProcess.gameDetector.on('game-started', syncHotkeysToGame)
+    // game-stopped fires before a hand-off game-started, so check the detector's current game.
+    mainProcess.gameDetector.on('game-stopped', () => setImmediate(syncHotkeysToGame))
+    syncHotkeysToGame()
+    const hotkeyResults = {
+      'save-clip': hotkeys.isAvailable('save-clip'),
+      'toggle-overlay': hotkeys.isAvailable('toggle-overlay'),
+      'take-screenshot': hotkeys.isAvailable('take-screenshot'),
+    }
     if (!hotkeyResults['save-clip']) {
       log.error('[Main] F9 (save-clip) hotkey failed to register — clips cannot be bookmarked via keyboard')
       mainProcess.logActivity('WARNING: F9 hotkey failed to register (may be in use by another app)')
