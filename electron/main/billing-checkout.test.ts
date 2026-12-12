@@ -22,12 +22,37 @@ describe('startCheckout', () => {
     expect(res).toEqual({ ok: true, opened: 'stripe' })
   })
 
-  it('buys the report pack through the bundle endpoint', async () => {
+  it('buys the report pack with both no-refund consents when the player ticked the box', async () => {
     const post = vi.fn().mockResolvedValue({ status: 200, data: { checkout_url: 'https://checkout.stripe.com/c/pay/cs_test_2' } })
     const d = deps(post)
-    await startCheckout({ kind: 'pack' }, 'dashboard', d)
-    expect(post).toHaveBeenCalledWith('/api/payment/bundle-checkout', { bundle: '3-pack' })
+    const consent = { accept_no_refund: true as const, accept_immediate_start: true as const }
+    await startCheckout({ kind: 'pack', consent }, 'dashboard', d)
+    expect(post).toHaveBeenCalledWith('/api/payment/bundle-checkout', { bundle: '3-pack', accept_no_refund: true, accept_immediate_start: true })
     expect(d.openExternal).toHaveBeenCalledOnce()
+  })
+
+  it('never posts a pack checkout without consent: opens the pack and its no-refund box instead', async () => {
+    const post = vi.fn()
+    const d = deps(post)
+    const res = await startCheckout({ kind: 'pack' }, 'dashboard_reports', d)
+    expect(post).not.toHaveBeenCalled()
+    expect(d.openWebPath).toHaveBeenCalledWith('/pricing#reports')
+    expect(res).toEqual({ ok: true, opened: 'pricing', reason: 'consent_needed' })
+
+    // Anything but exactly both consents counts as no consent.
+    const partial = deps(vi.fn())
+    await startCheckout({ kind: 'pack', consent: { accept_no_refund: true } as never }, 'x', partial)
+    expect(partial.post).not.toHaveBeenCalled()
+    expect(partial.openWebPath).toHaveBeenCalledWith('/pricing#reports')
+  })
+
+  it('lands on the pack (not the top of pricing) if the API still refuses the pack with a 422', async () => {
+    const d = deps(vi.fn().mockResolvedValue({ status: 422, data: { code: 'purchase_consent_required' } }))
+    const consent = { accept_no_refund: true as const, accept_immediate_start: true as const }
+    const res = await startCheckout({ kind: 'pack', consent }, 'x', d)
+    expect(d.openExternal).not.toHaveBeenCalled()
+    expect(d.openWebPath).toHaveBeenCalledWith('/pricing#reports')
+    expect(res.reason).toBe('checkout_unavailable_422')
   })
 
   it('sends subscribers to billing instead of a second subscription', async () => {
@@ -43,7 +68,9 @@ describe('startCheckout', () => {
     expect(unavailable.openWebPath).toHaveBeenCalledWith('/pricing')
 
     const failed = deps(vi.fn().mockRejectedValue(new Error('network')))
-    expect((await startCheckout({ kind: 'pack' }, 'x', failed)).reason).toBe('checkout_request_failed')
+    const consent = { accept_no_refund: true as const, accept_immediate_start: true as const }
+    expect((await startCheckout({ kind: 'pack', consent }, 'x', failed)).reason).toBe('checkout_request_failed')
+    expect(failed.openWebPath).toHaveBeenCalledWith('/pricing#reports')
 
     const loggedOut = deps(null)
     expect((await startCheckout({ kind: 'plan', tier: 'plus' }, 'x', loggedOut)).reason).toBe('logged_out')

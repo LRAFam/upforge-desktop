@@ -138,7 +138,7 @@ const api = {
     openUrl: (url: string) => ipcRenderer.invoke('app:open-url', { url }),
     openWebShell: (path: string) => ipcRenderer.invoke('app:open-web-shell', { path }),
     startCheckout: (
-      intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack' } | { kind: 'browse'; path?: string },
+      intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack'; consent?: { accept_no_refund: true; accept_immediate_start: true } } | { kind: 'browse'; path?: string },
       source: string,
     ) => ipcRenderer.invoke('billing:start-checkout', { intent, source }),
     getFocus: () => ipcRenderer.invoke('focus:get'),

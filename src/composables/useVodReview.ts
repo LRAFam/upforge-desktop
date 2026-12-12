@@ -1073,11 +1073,12 @@ function createVodReview() {
     const globalIdx = spatialSummary.value?.events.indexOf(ev) ?? null
     activeSpatialIndex.value = globalIdx
   
+    // Free players get one preview seek; after that the dot only highlights. Pricing opens only
+    // from the "See plans" button under the map, never from a dot.
     if (!canSeekFromSpatial.value) {
       if (!spatialPreviewUsed.value) {
         markSpatialPreviewUsed()
       } else {
-        openUpgrade()
         return
       }
     }
