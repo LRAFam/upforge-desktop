@@ -1613,6 +1613,20 @@ function toggleMatchSection(key: string) {
   collapsedMatchKeys.value = next
 }
 
+// Thumbnails are base64 over IPC: load only what an open section renders, or a
+// large library (thousands of clips) floods IPC and renderer memory.
+const thumbnailRequested = new Set<string>()
+watch([librarySections, collapsedMatchKeys], ([sections]) => {
+  for (const section of sections) {
+    if (section.matchKey && !isMatchExpanded(section.matchKey)) continue
+    for (const clip of [...section.topMoments, ...section.clips]) {
+      if (thumbnailRequested.has(clip.id)) continue
+      thumbnailRequested.add(clip.id)
+      void loadThumbnail(clip.id)
+    }
+  }
+}, { immediate: true })
+
 function isMatchExpanded(key: string): boolean {
   return !collapsedMatchKeys.value.has(key)
 }
@@ -1812,7 +1826,6 @@ async function loadClips() {
   const cached = uiV3.value ? readCache<typeof clips.value>(cacheKey) : null
   if (cached) {
     clips.value = cached.value
-    for (const clip of clips.value) loadThumbnail(clip.id)
   }
   clipsLoading.value = !cached
   clipsLoadError.value = ''
@@ -1821,11 +1834,9 @@ async function loadClips() {
       showAllGames.value ? { allGames: true } : { game: primaryGame.value },
     )
     if (request !== clipsLoadRequest) return
+    thumbnailRequested.clear() // fresh list: re-fetch, picking up thumbnails written since
     clips.value = result
     if (uiV3.value) writeCache(cacheKey, result)
-    for (const clip of clips.value) {
-      loadThumbnail(clip.id)
-    }
   } catch {
     if (request === clipsLoadRequest && !cached) clipsLoadError.value = 'Could not load clips. Your files have not been removed.'
   } finally {
