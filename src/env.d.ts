@@ -1615,7 +1615,7 @@ declare global {
           recordingId: string
           highlights: Array<{ id: string; clipId?: string | null; videoOffsetMs?: number | null; rank?: number }>
           maxMoments?: number
-        }) => Promise<{ ok: boolean; path?: string; error?: string }>
+        }) => Promise<{ ok: boolean; path?: string; clipId?: string; error?: string }>
       }
       squad: {
         getTeam: () => Promise<{
