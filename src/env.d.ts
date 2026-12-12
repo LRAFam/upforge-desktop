@@ -1086,6 +1086,7 @@ declare global {
         getStartingReport: (game: import('./lib/starting-report').StartingGame) => Promise<{ ok: true; report: import('./lib/starting-report').StartingReportResponse } | { ok: false; error: string }>
         generateStartingReport: (game: import('./lib/starting-report').StartingGame) => Promise<{ ok: true; report: import('./lib/starting-report').StartingReportResponse } | { ok: false; error: string }>
         dismissStartingReport: (game: import('./lib/starting-report').StartingGame) => Promise<{ ok: boolean }>
+        markStartingReportViewed?: (game: import('./lib/starting-report').StartingGame) => Promise<{ ok: boolean; recorded?: boolean }>
         startStartingFocus: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => Promise<{ ok: boolean; focus?: unknown }>
         /** CS2 first run: read the player's recent Steam matches (no recording needed). */
         importCs2Recent?: () => Promise<{ ok: boolean; imported: number; message: string }>

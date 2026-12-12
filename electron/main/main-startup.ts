@@ -1360,6 +1360,13 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       const r = await mainProcess.authManager.getApi().post(`/api/starting-report/${game}/dismiss`, {}, { validateStatus: () => true }).catch(() => null)
       return { ok: r?.status === 200 }
     })
+    // The player opened the full starting report page. Best effort: a server without this route
+    // (404) or any network error just returns ok:false, never an error on screen.
+    ipcMain.handle('starting-report:viewed', async (_event, game: unknown) => {
+      if (!startingGame(game) || !mainProcess.authManager.isAuthenticated()) return { ok: false }
+      const r = await mainProcess.authManager.getApi().post(`/api/starting-report/${game}/viewed`, {}, { validateStatus: () => true, timeout: 15000 }).catch(() => null)
+      return { ok: r?.status === 200, recorded: r?.status === 200 && r.data?.recorded === true }
+    })
     ipcMain.handle('starting-report:start-focus', async (event, game: unknown) => {
       if (!startingGame(game) || !mainProcess.authManager.isAuthenticated()) return { ok: false }
       if (mainProcess.mainWindow && event.sender !== mainProcess.mainWindow.webContents) return { ok: false }
