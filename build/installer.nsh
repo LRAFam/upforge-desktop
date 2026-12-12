@@ -1,3 +1,8 @@
+; Finish page: package.json nsis.runAfterFinish=true only adds the "Run UpForge" checkbox to the
+; assisted installer's Finish page. Auto-updates run silently (quitAndInstall(true, true)), skip
+; every page and restart the app once via --force-run, so the April "cannot be closed" loop
+; (double launch) does not come back.
+;
 ; Kill any running UpForge instance and handle missing uninstaller gracefully.
 ; Electron spawns several helper processes that must all be terminated before
 ; NSIS can delete the old install directory.

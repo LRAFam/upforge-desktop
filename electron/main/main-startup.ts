@@ -49,6 +49,8 @@ import { startObsHealthMonitor } from './obs-health'
 import { canHardRecoverObs } from './obs-watchdog-policy'
 import { readRecentMatchReport, saveRecentMatchExports } from './recent-match-export'
 import { matchReportsBefore, shouldRetryFocusSync, syncMatchReports, type SyncResult } from './match-report-sync'
+import { shouldStartHidden } from './login-item'
+import { CLIENT_OPEN_SYNC_DELAYS_MS, shouldRetryClientOpenSync, shouldSyncOnClientOpen } from './client-open-sync'
 import { focusReportDiagnostic, readFocusSyncState, writeFocusSyncState } from './focus-state'
 import { hydrateFocusResponse } from '../../src/lib/focus'
 import { probeLolLcu, lolLinkedPuuidFromAuth } from './lol-lcu-api'
@@ -330,7 +332,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     () => {
       mainProcess.syncUserSessionFromAuth()
       trackLogin()
-      trackAppOpened()
+      trackAppOpened(mainProcess.settingsManager.get().launchOnStartup)
       mainProcess.refreshCoachNotificationPoller()
     },
     () => {
@@ -431,7 +433,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     // We wait until the main window is ready before sending the result.
     if (mainProcess.authManager.isAuthenticated()) {
       mainProcess.syncUserSessionFromAuth()
-      trackAppOpened()
+      trackAppOpened(mainProcess.settingsManager.get().launchOnStartup)
       mainProcess.refreshCoachNotificationPoller()
     }
     const orphanedJob = readActivePendingJob()
@@ -455,7 +457,14 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     mainProcess.runStorageMaintenanceIfReady(false)
 
     // Show splash launcher while we check for updates
-    const splashWindow = mainProcess.createSplashWindow()
+    // Started with Windows (login item): wait in the tray instead of opening windows over the desktop.
+    const startHidden = shouldStartHidden({
+      argv: process.argv,
+      openedAsHidden: process.platform === 'darwin' && app.getLoginItemSettings().wasOpenedAsHidden,
+      authenticated: mainProcess.authManager.isAuthenticated(),
+    })
+    if (startHidden) log.info('[App] Started at login: staying in the tray')
+    const splashWindow = mainProcess.createSplashWindow({ show: !startHidden })
     const splashShownAt = Date.now()
     /** Minimum time splash stays visible (dev skips updater so needs a longer floor). */
     const splashMinMs = is.dev ? 2800 : 1800
@@ -466,7 +475,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     // Close splash and open the main window.
     const launchMainApp = () => {
       const openMain = () => {
-        mainProcess.mainWindow = mainProcess.createMainWindow(mainProcess.authManager.isAuthenticated())
+        mainProcess.mainWindow = mainProcess.createMainWindow(mainProcess.authManager.isAuthenticated(), { startHidden })
         markStartupComplete()
         mainProcess.mainWindow.on('focus', () => {
           checkForUpdatesIfIdle()
@@ -1127,13 +1136,16 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     let focusSyncRunning = false
     let lastFocusSyncAt = 0
     let lastFocusSyncUserId: number | null = null
+    /** Why the last sync failed (null = it worked): a failed sync doesn't hold back the client-open sync. */
+    let lastFocusSyncFailReason: string | null = null
     /** Match reports already announced this session ("Your match report is ready"). */
     const announcedReports = new Set<string>()
     async function runFocusSync(reason: string, limit = 20): Promise<SyncResult | null> {
       const userId = getActiveUserId()
       if (!mainProcess.authManager.isAuthenticated() || userId == null) return null
       if (focusSyncRunning) return { ok: false, reason: 'sync_in_progress', uploaded: 0, skipped: 0, latest: null }
-      if (reason !== 'manual' && lastFocusSyncUserId === userId && Date.now() - lastFocusSyncAt < 2 * 60_000) return null
+      const throttled = lastFocusSyncUserId === userId && Date.now() - lastFocusSyncAt < 2 * 60_000
+      if (reason !== 'manual' && throttled && !(reason === 'client_open' && lastFocusSyncFailReason != null)) return null
       focusSyncRunning = true
       lastFocusSyncAt = Date.now()
       lastFocusSyncUserId = userId
@@ -1155,6 +1167,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         }, limit)
         log.info(`[FocusSync] ${reason}: ok=${res.ok} uploaded=${res.uploaded} skipped=${res.skipped}${res.reason ? ` reason=${res.reason}` : ''}`)
         if (res.ok) trackFirstMatchSynced(res.uploaded)
+        lastFocusSyncFailReason = res.ok ? null : res.reason ?? 'sync_failed'
         // An in-flight response belongs to the account that started it, even after logout.
         if (!ownsSession()) return null
         if (res.latest) {
@@ -1188,6 +1201,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       } catch {
         // Axios errors can contain authorization headers; never log the raw error.
         log.warn(`[FocusSync] ${reason}: ok=false reason=sync_failed`)
+        lastFocusSyncFailReason = 'sync_failed'
         return ownsSession() ? { ok: false, reason: 'sync_failed', uploaded: 0, skipped: 0, latest: null } : null
       } finally {
         focusSyncRunning = false
@@ -1407,6 +1421,24 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     })
     // First sync shortly after start (Riot client may still be launching), then after each match.
     setTimeout(() => { void runFocusSync('startup') }, 45_000)
+    // Valorant opened after the app: make the first report now instead of after a whole match.
+    let clientOpenSyncTimer: ReturnType<typeof setTimeout> | null = null
+    mainProcess.gameDetector.on('valorant-client-changed', (open: boolean) => {
+      if (clientOpenSyncTimer) { clearTimeout(clientOpenSyncTimer); clientOpenSyncTimer = null }
+      if (!open) return
+      const attempt = (i: number) => {
+        clientOpenSyncTimer = setTimeout(async () => {
+          clientOpenSyncTimer = null
+          const userId = getActiveUserId()
+          if (!mainProcess.authManager.isAuthenticated() || userId == null) return
+          const state = await readFocusSyncState(app.getPath('userData'), userId)
+          if (!shouldSyncOnClientOpen({ open: true, newestSyncedStartMs: state.newestSyncedStartMs, lastFailReason: lastFocusSyncFailReason })) return
+          const res = await runFocusSync('client_open')
+          if (res && !res.ok && i + 1 < CLIENT_OPEN_SYNC_DELAYS_MS.length && shouldRetryClientOpenSync(res.reason)) attempt(i + 1)
+        }, CLIENT_OPEN_SYNC_DELAYS_MS[i] - (i > 0 ? CLIENT_OPEN_SYNC_DELAYS_MS[i - 1] : 0))
+      }
+      attempt(0)
+    })
     mainProcess.scheduleFocusSyncAfterMatch = (game: string) => {
       if (game !== 'valorant') return
       // Riot needs a minute or two to publish match details after the game ends; retry if it wasn't there yet.

@@ -16,7 +16,7 @@ import { useDashboard } from '../../composables/useDashboard'
 import HomePregameV3 from '../../components/v3/home/HomePregameV3.vue'
 import { recordingsWaiting } from '../../lib/count-defs'
 import { formatMapLabel, getAgentImage, getMapImage } from '../../lib/valorant'
-import { decidedStats, type FocusUpdate } from '../../lib/focus'
+import { decidedStats, focusSyncMessage, type FocusUpdate } from '../../lib/focus'
 import { useGameScopedFocus } from '../../components/v3/home/use-game-focus'
 import UfHeroBand from '../../components/v3/UfHeroBand.vue'
 import UfButton from '../../components/v3/UfButton.vue'
@@ -45,7 +45,7 @@ import {
   homeVerdictGame,
   liveStatus,
   PRIMARY_LABEL, agentFullPortrait, coachLine, dedupeByMatch, formSquareLabel, heroMetaParts, heroMismatchNote, heroScore, homeMapLabel, homeStateNote,
-  insightMatch, matchTime, pickPrimaryAction, recentWhen, resultTone, resultWord, shortDate, syncedMatch,
+  insightMatch, matchTime, pickPrimaryAction, recentWhen, resultTone, resultWord, shortDate, showRecordingSetupSecondary, syncedMatch,
 } from '../../components/v3/home/home-v3'
 import upforgeIcon from '../../assets/upforge-icon.webp'
 import cs2Art from '../../assets/games/cs2-card-bg.webp'
@@ -172,9 +172,12 @@ const coachPending = computed(() => {
   // First load: wait for the match verdict instead of drawing the fallback and swapping it.
   return coach.value.source === 'last_match' && !lastIsReport.value && verdictGame.value && lastVerdict.value === undefined && d.coachingSnippetsLoading.value
 })
-const primary = computed(() => pickPrimaryAction({
-  hasMatch: !!last.value, obsConnected: d.status.value.obsConnected, isValorant: d.isValorant.value,
-}))
+const primaryInput = computed(() => ({ hasMatch: !!last.value, obsConnected: d.status.value.obsConnected, isValorant: d.isValorant.value }))
+const primary = computed(() => pickPrimaryAction(primaryInput.value))
+const recordingSecondary = computed(() => showRecordingSetupSecondary(primaryInput.value))
+// "Check my matches": say what happened (e.g. "Open Valorant…") instead of failing silently.
+const checking = ref(false)
+const checkMessage = ref('')
 const { count: readyCount, newest: readyNewest } = useReadyAnalyses()
 // Live pipeline: one quiet line while something is happening (old dashboard: Live ops panel).
 const live = computed(() => {
@@ -249,7 +252,17 @@ async function runPrimary() {
   if (primary.value === 'open_last_match' && last.value && lastIsReport.value) await router.push(`/report/${last.value.match_id}`).catch(() => {})
   else if (primary.value === 'open_last_match' && last.value) await d.openAnalysisRow(last.value)
   else if (primary.value === 'setup_recording') await d.router.push('/settings?tab=recording')
-  else await window.api.app.syncFocus?.()
+  else {
+    checking.value = true
+    checkMessage.value = ''
+    try {
+      checkMessage.value = focusSyncMessage((await window.api.app.syncFocus?.()) ?? null)
+    } catch {
+      checkMessage.value = focusSyncMessage({ ok: false, reason: 'sync_failed', uploaded: 0, skipped: 0, latest: null })
+    } finally {
+      checking.value = false
+    }
+  }
 }
 </script>
 
@@ -301,7 +314,7 @@ async function runPrimary() {
             <button v-if="reportMatchId" type="button" class="uf-link" style="align-self: flex-start" @click="openReport">Open match report{{ focusMatch ? ` · ${focusMatch.label}` : '' }} →</button>
           </template>
           <template v-else>
-            <p class="uf-t1">{{ d.status.value.obsConnected ? 'Play a match and your coach will read it.' : 'Set up recording and play a match. Your coach reads it straight after.' }}</p>
+            <p class="uf-t1">{{ d.status.value.obsConnected ? 'Play a match and your coach will read it.' : d.isValorant.value ? 'Check your recent matches and your coach reads them.' : 'Set up recording and play a match. Your coach reads it straight after.' }}</p>
             <p class="uf-t2">{{ d.isValorant.value ? 'For Valorant, your recent matches can be checked now — no recording needed.' : d.emptyCoachingMessage.value }}</p>
           </template>
         </section>
@@ -311,9 +324,13 @@ async function runPrimary() {
         </div>
         <div v-else class="uf-rise uf-d3s home3-actions">
           <UfButton :variant="(gameSetupShown && primary !== 'open_last_match') || (loopOn && loopAction) ? 'secondary' : 'primary'" :icon="primary === 'open_last_match' ? 'play' : primary === 'setup_recording' ? 'settings' : 'analyse'"
-            @click="runPrimary">{{ PRIMARY_LABEL[primary] }}</UfButton>
+            :disabled="checking" @click="runPrimary">{{ checking ? 'Checking…' : PRIMARY_LABEL[primary] }}</UfButton>
+          <UfButton v-if="recordingSecondary" variant="secondary" icon="settings" title="Recording is only needed for video review"
+            @click="d.router.push('/settings?tab=recording')">Set up recording for video review</UfButton>
           <UfButton variant="secondary" icon="matches" @click="d.router.push({ path: '/recordings', query: { status: 'action_required' } })">All matches</UfButton>
         </div>
+
+        <p v-if="checkMessage && primary === 'check_matches'" class="uf-t3 home3-check-msg" role="status">{{ checkMessage }}</p>
 
         <button v-if="needsAction" type="button" class="home3-attention" @click="d.router.push('/recordings')">
           <span class="home3-dot" />
@@ -445,6 +462,7 @@ async function runPrimary() {
 .home3-coach p { margin: 0; }
 .home3-coach-k { display: flex; gap: 8px; align-items: center; }
 .home3-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.home3-check-msg { margin: 0; }
 .home3-attention { display: flex; gap: 12px; align-items: center; padding: 12px 0; background: none; border: 0; border-top: 1px solid var(--uf-line); border-bottom: 1px solid var(--uf-line); cursor: pointer; text-align: left; }
 .home3-dot { width: 8px; height: 8px; background: var(--uf-gold); flex: none; }
 .home3-form { display: flex; flex-direction: column; gap: 14px; }

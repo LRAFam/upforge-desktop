@@ -90,9 +90,9 @@ export interface MainRuntimeBindings {
     clipFfmpegProbe: Recorder;
     clipStore: ClipStore;
     createMainLagReporter: () => (event: DiagnosticEvent) => boolean;
-    createMainWindow: (startAuthenticated?: boolean) => BrowserWindow;
+    createMainWindow: (startAuthenticated?: boolean, opts?: { startHidden?: boolean }) => BrowserWindow;
     createPostGameWindow: () => BrowserWindow;
-    createSplashWindow: () => BrowserWindow;
+    createSplashWindow: (opts?: { show?: boolean }) => BrowserWindow;
     createTray: () => void;
     cs2DemoRetrieval: Cs2DemoRetrieval;
     currentGsiMapName: string | null;
