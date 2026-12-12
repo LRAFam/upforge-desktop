@@ -579,7 +579,8 @@ const noVideoHint = computed((): string => {
                 <VodEventTimingControl v-if="recordingId" compact />
                 <p v-if="!canSeekFromSpatial" class="text-[12px] text-amber-300/75">
                   <template v-if="spatialPreviewAvailable">1 free seek ·</template>
-                  <button type="button" class="underline hover:text-amber-200" @click="openUpgrade">Plus</button>
+                  <template v-else>Seeking from the map is on Plus ·</template>
+                  <button type="button" class="underline hover:text-amber-200" @click="openUpgrade">See plans</button>
                 </p>
               </div>
             </div>
@@ -1377,7 +1378,8 @@ const noVideoHint = computed((): string => {
 
           <p v-if="!canSeekFromSpatial" class="text-[12px] text-amber-300/80">
             <template v-if="spatialPreviewAvailable">1 free death seek ·</template>
-            <button type="button" class="underline hover:text-amber-200" @click="openUpgrade">Upgrade to seek from every death</button>
+            <template v-else>Seeking from the map is on Plus ·</template>
+            <button type="button" class="underline hover:text-amber-200" @click="openUpgrade">See plans</button>
           </p>
         </div>
         <div v-if="uiV3 && askMounted && askId" v-show="askOpen" class="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-5 py-4">

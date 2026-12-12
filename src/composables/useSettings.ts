@@ -987,8 +987,8 @@ function createSettings() {
   function setRecordingPreset(preset: 'coaching' | 'creator'): void {
     if (settings.recordingPreset === preset) return
     if (preset === 'creator' && !hasProAccess.value) {
-      showToast('Creator recording requires Pro — upgrade to unlock')
-      openUpgrade()
+      // Locked, not a purchase: say so and let the player press See plans themselves.
+      showToast('Creator recording is on Pro.')
       return
     }
     settings.recordingPreset = preset
@@ -1007,8 +1007,7 @@ function createSettings() {
 
   function setCreatorQuality(quality: '720p' | '1080p'): void {
     if (!hasProAccess.value) {
-      showToast('Creator recording requires Pro — upgrade to unlock')
-      openUpgrade()
+      showToast('Creator recording is on Pro.')
       return
     }
     if (settings.recordingPreset !== 'creator') {
