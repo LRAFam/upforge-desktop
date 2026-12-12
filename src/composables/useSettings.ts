@@ -14,7 +14,7 @@ import {
 import { getTierBadgeClass, getTierBadgeLabel, formatGameMode } from '../lib/valorant'
 import { hasProAccess as proAccessForUser } from '../lib/subscription'
 import { BADGE_PREVIEW_ITEMS, getBadgeIconUrl, getSubscriptionIconUrl } from '../lib/rank-assets'
-import { isPaymentPastDue, openBillingPortal as requestBillingPortal } from '../lib/billing'
+import { isPaymentPastDue, openManagePlan } from '../lib/billing'
 import { uiV3 } from '../lib/ui-v3'
 import { readArchiveQuota } from '../lib/archive-retention-hint'
 import { usePrimaryGame } from './usePrimaryGame'
@@ -1109,9 +1109,10 @@ function createSettings() {
     billingMessage.value = ''
     billingMessageError.value = false
     try {
-      const result = await requestBillingPortal()
+      // Plan page first (reason + save offers), Stripe after: same flow as the website.
+      const result = await openManagePlan()
       if (!result.ok) {
-        billingMessage.value = result.error ?? 'Could not open billing portal.'
+        billingMessage.value = result.error ?? 'Could not open your plan page.'
         billingMessageError.value = true
       }
     } finally {
