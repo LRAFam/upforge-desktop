@@ -63,6 +63,8 @@ export interface AppSettings {
   /** Custom storage root; the capture owner's profile folder is appended at runtime. */
   savePath: string
   launchOnStartup: boolean
+  /** Setup asked "Start UpForge with Windows?" and stored the answer (launch-on-startup-choice.ts). */
+  launchOnStartupPromptAnswered?: boolean
   autoDelete: boolean // delete recording after successful upload
   /**
    * Legacy Valorant-only mode list. Kept in sync with recordedModesByGame.valorant

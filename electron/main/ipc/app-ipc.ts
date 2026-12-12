@@ -20,6 +20,7 @@ import type { OBSRecorder } from '../obs-recorder'
 import { buildRecorderConfig } from '../obs-output-settings'
 import { hasProAccess } from '../subscription'
 import { shouldSyncPrimaryGame } from '../primary-game-sync'
+import { loginItemUpdates } from '../login-item'
 import { getActiveUserId } from '../user-session'
 import { resolveRecordingSavePath, recordingSavePathProblem } from '../user-data-paths'
 import { prepareRecordingDirectory } from '../recording-save-safety'
@@ -238,7 +239,7 @@ export function setupAppHandlers(
     const wantsCreator = partial.recordingPreset === 'creator'
     const result = settingsManager.save(partial as Partial<import('../settings-manager').AppSettings>, { allowCreator })
     if ('launchOnStartup' in partial && partial.launchOnStartup !== prev.launchOnStartup) {
-      app.setLoginItemSettings({ openAtLogin: !!partial.launchOnStartup })
+      for (const update of loginItemUpdates(!!partial.launchOnStartup, process.platform)) app.setLoginItemSettings(update)
     }
     if (obsRecorder?.isConnected()) {
       void obsRecorder.applyRecordingSettings(buildRecorderConfig(result, allowCreator, getActiveUserId())).then(() => {
@@ -260,7 +261,7 @@ export function setupAppHandlers(
     }
     if (partial.onboardingComplete === true && !prev.onboardingComplete) {
       trackOnboardingComplete(typeof partial.onboardingRecordingVerified === 'boolean'
-        ? partial.onboardingRecordingVerified : undefined)
+        ? partial.onboardingRecordingVerified : undefined, result.launchOnStartup)
     }
     if ('cs2SteamName' in partial && partial.cs2SteamName !== prev.cs2SteamName && auth.isAuthenticated()) {
       void auth.syncCs2Identity(String(partial.cs2SteamName ?? ''))

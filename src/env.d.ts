@@ -243,6 +243,7 @@ export interface AppSettings {
   effectiveSavePath?: string
   recordingPathWarning?: string | null
   launchOnStartup: boolean
+  launchOnStartupPromptAnswered?: boolean
   autoDelete: boolean
   /**
    * Legacy Valorant mode list (synced with recordedModesByGame.valorant).

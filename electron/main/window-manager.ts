@@ -49,6 +49,7 @@ function attachExternalLinkHandler(win: BrowserWindow, source: string): void {
 export function createMainWindow(
   startAuthenticated: boolean,
   isQuitting: () => boolean,
+  opts: { startHidden?: boolean } = {},
 ): BrowserWindow {
   const initial = startAuthenticated ? DEFAULT_APP_LAYOUT : LOGIN_LAYOUT
 
@@ -72,13 +73,19 @@ export function createMainWindow(
     },
   })
 
-  win.on('ready-to-show', () => {
-    win.show()
+  const layOut = () => {
     if (startAuthenticated) {
       applyWindowLayout(win, DEFAULT_APP_LAYOUT, { maximize: true })
     } else {
       win.center()
     }
+  }
+  win.on('ready-to-show', () => {
+    // Started with Windows: stay in the tray. maximize() would show the window, so lay it out
+    // the first time the player opens it from the tray instead.
+    if (opts.startHidden) { win.once('show', layOut); return }
+    win.show()
+    layOut()
   })
 
   let rendererCrashCount = 0
@@ -206,8 +213,9 @@ export function whenWebContentsReady(win: BrowserWindow, fn: () => void): void {
 
 // ── Splash window ─────────────────────────────────────────────────────────────
 
-export function createSplashWindow(): BrowserWindow {
+export function createSplashWindow(opts: { show?: boolean } = {}): BrowserWindow {
   const win = new BrowserWindow({
+    show: opts.show !== false,
     width: 680,
     height: 440,
     resizable: false,

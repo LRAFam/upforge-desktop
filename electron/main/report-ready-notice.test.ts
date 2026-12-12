@@ -47,6 +47,13 @@ describe('reportReadyNotice', () => {
     })
   })
 
+  it('announces the first-ever report when Valorant opened after the app, like startup', () => {
+    const notice = reportReadyNotice({ ...base, reason: 'client_open', firstReport: true, appInFront: false, latest: latest() })
+    expect(notice?.title).toBe('Your first match report is ready')
+    expect(reportReadyNotice({ ...base, reason: 'client_open', firstReport: false, appInFront: false, latest: latest() })).toBeNull()
+    expect(reportReadyNotice({ ...base, reason: 'client_open', firstReport: true, appInFront: true, latest: latest() })).toBeNull()
+  })
+
   it('stays quiet on startup when the player is already looking at the app or it is not their first report', () => {
     expect(reportReadyNotice({ ...base, reason: 'startup', firstReport: true, appInFront: true, latest: latest() })).toBeNull()
     expect(reportReadyNotice({ ...base, reason: 'startup', firstReport: false, appInFront: false, latest: latest() })).toBeNull()
