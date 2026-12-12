@@ -5,11 +5,16 @@
  *   Checkout session and open it in the user's browser.
  * - Anything else, or if checkout can't be created: open the pricing page in the in-app
  *   web shell, which carries the desktop login.
+ * - A report pack is a one-time buy: the API refuses it (422) without the no-refund consent.
+ *   Without a ticked consent from the app, open the pack on the pricing page (#reports), where the
+ *   player reads the terms and ticks the box; never post a pack checkout without consent.
  */
+
+import { isPurchaseConsentBody, type PurchaseConsentBody } from '../../src/lib/purchase-consent'
 
 export type CheckoutIntent =
   | { kind: 'plan'; tier: 'plus' | 'pro' }
-  | { kind: 'pack' }
+  | { kind: 'pack'; consent?: PurchaseConsentBody }
   | { kind: 'browse'; path?: string }
 
 export interface CheckoutDeps {
@@ -29,6 +34,8 @@ export interface CheckoutResult {
 
 const DEFAULT_PRICING_PATH = '/pricing'
 const BILLING_PATH = '/profile-payments'
+/** The report pack and its no-refund box on the pricing page. */
+export const PACK_PRICING_PATH = '/pricing#reports'
 
 /** Only relative upforge paths are accepted for the web shell. */
 export function safeWebPath(path: string | undefined): string {
@@ -59,17 +66,21 @@ export async function startCheckout(
   }
 
   if (intent.kind === 'browse') return pricing(intent.path ?? DEFAULT_PRICING_PATH)
-  if (!deps.post) return pricing(DEFAULT_PRICING_PATH, 'logged_out')
+  const fallbackPath = intent.kind === 'pack' ? PACK_PRICING_PATH : DEFAULT_PRICING_PATH
+  if (!deps.post) return pricing(fallbackPath, 'logged_out')
+  if (intent.kind === 'pack' && !isPurchaseConsentBody(intent.consent)) {
+    return pricing(PACK_PRICING_PATH, 'consent_needed')
+  }
 
   const [endpoint, body] = intent.kind === 'plan'
     ? ['/api/payment/subscription-checkout', { tier: intent.tier }]
-    : ['/api/payment/bundle-checkout', { bundle: '3-pack' }]
+    : ['/api/payment/bundle-checkout', { bundle: '3-pack', accept_no_refund: true, accept_immediate_start: true }]
 
   let res: { status: number; data: unknown }
   try {
     res = await deps.post(endpoint, body)
   } catch {
-    return pricing(DEFAULT_PRICING_PATH, 'checkout_request_failed')
+    return pricing(fallbackPath, 'checkout_request_failed')
   }
 
   if (res.status === 409) {
@@ -83,5 +94,5 @@ export async function startCheckout(
     await deps.openExternal(url)
     return { ok: true, opened: 'stripe' }
   }
-  return pricing(DEFAULT_PRICING_PATH, `checkout_unavailable_${res.status}`)
+  return pricing(fallbackPath, `checkout_unavailable_${res.status}`)
 }

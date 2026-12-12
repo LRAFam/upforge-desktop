@@ -1072,7 +1072,7 @@ declare global {
         /** Open an upforge.gg path in the authenticated in-app web shell */
         openWebShell: (path: string) => Promise<{ ok: boolean; error?: string }>
         startCheckout: (
-          intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack' } | { kind: 'browse'; path?: string },
+          intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack'; consent?: import('./lib/purchase-consent').PurchaseConsentBody } | { kind: 'browse'; path?: string },
           source: string,
         ) => Promise<{ ok: boolean; opened: 'stripe' | 'pricing' | 'billing'; reason?: string }>
         getFocus: () => Promise<import('./lib/focus').FocusResponse | null>
