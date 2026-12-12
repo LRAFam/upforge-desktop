@@ -34,6 +34,15 @@ import {
 } from './obs-profile-installer'
 import { applyObsRecordingSettings, type ObsApplyResult } from './obs-output-settings'
 import {
+  applyObsAudioRouting,
+  buildObsAudioRoutingPlan,
+  readAudioRestoreList,
+  readObsAudioInputs,
+  resolveRecordingAudioMode,
+  restoreObsAudioRouting,
+  writeAudioRestoreList,
+} from './obs-audio-routing'
+import {
   anyObsOutputActive,
   describeLiveObsOutputs,
   enterUpForgeObsProfile,
@@ -538,7 +547,8 @@ export class OBSRecorder {
         }
 
         this.onConnectionChange?.(true)
-        if (this._playerObsRestore && !this._matchOwnedRecording && !this._recording) {
+        if (!this._matchOwnedRecording && !this._recording) {
+          // Also finishes a track restore left over from a crash or a lost connection.
           void this._restorePlayerObsState()
         }
         if (this._disconnectedDuringRecording && this._matchOwnedRecording) {
@@ -1432,6 +1442,9 @@ export class OBSRecorder {
           throw new Error(msg)
         }
         this._startupWarning = applyResult.warnings[0] ?? null
+        // Game sound only unless the player opted in to mic / voice chat (UpForge profile only).
+        await this._applyAudioRouting(config)
+        checkCancelled()
         const resLabel = applyResult.outputWidth && applyResult.outputHeight
           ? `${applyResult.outputWidth}×${applyResult.outputHeight}`
           : config.quality
@@ -2138,8 +2151,46 @@ export class OBSRecorder {
     this._playerObsRestore = merged.profileName || merged.sceneName ? merged : null
   }
 
+  private _audioRestorePath(): string {
+    return join(app.getPath('userData'), 'obs-audio-restore.json')
+  }
+
+  /** Choose what sound the recording holds. Never blocks a recording: failures are logged. */
+  private async _applyAudioRouting(config: RecorderConfig): Promise<void> {
+    try {
+      const inputs = await readObsAudioInputs(this._obs)
+      const plan = buildObsAudioRoutingPlan({
+        mode: resolveRecordingAudioMode(config),
+        platform: process.platform,
+        obsStudioVersion: this._obsStudioVersion,
+        inputs,
+      })
+      const result = await applyObsAudioRouting(this._obs, plan)
+      if (result.cleared.length) {
+        const restorePath = this._audioRestorePath()
+        writeAudioRestoreList(restorePath, [...readAudioRestoreList(restorePath), ...result.cleared])
+      }
+    } catch (err) {
+      log.warn('[OBSRecorder] Audio routing skipped (non-fatal):', describeObsError(err))
+    }
+  }
+
+  /** Put back the track ticks UpForge took off the player's sources, once nothing UpForge owns records. */
+  private async _restoreAudioRouting(): Promise<void> {
+    if (!this._connected || this._recording || this._matchOwnedRecording) return
+    try {
+      const restorePath = this._audioRestorePath()
+      const names = readAudioRestoreList(restorePath)
+      if (!names.length) return
+      writeAudioRestoreList(restorePath, await restoreObsAudioRouting(this._obs, names))
+    } catch (err) {
+      log.warn('[OBSRecorder] Audio track restore failed (will retry):', describeObsError(err))
+    }
+  }
+
   /** Best effort: put back the player's OBS profile and scene once nothing UpForge owns is live. */
   private async _restorePlayerObsState(): Promise<void> {
+    await this._restoreAudioRouting()
     const pending = this._playerObsRestore
     if (!pending || !this._connected) return
     if (await restorePlayerObsState(this._obs, pending, UPFORGE_SCENE_NAME)) {

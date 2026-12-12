@@ -237,6 +237,8 @@ export interface AppSettings {
   recordingBitrate: number
   recordingFps: 24 | 30 | 60
   audioEnabled: boolean
+  /** Also record the microphone and voice chat (off = game sound only). */
+  recordVoiceAudio: boolean
   /** Custom storage root; legacy default paths are resolved by the main process. */
   savePath: string
   /** Actual recordings folder for the current profile under the selected storage root. */

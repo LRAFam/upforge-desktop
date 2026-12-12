@@ -49,6 +49,7 @@ const {
   storageUploadProgress,
   storageUsagePercent,
   toggleClipCapture,
+  toggleAudio,
   toggleClipWatermark,
   toggleFullMatchRecording,
   toggleMode,
@@ -59,6 +60,13 @@ const {
   recordingAutomationToggles,
   toggleKey,
 } = useSettings()
+
+const VOICE_AUDIO_HINT = "Off = game sound only, so your clips are safe to share. VALORANT's in-game voice chat is part of the game sound, so teammates there can still be heard. Needs OBS 28 or newer on Windows. Applies from your next match."
+
+function toggleRecordVoiceAudio(): void {
+  settings.recordVoiceAudio = settings.recordVoiceAudio !== true
+  debouncedSave()
+}
 
 /** The clip hotkey as this OS names it (Ctrl on Windows, ⌘ on Mac), from the saved binding. */
 const clipHotkeyLabel = computed(() => shortcutKeyParts(hotkeys['save-clip'] || 'F9', isMac.value).join(' '))
@@ -193,7 +201,12 @@ const statusItems = computed<StatusItem[]>(() => {
         </div>
         <p v-if="settings.recordingPreset === 'creator'" class="uf-t4">Coaching uploads are compressed automatically. Your local file stays at full quality.</p>
       </div>
-      <SettingsRow label="Audio" hint="UpForge records whatever audio your OBS captures. By default that is game sound and your microphone, so voice chat can be in the recording. To change it, mute or remove sources in OBS → Settings → Audio." />
+      <SettingsRow label="Record sound" hint="Off = recordings and clips have no sound.">
+        <SettingsToggle label="Record sound" :on="settings.audioEnabled !== false" @click="toggleAudio()" />
+      </SettingsRow>
+      <SettingsRow v-if="settings.audioEnabled !== false" label="Include my mic and voice chat" :hint="VOICE_AUDIO_HINT">
+        <SettingsToggle label="Include my mic and voice chat" :on="settings.recordVoiceAudio === true" @click="toggleRecordVoiceAudio()" />
+      </SettingsRow>
       <SettingsRow label="Record full match VODs" hint="Off = replay-buffer kill clips only. No AI match coaching without a VOD.">
         <SettingsToggle label="Record full match VODs" :on="settings.fullMatchRecording !== false" @click="toggleFullMatchRecording()" />
       </SettingsRow>
@@ -441,7 +454,12 @@ const statusItems = computed<StatusItem[]>(() => {
         <p v-if="settings.recordingPreset === 'creator'" class="text-[12px] text-gray-600">
           Coaching uploads are compressed automatically. Your local file stays at full quality.
         </p>
-        <SettingsRow label="Audio" hint="UpForge records whatever audio your OBS captures. By default that is game sound and your microphone, so voice chat can be in the recording. To change it, mute or remove sources in OBS → Settings → Audio." />
+        <SettingsRow label="Record sound" hint="Off = recordings and clips have no sound.">
+          <SettingsToggle label="Record sound" :on="settings.audioEnabled !== false" @click="toggleAudio()" />
+        </SettingsRow>
+        <SettingsRow v-if="settings.audioEnabled !== false" label="Include my mic and voice chat" :hint="VOICE_AUDIO_HINT">
+          <SettingsToggle label="Include my mic and voice chat" :on="settings.recordVoiceAudio === true" @click="toggleRecordVoiceAudio()" />
+        </SettingsRow>
         <SettingsRow
           label="Record full match VODs"
           hint="Off = replay-buffer kill clips only. No AI match coaching without a VOD."
