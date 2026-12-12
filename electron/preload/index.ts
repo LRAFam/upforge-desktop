@@ -153,6 +153,7 @@ const api = {
     getStartingReport: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => ipcRenderer.invoke('starting-report:get', game),
     generateStartingReport: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => ipcRenderer.invoke('starting-report:generate', game),
     dismissStartingReport: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => ipcRenderer.invoke('starting-report:dismiss', game),
+    markStartingReportViewed: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => ipcRenderer.invoke('starting-report:viewed', game),
     startStartingFocus: (game: 'valorant' | 'lol' | 'deadlock' | 'cs2') => ipcRenderer.invoke('starting-report:start-focus', game),
     /** CS2 first run: read the player's recent Steam matches (no recording needed). */
     importCs2Recent: () => ipcRenderer.invoke('cs2:import-recent'),
