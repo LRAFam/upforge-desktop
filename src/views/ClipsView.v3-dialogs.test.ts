@@ -27,3 +27,27 @@ describe('ClipsView v3 dialogs', () => {
     expect(template).toContain('Teleport')
   })
 })
+
+describe('ClipsView one-click share', () => {
+  const actions = template.slice(template.indexOf('<template v-if="playingClip" #actions>'))
+
+  it('shows Share before upload: Share uploads when needed, then copies the link', () => {
+    expect(actions).toMatch(/<UfButton\s+v-if="!cloudOnly"\s+icon="share"[\s\S]*?@click="shareClipNow\(playingClip\)"/)
+    expect(source).toMatch(/if \(clip\.uploadStatus !== 'uploaded' && !\(await uploadClip\(clip\)\)\) return/)
+  })
+
+  it('offers copy link, X, Reddit, save file and drag out', () => {
+    for (const hook of ['clip-copy-link', 'clip-save-file', 'clip-drag-out']) expect(template).toContain(`data-test="${hook}"`)
+    expect(template).toContain('v-for="t in CLIP_SHARE_TARGETS"')
+  })
+
+  it('opens (and optionally shares) the clip named by the match-end toast', () => {
+    expect(source).toContain("route.query.clip")
+    expect(source).toMatch(/if \(share\) await shareClipNow\(clip\)/)
+  })
+
+  it('labels one best play per match', () => {
+    expect(template).toContain('data-test="clip-best-play"')
+    expect(source).toContain('bestPlayIds(matchGroups.value.map(g => g.clips))')
+  })
+})
