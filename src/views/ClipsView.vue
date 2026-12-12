@@ -215,8 +215,11 @@
               <span class="uf-t4">{{ section.clips.length }}</span>
             </button>
             <div v-if="section.matchKey && isMatchExpanded(section.matchKey)" class="uf-cl-match">
-              <div v-if="section.topMoments.length" class="uf-cl-moments">
-                <span class="uf-t4">Top moments</span>
+              <div v-if="section.topMoments.length || bestPlayIn(section.clips)" class="uf-cl-moments">
+                <button v-if="bestPlayIn(section.clips)" type="button" class="uf-link" data-test="clip-best-play" @click="openPlayer(bestPlayIn(section.clips)!)">
+                  {{ BEST_PLAY_LABEL }}: {{ clipMomentLabel(bestPlayIn(section.clips)!) }}
+                </button>
+                <span v-if="section.topMoments.length" class="uf-t4">Top moments</span>
                 <button v-for="moment in section.topMoments" :key="moment.id" type="button" class="uf-link" :title="v3ClipTitle(moment)" @click="openPlayer(moment)">
                   {{ clipMomentLabel(moment) }}
                 </button>
@@ -245,9 +248,10 @@
                 :clip="clip"
                 :thumb="thumbnails[clip.id]"
                 :title="v3ClipTitle(clip)"
-                :label="triggerLabel(clip.trigger)"
+                :label="bestPlayIdSet.has(clip.id) ? `${BEST_PLAY_LABEL} · ${triggerLabel(clip.trigger)}` : triggerLabel(clip.trigger)"
                 :duration="formatDuration(clip.durationSeconds)"
                 :ago="timeAgo(clip.savedAt)"
+                :draggable-file="!cloudOnly"
                 :bulk="bulkMode"
                 :selected="selectedIds.has(clip.id)"
                 :uploading="uploadingClipId === clip.id"
@@ -261,6 +265,7 @@
                 @upload="uploadClip(clip)"
                 @analyse="analyseClip(clip)"
                 @delete="deleteClip(clip.id)"
+                @dragout="startClipDrag(clip.id)"
               />
             </div>
           </section>
@@ -1133,7 +1138,7 @@
         :open="!!playingClip"
         :width="1120"
         :title="playingClip ? v3ClipTitle(playingClip) : ''"
-        :kicker="playingClip?.trigger ? `${playingClip.trigger} clip · ${formatDuration(playingClip.durationSeconds)}` : 'Clip'"
+        :kicker="playingClip?.trigger ? `${bestPlayIdSet.has(playingClip.id) ? `${BEST_PLAY_LABEL} · ` : ''}${playingClip.trigger} clip · ${formatDuration(playingClip.durationSeconds)}` : 'Clip'"
         :persistent="editingTitle || trimModal.show || !!pendingClipAnalysis || upgradeModal.show"
         @close="closePlayer"
       >
@@ -1157,9 +1162,16 @@
             <button type="button" class="uf-link" @click="copyClipPath(playingClip)">Copy file path</button>
             <button type="button" class="uf-link" @click="revealInExplorer(playingClip)">Show in folder</button>
             <button v-if="playingClip.coverPath" type="button" class="uf-link" title="Vertical 1080x1920 image for TikTok, Reels and Shorts" data-test="clip-save-cover" @click="saveCover(playingClip)">Save cover</button>
+            <button type="button" class="uf-link" title="Save a copy of the video file" data-test="clip-save-file" @click="saveClipFile(playingClip)">Save file</button>
+            <span class="uf-link uf-cl-drag" draggable="true" title="Drag the video into Discord, a browser upload or a folder" data-test="clip-drag-out" @dragstart.prevent="startClipDrag(playingClip.id)">Drag out</span>
             <button type="button" class="uf-link" @click="videoEl?.requestFullscreen()">Fullscreen</button>
           </div>
-          <div v-else class="uf-cl-tools">
+          <div v-if="!cloudOnly && shareLinkFor(playingClip)" class="uf-cl-tools" data-test="clip-share-row">
+            <span class="uf-t4">Share link ready</span>
+            <button type="button" class="uf-link" data-test="clip-copy-link" @click="copyShareLink(playingClip)">Copy link</button>
+            <button v-for="t in CLIP_SHARE_TARGETS" :key="t.target" type="button" class="uf-link" :data-test="`clip-share-${t.target}`" @click="openShareIntent(playingClip, t.target)">{{ t.label }}</button>
+          </div>
+          <div v-if="cloudOnly" class="uf-cl-tools">
             <span class="uf-t4">Cloud clip · Editing needs a downloaded copy.</span>
             <button type="button" class="uf-link" @click="downloadCloudClip">Download clip</button>
             <button type="button" class="uf-link" @click="videoEl?.requestFullscreen()">Fullscreen</button>
@@ -1206,8 +1218,15 @@
             :title="playingClip.published ? 'Remove from the community feed' : 'Post to the community feed and Discord'"
             @click="togglePublishClip(playingClip)"
           >{{ publishingClipId === playingClip.id ? 'Saving…' : playingClip.published ? 'Unpublish' : 'Publish' }}</UfButton>
-          <UfButton v-if="!cloudOnly && playingClip.uploadStatus === 'uploaded'" icon="share" @click="shareClip(playingClip)">Share</UfButton>
-          <template v-else-if="!cloudOnly">
+          <UfButton
+            v-if="!cloudOnly"
+            icon="share"
+            data-test="clip-share"
+            :disabled="!!sharingClipId || !!uploadingClipId || !!analysingClipId"
+            :title="playingClip.uploadStatus === 'uploaded' ? 'Copy a link anyone can watch' : 'Uploads the clip, then copies a link anyone can watch'"
+            @click="shareClipNow(playingClip)"
+          >{{ sharingClipId === playingClip.id ? (uploadingClipId === playingClip.id ? 'Uploading…' : 'Getting link…') : 'Share' }}</UfButton>
+          <template v-if="!cloudOnly && playingClip.uploadStatus !== 'uploaded'">
             <UfButton
               variant="primary"
               :disabled="!!uploadingClipId || !!analysingClipId"
@@ -1320,6 +1339,8 @@ import { CLIP_REVIEW_FAILED_MESSAGE, clipReviewPrecheck } from '../lib/clip-revi
 import { smartClipTitle } from '../lib/ideas/smart-clip-title'
 import { clipsBulkDeleteMessage } from '../lib/delete-copy'
 import { clipMomentLabel } from '../lib/clip-priority'
+import { BEST_PLAY_LABEL, bestPlayIds } from '../lib/clip-best-play'
+import { CLIP_SHARE_TARGETS, clipShareText, type ClipShareTarget } from '../lib/clip-share-intents'
 import UfIcon from '../components/v3/UfIcon.vue'
 import {
   buildClipMatchGroups,
@@ -1412,6 +1433,7 @@ const cloudSessionCleanup = ['session:user-changed','auth:session-expired'].map(
   cloudGeneration++; clearTimeout(cloudPoll); pendingClipAnalysis.value = null; closePlayer(); cloudReviewError.value = ''
 }))
 watch(() => route.query.cloudClip, () => { void openCloudClip() })
+watch(() => route.query.clip, (id) => { if (id) void openClipFromRoute() })
 const playingClip = ref<ClipRecord | null>(null)
 const activityMeter = new PlaybackActivityMeter()
 function trackClipWatch(event: Event) {
@@ -1695,6 +1717,7 @@ onMounted(async () => {
   void loadCloudClipCount()
   await loadClips()
   if (route.query.cloudClip) await openCloudClip()
+  await openClipFromRoute()
   window.api.app.getStatus().then(s => {
     if (s.user?.tier) userTier.value = s.user.tier
     appUser.value = s.user ?? null
@@ -2068,13 +2091,101 @@ async function togglePublishClip(clip: ClipRecord) {
 
 async function shareClip(clip: ClipRecord) {
   const result = await window.api.clips.share(clip.id)
-  if (result.ok && result.shareToken) {
-    const url = `https://upforge.gg/match/${result.shareToken}`
+  if (result.ok && (result.shareUrl || result.shareToken)) {
+    // The API's share_url is used as-is (it may carry referral params); token URL only for old replies.
+    const url = result.shareUrl || `https://upforge.gg/match/${result.shareToken}`
+    clip.shareToken = result.shareToken ?? clip.shareToken
+    clip.shareUrl = url
     await navigator.clipboard.writeText(url)
     showToastMsg('Share link copied to clipboard!', 'success')
   } else {
     showToastMsg('Failed to generate share link', 'error')
   }
+}
+
+// ── One-click share ──────────────────────────────────────────────────────────
+const sharingClipId = ref<string | null>(null)
+/** Links fetched this session, by clip id (the saved record may not carry the URL yet). */
+const shareLinks = ref<Record<string, string>>({})
+
+function shareLinkFor(clip: ClipRecord): string | null {
+  return shareLinks.value[clip.id] ?? clip.shareUrl ?? null
+}
+
+/** Share: upload first when needed (same caps and upsell as Upload), then copy the link. */
+async function shareClipNow(clip: ClipRecord): Promise<void> {
+  if (sharingClipId.value || clip.id.startsWith('cloud:')) return
+  sharingClipId.value = clip.id
+  try {
+    if (clip.uploadStatus !== 'uploaded' && !(await uploadClip(clip))) return
+    const current = clips.value.find(c => c.id === clip.id) ?? playingClip.value ?? clip
+    const known = shareLinkFor(current)
+    if (known) {
+      await copyShareLink(current)
+      return
+    }
+    await shareClip(current)
+    if (current.shareUrl) {
+      shareLinks.value = { ...shareLinks.value, [clip.id]: current.shareUrl }
+      if (playingClip.value?.id === clip.id) playingClip.value = { ...playingClip.value, shareUrl: current.shareUrl, shareToken: current.shareToken }
+    }
+  } finally {
+    sharingClipId.value = null
+  }
+}
+
+async function copyShareLink(clip: ClipRecord): Promise<void> {
+  const url = shareLinkFor(clip)
+  if (!url) return
+  try {
+    await navigator.clipboard.writeText(url)
+    showToastMsg('Share link copied to clipboard!', 'success')
+  } catch {
+    showToastMsg('Could not copy the link', 'error')
+  }
+}
+
+async function openShareIntent(clip: ClipRecord, target: ClipShareTarget): Promise<void> {
+  const url = shareLinkFor(clip)
+  if (!url) return
+  const result = await window.api.clips.openShareIntent(target, url, clipShareText(clip))
+  if (!result.ok) showToastMsg(result.error || 'Could not open the post', 'error')
+}
+
+/** Native drag of the file itself, so it drops into Discord, a browser upload or a folder. */
+function startClipDrag(id: string): void {
+  if (!id.startsWith('cloud:')) window.api.clips.startDrag(id)
+}
+
+async function saveClipFile(clip: ClipRecord): Promise<void> {
+  const result = await window.api.clips.saveFile(clip.id)
+  if (result.ok) showToastMsg('Clip saved', 'success')
+  else if (!result.canceled) showToastMsg(result.error || 'Clip could not be saved', 'error')
+}
+
+/** One best play per match (clutch > ace > 4K > 3K > bookmark > kill). */
+const bestPlayIdSet = computed(() => bestPlayIds(matchGroups.value.map(g => g.clips)))
+
+function bestPlayIn(sectionClips: ClipRecord[]): ClipRecord | null {
+  return sectionClips.find(c => bestPlayIdSet.value.has(c.id)) ?? null
+}
+
+/** From the match-end toast: /clips?clip=<id>[&share=1] opens that clip (and shares it). */
+async function openClipFromRoute(): Promise<void> {
+  const id = typeof route.query.clip === 'string' ? route.query.clip : null
+  if (!id) return
+  const share = route.query.share === '1'
+  const { clip: _clip, share: _share, ...rest } = route.query
+  void router.replace({ path: route.path, query: rest }).catch(() => {})
+  let clip = clips.value.find(c => c.id === id)
+  if (!clip) {
+    try {
+      clip = (await window.api.clips.get({ allGames: true })).find(c => c.id === id)
+    } catch { /* clip list unavailable */ }
+  }
+  if (!clip) return
+  openPlayer(clip)
+  if (share) await shareClipNow(clip)
 }
 
 // ── Bulk select ──────────────────────────────────────────────────────────────
@@ -2330,6 +2441,7 @@ function timeAgo(ts: number): string {
 .uf-cl-input:focus { border-color: var(--uf-red); }
 .uf-cl-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 22px; }
 .uf-cl-fav { color: var(--uf-gold); }
+.uf-cl-drag { cursor: grab; }
 .uf-cl-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--uf-muted); }
 .uf-cl-dot { width: 6px; height: 6px; background: var(--uf-red); flex: none; }
 .uf-cl-stage { background: #000; margin: 0 -24px; }

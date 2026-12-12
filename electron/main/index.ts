@@ -2400,6 +2400,15 @@ function clipPipelineForOwner(ownerId: number | null, context: LocalClipContext)
     logActivity: (msg) => logActivity(msg),
     notifySilent: () => notifySilent(),
     notifyMainWindow: (channel, data) => mainWindow?.webContents.send(channel, data),
+    openClip: (clipId, opts) => {
+      focusMainWindow()
+      const query: Record<string, string> = clipId ? { clip: clipId } : {}
+      if (clipId && opts?.share) query.share = '1'
+      const wc = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null
+      const send = () => wc?.send('app:navigate', { path: '/clips', query })
+      if (wc?.isLoading()) wc.once('did-finish-load', send)
+      else send()
+    },
     onClipsExtracted: (count) => {
       if (lastMatchDiagnostic) lastMatchDiagnostic.clipsExtracted = (lastMatchDiagnostic.clipsExtracted ?? 0) + count
     },
