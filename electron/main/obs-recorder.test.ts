@@ -15,7 +15,7 @@ vi.mock('obs-websocket-js', () => ({ OBSWebSocket: class { call = mock.call; on 
 vi.mock('electron', () => ({ app: { getPath: () => mock.root, getAppPath: () => mock.root }, nativeImage: {} }))
 vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 vi.mock('./disk-space', () => ({ getFreeDiskSpace: vi.fn(async () => Infinity), getFreeDiskSpaceIfKnown: vi.fn(async () => Infinity), CRITICAL_FREE_DISK_BYTES: 100, STOP_RECORDING_FREE_DISK_BYTES: 50, WARN_FREE_DISK_BYTES: 200 }))
-vi.mock('./obs-setup', () => ({ UPFORGE_SCENE_NAME: 'UpForge', retargetUpForgeCapture: vi.fn(), fitUpForgeCaptureToCanvas: vi.fn(), getUpForgeSceneIdentity: vi.fn(async () => null) }))
+vi.mock('./obs-setup', () => ({ UPFORGE_SCENE_NAME: 'UpForge', isUpForgeCaptureName: (n: string) => n.startsWith('UpForge Capture'), retargetUpForgeCapture: vi.fn(), fitUpForgeCaptureToCanvas: vi.fn(), getUpForgeSceneIdentity: vi.fn(async () => null) }))
 vi.mock('./game-window-finder', () => ({ resolveObsCaptureWindow: async () => 'CS2', findObsWindowString: async () => null }))
 vi.mock('fs', async (original) => ({
   ...await original<typeof import('fs')>(),
@@ -225,6 +225,88 @@ describe('player OBS profile and scene are left as found', () => {
     expect(mock.call).not.toHaveBeenCalledWith('SetVideoSettings', expect.anything())
     expect(mock.call).not.toHaveBeenCalledWith('SetRecordDirectory', expect.anything())
     expect(mock.call).not.toHaveBeenCalledWith('SetProfileParameter', expect.anything())
+  })
+})
+
+describe('recording sound: game only unless the player opts in', () => {
+  const realPlatform = process.platform
+  afterEach(() => { Object.defineProperty(process, 'platform', { value: realPlatform }) })
+
+  function withAudioInputs() {
+    const obs = fakePlayerObs()
+    const tracks: Record<string, Record<string, boolean>> = {
+      'Desktop Audio': { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true },
+      'Mic/Aux': { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true },
+      'UpForge Capture': { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true },
+    }
+    const captureSettings: Record<string, unknown> = {}
+    const base = mock.call.getMockImplementation()!
+    let tracksWhenRecording: Record<string, Record<string, boolean>> | null = null
+    mock.call.mockImplementation(async (method: string, args: Record<string, unknown> = {}) => {
+      switch (method) {
+        case 'GetInputList': return { inputs: Object.keys(tracks).map(inputName => ({ inputName })) }
+        case 'GetInputAudioTracks': return { inputAudioTracks: { ...tracks[String(args.inputName)] } }
+        case 'SetInputAudioTracks':
+          Object.assign(tracks[String(args.inputName)]!, args.inputAudioTracks)
+          return {}
+        case 'SetInputSettings': Object.assign(captureSettings, args.inputSettings); return {}
+        case 'StartRecord': tracksWhenRecording = structuredClone(tracks); return base(method, args)
+        default: return base(method, args)
+      }
+    })
+    return { obs, tracks, captureSettings, recordingTracks: () => tracksWhenRecording }
+  }
+
+  function idle() {
+    const rec = recorder()
+    Object.assign(rec, { _matchOwnedRecording: false, _recording: false, _startedAt: null, _outputPath: null, _obsStudioVersion: '30.2.3' })
+    return rec
+  }
+
+  it('Windows: records track 6 with only the game capture on it, then puts the player sources back', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const env = withAudioInputs()
+    await playMatch(idle(), mock.root)
+    // During the match: mic and desktop audio off track 6, game capture alone on it.
+    expect(env.recordingTracks()!['Mic/Aux']).toMatchObject({ 1: true, 6: false })
+    expect(env.recordingTracks()!['Desktop Audio']).toMatchObject({ 1: true, 6: false })
+    expect(env.recordingTracks()!['UpForge Capture']).toEqual({ 1: false, 2: false, 3: false, 4: false, 5: false, 6: true })
+    expect(env.captureSettings).toEqual({ capture_audio: true })
+    expect(env.obs.profiles.UpForge.params['SimpleOutput/RecTracks']).toBe('32')
+    // The player's own profile is untouched and their sources are restored.
+    expect(env.obs.profiles.Streaming.params).toEqual({ 'Output/Mode': 'Advanced' })
+    expect(env.tracks['Mic/Aux']![6]).toBe(true)
+    expect(env.tracks['Desktop Audio']![6]).toBe(true)
+    expect(fs.existsSync(path.join(mock.root, 'obs-audio-restore.json'))).toBe(false)
+  })
+
+  it('opted in: records the normal track 1 mix and changes no player source', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const env = withAudioInputs()
+    const rec = idle()
+    vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(true)
+    vi.spyOn(rec as unknown as { _startLiveKillPoll(): void }, '_startLiveKillPoll').mockImplementation(() => {})
+    const started = Promise.allSettled([rec.start('valorant', {
+      quality: '720p', bitrate: 5, fps: 30, audioEnabled: true, recordVoiceAudio: true, savePath: mock.root, captureMonitor: 'auto', manageObsVideo: true,
+    })])
+    await vi.advanceTimersByTimeAsync(1000)
+    expect((await started)[0]!.status).toBe('fulfilled')
+    expect(env.obs.profiles.UpForge.params['SimpleOutput/RecTracks']).toBe('1')
+    expect(env.recordingTracks()!['Mic/Aux']![6]).toBe(true)
+    expect(env.captureSettings).toEqual({ capture_audio: false })
+    expect(mock.call).not.toHaveBeenCalledWith('SetInputAudioTracks', expect.objectContaining({ inputName: 'Mic/Aux' }))
+  })
+
+  it('a failed audio step never blocks the recording', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    withAudioInputs()
+    const base = mock.call.getMockImplementation()!
+    mock.call.mockImplementation(async (method: string, args?: Record<string, unknown>) => {
+      if (method === 'GetInputList') throw new Error('OBS busy')
+      return base(method, args)
+    })
+    await playMatch(idle(), mock.root)
+    expect(mock.call).toHaveBeenCalledWith('StartRecord')
   })
 })
 
