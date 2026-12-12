@@ -452,6 +452,30 @@ export class ClipExtractor {
     }
   }
 
+  /** True when the file has an audio stream (header probe; false when unreadable). */
+  async hasAudioStream(filePath: string): Promise<boolean> {
+    try {
+      const stderr = await this._probeMetadataStderr(filePath, probeTimeoutMs(fs.statSync(filePath).size))
+      return /Stream #\d+:\d+.*: Audio:/.test(stderr)
+    } catch {
+      return false
+    }
+  }
+
+  /**
+   * Run a prepared re-encode (match recap render) through the shared encoder fallback and
+   * match-pause guard. `cwd` lets drawtext find the bundled font by file name.
+   */
+  async renderPrepared(args: string[], outputPath: string, timeoutMs: number, cwd?: string): Promise<void> {
+    mkdirSync(dirname(outputPath), { recursive: true })
+    try {
+      await this._run(args, timeoutMs, cwd)
+    } catch (err) {
+      try { if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath) } catch { /* ignore */ }
+      throw err
+    }
+  }
+
   private async _run(args: string[], timeoutMs = 60_000, cwd?: string): Promise<void> {
     if (!args.includes('libx264')) {
       return backgroundWork.run((signal) => this._runOnce(args, timeoutMs, signal, cwd))
@@ -459,7 +483,7 @@ export class ClipExtractor {
     const encoders = [...new Set([...(this.encoder ? [this.encoder] : []), ...clipEncoders(process.platform)])]
     for (const encoder of encoders) {
       try {
-        await backgroundWork.run((signal) => this._runOnce(withClipEncoder(args, encoder), timeoutMs, signal))
+        await backgroundWork.run((signal) => this._runOnce(withClipEncoder(args, encoder), timeoutMs, signal, cwd))
         this.encoder = encoder
         return
       } catch (err) {
