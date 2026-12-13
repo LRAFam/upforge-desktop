@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.60",
+    "date": "2026-12-13",
+    "kind": "minor",
+    "summary": "Save clips as tall phone videos, one-click share with links that last, instant F9 clips, a match recap and your next-game focus."
+  },
+  {
     "version": "3.4.59",
     "date": "2026-12-11",
     "kind": "minor",
