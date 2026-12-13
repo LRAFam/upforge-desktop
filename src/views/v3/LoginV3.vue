@@ -18,11 +18,16 @@ defineProps<{
   resendError?: string
   /** Back from web sign-up: "Verify your email, then sign in here." */
   returnNote?: string
+  /** "Sign in with your browser" is waiting: the code the player should also see on upforge.gg. */
+  browserCode?: string
+  browserBusy?: boolean
 }>()
 const email = defineModel<string>('email', { required: true })
 const password = defineModel<string>('password', { required: true })
 defineEmits<{
   submit: []
+  browserSignin: []
+  browserCancel: []
   togglePassword: []
   forgot: []
   resend: []
@@ -83,6 +88,20 @@ defineEmits<{
         </button>
       </form>
 
+      <div class="uf-login-browser">
+        <template v-if="browserCode">
+          <p class="uf-t4" role="status">Approve in your browser. Check it shows this code:</p>
+          <p class="uf-login-code" data-testid="browser-login-code">{{ browserCode }}</p>
+          <button type="button" class="uf-link" @click="$emit('browserCancel')">Cancel</button>
+        </template>
+        <template v-else>
+          <span class="uf-t4">Signed in on upforge.gg?</span>
+          <button type="button" class="uf-btn-secondary" :disabled="loading || browserBusy" data-testid="browser-login" @click="$emit('browserSignin')">
+            {{ browserBusy ? 'Opening your browser…' : 'Sign in with your browser' }}
+          </button>
+        </template>
+      </div>
+
       <div class="uf-hair" />
       <div class="uf-login-foot">
         <span class="uf-t4">New to UpForge?</span>
@@ -126,4 +145,7 @@ defineEmits<{
 .uf-login-submit { align-self: flex-start; margin-top: 6px; }
 .uf-login-foot { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 .uf-login-create { color: var(--uf-bone); }
+.uf-login-browser { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 6px; }
+.uf-login-browser p { margin: 0; }
+.uf-login-code { font: 600 28px/1.1 var(--uf-mono, ui-monospace, monospace); letter-spacing: 0.18em; color: var(--uf-bone); }
 </style>

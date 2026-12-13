@@ -5,6 +5,8 @@ import { app, safeStorage } from 'electron'
 import { readFileSync, writeFileSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import log from 'electron-log'
+import { BrowserLogin } from './browser-login'
+import { openExternalSafe } from './shell-open'
 import { withRetry } from './utils/retry'
 import { normalizeToAcs } from './combat-score'
 import { getApiBaseUrl } from './api-base'
@@ -396,12 +398,7 @@ export class AuthManager {
         return { ok: false, error: 'Server did not return a token' }
       }
 
-      this._token = token
-      this._api.defaults.headers.common['Authorization'] = `Bearer ${token}`
-      this.resetUserRefresh()
-
-      saveToken(token)
-      await this.fetchUser()
+      await this.adoptToken(token)
       log.info('[Auth] login succeeded for user:', this._user?.name ?? user?.name)
       return { ok: true }
     } catch (err: unknown) {
@@ -418,6 +415,52 @@ export class AuthManager {
       const code = typeof data?.code === 'string' ? data.code : undefined
       return code ? { ok: false, error: message, code } : { ok: false, error: message }
     }
+  }
+
+  /** Store a freshly issued token and load the account (password and browser sign-in share this). */
+  private async adoptToken(token: string): Promise<void> {
+    this._token = token
+    this._api.defaults.headers.common['Authorization'] = `Bearer ${token}`
+    this.resetUserRefresh()
+    saveToken(token)
+    await this.fetchUser()
+  }
+
+  private _browserLogin: BrowserLogin | null = null
+
+  private browserLogin(): BrowserLogin {
+    this._browserLogin ??= new BrowserLogin({
+      post: async (path, body) => {
+        const res = await this._api.post(path, body, { validateStatus: () => true })
+        return { status: res.status, data: res.data }
+      },
+      openUrl: url => openExternalSafe(url),
+      deviceName: () => desktopDeviceName(readInstallId(userDataDir())),
+    })
+    return this._browserLogin
+  }
+
+  /** "Sign in with your browser": opens the approval page and returns the code the player should see there. */
+  async startBrowserLogin(): Promise<{ ok: boolean; userCode?: string; error?: string }> {
+    log.info('[Auth] browser sign-in started')
+    const res = await this.browserLogin().start()
+    return res.ok ? { ok: true, userCode: res.userCode } : { ok: false, error: res.error }
+  }
+
+  /** Waits for the web approval, then signs in like a password login. */
+  async waitBrowserLogin(): Promise<{ ok: boolean; error?: string; reason?: string }> {
+    const res = await this.browserLogin().wait()
+    if (!res.ok) {
+      log.info('[Auth] browser sign-in ended:', res.reason)
+      return { ok: false, error: res.error, reason: res.reason }
+    }
+    await this.adoptToken(res.payload.token)
+    log.info('[Auth] browser sign-in succeeded')
+    return { ok: true }
+  }
+
+  cancelBrowserLogin(): void {
+    this._browserLogin?.cancel()
   }
 
   /**
