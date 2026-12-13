@@ -67,6 +67,10 @@ export interface ClipRecord {
   apiClipId: number | null
   /** Public share token returned by API */
   shareToken: string | null
+  /** Public share URL returned by the API with the token (may include referral params). */
+  shareUrl?: string | null
+  /** apiClipId the share token was created for (a re-upload needs a new link). */
+  shareApiClipId?: number | null
   analysisStatus: ClipAnalysisStatus
   /** AI coaching verdict e.g. "Good positioning" */
   verdict: string | null

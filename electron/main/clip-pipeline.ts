@@ -23,6 +23,7 @@ import { detectClutchRoundsForGame } from './demo-clutch'
 import type { ClipGame } from './clip-game'
 import type { ClipCaptureSettings } from './settings-manager'
 import { pickDeathClips } from './death-clips'
+import { hotkeyClipWindow } from '../../src/lib/clip-length'
 import { OBJECTIVE_CLIP_AFTER_MS, OBJECTIVE_CLIP_BEFORE_MS, objectiveClipTitle, pickObjectiveClips } from './objective-clips'
 import { buildClipKills } from './kill-clip-grouping'
 import {
@@ -106,6 +107,8 @@ export interface ClipPipelineContext {
   getRecordingStartTime: () => number | null
   /** User preferences for which highlight clip types to auto-extract. */
   getClipCapture: () => ClipCaptureSettings
+  /** Player's clip length (Settings → "Clip length"); hotkey clips use it. Missing → 30 s. */
+  getClipLengthSeconds?: () => number
   logActivity: (msg: string) => void
   notifySilent: () => boolean
   /** Send an IPC event to the main window (null when window is not available). */
@@ -484,7 +487,7 @@ export class ClipPipeline {
       log.info(`[ClipExtract] kills=${clipKills.length} first5_offsets=[${sample}] videoPath=${videoPath}`)
     }
 
-    // ── Hotkey bookmarks → 30s manual clips ───────────────────────────────
+    // ── Hotkey bookmarks → manual clips of the player's clip length ───────
     // Bookmarks are wall-clock times; without the recording start they cannot be placed
     // in the file (`?? 0` used to turn them into epoch offsets that failed as "past end").
     const recordingStart = this.ctx.getRecordingStartTime()
@@ -494,10 +497,10 @@ export class ClipPipeline {
     }
     for (const bookmarkedAt of recordingStart == null ? [] : hotkeyBookmarks) {
       const offsetMs = bookmarkedAt - recordingStart!
-      const startMs = Math.max(0, offsetMs - 25_000)
+      const { startMs, durationMs } = hotkeyClipWindow(offsetMs, this.ctx.getClipLengthSeconds?.())
       const ok = await this.saveClip({
-        draft: { trigger: 'hotkey', map, agent, durationSeconds: 30, round: null, killCount: null, analysisJobId, game, ...baseMeta },
-        videoPath, vodDurationMs, startMs, durationMs: 30_000, thumbMs: offsetMs,
+        draft: { trigger: 'hotkey', map, agent, durationSeconds: durationMs / 1000, round: null, killCount: null, analysisJobId, game, ...baseMeta },
+        videoPath, vodDurationMs, startMs, durationMs, thumbMs: offsetMs,
         patch: { momentOffsetMs: offsetMs, clipStartMs: startMs },
         out: extractedClipIds, errorPrefix: '[ClipExtract] Hotkey clip failed',
       })

@@ -166,8 +166,43 @@ export interface ObsInstallResult {
   error?: string
 }
 
+/** What the player sees while winget installs OBS. `percent` only while winget reports the download. */
+export interface ObsInstallProgress {
+  phase: 'downloading' | 'installing'
+  percent: number | null
+}
+
+const SIZE_UNITS: Record<string, number> = { KB: 1 / 1024, MB: 1, GB: 1024 }
+
+/**
+ * Read a chunk of winget output. Download lines look like "██▒▒  45.0 MB /  120 MB" (or "45%");
+ * "Starting package install" means the download finished. Returns null for anything else.
+ */
+export function parseWingetProgress(text: string): ObsInstallProgress | null {
+  // winget redraws its bar with \r: only the newest frame in a chunk matters.
+  const frames = text.split(/[\r\n]+/).map(f => f.trim()).filter(Boolean)
+  for (let i = frames.length - 1; i >= 0; i--) {
+    const frame = frames[i]
+    if (/starting package install|installing|successfully installed/i.test(frame)) {
+      return { phase: 'installing', percent: null }
+    }
+    const sizes = /([\d.]+)\s*(KB|MB|GB)\s*\/\s*([\d.]+)\s*(KB|MB|GB)/i.exec(frame)
+    if (sizes) {
+      const done = Number(sizes[1]) * SIZE_UNITS[sizes[2].toUpperCase()]
+      const total = Number(sizes[3]) * SIZE_UNITS[sizes[4].toUpperCase()]
+      if (total > 0 && Number.isFinite(done)) {
+        return { phase: 'downloading', percent: Math.max(0, Math.min(100, Math.round((done / total) * 100))) }
+      }
+    }
+    const pct = /(\d{1,3}(?:\.\d+)?)\s*%/.exec(frame)
+    if (pct) return { phase: 'downloading', percent: Math.max(0, Math.min(100, Math.round(Number(pct[1])))) }
+    if (/downloading/i.test(frame)) return { phase: 'downloading', percent: null }
+  }
+  return null
+}
+
 /** Silent OBS Studio install via winget (Windows only). No-op if already installed. */
-export async function installObsViaWinget(): Promise<ObsInstallResult> {
+export async function installObsViaWinget(onProgress?: (progress: ObsInstallProgress) => void): Promise<ObsInstallResult> {
   if (process.platform !== 'win32') {
     return { ok: false, error: 'OBS auto-install is only supported on Windows' }
   }
@@ -201,6 +236,16 @@ export async function installObsViaWinget(): Promise<ObsInstallResult> {
     let stderr = ''
     child.stderr?.on('data', (chunk: Buffer) => {
       stderr += chunk.toString()
+    })
+    // Read stdout (an unread pipe can also stall winget) and pass download/install progress on.
+    let lastProgress = ''
+    child.stdout?.on('data', (chunk: Buffer) => {
+      const progress = parseWingetProgress(chunk.toString())
+      if (!progress || !onProgress) return
+      const key = `${progress.phase}:${progress.percent}`
+      if (key === lastProgress) return
+      lastProgress = key
+      try { onProgress(progress) } catch { /* the UI listener must not break the install */ }
     })
 
     // OBS is a large download; slow connections need longer than a few minutes.

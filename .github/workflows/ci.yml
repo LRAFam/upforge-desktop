@@ -55,3 +55,56 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+  # Builds the unpacked Windows app (no installer, no signing, no publish) and launches it in
+  # self-test mode: the real main window must load with no crash within 90 s.
+  # Self-test mode needs UPFORGE_SELFTEST=1 AND --selftest=launch (electron/main/selftest-launch.ts),
+  # and skips OBS, sign-in, auto-update, tray and game detection.
+  launch-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build app
+        run: npm run build
+
+      - name: Package unpacked app (no installer, no signing)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win --dir --publish never
+
+      - name: Launch the packaged app
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path "dist\win-unpacked\UpForge.exe"
+          $out = Join-Path $env:RUNNER_TEMP "launch.json"
+          $stdout = Join-Path $env:RUNNER_TEMP "launch-stdout.txt"
+          $stderr = Join-Path $env:RUNNER_TEMP "launch-stderr.txt"
+          $env:UPFORGE_SELFTEST = "1"
+          $env:UPFORGE_SELFTEST_OUT = $out
+          $p = Start-Process -FilePath $exe -ArgumentList "--selftest=launch" -PassThru -NoNewWindow `
+            -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $null = $p.Handle  # keeps ExitCode readable after exit
+          # The app stops itself after 90 s; a modal error dialog never exits, so give up at 120 s.
+          $exited = $p.WaitForExit(120000)
+          if (-not $exited) {
+            Get-Process -Name "UpForge*" -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          Write-Host "--- stdout"; Get-Content $stdout -ErrorAction SilentlyContinue
+          Write-Host "--- stderr (tail)"; Get-Content $stderr -Tail 40 -ErrorAction SilentlyContinue
+          if (-not $exited) { throw "Launch timed out (likely a main-process error dialog at startup)" }
+          if (-not (Test-Path $out)) { throw "Launch check wrote no result (exit code $($p.ExitCode))" }
+          $result = Get-Content $out -Raw | ConvertFrom-Json
+          Write-Host "--- result"; $result | Format-List | Out-String | Write-Host
+          if ($p.ExitCode -ne 0 -or -not $result.ok -or -not $result.loaded -or -not $result.packaged) {
+            throw "Launch check failed (exit $($p.ExitCode)): $($result.error)"
+          }

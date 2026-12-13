@@ -237,12 +237,15 @@ export interface AppSettings {
   recordingBitrate: number
   recordingFps: 24 | 30 | 60
   audioEnabled: boolean
+  /** Opt-in: record game sound only, without mic / voice chat (off = OBS sound unchanged). */
+  gameSoundOnly: boolean
   /** Custom storage root; legacy default paths are resolved by the main process. */
   savePath: string
   /** Actual recordings folder for the current profile under the selected storage root. */
   effectiveSavePath?: string
   recordingPathWarning?: string | null
   launchOnStartup: boolean
+  launchOnStartupPromptAnswered?: boolean
   autoDelete: boolean
   /**
    * Legacy Valorant mode list (synced with recordedModesByGame.valorant).
@@ -291,6 +294,10 @@ export interface AppSettings {
   recordingRetentionDays: number
   /** When false, only replay-buffer highlight clips are saved (no full-match VOD). */
   fullMatchRecording: boolean
+  /** Opt-in: queues not recorded in full still get a clips-only session (clip hotkey works). */
+  clipsInOtherModes?: boolean
+  /** Clips-only sessions: auto-save clips on kills / round ends (off = clip hotkey only) */
+  liveAutoClips?: boolean
   /** Play a sound when a notification fires */
   notificationSound: boolean
   /** Show match status in Discord Rich Presence */
@@ -336,6 +343,10 @@ export interface AppSettings {
   obsReplayBufferSeconds: number
   /** Keep active OBS scene when recording starts (for stream layouts with face cam) */
   obsPreserveActiveScene: boolean
+  /** Streamer mode: record the live OBS scene with the player's own settings while streaming */
+  obsStreamerMode?: boolean
+  /** Black/frozen capture: switch OBS to Windows Graphics Capture automatically (off = notice only) */
+  obsAutoCaptureFix?: boolean
   /** Stable identity of the UpForge-created gameplay scene, scoped to its OBS collection. */
   obsGameplayScene?: {
     collectionName: string | null
@@ -1601,6 +1612,8 @@ declare global {
         saveCover: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
         /** Save a copy of the clip file via a save dialog. */
         saveFile: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
+        /** Encode a vertical 1080x1920 copy (TikTok, Shorts, Reels) on this PC and save it via a dialog. blur = whole frame over a blurred fill; crop = zoomed centre. */
+        exportVertical: (id: string, mode: 'blur' | 'crop') => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
         /** Start a native drag of the clip file out of the window (call from dragstart). */
         startDrag: (id: string) => void
         /** Open an X or Reddit post prefilled with an UpForge share link. */
@@ -1620,8 +1633,9 @@ declare global {
         share: (id: string) => Promise<{ ok: boolean; shareToken?: string; shareUrl?: string; reused?: boolean; error?: string }>
         publish: (id: string, caption?: string) => Promise<{ ok: boolean; status?: 'live' | 'pending_review'; error?: string; code?: string }>
         unpublish: (id: string) => Promise<{ ok: boolean; error?: string; code?: string }>
-        saveBookmark: () => Promise<{ ok: boolean; bookmarkCount?: number; reason?: string }>
-        trim: (id: string, startSec: number, endSec: number) => Promise<{ ok: boolean; error?: string }>
+        saveBookmark: () => Promise<{ ok: boolean; bookmarkCount?: number; instant?: boolean; reason?: string }>
+        /** cloudUpdated: the clip was already shared and its cloud copy now shows the trim (same link). */
+        trim: (id: string, startSec: number, endSec: number) => Promise<{ ok: boolean; error?: string; cloudUpdated?: boolean; cloudError?: string }>
       }
       recap: {
         exportStitched: (opts: {

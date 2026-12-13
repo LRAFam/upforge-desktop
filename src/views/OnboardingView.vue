@@ -339,12 +339,28 @@
                   OBS {{ guidedStudioVersion }} can save a recording. Check that the game picture is visible before your first match.
                 </p>
                 <p v-else-if="obsConnecting" class="uf-t4">This runs in the background. If Windows asks, approve the OBS installation.</p>
+                <div v-if="obsInstallShowing" class="ob3-install" role="group" aria-label="OBS install progress">
+                  <progress class="ob3-install-bar" max="100" :value="obsInstallBarValue ?? undefined" :aria-valuetext="obsInstallLine" />
+                  <p class="uf-t4 ob3-num" aria-live="polite">{{ obsInstallLine }}</p>
+                </div>
                 <div v-if="obsError" class="ob3-inline">
                   <button type="button" class="uf-btn-secondary" :disabled="obsConnecting || isPreview" @click="setupRecordingAutomatically">Check again</button>
                   <button type="button" class="uf-link" @click="openObsDownload">Get OBS from the official website</button>
                 </div>
               </div>
 
+              <p v-if="selectedGame === 'cs2' && !isPreview" class="ob3-status uf-t4" role="note"><span class="ob3-dot is-warn" />{{ CS2_RESTART_ASK }}</p>
+              <div v-if="!isPreview" class="ob3-group">
+                <p class="uf-label">Where recordings are saved</p>
+                <div class="ob3-row">
+                  <span class="ob3-row-main">
+                    <span class="uf-t3 ob3-break" :title="saveFolder">{{ saveFolder ? shortFolderLabel(saveFolder) : 'Default folder' }}</span>
+                    <span class="uf-t4">Full matches use about 1.3 GB each. Pick a drive with space. Local copies are removed after {{ recordingKeepDays }} days unless you change it in Settings.</span>
+                  </span>
+                  <button type="button" class="uf-link" :disabled="saveFolderBusy" @click="chooseSaveFolder">Change</button>
+                </div>
+                <p v-if="saveFolderError" role="alert" class="uf-t4 ob3-gold">{{ saveFolderError }}</p>
+              </div>
               <details class="ob3-details">
                 <summary class="uf-t4">Already use OBS?</summary>
                 <p class="uf-t4">UpForge adds its own scene and records with its own OBS profile, then switches back to yours after each match. Your scenes, canvas and recording folder stay as they are. If a recording, stream or replay buffer is active, finish it and check again.</p>
@@ -358,6 +374,17 @@
                 <label class="ob3-coach uf-t4">
                   <input type="radio" name="auto-analyse" :checked="!autoAnalyseChosen" :disabled="isPreview" @change="chooseAutoAnalyse(false)">
                   <span>I'll choose which matches to analyse (recordings stay on this PC)</span>
+                </label>
+              </fieldset>
+              <fieldset v-if="isWindowsPlatform" class="ob3-group ob3-choice">
+                <legend class="uf-label">When your PC starts</legend>
+                <label class="ob3-coach uf-t4">
+                  <input type="radio" name="launch-on-startup" :checked="launchOnStartupChosen" :disabled="isPreview" @change="chooseLaunchOnStartup(true)">
+                  <span><span class="uf-t3">{{ LAUNCH_ON_STARTUP_CHOICE_LABEL }}</span> — {{ LAUNCH_ON_STARTUP_CHOICE_HINT }}</span>
+                </label>
+                <label class="ob3-coach uf-t4">
+                  <input type="radio" name="launch-on-startup" :checked="!launchOnStartupChosen" :disabled="isPreview" @change="chooseLaunchOnStartup(false)">
+                  <span>I'll open UpForge myself</span>
                 </label>
               </fieldset>
               <p v-if="isPreview" class="uf-t4">This preview does not change OBS.</p>
@@ -980,6 +1007,11 @@
                 <p v-else-if="obsConnecting" class="text-xs text-gray-400 mt-2">
                   This runs in the background. If Windows asks, approve the OBS installation.
                 </p>
+                <div v-if="obsInstallShowing" class="mt-3">
+                  <progress class="w-full" max="100" :value="obsInstallBarValue ?? undefined" :aria-valuetext="obsInstallLine" />
+                  <p class="text-xs text-gray-400 mt-1" aria-live="polite">{{ obsInstallLine }}</p>
+                </div>
+                <p v-if="selectedGame === 'cs2' && !isPreview" class="text-xs text-amber-200 mt-3 leading-relaxed">{{ CS2_RESTART_ASK }}</p>
                 <button v-if="obsError" type="button" class="btn-secondary mt-4" :disabled="obsConnecting || isPreview" @click="setupRecordingAutomatically">Check again</button>
               </div>
               <details class="text-xs text-gray-400 leading-relaxed">
@@ -1264,7 +1296,9 @@ import type { ProfileData } from '../env.d.ts'
 import { readJoinCoachLater, setJoinCoachLater } from '../components/v3/roster-flow/roster-flow'
 import { previewReturnRoute, resolveOnboardingCompletionRoute } from '../lib/onboarding-gate'
 import { syncPendingOnboardingCampaign } from '../lib/desktop-onboarding-campaign'
+import { CS2_RESTART_ASK, obsInstallProgressLine, obsInstallProgressValue, readObsInstallProgress, shortFolderLabel, type ObsInstallProgressEvent } from '../lib/first-run-setup'
 import { AUTO_ANALYSE_CHOICE_HINT, AUTO_ANALYSE_CHOICE_LABEL, autoAnalyseChoicePatch } from '../lib/auto-analyse-choice'
+import { LAUNCH_ON_STARTUP_CHOICE_HINT, LAUNCH_ON_STARTUP_CHOICE_LABEL, LAUNCH_ON_STARTUP_SETUP_DEFAULT, initialLaunchOnStartupChoice, launchOnStartupChoicePatch } from '../lib/launch-on-startup-choice'
 import { resolveOnboardingStep } from '../lib/onboarding-flow'
 import { VALORANT_FOCUS_DESKTOP_ONLY } from '../lib/focus'
 import { useRoute, useRouter } from 'vue-router'
@@ -1356,6 +1390,47 @@ const guidedSetupLabels: Record<string, string> = {
   capture: 'Configuring game capture…', testing: 'Testing a local recording…', complete: 'Recording test passed',
 }
 const guidedSetupLabel = computed(() => guidedSetupLabels[guidedSetupStage.value])
+/** OBS install (winget) progress: percent when winget reports it, elapsed time always. */
+const obsInstallProgress = ref<ObsInstallProgressEvent | null>(null)
+const obsInstallStartedAt = ref<number | null>(null)
+const obsInstallNow = ref(Date.now())
+let obsInstallTimer: ReturnType<typeof setInterval> | null = null
+const obsInstallShowing = computed(() => obsConnecting.value && guidedSetupStage.value === 'installing')
+const obsInstallLine = computed(() => obsInstallProgressLine(obsInstallProgress.value, obsInstallNow.value - (obsInstallStartedAt.value ?? obsInstallNow.value)))
+const obsInstallBarValue = computed(() => obsInstallProgressValue(obsInstallProgress.value))
+watch(obsInstallShowing, (on) => {
+  if (obsInstallTimer) { clearInterval(obsInstallTimer); obsInstallTimer = null }
+  if (!on) { obsInstallStartedAt.value = null; obsInstallProgress.value = null; return }
+  obsInstallStartedAt.value = Date.now()
+  obsInstallNow.value = Date.now()
+  obsInstallTimer = setInterval(() => { obsInstallNow.value = Date.now() }, 1000)
+})
+/** First-run storage choice: shown on the capture check so a big drive can be picked before the first match. */
+const saveFolder = ref('')
+const recordingKeepDays = ref(14)
+const saveFolderBusy = ref(false)
+const saveFolderError = ref('')
+async function loadSaveFolder() {
+  const saved = await window.api?.settings.get().catch(() => null)
+  if (!saved) return
+  saveFolder.value = saved.effectiveSavePath ?? saved.savePath ?? ''
+  if (typeof saved.recordingRetentionDays === 'number' && saved.recordingRetentionDays > 0) recordingKeepDays.value = saved.recordingRetentionDays
+}
+async function chooseSaveFolder() {
+  if (isPreview.value || !window.api) return
+  saveFolderBusy.value = true
+  saveFolderError.value = ''
+  try {
+    const dir = await window.api.dialog.openDirectory()
+    if (!dir) return
+    const saved = await window.api.settings.save({ savePath: dir })
+    saveFolder.value = saved.effectiveSavePath ?? saved.savePath ?? dir
+  } catch (e) {
+    saveFolderError.value = e instanceof Error ? e.message : 'Could not use that folder. Pick another one.'
+  } finally {
+    saveFolderBusy.value = false
+  }
+}
 const obsError = ref('')
 const obsElevating = ref(false)
 const obsElevationError = ref('')
@@ -1614,6 +1689,18 @@ async function chooseAutoAnalyse(enabled: boolean) {
     console.warn('[Onboarding] Could not save the auto-analyse choice:', e)
   }
 }
+/** Step 4 choice: asked once, pre-selected from LAUNCH_ON_STARTUP_SETUP_DEFAULT; saved when setup finishes or on change. */
+const launchOnStartupChosen = ref(LAUNCH_ON_STARTUP_SETUP_DEFAULT)
+const isWindowsPlatform = typeof navigator !== 'undefined' && /^win/i.test(navigator.platform ?? '')
+async function chooseLaunchOnStartup(enabled: boolean) {
+  launchOnStartupChosen.value = enabled
+  if (isPreview.value || !window.api) return
+  try {
+    await window.api.settings.save(launchOnStartupChoicePatch(enabled))
+  } catch (e) {
+    console.warn('[Onboarding] Could not save the launch-on-startup choice:', e)
+  }
+}
 watch(coachInviteLater, (on) => setJoinCoachLater(on))
 
 
@@ -1729,6 +1816,11 @@ onMounted(async () => {
     const stage = args[0]
     if (typeof stage === 'string' && Object.hasOwn(guidedSetupLabels, stage)) guidedSetupStage.value = stage
   }))
+  if (window.api) missionEventCleanups.push(window.api.on('obs:install-progress', (...args: unknown[]) => {
+    const progress = readObsInstallProgress(args[0])
+    if (progress) obsInstallProgress.value = progress
+  }))
+  void loadSaveFolder()
   missionEventCleanups.push(window.api.on('obs:connection-changed', (...args: unknown[]) => {
     const data = args[0] as { connected?: boolean; error?: string | null } | undefined
     if (typeof data?.connected !== 'boolean') return
@@ -1797,6 +1889,7 @@ onMounted(async () => {
   try {
     const saved = await window.api.settings.get().catch(() => null)
     autoAnalyseChosen.value = saved?.autoAnalyse === true
+    launchOnStartupChosen.value = initialLaunchOnStartupChoice(saved)
   } catch { /* keep off */ }
   try {
     await refreshAuthState()
@@ -1821,6 +1914,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  if (obsInstallTimer) clearInterval(obsInstallTimer)
   if (missionPollTimer) clearInterval(missionPollTimer)
   if (missionClockTimer) clearInterval(missionClockTimer)
   for (const cleanup of missionEventCleanups.splice(0)) cleanup()
@@ -2635,6 +2729,8 @@ async function handleComplete(opts?: { destination?: 'dashboard' | 'analysis'; r
       onboardingCampaignSyncPending: true,
       firstRun: false,
       primaryGame: selectedGame.value,
+      // The pre-selected startup answer counts even if the player never touched it (asked once).
+      ...(isWindowsPlatform && !current.launchOnStartupPromptAnswered ? launchOnStartupChoicePatch(launchOnStartupChosen.value) : {}),
       // The trainer follows games it has a sensitivity scale for (not League), with that game's own sensitivity.
       ...(isTrainerGame(selectedGame.value) ? { trainerMouse: { ...current.trainerMouse, game: selectedGame.value } } : {}),
     })

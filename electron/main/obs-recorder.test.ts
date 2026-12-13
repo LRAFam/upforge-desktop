@@ -15,7 +15,7 @@ vi.mock('obs-websocket-js', () => ({ OBSWebSocket: class { call = mock.call; on 
 vi.mock('electron', () => ({ app: { getPath: () => mock.root, getAppPath: () => mock.root }, nativeImage: {} }))
 vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 vi.mock('./disk-space', () => ({ getFreeDiskSpace: vi.fn(async () => Infinity), getFreeDiskSpaceIfKnown: vi.fn(async () => Infinity), CRITICAL_FREE_DISK_BYTES: 100, STOP_RECORDING_FREE_DISK_BYTES: 50, WARN_FREE_DISK_BYTES: 200 }))
-vi.mock('./obs-setup', () => ({ UPFORGE_SCENE_NAME: 'UpForge', retargetUpForgeCapture: vi.fn(), fitUpForgeCaptureToCanvas: vi.fn(), getUpForgeSceneIdentity: vi.fn(async () => null) }))
+vi.mock('./obs-setup', () => ({ UPFORGE_SCENE_NAME: 'UpForge', isUpForgeCaptureName: (n: string) => n.startsWith('UpForge Capture'), retargetUpForgeCapture: vi.fn(), fitUpForgeCaptureToCanvas: vi.fn(), getUpForgeSceneIdentity: vi.fn(async () => null) }))
 vi.mock('./game-window-finder', () => ({ resolveObsCaptureWindow: async () => 'CS2', findObsWindowString: async () => null }))
 vi.mock('fs', async (original) => ({
   ...await original<typeof import('fs')>(),
@@ -117,7 +117,7 @@ describe('wrong OBS scene at match start', () => {
 })
 
 /** Fake OBS with per-profile output settings, like basic.ini on disk. */
-function fakePlayerObs(options: { streaming?: boolean; replayBuffer?: boolean; upforgeProfileExists?: boolean } = {}) {
+function fakePlayerObs(options: { streaming?: boolean; replayBuffer?: boolean; virtualCam?: boolean; upforgeProfileExists?: boolean } = {}) {
   type ProfileState = { video: Record<string, number>; recordDirectory: string; params: Record<string, string> }
   const playerVideo = { baseWidth: 2560, baseHeight: 1440, outputWidth: 1920, outputHeight: 1080, fpsNumerator: 60, fpsDenominator: 1 }
   const profiles: Record<string, ProfileState> = {
@@ -145,7 +145,7 @@ function fakePlayerObs(options: { streaming?: boolean; replayBuffer?: boolean; u
       case 'SetCurrentProgramScene': state.scene = String(args.sceneName); return {}
       case 'GetStreamStatus': return { outputActive: state.streaming }
       case 'GetReplayBufferStatus': return { outputActive: options.replayBuffer === true }
-      case 'GetVirtualCamStatus': return { outputActive: false }
+      case 'GetVirtualCamStatus': return { outputActive: options.virtualCam === true }
       case 'StartRecord': state.recording = true; return {}
       case 'StopRecord': state.recording = false; return { outputPath: '/upforge/match.mp4' }
       default: return { outputActive: state.recording, outputBytes: state.bytes += 100, outputPath: '/upforge/match.mp4' }
@@ -228,14 +228,112 @@ describe('player OBS profile and scene are left as found', () => {
   })
 })
 
+describe('recording sound: unchanged unless the player opts in to game sound only', () => {
+  const realPlatform = process.platform
+  afterEach(() => { Object.defineProperty(process, 'platform', { value: realPlatform }) })
+
+  function withAudioInputs() {
+    const obs = fakePlayerObs()
+    const tracks: Record<string, Record<string, boolean>> = {
+      'Desktop Audio': { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true },
+      'Mic/Aux': { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true },
+      'UpForge Capture': { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true },
+    }
+    const captureSettings: Record<string, unknown> = {}
+    const base = mock.call.getMockImplementation()!
+    let tracksWhenRecording: Record<string, Record<string, boolean>> | null = null
+    mock.call.mockImplementation(async (method: string, args: Record<string, unknown> = {}) => {
+      switch (method) {
+        case 'GetInputList': return { inputs: Object.keys(tracks).map(inputName => ({ inputName })) }
+        case 'GetInputAudioTracks': return { inputAudioTracks: { ...tracks[String(args.inputName)] } }
+        case 'SetInputAudioTracks':
+          Object.assign(tracks[String(args.inputName)]!, args.inputAudioTracks)
+          return {}
+        case 'SetInputSettings': Object.assign(captureSettings, args.inputSettings); return {}
+        case 'StartRecord': tracksWhenRecording = structuredClone(tracks); return base(method, args)
+        default: return base(method, args)
+      }
+    })
+    return { obs, tracks, captureSettings, recordingTracks: () => tracksWhenRecording }
+  }
+
+  function idle() {
+    const rec = recorder()
+    Object.assign(rec, { _matchOwnedRecording: false, _recording: false, _startedAt: null, _outputPath: null, _obsStudioVersion: '30.2.3' })
+    return rec
+  }
+
+  it('default (not opted in): sends no audio requests, so OBS sound is exactly as before', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const env = withAudioInputs()
+    await playMatch(idle(), mock.root)
+    expect(mock.call).not.toHaveBeenCalledWith('SetInputAudioTracks', expect.anything())
+    expect(mock.call).not.toHaveBeenCalledWith('SetInputSettings', expect.objectContaining({ inputSettings: expect.objectContaining({ capture_audio: expect.anything() }) }))
+    expect(mock.call).not.toHaveBeenCalledWith('SetProfileParameter', expect.objectContaining({ parameterName: 'RecTracks' }))
+    expect(env.obs.profiles.UpForge.params['SimpleOutput/RecTracks']).toBeUndefined()
+    expect(env.tracks['Mic/Aux']![6]).toBe(true)
+  })
+
+  it('opted out after opting in: puts UpForge\'s profile back on the normal mix, player sources untouched', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const env = withAudioInputs()
+    env.obs.profiles.UpForge.params['SimpleOutput/RecTracks'] = '32'
+    await playMatch(idle(), mock.root)
+    expect(env.obs.profiles.UpForge.params['SimpleOutput/RecTracks']).toBe('1')
+    expect(env.captureSettings).toEqual({ capture_audio: false })
+    expect(mock.call).not.toHaveBeenCalledWith('SetInputAudioTracks', expect.objectContaining({ inputName: 'Mic/Aux' }))
+    expect(mock.call).not.toHaveBeenCalledWith('SetInputAudioTracks', expect.objectContaining({ inputName: 'Desktop Audio' }))
+  })
+
+  it('opted in on Windows: records track 6 with only the game capture on it, then puts the player sources back', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const env = withAudioInputs()
+    const rec = idle()
+    vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(true)
+    vi.spyOn(rec as unknown as { _startLiveKillPoll(): void }, '_startLiveKillPoll').mockImplementation(() => {})
+    const started = Promise.allSettled([rec.start('valorant', {
+      quality: '720p', bitrate: 5, fps: 30, audioEnabled: true, gameSoundOnly: true, savePath: mock.root, captureMonitor: 'auto', manageObsVideo: true,
+    })])
+    await vi.advanceTimersByTimeAsync(1000)
+    expect((await started)[0]!.status).toBe('fulfilled')
+    const stopped = rec.stop()
+    await vi.advanceTimersByTimeAsync(5000)
+    await stopped
+    // During the match: mic and desktop audio off track 6, game capture alone on it.
+    expect(env.recordingTracks()!['Mic/Aux']).toMatchObject({ 1: true, 6: false })
+    expect(env.recordingTracks()!['Desktop Audio']).toMatchObject({ 1: true, 6: false })
+    expect(env.recordingTracks()!['UpForge Capture']).toEqual({ 1: false, 2: false, 3: false, 4: false, 5: false, 6: true })
+    expect(env.captureSettings).toEqual({ capture_audio: true })
+    expect(env.obs.profiles.UpForge.params['SimpleOutput/RecTracks']).toBe('32')
+    // The player's own profile is untouched and their sources are restored.
+    expect(env.obs.profiles.Streaming.params).toEqual({ 'Output/Mode': 'Advanced' })
+    expect(env.tracks['Mic/Aux']![6]).toBe(true)
+    expect(env.tracks['Desktop Audio']![6]).toBe(true)
+    expect(fs.existsSync(path.join(mock.root, 'obs-audio-restore.json'))).toBe(false)
+  })
+
+  it('a failed audio step never blocks the recording', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const env = withAudioInputs()
+    env.obs.profiles.UpForge.params['SimpleOutput/RecTracks'] = '32' // forces the undo path
+    const base = mock.call.getMockImplementation()!
+    mock.call.mockImplementation(async (method: string, args?: Record<string, unknown>) => {
+      if (method === 'GetInputList') throw new Error('OBS busy')
+      return base(method, args)
+    })
+    await playMatch(idle(), mock.root)
+    expect(mock.call).toHaveBeenCalledWith('StartRecord')
+  })
+})
+
 // A match start used to fail with "Switch OBS to the registered UpForge gameplay scene" after
 // UpForge had readied capture itself: it skipped its own scene switch whenever any OBS output
 // was live (a player's replay buffer included) and read the program scene once, right after a
 // switch that OBS applies a moment later.
 describe('match start selects the UpForge gameplay scene itself', () => {
   const matchConfig = { quality: '720p', bitrate: 5, fps: 30, audioEnabled: true, savePath: '', captureMonitor: 'auto', manageObsVideo: true } as const
-  function idleRecorder(settings: { obsPreserveActiveScene?: boolean } = {}) {
-    const rec = new OBSRecorder(() => ({ host: 'localhost', port: 4455, password: '', replayBufferSeconds: 30, obsPreserveActiveScene: settings.obsPreserveActiveScene ?? false }))
+  function idleRecorder(settings: { obsPreserveActiveScene?: boolean; obsStreamerMode?: boolean } = {}) {
+    const rec = new OBSRecorder(() => ({ host: 'localhost', port: 4455, password: '', replayBufferSeconds: 30, obsPreserveActiveScene: settings.obsPreserveActiveScene ?? false, obsStreamerMode: settings.obsStreamerMode }))
     Object.assign(rec, { _connected: true, _matchOwnedRecording: false, _recording: false, _startedAt: null, _outputPath: null })
     rec.onStatusChange = vi.fn()
     vi.spyOn(rec as unknown as { _startLiveKillPoll(): void }, '_startLiveKillPoll').mockImplementation(() => {})
@@ -283,6 +381,74 @@ describe('match start selects the UpForge gameplay scene itself', () => {
     expect(mock.call).not.toHaveBeenCalledWith('SetCurrentProgramScene', expect.anything())
     expect(mock.call).not.toHaveBeenCalledWith('StartRecord')
     expect(rec.getRecordingDiagnostics()).toMatchObject({ scene_switch_skipped: 'streaming' })
+  })
+
+  describe('streamer mode (off by default)', () => {
+    const touchesStream = ['StopStream', 'StartStream', 'ToggleStream', 'StopVirtualCam', 'StartVirtualCam', 'ToggleVirtualCam']
+    function expectLiveOutputsUntouched() {
+      for (const method of [...touchesStream, 'SetCurrentProgramScene', 'SetCurrentProfile', 'CreateProfile', 'SetVideoSettings', 'SetRecordDirectory', 'SetProfileParameter']) {
+        expect(mock.call).not.toHaveBeenCalledWith(method, expect.anything())
+        expect(mock.call).not.toHaveBeenCalledWith(method)
+      }
+    }
+
+    it('records the live stream scene with the player settings, then only stops the recording', async () => {
+      const obs = fakePlayerObs({ streaming: true })
+      const rec = idleRecorder({ obsStreamerMode: true })
+      vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(false)
+      expect(await startMatch(rec)).toEqual({ status: 'fulfilled', value: undefined })
+      expect(mock.call).toHaveBeenCalledWith('StartRecord')
+      expect(rec.isActivelyRecording()).toBe(true)
+      expect(rec.getStartupWarning()).toMatch(/live in OBS.*your own OBS settings/)
+      expect(rec.getRecordingDiagnostics()).toMatchObject({ streamer_mode: true, scene_switch_skipped: 'streaming' })
+      const stopped = rec.stop()
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await stopped).toBe('/upforge/match.mp4')
+      expect(mock.call).toHaveBeenCalledWith('StopRecord')
+      expectLiveOutputsUntouched()
+      expect(obs.state.streaming).toBe(true)
+      expect(obs.state.scene).toBe('Just Chatting')
+      expect(obs.state.profile).toBe('Streaming')
+      expect(obs.profiles.Streaming.video).toEqual(obs.playerVideo)
+    })
+
+    it('also covers the virtual camera', async () => {
+      fakePlayerObs({ virtualCam: true })
+      const rec = idleRecorder({ obsStreamerMode: true })
+      vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(false)
+      expect(await startMatch(rec)).toEqual({ status: 'fulfilled', value: undefined })
+      expect(mock.call).toHaveBeenCalledWith('StartRecord')
+      expect(rec.getRecordingDiagnostics()).toMatchObject({ streamer_mode: true })
+      expectLiveOutputsUntouched()
+    })
+
+    it('does not record a non-UpForge scene when nothing is live (keep-scene setting still refuses)', async () => {
+      fakePlayerObs()
+      const rec = idleRecorder({ obsStreamerMode: true, obsPreserveActiveScene: true })
+      vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(false)
+      const result = await startMatch(rec)
+      expect(String((result as PromiseRejectedResult).reason)).toMatch(/Keep my active OBS scene/)
+      expect(mock.call).not.toHaveBeenCalledWith('StartRecord')
+    })
+
+    it('stays off unless the player turns it on', async () => {
+      fakePlayerObs({ streaming: true })
+      const rec = idleRecorder()
+      vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(false)
+      expect((await startMatch(rec)).status).toBe('rejected')
+      expect(mock.call).not.toHaveBeenCalledWith('StartRecord')
+    })
+
+    it('keeps a streamer-mode recording after an OBS reconnect even though the scene is not UpForge', async () => {
+      fakePlayerObs({ streaming: true })
+      const rec = idleRecorder({ obsStreamerMode: true })
+      vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(false)
+      expect(await startMatch(rec)).toEqual({ status: 'fulfilled', value: undefined })
+      Object.assign(rec, { _disconnectedDuringRecording: true })
+      const reclaiming = rec.reclaimActiveRecording()
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await reclaiming).toBe(true)
+    })
   })
 
   it('names the keep-scene setting when the player turned switching off', async () => {

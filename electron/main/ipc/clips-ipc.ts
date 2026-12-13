@@ -16,12 +16,13 @@ import { clipTimingAfterTrim, replaceClipFileKeepingOriginal } from '../clip-tim
 import { clipMatchesGame, normalizeClipGame } from '../clip-game'
 import { ClipExtractor, FREE_CLIP_UPLOAD_MAX_HEIGHT } from '../clip-extractor'
 import { openPathSafe } from '../shell-open'
-import { HotkeyManager } from '../hotkey-manager'
+import { HotkeyManager, isHotkeyAction } from '../hotkey-manager'
 import { UpgradeRequiredError } from '../errors'
 import { _clipInFlight, apiPost, pollClipAnalysis } from './api-helpers'
 import type { RecordingsStore } from '../recordings-store'
 import type { SettingsManager } from '../settings-manager'
 import { buildClipUploadPayload, resolveClipTimeline } from '../clip-coaching-context'
+import { isCloudClipGone, isCloudReplaceUnavailable, replaceCloudClipVideo, type CloudReplaceResult } from '../clip-cloud-replace'
 import { buildCoachingSubmissionExtras } from '../match-coaching-context'
 import { exportMatchRecap } from '../recap-export'
 import { hasProAccess } from '../subscription'
@@ -35,6 +36,7 @@ import {
   clipThumbnailUploadSize,
   putFileToPresignedUrl,
 } from '../clip-thumbnail-upload'
+import { reusableShareLink, shareLinkFromApi } from '../clip-share-link'
 
 export function setupClipHandlers(
   ipcMain: IpcMain,
@@ -207,18 +209,39 @@ export function setupClipHandlers(
 
   ipcMain.handle('clips:get-hotkey-status', () => {
     // Opening Settings re-checks keys another app held at startup, so closing that app recovers F9.
+    // With no game running the keys are not held; this reports whether they are free to claim.
     hotkeyManager.retryFailed()
     return {
-      saveClipRegistered: hotkeyManager.isRegistered('save-clip'),
-      toggleOverlayRegistered: hotkeyManager.isRegistered('toggle-overlay'),
-      screenshotRegistered: hotkeyManager.isRegistered('take-screenshot'),
+      saveClipRegistered: hotkeyManager.isAvailable('save-clip'),
+      toggleOverlayRegistered: hotkeyManager.isAvailable('toggle-overlay'),
+      screenshotRegistered: hotkeyManager.isAvailable('take-screenshot'),
     }
   })
 
   ipcMain.handle('clips:set-hotkey', (_e, { action, accelerator }: { action: string; accelerator: string }) => {
-    const ok = hotkeyManager.update(action as 'save-clip' | 'toggle-overlay' | 'take-screenshot', accelerator)
+    if (!isHotkeyAction(action) || typeof accelerator !== 'string' || !accelerator.trim()) return { ok: false }
+    const ok = hotkeyManager.update(action, accelerator)
+    // Save the new key so it survives a restart.
+    if (ok && settingsManager) settingsManager.save({ hotkeyBindings: hotkeyManager.getBindings() })
     return { ok }
   })
+
+  /** Send the local file as the new video of the clip's existing cloud copy (same share link). */
+  async function replaceCloudVideo(clip: import('../clip-store').ClipRecord, token: string): Promise<CloudReplaceResult> {
+    let cleanup: string | null = null
+    try {
+      const upload = await resolveClipUploadPath(clip)
+      cleanup = upload.cleanup
+      const result = await replaceCloudClipVideo({ apiBase, token, apiPost, putFile: putFileToPresignedUrl }, clip, upload.path)
+      if (result.ok) clipStore.update(clip.id, { uploadStatus: 'uploaded', thumbnailUploaded: result.thumbnailUploaded })
+      else if (isCloudClipGone(result)) clipStore.update(clip.id, { apiClipId: null, shareToken: null, shareUrl: null, published: false })
+      return result
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    } finally {
+      if (cleanup && fs.existsSync(cleanup)) { try { fs.unlinkSync(cleanup) } catch { /* ignore */ } }
+    }
+  }
 
   ipcMain.handle('clips:upload', async (_e, { id }: { id: string }) => {
     const clip = clipStore.getById(id)
@@ -231,6 +254,18 @@ export function setupClipHandlers(
 
     _clipInFlight.add(id)
     clipStore.update(id, { uploadStatus: 'uploading' })
+
+    // Already in the cloud (trimmed since): replace that copy so the share link stays the same.
+    // An API without the replace route yet falls through to a fresh upload, as before.
+    if (clip.apiClipId) {
+      const replaced = await replaceCloudVideo(clip, token)
+      if (replaced.ok || !(isCloudClipGone(replaced) || isCloudReplaceUnavailable(replaced))) {
+        clipStore.update(id, { uploadStatus: replaced.ok ? 'uploaded' : 'failed' })
+        _clipInFlight.delete(id)
+        return replaced.ok ? { ok: true, apiClipId: clip.apiClipId } : { ok: false, error: replaced.error }
+      }
+      clip.apiClipId = null
+    }
 
     let uploadCleanup: string | null = null
     try {
@@ -335,13 +370,17 @@ export function setupClipHandlers(
     // Clips uploaded before previews existed: add the preview first so the link unfurls with it.
     if (!clip.thumbnailUploaded) await backfillClipThumbnail(clip, token)
 
+    // Reuse the saved link: asking again used to replace the token and break links already posted.
+    const saved = reusableShareLink(clip)
+    if (saved) return { ok: true, ...saved, reused: true }
+
     try {
-      const res = await apiPost(apiBase, `/api/clips/${clip.apiClipId}/share`, '{}', token) as Record<string, string>
-      const shareToken = res.share_token
-      const shareUrl = res.share_url
-      if (shareToken) clipStore.update(id, { shareToken })
-      if (shareUrl && activityOwner !== undefined) trackProductActivity('clip_share_link_created', clip.game, activityOwner)
-      return { ok: true, shareUrl, shareToken }
+      const res = await apiPost(apiBase, `/api/clips/${clip.apiClipId}/share`, '{}', token) as Record<string, unknown>
+      const link = shareLinkFromApi(res)
+      if (!link) return { ok: false, error: 'Share link missing from server reply' }
+      clipStore.update(id, { shareToken: link.shareToken, shareUrl: link.shareUrl, shareApiClipId: clip.apiClipId })
+      if (activityOwner !== undefined) trackProductActivity('clip_share_link_created', clip.game, activityOwner)
+      return { ok: true, ...link }
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
     }
@@ -390,7 +429,7 @@ export function setupClipHandlers(
     _clipInFlight.add(id)
     const trimmedPath = clip.path.replace(/\.mp4$/, '_trimmed.mp4')
     try {
-      await clipExtractor.trim({ sourcePath: clip.path, startSec, endSec, outputPath: trimmedPath })
+      await clipExtractor.trimClip({ sourcePath: clip.path, startSec, endSec, outputPath: trimmedPath })
       // Same folder, so rename is atomic; a failure keeps the original clip.
       replaceClipFileKeepingOriginal(clip.path, trimmedPath)
       const dur = endSec - startSec
@@ -399,7 +438,14 @@ export function setupClipHandlers(
         uploadStatus: 'local',
         ...clipTimingAfterTrim(clip, startSec, endSec),
       })
-      return { ok: true }
+      // In the cloud already: update that copy so the share link shows the trimmed clip.
+      const trimmed = clipStore.getById(id)
+      const token = trimmed?.apiClipId ? auth.getToken() : null
+      if (!trimmed || !token) return { ok: true }
+      clipStore.update(id, { uploadStatus: 'uploading' })
+      const cloud = await replaceCloudVideo(trimmed, token)
+      if (!cloud.ok) clipStore.update(id, { uploadStatus: 'local' })
+      return { ok: true, cloudUpdated: cloud.ok, ...(cloud.ok ? {} : { cloudError: cloud.error }) }
     } catch (err) {
       try { if (fs.existsSync(trimmedPath)) fs.unlinkSync(trimmedPath) } catch { /* ignore */ }
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
@@ -424,5 +470,5 @@ export function setupClipHandlers(
     )
   })
 
-  setupClipShareHandlers(ipcMain, clipStore)
+  setupClipShareHandlers(ipcMain, clipStore, { clipExtractor, watermarkOn: clipWatermarkOn })
 }

@@ -546,6 +546,8 @@ async function saveClip() {
   const result = await window.api.clips.saveBookmark()
   if (result?.ok) {
     // Toast handled via overlay:clip-bookmarked IPC from main
+  } else if (result?.reason === 'save-failed') {
+    showToastMsg('Clip not saved — try again', 'warning')
   } else {
     showToastMsg('Not in an active match', 'warning')
   }
@@ -615,7 +617,8 @@ onMounted(async () => {
   )
   removeListeners.push(
     window.api.on('overlay:clip-bookmarked', (payload: unknown) => {
-      const p = payload as { bookmarkCount?: number; elapsedSec?: number }
+      const p = payload as { bookmarkCount?: number; elapsedSec?: number; instant?: boolean }
+      if (p?.instant) { showToastMsg('Clip saved', 'success'); return }
       const count = p?.bookmarkCount ?? 1
       const elapsed = p?.elapsedSec
       const timeLabel = elapsed != null ? ` · ${elapsed < 60 ? elapsed + 's' : Math.floor(elapsed / 60) + 'm ' + (elapsed % 60) + 's'} in` : ''

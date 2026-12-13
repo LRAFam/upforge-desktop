@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { uiV3 } from '../../lib/ui-v3'
 import { computed } from 'vue'
+import { CLIP_LENGTH_CHOICES, replayBufferMemoryMb } from '../../lib/clip-length'
 import { useRouter } from 'vue-router'
 import { useSettings } from '../../composables/useSettings'
 import SettingsDeadlockDiagnostics from './SettingsDeadlockDiagnostics.vue'
@@ -52,6 +53,9 @@ const {
   toggleClipCapture,
   toggleClipWatermark,
   toggleFullMatchRecording,
+  setClipLength,
+  toggleClipsInOtherModes,
+  toggleLiveAutoClips,
   toggleMode,
   uploadPendingToCloud,
   cs2SteamNameField,
@@ -60,6 +64,14 @@ const {
   recordingAutomationToggles,
   toggleKey,
 } = useSettings()
+
+const AUDIO_HINT = "UpForge records whatever audio your OBS captures. By default that is game sound and your microphone, so voice chat can be in the recording. To change it, mute or remove sources in OBS → Settings → Audio."
+const GAME_SOUND_ONLY_HINT = "On = recordings and clips keep the game's sound only, without your mic or Discord. VALORANT's in-game voice chat is part of the game sound, so teammates there can still be heard. Needs OBS 28 or newer on Windows. Applies from your next match."
+
+function toggleGameSoundOnly(): void {
+  settings.gameSoundOnly = settings.gameSoundOnly !== true
+  debouncedSave()
+}
 
 /** The clip hotkey as this OS names it (Ctrl on Windows, ⌘ on Mac), from the saved binding. */
 const clipHotkeyLabel = computed(() => shortcutKeyParts(hotkeys['save-clip'] || 'F9', isMac.value).join(' '))
@@ -72,6 +84,13 @@ const modeHint = computed(() => {
     return 'Every Deadlock match is recorded. The queue (Ranked, Standard, Street Brawl…) is read after the match, and only Ranked counts toward Progress. Uncheck to skip all auto-recording.'
   }
   return 'Only selected modes are recorded. If none are selected, nothing is recorded.'
+})
+
+const clipLengthChoices = CLIP_LENGTH_CHOICES
+/** Memory note for the chosen length at the current preset's bitrate. */
+const clipLengthHint = computed(() => {
+  const mb = replayBufferMemoryMb(settings.obsReplayBufferSeconds, settings.recordingBitrate ?? 5)
+  return `The clip hotkey (${clipHotkeyLabel.value}) and live clips save the last ${settings.obsReplayBufferSeconds} s. Longer clips use more memory while you play (about ${mb} MB) and more disk per clip.`
 })
 
 const clipCaptureOptions = [
@@ -195,9 +214,24 @@ const statusItems = computed<StatusItem[]>(() => {
         </div>
         <p v-if="settings.recordingPreset === 'creator'" class="uf-t4">Coaching uploads are compressed automatically. Your local file stays at full quality.</p>
       </div>
-      <SettingsRow label="Audio" hint="UpForge records whatever audio your OBS captures. By default that is game sound and your microphone, so voice chat can be in the recording. To change it, mute or remove sources in OBS → Settings → Audio." />
+      <SettingsRow label="Audio" :hint="AUDIO_HINT" />
+      <SettingsRow label="Game sound only (beta)" :hint="GAME_SOUND_ONLY_HINT">
+        <SettingsToggle label="Game sound only (beta)" :on="settings.gameSoundOnly === true" @click="toggleGameSoundOnly()" />
+      </SettingsRow>
       <SettingsRow label="Record full match VODs" hint="Off = replay-buffer kill clips only. No AI match coaching without a VOD.">
         <SettingsToggle label="Record full match VODs" :on="settings.fullMatchRecording !== false" @click="toggleFullMatchRecording()" />
+      </SettingsRow>
+      <div class="uf-field">
+        <div class="uf-set-row-text"><span class="uf-t3">Clip length</span><span class="uf-t4">{{ clipLengthHint }}</span></div>
+        <div class="uf-seg" role="group" aria-label="Clip length">
+          <button v-for="len in clipLengthChoices" :key="len" type="button" :aria-pressed="settings.obsReplayBufferSeconds === len" @click="setClipLength(len)">Last {{ len }} s</button>
+        </div>
+      </div>
+      <SettingsRow label="Clips in other modes" hint="Off by default. Modes you don't record (like Deathmatch or Wingman) still keep clips: no full video, just the clip hotkey and live clips.">
+        <SettingsToggle label="Clips in other modes" :on="settings.clipsInOtherModes === true" @click="toggleClipsInOtherModes()" />
+      </SettingsRow>
+      <SettingsRow label="Save live clips automatically" hint="Off by default. When you record clips only (no full match), UpForge also saves a clip after your CS2 kills and at the end of each VALORANT round. Off = only the clip hotkey saves.">
+        <SettingsToggle label="Save live clips automatically" :on="settings.liveAutoClips === true" @click="toggleLiveAutoClips()" />
       </SettingsRow>
       <SettingsRow label="Use VALORANT match replays" hint="After a match, UpForge downloads the match replay from Riot (like the in-game Replay button) and uploads it so coaching can see every player's movement and utility. Competitive and Premier.">
         <template #below><ValorantReplaySyncStatus :enabled="settings.valorantReplayUpload !== false" /></template>
@@ -447,12 +481,36 @@ const statusItems = computed<StatusItem[]>(() => {
         <p v-if="settings.recordingPreset === 'creator'" class="text-[12px] text-gray-600">
           Coaching uploads are compressed automatically. Your local file stays at full quality.
         </p>
-        <SettingsRow label="Audio" hint="UpForge records whatever audio your OBS captures. By default that is game sound and your microphone, so voice chat can be in the recording. To change it, mute or remove sources in OBS → Settings → Audio." />
+        <SettingsRow label="Audio" :hint="AUDIO_HINT" />
+        <SettingsRow label="Game sound only (beta)" :hint="GAME_SOUND_ONLY_HINT">
+          <SettingsToggle label="Game sound only (beta)" :on="settings.gameSoundOnly === true" @click="toggleGameSoundOnly()" />
+        </SettingsRow>
         <SettingsRow
           label="Record full match VODs"
           hint="Off = replay-buffer kill clips only. No AI match coaching without a VOD."
         >
           <SettingsToggle label="Record full match VODs" :on="settings.fullMatchRecording !== false" @click="toggleFullMatchRecording()" />
+        </SettingsRow>
+        <div>
+          <p class="text-xs font-semibold text-gray-100">Clip length</p>
+          <p class="mt-0.5 text-[12px] text-gray-500">{{ clipLengthHint }}</p>
+          <div class="mt-2 flex gap-2" role="group" aria-label="Clip length">
+            <button
+              v-for="len in clipLengthChoices"
+              :key="len"
+              type="button"
+              class="rounded-xl border px-3 py-2 text-xs"
+              :class="settings.obsReplayBufferSeconds === len ? 'border-white/30 text-white' : 'border-white/[0.08] text-gray-400'"
+              :aria-pressed="settings.obsReplayBufferSeconds === len"
+              @click="setClipLength(len)"
+            >Last {{ len }} s</button>
+          </div>
+        </div>
+        <SettingsRow label="Clips in other modes" hint="Off by default. Modes you don't record (like Deathmatch or Wingman) still keep clips: no full video, just the clip hotkey and live clips.">
+          <SettingsToggle label="Clips in other modes" :on="settings.clipsInOtherModes === true" @click="toggleClipsInOtherModes()" />
+        </SettingsRow>
+        <SettingsRow label="Save live clips automatically" hint="Off by default. When you record clips only (no full match), UpForge also saves a clip after your CS2 kills and at the end of each VALORANT round. Off = only the clip hotkey saves.">
+          <SettingsToggle label="Save live clips automatically" :on="settings.liveAutoClips === true" @click="toggleLiveAutoClips()" />
         </SettingsRow>
       </div>
     </SettingsSection>

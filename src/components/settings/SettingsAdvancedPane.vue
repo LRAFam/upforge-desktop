@@ -193,6 +193,18 @@ function previewOnboarding(): void {
       >
         <SettingsToggle label="Keep my active OBS scene when a match starts" :on="!!settings.obsPreserveActiveScene" @click="settings.obsPreserveActiveScene = !settings.obsPreserveActiveScene; debouncedSave()" />
       </SettingsRow>
+      <SettingsRow
+        label="Streamer mode: record while I'm live"
+        hint="Off by default. When OBS is streaming or the virtual camera is on, UpForge records what your stream shows (overlay and camera included) with your own OBS settings and folder. It never starts, stops or changes your stream."
+      >
+        <SettingsToggle label="Streamer mode: record while I'm live" :on="!!settings.obsStreamerMode" @click="settings.obsStreamerMode = !settings.obsStreamerMode; debouncedSave()" />
+      </SettingsRow>
+      <SettingsRow
+        label="Fix a black recording automatically"
+        hint="Off by default. If your recording looks black or frozen during a match, UpForge always tells you. With this on, it also switches OBS to Windows Graphics Capture for that game."
+      >
+        <SettingsToggle label="Fix a black recording automatically" :on="!!settings.obsAutoCaptureFix" @click="settings.obsAutoCaptureFix = !settings.obsAutoCaptureFix; debouncedSave()" />
+      </SettingsRow>
       <p class="uf-t4">UpForge starts/stops OBS and applies the recording preset on connect and before each match.</p>
       <p v-if="obsDisconnectedHint" class="uf-note is-bad">{{ obsDisconnectedHint }}</p>
     </SettingsSection>
@@ -343,6 +355,38 @@ function previewOnboarding(): void {
           <span class="text-sm text-white">Keep my active OBS scene when a match starts</span>
           <span class="mt-0.5 block text-[12px] leading-relaxed text-gray-500">
             Off by default so UpForge selects its gameplay scene automatically. Turn on to keep your current OBS scene; select the registered UpForge gameplay scene yourself before recording a match.
+          </span>
+        </span>
+      </label>
+
+      <label class="flex cursor-pointer items-start gap-3">
+        <input
+          v-model="settings.obsStreamerMode"
+          type="checkbox"
+          class="mt-0.5 rounded border-white/20 bg-white/5"
+          :style="{ accentColor: 'var(--game-accent, #ef4444)' }"
+          @change="debouncedSave()"
+        />
+        <span>
+          <span class="text-sm text-white">Streamer mode: record while I'm live</span>
+          <span class="mt-0.5 block text-[12px] leading-relaxed text-gray-500">
+            Off by default. When OBS is streaming or the virtual camera is on, UpForge records what your stream shows (overlay and camera included) with your own OBS settings and folder. It never starts, stops or changes your stream.
+          </span>
+        </span>
+      </label>
+
+      <label class="flex cursor-pointer items-start gap-3">
+        <input
+          v-model="settings.obsAutoCaptureFix"
+          type="checkbox"
+          class="mt-0.5 rounded border-white/20 bg-white/5"
+          :style="{ accentColor: 'var(--game-accent, #ef4444)' }"
+          @change="debouncedSave()"
+        />
+        <span>
+          <span class="text-sm text-white">Fix a black recording automatically</span>
+          <span class="mt-0.5 block text-[12px] leading-relaxed text-gray-500">
+            Off by default. If your recording looks black or frozen during a match, UpForge always tells you. With this on, it also switches OBS to Windows Graphics Capture for that game.
           </span>
         </span>
       </label>

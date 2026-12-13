@@ -46,12 +46,19 @@ function bareClip(overrides: Partial<ClipRecord> = {}): ClipRecord {
 }
 
 describe('shiftClipTimingByDelta', () => {
-  it('shifts VOD anchors but keeps in-clip offsets', () => {
+  it('keeps where the file was cut and moves the moment inside the file', () => {
     const patch = shiftClipTimingByDelta(bareClip(), -2_000)
     expect(patch.momentOffsetMs).toBe(48_000)
-    expect(patch.clipStartMs).toBe(40_000)
+    expect(patch.clipStartMs).toBeUndefined()
     expect(patch.clipEvents?.[0]?.vod_offset_ms).toBe(48_000)
-    expect(patch.clipEvents?.[0]?.clip_offset_ms).toBe(8_000)
+    expect(patch.clipEvents?.[0]?.clip_offset_ms).toBe(6_000)
+    // Invariant: file start + in-file offset is still the VOD offset.
+    expect(42_000 + patch.clipEvents![0].clip_offset_ms).toBe(patch.clipEvents![0].vod_offset_ms)
+  })
+
+  it('drops events nudged outside the clip file', () => {
+    expect(shiftClipTimingByDelta(bareClip(), 6_000).clipEvents).toEqual([])
+    expect(shiftClipTimingByDelta(bareClip(), -9_000).clipEvents).toEqual([])
   })
 })
 

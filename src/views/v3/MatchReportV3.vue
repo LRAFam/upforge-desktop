@@ -21,7 +21,7 @@ import { formatMapLabel, getAgentImage, getMapImage } from '../../lib/valorant'
 import { singleFlight } from '../../lib/single-flight'
 import { matchReportView, reportPracticeMetric, valorantNotesPending, type MatchReportState } from '../../lib/match-report'
 import {
-  applyGameNotes, applyMatchChecks, cs2NotesFacts, type GameNotesResult,
+  activeGameFocus, applyGameNotes, applyMatchChecks, cs2NotesFacts, withFocusStep, type GameNotesResult,
   cs2ReportView, deadlockReportView, lolReportView,
   type Cs2ReportTimeline, type DeadlockReportResponse, type LolReportResponse, type ReportGame,
 } from '../../lib/match-report-games'
@@ -48,7 +48,7 @@ import { openAnalysisVodReview } from '../../lib/open-vod-review'
 import { openUpgrade } from '../../lib/upgrade'
 import { fetchPlanCatalogue, type PlanCatalogue } from '../../lib/plan-offer'
 import { claimNotesCapOfferSlot, fetchPlusDailyNotes, notesCapOffer } from '../../lib/notes-cap-offer'
-import { matchCheckLine } from '../../lib/focuses'
+import { matchCheckLine, type FocusItem } from '../../lib/focuses'
 
 const route = useRoute()
 const router = useRouter()
@@ -139,6 +139,8 @@ async function loadNotes(g: 'lol' | 'deadlock' | 'cs2', id: string, facts: unkno
     }
     const pending = res.notes_status === 'pending' && !res.notes
     notesStillPending = pending
+    // CS2 counts the match (and starts a first focus from it) on this call: read the focus again.
+    if (g === 'cs2' && !cs2FocusReread) { cs2FocusReread = true; void loadGameFocus(g, id) }
     // This match's focus rows don't wait for the notes (CS2 counts the match on this call).
     if (pending) {
       state.value = { kind: 'ready', view: applyMatchChecks(state.value.view, res) }
@@ -201,6 +203,29 @@ const reportChecking = reportPoller.active
 function retry(): void { void load() }
 onMounted(() => { void load() })
 watch([matchId, game], () => { void load() })
+
+/**
+ * League / CS2 / Deadlock: the player's active focus and its number for the "Next game" list, as the
+ * Valorant report lists its focus. The first ranked match in a game starts the first focus.
+ */
+const gameFocus = ref<FocusItem | null>(null)
+let cs2FocusReread = false
+let focusRead = 0
+async function loadGameFocus(g: ReportGame, id: string): Promise<void> {
+  const read = ++focusRead
+  if (g === 'valorant') { gameFocus.value = null; return }
+  const res = await window.api?.app?.listFocuses?.(g).catch(() => null)
+  // Only the newest read counts (the re-read after a CS2 match counts must not lose to the first one).
+  if (read !== focusRead || id !== matchId.value || g !== game.value) return
+  gameFocus.value = activeGameFocus(res)
+}
+function resetGameFocus(): void {
+  gameFocus.value = null
+  cs2FocusReread = false
+  void loadGameFocus(game.value, matchId.value)
+}
+onMounted(resetGameFocus)
+watch([matchId, game], resetGameFocus)
 
 /**
  * Valorant: when the match's recording is on this PC, its timeline (round summaries, every kill,
@@ -320,6 +345,11 @@ const notFoundText = computed(() => {
 })
 
 const view = computed(() => (state.value?.kind === 'ready' ? state.value.view : null))
+const nextSteps = computed(() => {
+  const v = view.value
+  if (!v) return []
+  return game.value === 'valorant' ? v.nextSteps : withFocusStep(v.nextSteps, gameFocus.value)
+})
 useRecoveryReportVisit(computed(() => view.value && game.value === 'valorant' && recordingChecked.value ? { result: 'match_report', result_id: matchId.value } : null))
 useAppointmentReportVisit(computed(() => view.value && game.value === 'valorant' && recordingChecked.value ? { result: 'match_report', result_id: matchId.value } : null))
 // One "opened" per match per app session, sent once the page knows what it offers for the recording.
@@ -552,10 +582,10 @@ function back(): void { if (window.history.length > 1) router.back(); else route
               <span class="uf-label">What went well</span>
               <p class="uf-t3">{{ view.positive }}</p>
             </div>
-            <div v-if="view.nextSteps.length" class="mr3-next">
+            <div v-if="nextSteps.length" class="mr3-next">
               <span class="uf-label">Next game</span>
               <ol>
-                <li v-for="(step, i) in view.nextSteps" :key="i" class="uf-t3">{{ step.text }}</li>
+                <li v-for="(step, i) in nextSteps" :key="i" class="uf-t3">{{ step.text }}</li>
               </ol>
               <p v-if="view.drill" class="uf-t3 mr3-drill">
                 <span class="uf-t4">Drill</span> {{ view.drill.text }}<span v-if="view.drill.why" class="uf-t4"> · {{ view.drill.why }}</span>
