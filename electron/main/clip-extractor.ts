@@ -236,6 +236,9 @@ export class ClipExtractor {
         '-ss', String(opts.startSec),
         '-i', opts.sourcePath,
         '-t', String(dur),
+        // First audio track only (game sound with the UpForge OBS profile), never a mic track.
+        '-map', '0:v:0',
+        '-map', '0:a:0?',
         '-c:v', 'copy',
         '-c:a', 'copy',
         '-avoid_negative_ts', '1',

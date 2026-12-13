@@ -38,6 +38,7 @@ export function buildRecorderConfig(
     fps: preset.fps,
     manageObsVideo: preset.manageObsVideo,
     audioEnabled: settings.audioEnabled,
+    recordVoiceAudio: settings.recordVoiceAudio === true,
     savePath: resolveRecordingSavePath(settings.savePath, userId),
     captureMonitor: settings.captureMonitor,
     clipsOnly: settings.fullMatchRecording === false,
