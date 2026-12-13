@@ -5,18 +5,19 @@
  * - the OBS replay buffer length (clips-only sessions save the last N seconds), and
  * - the hotkey clip cut from a full-match recording (N - 5 s before the press, 5 s after).
  *
- * Cap: 90 s. OBS keeps the replay buffer in memory, so memory grows with length × bitrate
- * (90 s at 10 Mbps ≈ 110 MB; at 5 Mbps ≈ 55 MB). OBS's own default memory cap is 512 MB, so
- * 90 s stays well inside it at every UpForge preset. Each saved clip file is the same size.
+ * Quick choices go to 90 s; the cap is 120 s, the same as the Advanced slider before, so no
+ * saved value changes. OBS keeps the replay buffer in memory, so memory grows with length ×
+ * bitrate (120 s at 10 Mbps ≈ 150 MB; 90 s ≈ 113 MB). OBS's own default memory cap is 512 MB,
+ * so this stays well inside it at every UpForge preset. Each saved clip file is the same size.
  */
 export const CLIP_LENGTH_CHOICES = [30, 60, 90] as const
 export const DEFAULT_CLIP_LENGTH_SECONDS = 30
 export const MIN_CLIP_LENGTH_SECONDS = 10
-export const MAX_CLIP_LENGTH_SECONDS = 90
+export const MAX_CLIP_LENGTH_SECONDS = 120
 /** Hotkey clips cut from a full recording keep this much after the press. */
 export const CLIP_AFTER_PRESS_SECONDS = 5
 
-/** Any saved or typed value → a whole number of seconds inside [10, 90]; junk → 30. */
+/** Any saved or typed value → a whole number of seconds inside [10, 120]; junk → 30. */
 export function normalizeClipLengthSeconds(value: unknown): number {
   const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : Number.NaN
   if (!Number.isFinite(n)) return DEFAULT_CLIP_LENGTH_SECONDS

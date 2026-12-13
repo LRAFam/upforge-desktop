@@ -9,10 +9,12 @@ import {
 } from './clip-length'
 
 describe('clip length', () => {
-  it('offers last 30 / 60 / 90 s and caps at 90', () => {
+  it('offers last 30 / 60 / 90 s and keeps the old 10–120 s slider range (no saved value changes)', () => {
     expect([...CLIP_LENGTH_CHOICES]).toEqual([30, 60, 90])
-    expect(MAX_CLIP_LENGTH_SECONDS).toBe(90)
-    expect(normalizeClipLengthSeconds(120)).toBe(90)
+    expect(MAX_CLIP_LENGTH_SECONDS).toBe(120)
+    expect(normalizeClipLengthSeconds(120)).toBe(120)
+    expect(normalizeClipLengthSeconds(115)).toBe(115)
+    expect(normalizeClipLengthSeconds(300)).toBe(120)
     expect(normalizeClipLengthSeconds(3)).toBe(10)
     expect(normalizeClipLengthSeconds(60)).toBe(60)
     expect(normalizeClipLengthSeconds('45')).toBe(45)

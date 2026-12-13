@@ -89,7 +89,7 @@ const clipLengthChoices = CLIP_LENGTH_CHOICES
 /** Memory note for the chosen length at the current preset's bitrate. */
 const clipLengthHint = computed(() => {
   const mb = replayBufferMemoryMb(settings.obsReplayBufferSeconds, settings.recordingBitrate ?? 5)
-  return `The clip hotkey (${clipHotkeyLabel.value}) and live clips save the last ${settings.obsReplayBufferSeconds} s. Longer clips use more memory while you play (about ${mb} MB) and more disk per clip. Up to 90 s.`
+  return `The clip hotkey (${clipHotkeyLabel.value}) and live clips save the last ${settings.obsReplayBufferSeconds} s. Longer clips use more memory while you play (about ${mb} MB) and more disk per clip.`
 })
 
 const clipCaptureOptions = [
