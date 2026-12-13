@@ -2739,8 +2739,8 @@ async function requestPostGameDebrief(opts: {
   })
 }
 
-function createMainWindow(startAuthenticated: boolean = false): BrowserWindow {
-  return _createMainWindow(startAuthenticated, () => isQuitting)
+function createMainWindow(startAuthenticated: boolean = false, opts?: { startHidden?: boolean }): BrowserWindow {
+  return _createMainWindow(startAuthenticated, () => isQuitting, opts)
 }
 
 function createPostGameWindow(): BrowserWindow {
@@ -2917,8 +2917,8 @@ function createMainLagReporter(): (event: DiagnosticEvent) => boolean {
   })
 }
 
-function createSplashWindow(): BrowserWindow {
-  return _createSplashWindow()
+function createSplashWindow(opts?: { show?: boolean }): BrowserWindow {
+  return _createSplashWindow(opts)
 }
 
 function showDevelopmentPostGamePreview(): void {

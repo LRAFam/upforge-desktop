@@ -4,11 +4,18 @@ import type { FocusUpdate } from '../../../lib/focus'
 
 export type HomePrimaryAction = 'setup_recording' | 'open_last_match' | 'check_matches'
 
-/** The ONE red action on Home, chosen by what moves the player forward right now. */
+/**
+ * The ONE red action on Home, chosen by what moves the player forward right now.
+ * Valorant's free report reads recent matches from the Riot client, so it never waits on recording setup.
+ */
 export function pickPrimaryAction(s: { hasMatch: boolean; obsConnected: boolean; isValorant: boolean }): HomePrimaryAction {
   if (s.hasMatch) return 'open_last_match'
-  if (!s.obsConnected) return 'setup_recording'
   return s.isValorant ? 'check_matches' : 'setup_recording'
+}
+
+/** Recording setup as a second, quieter button: Valorant with no match yet and OBS not connected. */
+export function showRecordingSetupSecondary(s: { hasMatch: boolean; obsConnected: boolean; isValorant: boolean }): boolean {
+  return s.isValorant && !s.hasMatch && !s.obsConnected
 }
 
 export const PRIMARY_LABEL: Record<HomePrimaryAction, string> = {

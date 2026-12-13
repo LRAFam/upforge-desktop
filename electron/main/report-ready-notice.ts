@@ -29,6 +29,7 @@ export interface ReportReadyNotice {
 }
 
 const AFTER_MATCH = new Set(['match_end', 'match_end_retry'])
+const FIRST_SYNC = new Set(['startup', 'client_open'])
 const MATCH_ID = /^[A-Za-z0-9_-]{1,64}$/
 const MAX_BODY = 140
 
@@ -62,7 +63,8 @@ export function safeHeadline(text: unknown, latest: FocusUpdate | null | undefin
 export function reportReadyNotice(input: ReportReadyInput): ReportReadyNotice | null {
   // The first report usually comes from the startup sync, often while the app sits in the tray
   // behind the game: announce that one too, unless the player is already looking at the app.
-  const firstOnStartup = input.reason === 'startup' && input.firstReport === true && input.appInFront === false
+  // Valorant opening after the app counts as startup: that sync usually makes the first report.
+  const firstOnStartup = FIRST_SYNC.has(input.reason) && input.firstReport === true && input.appInFront === false
   if ((!AFTER_MATCH.has(input.reason) && !firstOnStartup) || input.postGameShowing) return null
   const matchId = input.latest?.match_id
   if (typeof matchId !== 'string' || !MATCH_ID.test(matchId) || input.announced.has(matchId)) return null

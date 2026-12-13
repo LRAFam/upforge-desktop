@@ -360,6 +360,17 @@
                   <span>I'll choose which matches to analyse (recordings stay on this PC)</span>
                 </label>
               </fieldset>
+              <fieldset v-if="isWindowsPlatform" class="ob3-group ob3-choice">
+                <legend class="uf-label">When your PC starts</legend>
+                <label class="ob3-coach uf-t4">
+                  <input type="radio" name="launch-on-startup" :checked="launchOnStartupChosen" :disabled="isPreview" @change="chooseLaunchOnStartup(true)">
+                  <span><span class="uf-t3">{{ LAUNCH_ON_STARTUP_CHOICE_LABEL }}</span> — {{ LAUNCH_ON_STARTUP_CHOICE_HINT }}</span>
+                </label>
+                <label class="ob3-coach uf-t4">
+                  <input type="radio" name="launch-on-startup" :checked="!launchOnStartupChosen" :disabled="isPreview" @change="chooseLaunchOnStartup(false)">
+                  <span>I'll open UpForge myself</span>
+                </label>
+              </fieldset>
               <p v-if="isPreview" class="uf-t4">This preview does not change OBS.</p>
               <p v-if="bonusEligible" class="uf-t4">Your first Pro match review is included. Try it when you're ready to play; it isn't required to finish setup.</p>
               <p v-if="!recordingSetupReady" class="uf-t4">Recording is not verified yet. You can check it again in Settings → Recording.</p>
@@ -1265,6 +1276,7 @@ import { readJoinCoachLater, setJoinCoachLater } from '../components/v3/roster-f
 import { previewReturnRoute, resolveOnboardingCompletionRoute } from '../lib/onboarding-gate'
 import { syncPendingOnboardingCampaign } from '../lib/desktop-onboarding-campaign'
 import { AUTO_ANALYSE_CHOICE_HINT, AUTO_ANALYSE_CHOICE_LABEL, autoAnalyseChoicePatch } from '../lib/auto-analyse-choice'
+import { LAUNCH_ON_STARTUP_CHOICE_HINT, LAUNCH_ON_STARTUP_CHOICE_LABEL, LAUNCH_ON_STARTUP_SETUP_DEFAULT, initialLaunchOnStartupChoice, launchOnStartupChoicePatch } from '../lib/launch-on-startup-choice'
 import { resolveOnboardingStep } from '../lib/onboarding-flow'
 import { VALORANT_FOCUS_DESKTOP_ONLY } from '../lib/focus'
 import { useRoute, useRouter } from 'vue-router'
@@ -1614,6 +1626,18 @@ async function chooseAutoAnalyse(enabled: boolean) {
     console.warn('[Onboarding] Could not save the auto-analyse choice:', e)
   }
 }
+/** Step 4 choice: asked once, pre-selected from LAUNCH_ON_STARTUP_SETUP_DEFAULT; saved when setup finishes or on change. */
+const launchOnStartupChosen = ref(LAUNCH_ON_STARTUP_SETUP_DEFAULT)
+const isWindowsPlatform = typeof navigator !== 'undefined' && /^win/i.test(navigator.platform ?? '')
+async function chooseLaunchOnStartup(enabled: boolean) {
+  launchOnStartupChosen.value = enabled
+  if (isPreview.value || !window.api) return
+  try {
+    await window.api.settings.save(launchOnStartupChoicePatch(enabled))
+  } catch (e) {
+    console.warn('[Onboarding] Could not save the launch-on-startup choice:', e)
+  }
+}
 watch(coachInviteLater, (on) => setJoinCoachLater(on))
 
 
@@ -1797,6 +1821,7 @@ onMounted(async () => {
   try {
     const saved = await window.api.settings.get().catch(() => null)
     autoAnalyseChosen.value = saved?.autoAnalyse === true
+    launchOnStartupChosen.value = initialLaunchOnStartupChoice(saved)
   } catch { /* keep off */ }
   try {
     await refreshAuthState()
@@ -2635,6 +2660,8 @@ async function handleComplete(opts?: { destination?: 'dashboard' | 'analysis'; r
       onboardingCampaignSyncPending: true,
       firstRun: false,
       primaryGame: selectedGame.value,
+      // The pre-selected startup answer counts even if the player never touched it (asked once).
+      ...(isWindowsPlatform && !current.launchOnStartupPromptAnswered ? launchOnStartupChoicePatch(launchOnStartupChosen.value) : {}),
       // The trainer follows games it has a sensitivity scale for (not League), with that game's own sensitivity.
       ...(isTrainerGame(selectedGame.value) ? { trainerMouse: { ...current.trainerMouse, game: selectedGame.value } } : {}),
     })
