@@ -365,6 +365,7 @@ const api = {
     getThumbnail: (id: string) => ipcRenderer.invoke('clips:get-thumbnail', { id }),
     saveCover: (id: string) => ipcRenderer.invoke('clips:save-cover', { id }),
     saveFile: (id: string) => ipcRenderer.invoke('clips:save-file', { id }),
+    exportVertical: (id: string, mode: 'blur' | 'crop') => ipcRenderer.invoke('clips:export-vertical', { id, mode }),
     startDrag: (id: string) => ipcRenderer.send('clips:start-drag', { id }),
     openShareIntent: (target: 'x' | 'reddit', url: string, text: string) => ipcRenderer.invoke('clips:open-share-intent', { target, url, text }),
     delete: (id: string) => ipcRenderer.invoke('clips:delete', { id }),

@@ -90,6 +90,28 @@ export interface TrimOptions {
   outputPath: string
 }
 
+/**
+ * ffmpeg args for a frame-accurate clip trim: input seek + re-encode (ffmpeg decodes from the
+ * keyframe before `startSec` and drops frames until `startSec`, so the file starts exactly there).
+ */
+export function buildAccurateClipTrimArgs(opts: TrimOptions): string[] {
+  const dur = opts.endSec - opts.startSec
+  if (!(dur > 0) || opts.startSec < 0) throw new Error('Trim end must be after start')
+  return [
+    '-y',
+    '-ss', String(opts.startSec),
+    '-i', opts.sourcePath,
+    '-t', String(dur),
+    '-map', '0:v:0',
+    '-map', '0:a:0?',
+    '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-threads', '2', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '128k',
+    '-avoid_negative_ts', 'make_zero',
+    '-movflags', '+faststart',
+    opts.outputPath,
+  ]
+}
+
 export class ClipExtractor {
   private encoder: string | null = null
   private frameHeights = new Map<string, number>()
@@ -242,6 +264,23 @@ export class ClipExtractor {
         '-movflags', '+faststart',
         opts.outputPath,
       ])
+    } catch (err) {
+      try { if (fs.existsSync(opts.outputPath)) fs.unlinkSync(opts.outputPath) } catch { /* ignore */ }
+      throw err
+    }
+  }
+
+  /**
+   * Trim a saved clip exactly at `startSec` (re-encode). A stream copy would start at the
+   * keyframe before `startSec` (up to ~2 s early), which shifts every in-clip timestamp.
+   * Clips are short, so the re-encode is quick; a burned-in logo is kept.
+   */
+  async trimClip(opts: TrimOptions): Promise<void> {
+    mkdirSync(dirname(opts.outputPath), { recursive: true })
+    const args = buildAccurateClipTrimArgs(opts)
+    const dur = opts.endSec - opts.startSec
+    try {
+      await this._run(args, Math.min(600_000, Math.max(120_000, Math.ceil(dur * 5) * 1000)))
     } catch (err) {
       try { if (fs.existsSync(opts.outputPath)) fs.unlinkSync(opts.outputPath) } catch { /* ignore */ }
       throw err

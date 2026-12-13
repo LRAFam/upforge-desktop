@@ -1163,6 +1163,8 @@
             <button type="button" class="uf-link" @click="revealInExplorer(playingClip)">Show in folder</button>
             <button v-if="playingClip.coverPath" type="button" class="uf-link" title="Vertical 1080x1920 image for TikTok, Reels and Shorts" data-test="clip-save-cover" @click="saveCover(playingClip)">Save cover</button>
             <button type="button" class="uf-link" title="Save a copy of the video file" data-test="clip-save-file" @click="saveClipFile(playingClip)">Save file</button>
+            <button type="button" class="uf-link" title="1080x1920 video for TikTok, Shorts and Reels: the whole play over a blurred background. Copies a caption too." data-test="clip-export-vertical" :disabled="!!verticalExportId" @click="exportVertical(playingClip, 'blur')">{{ verticalExportId === playingClip.id ? 'Making vertical…' : 'Save vertical' }}</button>
+            <button type="button" class="uf-link" title="1080x1920 video zoomed into the centre of the screen (the sides are cut off)" data-test="clip-export-vertical-zoom" :disabled="!!verticalExportId" @click="exportVertical(playingClip, 'crop')">Vertical, zoomed</button>
             <span class="uf-link uf-cl-drag" draggable="true" title="Drag the video into Discord, a browser upload or a folder" data-test="clip-drag-out" @dragstart.prevent="startClipDrag(playingClip.id)">Drag out</span>
             <button type="button" class="uf-link" @click="videoEl?.requestFullscreen()">Fullscreen</button>
           </div>
@@ -1340,7 +1342,7 @@ import { smartClipTitle } from '../lib/ideas/smart-clip-title'
 import { clipsBulkDeleteMessage } from '../lib/delete-copy'
 import { clipMomentLabel } from '../lib/clip-priority'
 import { BEST_PLAY_LABEL, bestPlayIds } from '../lib/clip-best-play'
-import { CLIP_SHARE_TARGETS, clipShareText, type ClipShareTarget } from '../lib/clip-share-intents'
+import { CLIP_SHARE_TARGETS, clipShareText, clipVerticalCaption, type ClipShareTarget } from '../lib/clip-share-intents'
 import UfIcon from '../components/v3/UfIcon.vue'
 import {
   buildClipMatchGroups,
@@ -1918,7 +1920,9 @@ async function confirmTrim() {
       // Refresh thumbnail for trimmed clip
       delete thumbnails.value[clipId]
       await loadThumbnail(clipId)
-      showToastMsg('Clip trimmed successfully', 'success')
+      if (result.cloudUpdated) showToastMsg('Clip trimmed. Your share link shows the new version.', 'success')
+      else if (result.cloudError) showToastMsg(`Clip trimmed on this PC. Share link not updated yet: ${result.cloudError}`, 'error')
+      else showToastMsg('Clip trimmed successfully', 'success')
     }
   } catch (e) {
     trimModal.value.error = e instanceof Error ? e.message : 'Trim failed'
@@ -2155,6 +2159,30 @@ async function openShareIntent(clip: ClipRecord, target: ClipShareTarget): Promi
 /** Native drag of the file itself, so it drops into Discord, a browser upload or a folder. */
 function startClipDrag(id: string): void {
   if (!id.startsWith('cloud:')) window.api.clips.startDrag(id)
+}
+
+/** Clip id while a vertical copy is encoding on this PC. */
+const verticalExportId = ref<string | null>(null)
+
+async function exportVertical(clip: ClipRecord, mode: 'blur' | 'crop'): Promise<void> {
+  if (verticalExportId.value || clip.id.startsWith('cloud:')) return
+  verticalExportId.value = clip.id
+  try {
+    const result = await window.api.clips.exportVertical(clip.id, mode)
+    if (result.canceled) return
+    if (!result.ok) {
+      showToastMsg(result.error || 'Vertical video could not be made', 'error')
+      return
+    }
+    let copied = false
+    try {
+      await navigator.clipboard.writeText(clipVerticalCaption(clip, shareLinkFor(clip)))
+      copied = true
+    } catch { /* caption is a bonus */ }
+    showToastMsg(copied ? 'Vertical video saved. Caption copied.' : 'Vertical video saved', 'success')
+  } finally {
+    verticalExportId.value = null
+  }
 }
 
 async function saveClipFile(clip: ClipRecord): Promise<void> {
