@@ -148,7 +148,8 @@ export interface LolLocalMatchPayload {
   teams: LolLocalTeam[]
   events: LolLocalEvent[]
   local_snapshots: LolLocalSnapshot[]
-  sources: { eog: boolean; live_events: boolean; live_snapshots: boolean }
+  /** `history`: a past game read from the League client's own match history (starting report import). */
+  sources: { eog: boolean; live_events: boolean; live_snapshots: boolean; history?: boolean }
   recording_id: string | null
 }
 
@@ -701,4 +702,14 @@ export function buildLolLocalMatchPayload(input: BuildLolLocalMatchInput): LolLo
 /** Desktop only sends local League reports when the API turns the feature on for this account. */
 export function lolLocalReportsEnabled(user: { features?: { lol_local_reports?: unknown } | null } | null | undefined): boolean {
   return user?.features?.lol_local_reports === true
+}
+
+/**
+ * Desktop reads the player's recent ranked games from the League client's match history (for the
+ * League starting report) only when the API turns both switches on for this account. Off by default.
+ */
+export function lolLocalHistoryEnabled(
+  user: { features?: { lol_local_reports?: unknown; lol_local_history?: unknown } | null } | null | undefined,
+): boolean {
+  return lolLocalReportsEnabled(user) && user?.features?.lol_local_history === true
 }

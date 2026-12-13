@@ -332,7 +332,8 @@ import { extractAndUploadDuelClips, countMomentsWithClipKeys, selectRecordedDuel
 import { requestPregameBrief as _requestPregameBrief, requestPostGameDebrief as _requestPostGameDebrief } from './post-game-api'
 import { enrichTimelineForCoaching } from './match-coaching-enrich'
 import { enrichLolTimelineForCoaching } from './lol-match-v5-enrich'
-import { LolLocalMatchCollector, lolLocalReportsEnabled, type LolLocalMatchCapture } from './lol-local-match'
+import { LolLocalMatchCollector, lolLocalHistoryEnabled, lolLocalReportsEnabled, type LolLocalMatchCapture } from './lol-local-match'
+import { LolHistoryMarker, readLolRecentRankedGames, runLolHistoryImport } from './lol-local-history'
 import { LolLocalMatchQueue, LOL_LOCAL_MATCH_ENDPOINT, readLolEndOfGame, submitLolLocalMatch } from './lol-local-match-service'
 import {
   formatNetworkProbeSummary,
@@ -2327,10 +2328,12 @@ function refreshCoachNotificationPoller(): void {
     })
     startStuckAnalysisReconciler()
     startRankUpReminder()
+    startLolHistoryImport()
   } else {
     stopCoachNotificationPoller()
     stopStuckAnalysisReconciler()
     stopRankUpReminder()
+    stopLolHistoryImport()
   }
 }
 
@@ -2350,6 +2353,74 @@ function stopRankUpReminder(): void {
   if (rankUpTimer) clearInterval(rankUpTimer)
   rankUpFirstTimer = null
   rankUpTimer = null
+}
+
+// League starting report from the client's own match history (API switch, off by default):
+// first try 90 s after sign-in, then every 5 min until it has run once for this account.
+const LOL_HISTORY_FIRST_MS = 90 * 1000
+const LOL_HISTORY_EVERY_MS = 5 * 60 * 1000
+let lolHistoryFirstTimer: ReturnType<typeof setTimeout> | null = null
+let lolHistoryTimer: ReturnType<typeof setInterval> | null = null
+let lolHistoryRunning = false
+let lolHistoryMarker: LolHistoryMarker | null = null
+function startLolHistoryImport(): void {
+  stopLolHistoryImport()
+  const check = matchPollPause.guard('lol-history-import', () => { void importLolHistory() })
+  lolHistoryFirstTimer = setTimeout(check, LOL_HISTORY_FIRST_MS)
+  lolHistoryTimer = setInterval(check, LOL_HISTORY_EVERY_MS)
+}
+function stopLolHistoryImport(): void {
+  if (lolHistoryFirstTimer) clearTimeout(lolHistoryFirstTimer)
+  if (lolHistoryTimer) clearInterval(lolHistoryTimer)
+  lolHistoryFirstTimer = null
+  lolHistoryTimer = null
+}
+async function importLolHistory(): Promise<void> {
+  if (lolHistoryRunning || !lolLocalHistoryEnabled(authManager.getUser())) return
+  lolHistoryRunning = true
+  try {
+    lolHistoryMarker ??= new LolHistoryMarker(join(app.getPath('userData'), 'lol-history-import.json'), log)
+    const result = await runLolHistoryImport({
+      enabled: () => lolLocalHistoryEnabled(authManager.getUser()),
+      currentUserId: () => (authManager.isAuthenticated() ? authManager.getUser()?.id ?? null : null),
+      read: () => readLolRecentRankedGames({ findLockfile: () => findLolLockfile(), get: lcuGet }),
+      queue: getLolLocalQueue(),
+      marker: lolHistoryMarker,
+      buildStartingReport: buildLolStartingReport,
+      log,
+    })
+    if (result.status !== 'disabled' && result.status !== 'client_closed' && result.status !== 'already_done') {
+      log.info('[LolHistory] Import:', result)
+    }
+    if (result.status === 'imported' && result.reportReady) {
+      mainWindow?.webContents.send('starting-report:updated', 'lol')
+      showAppNotification({
+        title: 'Your League starting report',
+        body: 'UpForge read your recent ranked games from the League client. Open it to see your habits and first focus.',
+        silent: notifySilent(),
+        deferWhileRecording: true,
+        onClick: () => {
+          focusMainWindow()
+          mainWindow?.webContents.send('app:navigate', '/starting-report/lol')
+        },
+      })
+    }
+  } catch (err) {
+    log.warn('[LolHistory] Import failed:', (err as Error)?.message)
+  } finally {
+    lolHistoryRunning = false
+  }
+}
+/** POST (never GET: a GET would count as the player opening it) until the report is stored, up to ~2 min. */
+async function buildLolStartingReport(): Promise<boolean> {
+  for (let i = 0; i < 9; i++) {
+    if (i > 0) await new Promise(r => setTimeout(r, 15_000))
+    if (!authManager.isAuthenticated()) return false
+    const r = await authManager.getApi().post('/api/starting-report/lol', {}, { validateStatus: () => true, timeout: 120000 }).catch(() => null)
+    if (r?.status !== 200 || !r.data?.success) return false
+    if (r.data?.status === 'ready') return true
+  }
+  return false
 }
 
 let stuckAnalysisReconcileTimer: ReturnType<typeof setInterval> | null = null
