@@ -296,6 +296,8 @@ export interface AppSettings {
   fullMatchRecording: boolean
   /** Opt-in: queues not recorded in full still get a clips-only session (clip hotkey works). */
   clipsInOtherModes?: boolean
+  /** Clips-only sessions: auto-save clips on kills / round ends (off = clip hotkey only) */
+  liveAutoClips?: boolean
   /** Play a sound when a notification fires */
   notificationSound: boolean
   /** Show match status in Discord Rich Presence */

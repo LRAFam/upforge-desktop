@@ -19,6 +19,37 @@ beforeEach(() => {
   vi.setSystemTime(100_000)
 })
 
+describe('LiveReplayTrigger automatic saves setting (liveAutoClips, off by default)', () => {
+  function setupWith(enabled: boolean) {
+    const saves: ReplayClipSavedMeta[] = []
+    const trigger = new LiveReplayTrigger()
+    trigger.configure({
+      isArmed: () => true,
+      autoSavesEnabled: () => enabled,
+      save: async (meta) => { saves.push(meta); return 'C:/clips/x.mp4' },
+      getRecordingStartTime: () => 0,
+    })
+    return { trigger, saves }
+  }
+
+  it('off: kills and round ends save nothing, the clip hotkey still saves', async () => {
+    const { trigger, saves } = setupWith(false)
+    trigger.kill('cs2', 1)
+    trigger.roundEnd('valorant', 2)
+    await vi.advanceTimersByTimeAsync(KILL_GROUP_MAX_MS + ROUND_END_SAVE_DELAY_MS)
+    expect(saves).toHaveLength(0)
+    await trigger.hotkey()
+    expect(saves).toEqual([expect.objectContaining({ trigger: 'hotkey' })])
+  })
+
+  it('on: kills save as before', async () => {
+    const { trigger, saves } = setupWith(true)
+    trigger.kill('cs2', 1)
+    await vi.advanceTimersByTimeAsync(KILL_SAVE_DELAY_MS)
+    expect(saves).toEqual([expect.objectContaining({ trigger: 'kill' })])
+  })
+})
+
 describe('LiveReplayTrigger kills', () => {
   it('saves one kill clip a few seconds after the kill', async () => {
     const { trigger, saves } = setup()

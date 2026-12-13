@@ -55,6 +55,7 @@ const {
   toggleFullMatchRecording,
   setClipLength,
   toggleClipsInOtherModes,
+  toggleLiveAutoClips,
   toggleMode,
   uploadPendingToCloud,
   cs2SteamNameField,
@@ -228,6 +229,9 @@ const statusItems = computed<StatusItem[]>(() => {
       </div>
       <SettingsRow label="Clips in other modes" hint="Off by default. Modes you don't record (like Deathmatch or Wingman) still keep clips: no full video, just the clip hotkey and live clips.">
         <SettingsToggle label="Clips in other modes" :on="settings.clipsInOtherModes === true" @click="toggleClipsInOtherModes()" />
+      </SettingsRow>
+      <SettingsRow label="Save live clips automatically" hint="Off by default. When you record clips only (no full match), UpForge also saves a clip after your CS2 kills and at the end of each VALORANT round. Off = only the clip hotkey saves.">
+        <SettingsToggle label="Save live clips automatically" :on="settings.liveAutoClips === true" @click="toggleLiveAutoClips()" />
       </SettingsRow>
       <SettingsRow label="Use VALORANT match replays" hint="After a match, UpForge downloads the match replay from Riot (like the in-game Replay button) and uploads it so coaching can see every player's movement and utility. Competitive and Premier.">
         <template #below><ValorantReplaySyncStatus :enabled="settings.valorantReplayUpload !== false" /></template>
@@ -504,6 +508,9 @@ const statusItems = computed<StatusItem[]>(() => {
         </div>
         <SettingsRow label="Clips in other modes" hint="Off by default. Modes you don't record (like Deathmatch or Wingman) still keep clips: no full video, just the clip hotkey and live clips.">
           <SettingsToggle label="Clips in other modes" :on="settings.clipsInOtherModes === true" @click="toggleClipsInOtherModes()" />
+        </SettingsRow>
+        <SettingsRow label="Save live clips automatically" hint="Off by default. When you record clips only (no full match), UpForge also saves a clip after your CS2 kills and at the end of each VALORANT round. Off = only the clip hotkey saves.">
+          <SettingsToggle label="Save live clips automatically" :on="settings.liveAutoClips === true" @click="toggleLiveAutoClips()" />
         </SettingsRow>
       </div>
     </SettingsSection>

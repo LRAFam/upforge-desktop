@@ -15,6 +15,11 @@ import type { ReplayClipSavedMeta } from './obs-recorder'
 export interface LiveReplayTriggerDeps {
   /** True while a clips-only session's replay buffer is running. */
   isArmed: () => boolean
+  /**
+   * Automatic saves on game events (kills, round ends). Setting `liveAutoClips`, off by default:
+   * then only the clip hotkey saves. Omitted = on (tests / callers that always want them).
+   */
+  autoSavesEnabled?: () => boolean
   /** Ask OBS to save the replay buffer; resolves with the saved file or null. */
   save: (meta: ReplayClipSavedMeta) => Promise<string | null>
   /** Epoch ms when the current capture started, or null. */
@@ -59,7 +64,7 @@ export class LiveReplayTrigger {
   /** A kill by the local player. Grouped with kills in the next few seconds. */
   kill(game: string, round: number | null = null): void {
     const deps = this.deps
-    if (!deps?.isArmed()) return
+    if (!deps?.isArmed() || !this.autoSaves()) return
     this.syncSession()
     const now = this.now()
     const p = this.pending
@@ -86,7 +91,7 @@ export class LiveReplayTrigger {
    * feed (Valorant), so the clip is labelled as the round, never as a kill.
    */
   roundEnd(game: string, roundIndex: number): void {
-    if (!this.deps?.isArmed()) return
+    if (!this.deps?.isArmed() || !this.autoSaves()) return
     this.syncSession()
     if (this.lastRoundSaved === roundIndex) return
     this.lastRoundSaved = roundIndex
@@ -127,6 +132,11 @@ export class LiveReplayTrigger {
     if (this.roundTimer) this.clear(this.roundTimer)
     this.roundTimer = null
     this.lastRoundSaved = null
+  }
+
+  private autoSaves(): boolean {
+    const enabled = this.deps?.autoSavesEnabled
+    return enabled ? enabled() === true : true
   }
 
   private syncSession(): void {

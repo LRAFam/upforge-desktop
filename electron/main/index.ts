@@ -1332,6 +1332,8 @@ obsRecorder.onReplayClipSaved = (clipPath, trigger, meta) => {
 // round ends) and on the clip hotkey. Full-match sessions never arm this (no replay buffer).
 liveReplayTrigger.configure({
   isArmed: () => obsRecorder.isClipsOnlySession() && obsRecorder.isReplayBufferActive(),
+  // Off by default: only the clip hotkey saves until the player turns on live clips.
+  autoSavesEnabled: () => settingsManager?.get().liveAutoClips === true,
   save: (meta) => obsRecorder.saveReplayClipWithMeta(meta),
   getRecordingStartTime: () => currentRecordingStartTime,
 })

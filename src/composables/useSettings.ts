@@ -301,6 +301,13 @@ function createSettings() {
     showSaved()
   }
 
+  async function toggleLiveAutoClips(): Promise<void> {
+    const next = settings.liveAutoClips !== true
+    settings.liveAutoClips = next
+    await window.api.settings.save({ liveAutoClips: next })
+    showSaved()
+  }
+
   async function toggleFullMatchRecording(): Promise<void> {
     const next = settings.fullMatchRecording === false
     settings.fullMatchRecording = next
@@ -528,6 +535,7 @@ function createSettings() {
     recordingRetentionDays: 14,
     fullMatchRecording: true,
     clipsInOtherModes: false,
+    liveAutoClips: false,
     notificationSound: true,
     discordRichPresence: true,
     autoSwitchGameTab: true,
@@ -1622,6 +1630,7 @@ function createSettings() {
     toggleFullMatchRecording,
     setClipLength,
     toggleClipsInOtherModes,
+    toggleLiveAutoClips,
     toggleKey,
     toggleClipCapture,
     toggleClipWatermark,

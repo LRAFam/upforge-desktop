@@ -145,6 +145,11 @@ export interface AppSettings {
    * session (replay buffer, no full video), so the clip hotkey works there. Default off.
    */
   clipsInOtherModes?: boolean
+  /**
+   * Opt-in (default off): in clips-only sessions, save the replay buffer automatically on live
+   * game events (CS2 kills, Valorant round ends). Off = only the clip hotkey saves.
+   */
+  liveAutoClips?: boolean
   /** Play a sound when a notification fires */
   notificationSound: boolean
   /** Show match status in Discord Rich Presence (requires Discord desktop + activity sharing on) */
@@ -316,6 +321,7 @@ const DEFAULTS: AppSettings = {
   recordingRetentionDays: 14,
   fullMatchRecording: true,
   clipsInOtherModes: false,
+  liveAutoClips: false,
   notificationSound: true,
   discordRichPresence: true,
   autoSwitchGameTab: true,
