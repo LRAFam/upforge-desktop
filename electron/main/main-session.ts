@@ -18,7 +18,9 @@ import { isTrainerGame } from '../../src/lib/trainer-games'
 import { type PendingRecording } from './recordings-store'
 import { buildOrphanValorantTimeline, inspectOrphanRecordingTiming, seedOrphanValorantTimeline } from './orphan-recording-recovery'
 import log from 'electron-log'
-import { cleanupLegacyRecordingDuplicates, isLocalOnlyRecording, runRecordingStorageMaintenance } from './storage-cleanup'
+import { cleanupLegacyRecordingDuplicates, cloudPlaybackUrl, getFullStorageUsage, isLocalOnlyRecording, runRecordingStorageMaintenance } from './storage-cleanup'
+import { enforceRecordingStorageCap, storageCapNotice } from './recording-storage-cap'
+import { deleteLocalRecordingFiles } from './vod-compressor'
 import { isOwnedRecordingFile } from './owned-recording-files'
 import { expiryNotificationBody, localExpiryDeleteAt } from './recording-expiry'
 import { untrackedNotificationBody } from './untracked-recording-grace'
@@ -298,6 +300,7 @@ export function createMainSession(mainProcess: MainSessionContext) {
         mainProcess.mainWindow?.webContents.send('dashboard:refresh')
       }
     }
+    void enforceRecordingStorageCapIfReady()
     const savePath = recordingSavePath()
     void cleanupLegacyRecordingDuplicates(savePath)
       .then((legacy) => {
@@ -306,6 +309,50 @@ export function createMainSession(mainProcess: MainSessionContext) {
         }
       })
       .catch(err => log.warn('[App] Legacy duplicate cleanup failed:', err))
+  }
+
+  /** "Folder is full" notices: at most one per 12 h so a full folder doesn't nag every match. */
+  let lastStorageCapNoticeAt = 0
+  let storageCapRunning = false
+
+  /** Keep local recordings under the player's GB cap (cloud-saved ones cleared first, oldest first). */
+  async function enforceRecordingStorageCapIfReady(): Promise<void> {
+    const store = mainProcess.recordingsStore
+    const settings = mainProcess.settingsManager?.get()
+    if (!store || !settings || storageCapRunning) return
+    storageCapRunning = true
+    try {
+      const savePath = recordingSavePath()
+      const linkedRiot = linkedRiotFromAuth()
+      const result = await enforceRecordingStorageCap({
+        capBytes: settings.recordingStorageCapGb * 1024 ** 3,
+        usedBytes: () => getFullStorageUsage(savePath, getActiveUserId(), store).recordingsBytes,
+        cloudBacked: () => store.getCloudBackedLocal(linkedRiot),
+        hasCloudCopy: async rec => {
+          if (!mainProcess.authManager.isAuthenticated()) return false
+          return !!(await cloudPlaybackUrl(mainProcess.authManager, rec))
+        },
+        deleteLocal: deleteLocalRecordingFiles,
+      })
+      if (result.removed > 0) mainProcess.notifyRecordingsUpdated()
+      const notice = storageCapNotice(result)
+      if (!notice) return
+      log.info(`[App] Storage cap: ${notice.body}`)
+      mainProcess.logActivity(notice.body)
+      const now = Date.now()
+      if (result.removed === 0 && now - lastStorageCapNoticeAt < 12 * 60 * 60 * 1000) return
+      lastStorageCapNoticeAt = now
+      showAppNotification({
+        title: notice.title,
+        body: notice.body,
+        deferWhileRecording: true,
+        onClick: () => mainProcess.focusMainWindow(),
+      })
+    } catch (err) {
+      log.warn('[App] Storage cap check failed:', err instanceof Error ? err.message : err)
+    } finally {
+      storageCapRunning = false
+    }
   }
 
   function enforceRecordingPresetAccess(): void {
@@ -461,5 +508,5 @@ export function createMainSession(mainProcess: MainSessionContext) {
     }
   }
 
-  return { syncPrimaryGameFromUser, syncPrimaryGameFromDetection, handlePrimaryGameSwitch, onSettingsSaved, syncUserSessionFromAuth, resumeSavedLocalMedia, offerGuestMediaClaim, clearPostMatchQueueScope, clearAccountScopedRuntimeState, rowLocalExpiresAt, runStorageMaintenanceIfReady, enforceRecordingPresetAccess, recordingSavePath, linkedRiotAccountsFromAuth, linkedLolAccountsFromAuth, linkedRiotFromAuth, scanForOrphanedRecordings, isLegacyBareValorantOrphan, prepareLegacyOrphanRecoveryRows }
+  return { syncPrimaryGameFromUser, syncPrimaryGameFromDetection, handlePrimaryGameSwitch, onSettingsSaved, syncUserSessionFromAuth, resumeSavedLocalMedia, offerGuestMediaClaim, clearPostMatchQueueScope, clearAccountScopedRuntimeState, rowLocalExpiresAt, runStorageMaintenanceIfReady, enforceRecordingStorageCapIfReady, enforceRecordingPresetAccess, recordingSavePath, linkedRiotAccountsFromAuth, linkedLolAccountsFromAuth, linkedRiotFromAuth, scanForOrphanedRecordings, isLegacyBareValorantOrphan, prepareLegacyOrphanRecoveryRows }
 }

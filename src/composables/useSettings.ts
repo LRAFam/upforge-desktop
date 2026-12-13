@@ -534,6 +534,7 @@ function createSettings() {
     clipCapture: { singleKills: true, multiKills: true, aces: true, clutches: true, deaths: true, objectives: true },
     showClipWatermark: true,
     recordingRetentionDays: 14,
+    recordingStorageCapGb: 40,
     fullMatchRecording: true,
     clipsInOtherModes: false,
     liveAutoClips: false,

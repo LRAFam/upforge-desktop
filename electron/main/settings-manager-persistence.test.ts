@@ -158,3 +158,14 @@ describe('SettingsManager recording quality', () => {
     })
   })
 })
+
+describe('SettingsManager recordings folder limit', () => {
+  it('defaults to 40 GB and clamps saved values', () => {
+    expect(new SettingsManager().get().recordingStorageCapGb).toBe(40)
+    fs.writeFileSync(settingsFile(), JSON.stringify({ recordingStorageCapGb: 5000 }))
+    expect(new SettingsManager().get().recordingStorageCapGb).toBe(200)
+    const manager = new SettingsManager()
+    manager.save({ recordingStorageCapGb: 1 })
+    expect(manager.get().recordingStorageCapGb).toBe(10)
+  })
+})

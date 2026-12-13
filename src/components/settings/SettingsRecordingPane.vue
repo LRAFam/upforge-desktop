@@ -318,6 +318,9 @@ const statusItems = computed<StatusItem[]>(() => {
       <SettingsRow label="Auto-delete routine kill clips" hint="Removes old 1K kill clips only. Clutches, aces, multikills, bookmarks and favourites are kept.">
         <select v-model.number="settings.clipKillRetentionDays" aria-label="Auto-delete routine kill clips" class="uf-select is-inline" @change="debouncedSave"><option :value="0">Never</option><option :value="7">After 7 days</option><option :value="14">After 14 days</option><option :value="30">After 30 days</option></select>
       </SettingsRow>
+      <SettingsRow label="Recordings folder limit" hint="When match recordings pass this size, the oldest analysed matches already in the cloud are cleared from this PC. Recordings only on this PC are never cleared — you get a notice instead.">
+        <select v-model.number="settings.recordingStorageCapGb" aria-label="Recordings folder limit" class="uf-select is-inline" @change="debouncedSave"><option :value="10">10 GB</option><option :value="20">20 GB</option><option :value="40">40 GB</option><option :value="80">80 GB</option><option :value="120">120 GB</option><option :value="200">200 GB</option></select>
+      </SettingsRow>
       <SettingsRow label="Auto-delete local match recordings" hint="Deletes pending local VODs and untracked files in your save folder on startup. Cloud-backed recordings are not affected.">
         <select v-model.number="settings.recordingRetentionDays" aria-label="Auto-delete local match recordings" class="uf-select is-inline" @change="debouncedSave"><option :value="0">Never (keep until uploaded or removed manually)</option><option :value="7">After 7 days (local-only, not on cloud)</option><option :value="14">After 14 days</option><option :value="30">After 30 days</option><option :value="60">After 60 days</option></select>
       </SettingsRow>
@@ -658,6 +661,14 @@ const statusItems = computed<StatusItem[]>(() => {
           <option :value="30">After 30 days</option>
         </select>
         <p class="mt-1 text-xs text-gray-600">Removes old 1K kill clips only. Clutches, aces, multikills, bookmarks and favourites are kept.</p>
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs text-gray-400">Recordings folder limit</label>
+        <select v-model.number="settings.recordingStorageCapGb" class="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs text-white focus:border-red-500/30 focus:outline-none" @change="debouncedSave">
+          <option :value="10">10 GB</option><option :value="20">20 GB</option><option :value="40">40 GB</option><option :value="80">80 GB</option><option :value="120">120 GB</option><option :value="200">200 GB</option>
+        </select>
+        <p class="mt-1 text-xs text-gray-600">When match recordings pass this size, the oldest analysed matches already in the cloud are cleared from this PC. Recordings only on this PC are never cleared — you get a notice instead.</p>
       </div>
 
       <div>

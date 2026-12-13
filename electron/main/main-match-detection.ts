@@ -149,6 +149,7 @@ export type MainMatchDetectionContext = Pick<MainRuntimeBindings,
   | 'pushPregameContext'
   | 'rearmWatchInFlight'
   | 'recordingSavePath'
+  | 'enforceRecordingStorageCapIfReady'
   | 'recordingSessionLog'
   | 'recordingsStore'
   | 'refreshDeadlockProfile'
@@ -1717,6 +1718,8 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
           `${recorderConfig.manageObsVideo === false ? ' (OBS video settings unchanged)' : ''} (synced to OBS before recording)`,
         )
       }
+      // Keep local recordings under the player's GB cap (never blocks the recording start).
+      void mainProcess.enforceRecordingStorageCapIfReady()
       const freeBytes = await getFreeDiskSpace(savePath)
       if (freeBytes < CRITICAL_FREE_DISK_BYTES) {
         const msg = `Not enough disk space (${formatFreeDiskLabel(freeBytes)}) — recording skipped. Free space in Settings → Recording.`

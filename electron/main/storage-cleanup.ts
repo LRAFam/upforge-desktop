@@ -562,6 +562,17 @@ export function runRecordingStorageMaintenance(opts: {
   return result
 }
 
+/** A working cloud playback URL for this recording, or null — proof the cloud copy exists. */
+export async function cloudPlaybackUrl(
+  auth: AuthManager,
+  rec: Pick<PendingRecording, 'analysisId' | 'archiveId' | 'jobId'>,
+): Promise<string | null> {
+  if (rec.analysisId != null) return fetchRecordingPlaybackUrl(auth, rec.analysisId)
+  if (rec.archiveId) return fetchArchivePlaybackUrl(auth, rec.archiveId)
+  if (rec.jobId) return fetchJobPlaybackUrl(auth, rec.jobId)
+  return null
+}
+
 export async function purgeCloudBackedLocals(
   store: RecordingsStore,
   auth: AuthManager,
@@ -572,17 +583,12 @@ export async function purgeCloudBackedLocals(
   let skipped = 0
 
   for (const rec of store.getCloudBackedLocal(linkedRiot)) {
-    let url: string | null = null
-    if (rec.analysisId != null) {
-      url = await fetchRecordingPlaybackUrl(auth, rec.analysisId)
-    } else if (rec.archiveId) {
-      url = await fetchArchivePlaybackUrl(auth, rec.archiveId)
-    } else if (rec.jobId) {
-      url = await fetchJobPlaybackUrl(auth, rec.jobId)
-    } else {
+    const hasCloudId = rec.analysisId != null || !!rec.archiveId || !!rec.jobId
+    if (!hasCloudId) {
       skipped++
       continue
     }
+    const url = await cloudPlaybackUrl(auth, rec)
     if (!url) {
       log.warn(`[StorageCleanup] No cloud URL for recording ${rec.id} — keeping local file`)
       skipped++

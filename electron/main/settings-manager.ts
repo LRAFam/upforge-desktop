@@ -12,6 +12,7 @@ import {
 } from './onboarding-settings'
 import { migrateObsPreserveSceneDefaultV2 } from './obs-preserve-scene-migrate'
 import { migrateAutoOpenBrowserInApp } from './auto-open-browser-migrate'
+import { DEFAULT_RECORDING_STORAGE_CAP_GB, normalizeRecordingStorageCapGb } from './recording-storage-cap'
 import {
   resolveRecordingOutput,
   type RecordingPresetId,
@@ -138,6 +139,8 @@ export interface AppSettings {
   showClipWatermark: boolean
   /** Auto-delete local-only match recordings older than this many days (0 = disabled) */
   recordingRetentionDays: number
+  /** Cap on local match recordings, GB (10–200). Over it, analysed matches already in the cloud are cleared oldest first. */
+  recordingStorageCapGb: number
   /** Rebound global hotkeys (action → Electron accelerator). Missing actions use F8/F9/F10. */
   hotkeyBindings?: Partial<Record<'save-clip' | 'toggle-overlay' | 'take-screenshot', string>>
   /** When false, only save replay-buffer highlight clips (no full-match VOD). */
@@ -323,6 +326,7 @@ const DEFAULTS: AppSettings = {
   clipCapture: { ...DEFAULT_CLIP_CAPTURE },
   showClipWatermark: true,
   recordingRetentionDays: 14,
+  recordingStorageCapGb: DEFAULT_RECORDING_STORAGE_CAP_GB,
   fullMatchRecording: true,
   clipsInOtherModes: false,
   liveAutoClips: false,
@@ -410,6 +414,7 @@ export class SettingsManager {
         merged.savePath = DEFAULTS.savePath
       }
       merged.obsReplayBufferSeconds = normalizeClipLengthSeconds(merged.obsReplayBufferSeconds)
+      merged.recordingStorageCapGb = normalizeRecordingStorageCapGb(merged.recordingStorageCapGb)
       const result = { ...merged, ...applyRecordingPresetFields(merged) }
       if (!beforeMigrate || autoAnalyseConsent.migrated || autoOpenBrowserMigrate.migrated) {
         try {
@@ -527,6 +532,7 @@ export class SettingsManager {
     }
     // Clip length / replay buffer: 10–90 s (memory grows with length; see clip-length.ts).
     this.settings.obsReplayBufferSeconds = normalizeClipLengthSeconds(this.settings.obsReplayBufferSeconds)
+    this.settings.recordingStorageCapGb = normalizeRecordingStorageCapGb(this.settings.recordingStorageCapGb)
     try {
       this.writeFileAtomic(JSON.stringify(this.settings, null, 2))
     } catch (err: unknown) {

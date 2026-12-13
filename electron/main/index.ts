@@ -652,6 +652,7 @@ const mainRuntimeBindings: MainRuntimeBindings = {
   get riotLocalApi(): MainRuntimeBindings["riotLocalApi"] { return riotLocalApi },
   get rowLocalExpiresAt(): MainRuntimeBindings["rowLocalExpiresAt"] { return rowLocalExpiresAt },
   get runStorageMaintenanceIfReady(): MainRuntimeBindings["runStorageMaintenanceIfReady"] { return runStorageMaintenanceIfReady },
+  get enforceRecordingStorageCapIfReady(): MainRuntimeBindings["enforceRecordingStorageCapIfReady"] { return () => mainSession.enforceRecordingStorageCapIfReady() },
   get runStuckAnalysisReconcile(): MainRuntimeBindings["runStuckAnalysisReconcile"] { return runStuckAnalysisReconcile },
   get saveReadyAnalyses(): MainRuntimeBindings["saveReadyAnalyses"] { return saveReadyAnalyses },
   get scanForOrphanedRecordings(): MainRuntimeBindings["scanForOrphanedRecordings"] { return scanForOrphanedRecordings },

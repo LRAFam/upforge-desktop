@@ -294,6 +294,8 @@ export interface AppSettings {
   showClipWatermark?: boolean
   /** Auto-delete local-only match recordings after this many days (0 = disabled) */
   recordingRetentionDays: number
+  /** Local match recordings cap in GB (10–200, default 40). */
+  recordingStorageCapGb: number
   /** When false, only replay-buffer highlight clips are saved (no full-match VOD). */
   fullMatchRecording: boolean
   /** Opt-in: queues not recorded in full still get a clips-only session (clip hotkey works). */
