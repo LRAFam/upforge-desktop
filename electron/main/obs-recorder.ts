@@ -132,6 +132,13 @@ interface LiveKillEvent {
 export interface ReplayClipSavedMeta {
   eventTimeSec?: number
   victimName?: string
+  /** Clip label; default 'kill' (Live Client kill poll). */
+  trigger?: 'kill' | 'multikill' | 'ace' | 'hotkey' | 'manual'
+  title?: string
+  killCount?: number
+  round?: number | null
+  /** ms into the capture when the moment happened (end of the saved buffer for hotkey saves). */
+  momentOffsetMs?: number
 }
 
 type RecordingDiagnostics = {
@@ -2250,6 +2257,23 @@ export class OBSRecorder {
     } finally {
       this._savingReplay = false
     }
+  }
+
+  /** True while the replay buffer is running (clips-only sessions). */
+  isReplayBufferActive(): boolean {
+    return this._connected && this._replayBufferActive
+  }
+
+  /**
+   * Save the replay buffer and attach `meta` to the ReplayBufferSaved callback.
+   * Returns null without touching another save's meta when one is already in flight.
+   */
+  async saveReplayClipWithMeta(meta: ReplayClipSavedMeta, timeoutMs = 10_000): Promise<string | null> {
+    if (!this._connected || !this._replayBufferActive || this._savingReplay) return null
+    this._pendingReplayMeta = meta
+    const clipPath = await this.saveReplayClip(timeoutMs)
+    if (!clipPath && this._pendingReplayMeta === meta) this._pendingReplayMeta = undefined
+    return clipPath
   }
 
   // ── Live kill detection via Riot Local Client API ────────────────────────────

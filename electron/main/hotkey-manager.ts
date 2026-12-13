@@ -9,23 +9,57 @@ const DEFAULT_HOTKEYS: Record<HotkeyAction, string> = {
   'take-screenshot': 'F8',
 }
 
+const ACTIONS = Object.keys(DEFAULT_HOTKEYS) as HotkeyAction[]
+
+export function isHotkeyAction(value: unknown): value is HotkeyAction {
+  return typeof value === 'string' && (ACTIONS as string[]).includes(value)
+}
+
+/** Saved bindings from settings, keeping only known actions with a non-empty key. */
+export function sanitizeHotkeyBindings(raw: unknown): Partial<Record<HotkeyAction, string>> {
+  const out: Partial<Record<HotkeyAction, string>> = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const [action, key] of Object.entries(raw as Record<string, unknown>)) {
+    if (isHotkeyAction(action) && typeof key === 'string' && key.trim()) out[action] = key.trim()
+  }
+  return out
+}
+
+/**
+ * Global hotkeys (F8/F9/F10 by default). They are only claimed while a game is running
+ * (`arm` / `disarm`), so the keys stay free for other apps the rest of the time.
+ */
 export class HotkeyManager {
   private registered: Map<HotkeyAction, string> = new Map()
   private callbacks: Map<HotkeyAction, () => void> = new Map()
-  /** Keys we tried to claim at startup; used to retry once another app releases them. */
+  /** Keys each action should use (saved binding or default). Retried once another app releases them. */
   private wanted: Map<HotkeyAction, string> = new Map()
+  private armed = false
 
   on(action: HotkeyAction, callback: () => void): void {
     this.callbacks.set(action, callback)
   }
 
+  /** Set the keys to use (saved bindings over defaults) without claiming them. */
+  setBindings(overrides: Partial<Record<HotkeyAction, string>> = {}): void {
+    for (const action of ACTIONS) this.wanted.set(action, overrides[action] ?? DEFAULT_HOTKEYS[action])
+  }
+
   /** Register all hotkeys using current (or default) bindings. Returns map of action → success. */
   registerAll(overrides: Partial<Record<HotkeyAction, string>> = {}): Record<HotkeyAction, boolean> {
+    this.setBindings(overrides)
+    this.armed = false
+    return this.arm()
+  }
+
+  /** Claim the keys (a game started). Returns map of action → success. */
+  arm(): Record<HotkeyAction, boolean> {
+    if (this.wanted.size === 0) this.setBindings()
+    this.armed = true
     const results = {} as Record<HotkeyAction, boolean>
-    for (const [action, defaultKey] of Object.entries(DEFAULT_HOTKEYS) as [HotkeyAction, string][]) {
-      const key = overrides[action] ?? defaultKey
-      this.wanted.set(action, key)
-      results[action] = this._register(action, key)
+    for (const action of ACTIONS) {
+      const key = this.wanted.get(action)!
+      results[action] = this.registered.get(action) === key || this._register(action, key)
     }
     const failed = (Object.entries(results) as [HotkeyAction, boolean][]).filter(([, ok]) => !ok).map(([a]) => a)
     if (failed.length > 0) {
@@ -34,6 +68,31 @@ export class HotkeyManager {
       log.info('[HotkeyManager] All hotkeys registered successfully')
     }
     return results
+  }
+
+  /** Release only our keys (no game running). */
+  disarm(): void {
+    if (!this.armed && this.registered.size === 0) return
+    this.armed = false
+    for (const key of this.registered.values()) {
+      try { globalShortcut.unregister(key) } catch { /* ignore */ }
+    }
+    this.registered.clear()
+    log.info('[HotkeyManager] Hotkeys released (no game running)')
+  }
+
+  isArmed(): boolean {
+    return this.armed
+  }
+
+  /**
+   * Whether the action's key works: registered while armed; otherwise whether it could be
+   * claimed right now (claimed and released straight away).
+   */
+  isAvailable(action: HotkeyAction): boolean {
+    if (this.armed) return this.registered.has(action)
+    const key = this.wanted.get(action) ?? DEFAULT_HOTKEYS[action]
+    return this._probe(key)
   }
 
   /** Returns true if the given action's hotkey is currently registered */
@@ -47,6 +106,7 @@ export class HotkeyManager {
    */
   retryFailed(): HotkeyAction[] {
     const recovered: HotkeyAction[] = []
+    if (!this.armed) return recovered
     for (const [action, key] of this.wanted) {
       if (this.registered.has(action)) continue
       if (this._register(action, key)) recovered.push(action)
@@ -56,6 +116,12 @@ export class HotkeyManager {
 
   /** Keep the working binding until its replacement has been acquired. */
   update(action: HotkeyAction, accelerator: string): boolean {
+    if (!this.armed) {
+      // Not holding keys right now: just check the new key is free, then remember it.
+      if ((this.wanted.get(action) ?? DEFAULT_HOTKEYS[action]) !== accelerator && !this._probe(accelerator)) return false
+      this.wanted.set(action, accelerator)
+      return true
+    }
     const old = this.registered.get(action)
     if (old === accelerator) return true
     if (!this._register(action, accelerator)) return false
@@ -67,16 +133,26 @@ export class HotkeyManager {
   }
 
   unregisterAll(): void {
+    this.armed = false
     globalShortcut.unregisterAll()
     this.registered.clear()
     log.info('[HotkeyManager] All hotkeys unregistered')
   }
 
   getBindings(): Record<HotkeyAction, string> {
-    return {
-      'save-clip': this.registered.get('save-clip') ?? DEFAULT_HOTKEYS['save-clip'],
-      'toggle-overlay': this.registered.get('toggle-overlay') ?? DEFAULT_HOTKEYS['toggle-overlay'],
-      'take-screenshot': this.registered.get('take-screenshot') ?? DEFAULT_HOTKEYS['take-screenshot'],
+    const out = {} as Record<HotkeyAction, string>
+    for (const action of ACTIONS) out[action] = this.wanted.get(action) ?? DEFAULT_HOTKEYS[action]
+    return out
+  }
+
+  private _probe(accelerator: string): boolean {
+    try {
+      if (globalShortcut.isRegistered?.(accelerator)) return false
+      const ok = globalShortcut.register(accelerator, () => {})
+      if (ok) globalShortcut.unregister(accelerator)
+      return ok
+    } catch {
+      return false
     }
   }
 

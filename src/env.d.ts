@@ -1620,7 +1620,7 @@ declare global {
         share: (id: string) => Promise<{ ok: boolean; shareToken?: string; shareUrl?: string; reused?: boolean; error?: string }>
         publish: (id: string, caption?: string) => Promise<{ ok: boolean; status?: 'live' | 'pending_review'; error?: string; code?: string }>
         unpublish: (id: string) => Promise<{ ok: boolean; error?: string; code?: string }>
-        saveBookmark: () => Promise<{ ok: boolean; bookmarkCount?: number; reason?: string }>
+        saveBookmark: () => Promise<{ ok: boolean; bookmarkCount?: number; instant?: boolean; reason?: string }>
         trim: (id: string, startSec: number, endSec: number) => Promise<{ ok: boolean; error?: string }>
       }
       recap: {
