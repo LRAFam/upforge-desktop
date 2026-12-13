@@ -80,6 +80,11 @@ function overlayPosition(placement: WatermarkPlacement): string {
   return `x=${x}:y=${y}`
 }
 
+/** `overlay` x/y for the game's logo corner (for graphs that build their own overlay chain). */
+export function clipWatermarkOverlayPosition(game?: ClipGame | null): string {
+  return overlayPosition(WATERMARK_PLACEMENT[game ?? 'valorant'] ?? WATERMARK_PLACEMENT.valorant)
+}
+
 /**
  * FFmpeg `-filter_complex` for a static logo overlay. Input 0 is the video, input 1 the logo
  * PNG (plain `-i`, no loop: overlay repeats the last logo frame). Output label is `[v]`.
