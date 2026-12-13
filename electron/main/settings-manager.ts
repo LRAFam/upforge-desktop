@@ -2,6 +2,7 @@ import { app } from 'electron'
 import fs from 'fs'
 import path from 'path'
 import { recordingDirectoryProblem } from './recording-save-safety'
+import { normalizeClipLengthSeconds } from '../../src/lib/clip-length'
 import { DEFAULT_CROSSHAIR_SETTINGS, mergeTrainerMouse, normalizeCrosshairSettings, normalizeTrainerMouse } from './trainer-settings'
 import type { TrainerAimByGame, TrainerGame } from '../../src/lib/trainer-games'
 import type { TrainerTargetPalette, TrainerWindowMode } from '../../src/lib/trainer-display'
@@ -129,6 +130,11 @@ export interface AppSettings {
   recordingRetentionDays: number
   /** When false, only save replay-buffer highlight clips (no full-match VOD). */
   fullMatchRecording: boolean
+  /**
+   * Opt-in: queues left out of "Record game modes" (Deathmatch, Wingman…) still get a clips-only
+   * session (replay buffer, no full video), so the clip hotkey works there. Default off.
+   */
+  clipsInOtherModes?: boolean
   /** Play a sound when a notification fires */
   notificationSound: boolean
   /** Show match status in Discord Rich Presence (requires Discord desktop + activity sharing on) */
@@ -286,6 +292,7 @@ const DEFAULTS: AppSettings = {
   showClipWatermark: true,
   recordingRetentionDays: 14,
   fullMatchRecording: true,
+  clipsInOtherModes: false,
   notificationSound: true,
   discordRichPresence: true,
   autoSwitchGameTab: true,
@@ -367,6 +374,7 @@ export class SettingsManager {
       if (!String(merged.savePath ?? '').trim()) {
         merged.savePath = DEFAULTS.savePath
       }
+      merged.obsReplayBufferSeconds = normalizeClipLengthSeconds(merged.obsReplayBufferSeconds)
       const result = { ...merged, ...applyRecordingPresetFields(merged) }
       if (!beforeMigrate || autoAnalyseConsent.migrated || autoOpenBrowserMigrate.migrated) {
         try {
@@ -482,6 +490,8 @@ export class SettingsManager {
     if (!String(this.settings.savePath ?? '').trim()) {
       this.settings.savePath = DEFAULTS.savePath
     }
+    // Clip length / replay buffer: 10–90 s (memory grows with length; see clip-length.ts).
+    this.settings.obsReplayBufferSeconds = normalizeClipLengthSeconds(this.settings.obsReplayBufferSeconds)
     try {
       this.writeFileAtomic(JSON.stringify(this.settings, null, 2))
     } catch (err: unknown) {

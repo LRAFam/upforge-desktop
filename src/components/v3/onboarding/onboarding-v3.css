@@ -88,3 +88,7 @@
 .ui-v3 .ob-v3 .ob3-choice { border: 0; margin: 0; padding: 0; }
 .ui-v3 .ob-v3 .ob3-choice .ob3-coach { align-items: flex-start; }
 .ui-v3 .ob-v3 .ob3-choice .ob3-coach input { margin-top: 2px; flex-shrink: 0; }
+/* OBS install progress on the capture check (native <progress>; no value = moving bar). */
+.ui-v3 .ob-v3 .ob3-install { display: flex; flex-direction: column; gap: 6px; }
+.ui-v3 .ob-v3 .ob3-install-bar { width: 100%; height: 6px; accent-color: var(--uf-bone); }
+.ui-v3 .ob-v3 .ob3-num { font-variant-numeric: tabular-nums; }

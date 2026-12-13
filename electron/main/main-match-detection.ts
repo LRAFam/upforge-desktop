@@ -19,6 +19,8 @@ import { resolveReadyRecordingPath, resolveReadyRecordingPathDetailed } from './
 import { shouldRelaunchAfterFinalize } from './obs-watchdog-policy'
 import { isObsProcessRunning } from './obs-process'
 import { decideRiotAccountSwitch, riotSwitchNotice } from './riot-account-switch'
+import { clipsOnlyForSkippedMode } from '../../src/lib/clip-length'
+import { CS2_RESTART_NOTICE, shouldAskCs2Restart } from '../../src/lib/first-run-setup'
 import { isModeFilteredOut, getRecordedModesForGame, recordableModesForGame, normalizeCs2GameMode, modeSkippedMessage, isWarmupMode } from './recorded-modes-filter'
 import type { LolCaptureContext } from './lol-account-identity'
 import { probeLolLcu, resolveLolFilterMode } from './lol-lcu-api'
@@ -1781,8 +1783,15 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
         }
         const gsiInstall = await installSteamGsiConfig('cs2')
         const gsiNeedsRestart = gsiInstall.needsRestart
+        let cs2RestartAsked = false
+        const askCs2Restart = () => {
+          cs2RestartAsked = true
+          // Visible before the first match, not only in the activity log: otherwise that match is missed.
+          mainProcess.notifyRecordingUx(CS2_RESTART_NOTICE, 'UpForge — Restart CS2 once')
+        }
         if (gsiInstall.needsRestart) {
           mainProcess.logActivity('CS2 detected — restart CS2 once so UpForge can auto-start recording when a match begins')
+          if (shouldAskCs2Restart({ cfgChangedWhileRunning: true, everReceivedGsi: hasEverReceivedGsi(), msSinceDetected: 0, alreadyAsked: false })) askCs2Restart()
         } else if (!gsiInstall.ok) {
           mainProcess.logActivity('CS2 detected — could not install match auto-record config (check Steam/CS2 is installed)')
         }
@@ -1831,6 +1840,12 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
             gsiHintShown = true
             mainProcess.logActivity('CS2 detected — match auto-record inactive. Restart CS2 so UpForge\'s config file loads.')
           }
+          if (shouldAskCs2Restart({
+            cfgChangedWhileRunning: false,
+            everReceivedGsi: hasEverReceivedGsi(),
+            msSinceDetected: Date.now() - loopStart,
+            alreadyAsked: cs2RestartAsked,
+          })) askCs2Restart()
 
           if (isGsiMatchLive()) {
             matchStartTime = Date.now()
@@ -2323,7 +2338,16 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
         return
       }
 
-      if (isModeFilteredOut(recordedModes, gameMode, allRecordableModes)) {
+      if (
+        isModeFilteredOut(recordedModes, gameMode, allRecordableModes)
+        && recorderConfig
+        && clipsOnlyForSkippedMode({ clipsInOtherModes: matchStartSettings?.clipsInOtherModes, isWarmup: isWarmupMode(game, gameMode) })
+      ) {
+        // Opt-in: no full video for this queue, but the replay buffer runs so the clip hotkey works.
+        recorderConfig = { ...recorderConfig, clipsOnly: true }
+        log.info(`[GameDetector] Mode ${gameMode} not recorded in full — clips-only session (clipsInOtherModes)`)
+        mainProcess.logActivity(`Mode ${gameMode} — clips only (no full recording)`)
+      } else if (isModeFilteredOut(recordedModes, gameMode, allRecordableModes)) {
         log.info(`[GameDetector] Skipping recording — mode is ${gameMode} (recordedModes=${recordedModes.join(',')})`)
         mainProcess.logActivity(`Mode ${gameMode} not in recorded modes (${recordedModes.join(', ')}) — skipped`)
         if (!isWarmupMode(game, gameMode)) {
@@ -2483,7 +2507,7 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
 
       mainProcess.tray?.setToolTip('UpForge — Starting recorder...')
       mainProcess.logActivity('Starting OBS recording…')
-      if (recorderConfig && mainProcess.settingsManager?.get().fullMatchRecording !== false) {
+      if (recorderConfig && recorderConfig.clipsOnly !== true && mainProcess.settingsManager?.get().fullMatchRecording !== false) {
         const estimateBytes = estimateRecordingBytes({
           bitrateMbps: recorderConfig.bitrate,
           fps: recorderConfig.fps ?? 30,

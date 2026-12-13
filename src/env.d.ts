@@ -291,6 +291,8 @@ export interface AppSettings {
   recordingRetentionDays: number
   /** When false, only replay-buffer highlight clips are saved (no full-match VOD). */
   fullMatchRecording: boolean
+  /** Opt-in: queues not recorded in full still get a clips-only session (clip hotkey works). */
+  clipsInOtherModes?: boolean
   /** Play a sound when a notification fires */
   notificationSound: boolean
   /** Show match status in Discord Rich Presence */
