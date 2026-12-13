@@ -261,7 +261,6 @@ import { classifyActivationError } from './activation-error-codes'
 import {
   estimateRecordingBytes,
   exceedsRecordingSizeCap,
-  recommendSettingsUnderCap,
 } from './recording-size-estimate'
 import { mergeSkillProfileFromAnalysis } from '../../src/lib/skill-profile'
 import { shouldUseOnboardingBonus } from '../../src/lib/onboarding-match-mission'

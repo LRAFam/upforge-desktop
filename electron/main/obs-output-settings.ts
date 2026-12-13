@@ -11,7 +11,8 @@ import type OBSWebSocket from 'obs-websocket-js'
 import { applyCrashSafeObsRecFormat } from './obs-rec-format'
 import type { RecorderConfig } from './recorder'
 import type { AppSettings } from './settings-manager'
-import { resolveRecordingOutput } from './recording-preset'
+import { recordingCanvasFor, resolveRecordingOutput } from './recording-preset'
+import { captureDisplayPixels, type DisplayPixels } from './capture-display-size'
 import { resolveRecordingSavePath } from './user-data-paths'
 import { prepareRecordingDirectory } from './recording-save-safety'
 import { fitUpForgeCaptureToCanvas } from './obs-setup'
@@ -30,6 +31,7 @@ export function buildRecorderConfig(
   const preset = resolveRecordingOutput({
     recordingPreset: settings.recordingPreset,
     recordingQuality: settings.recordingQuality,
+    lightRecording: settings.recordingLight,
     allowCreator,
   })
   return {
@@ -117,11 +119,18 @@ export async function applyObsRecordingSettings(
   obs: OBSWebSocket,
   config: RecorderConfig,
   obsStudioVersion?: string | null,
-  options?: { outputsHot?: boolean; detectEncoders?: EncoderDetector },
+  options?: {
+    outputsHot?: boolean
+    detectEncoders?: EncoderDetector
+    /** Screen size in physical pixels; undefined = look it up, null = unknown. */
+    displaySize?: DisplayPixels | null
+  },
 ): Promise<ObsApplyResult> {
-  const { cx, cy } = config.quality === '1080p'
-    ? { cx: 1920, cy: 1080 }
-    : { cx: 1280, cy: 720 }
+  // Never upscale: a screen below the preset size records at its own size.
+  const display = options?.displaySize !== undefined
+    ? options.displaySize
+    : captureDisplayPixels(config.captureMonitor)
+  const { cx, cy } = recordingCanvasFor(config.quality, display)
   const fps = config.fps ?? 30
   const savePath = config.savePath
   const warnings: string[] = []
@@ -246,8 +255,8 @@ export async function applyObsRecordingSettings(
 
   const recRb = await getProfileParam(obs, 'SimpleOutput', 'RecRB')
   const label = encoderPlan
-    ? `${config.quality} · ${fps} fps · OBS Simple/${encoderPlan.encoder} Small quality`
-    : `${config.quality} · ${fps} fps · OBS Simple/Small quality`
+    ? `${cx}×${cy} · ${fps} fps · OBS Simple/${encoderPlan.encoder} Small quality`
+    : `${cx}×${cy} · ${fps} fps · OBS Simple/Small quality`
   log.info(
     `[OBS Output] Applied ${label}${config.manageObsVideo === false ? ' (OBS video settings unchanged)' : ''} → ${savePath} ` +
     `(mode=${outputMode ?? '?'}, ${outputWidth ?? '?'}×${outputHeight ?? '?'}, replayBuffer=${recRb ?? '?'}, format=${recFormat})`,

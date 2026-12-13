@@ -4,9 +4,8 @@ import {
   estimateRecordingBytes,
   estimateFromPreset,
   exceedsRecordingSizeCap,
-  recommendSettingsUnderCap,
 } from './recording-size-estimate'
-import { COACHING_RECORDING, MAX_RECORDING_FILE_BYTES } from './recording-preset'
+import { COACHING_RECORDING } from './recording-preset'
 
 describe('estimateRecordingBytes', () => {
   it('scales linearly with bitrate and duration', () => {
@@ -32,11 +31,11 @@ describe('estimateRecordingBytes', () => {
     expect(doubleDuration).toBeCloseTo(base * 2, -2)
   })
 
-  it('matches coaching preset at default match length', () => {
+  it('matches coaching 1080p30 preset at default match length', () => {
     const bytes = estimateFromPreset(COACHING_RECORDING, DEFAULT_MATCH_DURATION_MINUTES)
-    // 5 Mbps * 42 min ≈ 1.31 GB before overhead
-    expect(bytes).toBeGreaterThan(1.2 * 1024 ** 3)
-    expect(bytes).toBeLessThan(MAX_RECORDING_FILE_BYTES)
+    // ~12 Mbps typical * 42 min ≈ 3.7 GB before overhead — uploads are compressed first.
+    expect(bytes).toBeGreaterThan(3.5 * 1024 ** 3)
+    expect(bytes).toBeLessThan(4.5 * 1024 ** 3)
   })
 
   it('flags creator preset at default duration as over cap', () => {
@@ -47,18 +46,5 @@ describe('estimateRecordingBytes', () => {
       durationMinutes: DEFAULT_MATCH_DURATION_MINUTES,
     })
     expect(exceedsRecordingSizeCap(bytes)).toBe(true)
-  })
-})
-
-describe('recommendSettingsUnderCap', () => {
-  it('returns coaching-safe settings under the upload cap', () => {
-    const rec = recommendSettingsUnderCap()
-    const bytes = estimateRecordingBytes({
-      bitrateMbps: rec.bitrate,
-      fps: rec.fps,
-      quality: rec.quality,
-      durationMinutes: DEFAULT_MATCH_DURATION_MINUTES,
-    })
-    expect(bytes).toBeLessThanOrEqual(MAX_RECORDING_FILE_BYTES)
   })
 })

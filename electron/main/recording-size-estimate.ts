@@ -57,33 +57,3 @@ export function estimateFromPreset(
 export function exceedsRecordingSizeCap(estimateBytes: number): boolean {
   return estimateBytes > MAX_RECORDING_FILE_BYTES
 }
-
-export interface RecommendedRecordingSettings {
-  quality: '720p' | '1080p'
-  bitrate: number
-  fps: 24 | 30 | 60
-}
-
-/** Step down preset until a full match fits under MAX_RECORDING_FILE_BYTES. */
-export function recommendSettingsUnderCap(
-  durationMinutes = DEFAULT_MATCH_DURATION_MINUTES,
-): RecommendedRecordingSettings {
-  const candidates: RecommendedRecordingSettings[] = [
-    { quality: '720p', bitrate: 5, fps: 30 },
-    { quality: '720p', bitrate: 4, fps: 30 },
-    { quality: '720p', bitrate: 3, fps: 24 },
-  ]
-  for (const candidate of candidates) {
-    if (
-      estimateRecordingBytes({
-        bitrateMbps: candidate.bitrate,
-        fps: candidate.fps,
-        quality: candidate.quality,
-        durationMinutes,
-      }) <= MAX_RECORDING_FILE_BYTES
-    ) {
-      return candidate
-    }
-  }
-  return candidates[candidates.length - 1]!
-}

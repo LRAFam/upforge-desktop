@@ -55,10 +55,12 @@ export const DEFAULT_CLIP_CAPTURE: ClipCaptureSettings = {
 export interface AppSettings {
   /** Active game context — drives dashboard copy, settings sections, and web links. */
   primaryGame: PrimaryGame
-  /** Coaching (720p) or creator (1080p60) recording preset. */
+  /** Coaching (1080p30, everyone) or creator (Pro: 1080p60 or 720p30) recording preset. */
   recordingPreset: RecordingPresetId
   recordingQuality: '720p' | '1080p'
-  recordingBitrate: number // Mbps — derived from recordingPreset
+  /** Player chose lighter recording (720p30) for a slower PC. Coaching only; off by default. */
+  recordingLight: boolean
+  recordingBitrate: number // typical Mbps for size estimates — derived from recordingPreset
   recordingFps: 24 | 30 | 60
   audioEnabled: boolean
   /**
@@ -288,6 +290,7 @@ function applyRecordingPresetFields(
   const resolved = resolveRecordingOutput({
     recordingPreset: settings.recordingPreset,
     recordingQuality: settings.recordingQuality,
+    lightRecording: settings.recordingLight,
     allowCreator,
   })
   return {
@@ -301,6 +304,7 @@ function applyRecordingPresetFields(
 const DEFAULTS: AppSettings = {
   primaryGame: 'valorant',
   ...applyRecordingPresetFields({ recordingPreset: 'coaching' }),
+  recordingLight: false,
   audioEnabled: true,
   gameSoundOnly: false,
   savePath: '',

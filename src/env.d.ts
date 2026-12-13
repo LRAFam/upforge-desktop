@@ -231,9 +231,11 @@ export interface ClipCaptureSettings {
 export interface AppSettings {
   /** Active game context — drives dashboard, settings sections, and web links. */
   primaryGame: PrimaryGame
-  /** Coaching (720p) or creator (1080p60) recording preset. */
+  /** Coaching (1080p30, everyone) or creator (Pro: 1080p60 or 720p30) recording preset. */
   recordingPreset: 'coaching' | 'creator'
   recordingQuality: '720p' | '1080p'
+  /** Lighter recording (720p30) for slower PCs — coaching only. */
+  recordingLight: boolean
   recordingBitrate: number
   recordingFps: 24 | 30 | 60
   audioEnabled: boolean

@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { expectedMatchSizeGb } from './recording-preset'
+import { COACHING_RECORDING, expectedMatchSizeGb } from './recording-preset'
 import type { AppSettings } from './settings-manager'
 import { MIN_RECORDING_FILE_BYTES } from './recording-limits'
 
@@ -81,7 +81,7 @@ export function buildStorageEstimate(
     }
   }
 
-  const bitrate = settings.recordingBitrate ?? 5
+  const bitrate = settings.recordingBitrate ?? COACHING_RECORDING.bitrate
   const estimatedGbPerMatch = expectedMatchSizeGb(DEFAULT_MATCH_MINUTES, bitrate)
 
   const matchesInPeriod = recent.filesInPeriod

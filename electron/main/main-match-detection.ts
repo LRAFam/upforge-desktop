@@ -34,7 +34,6 @@ import { startObsStatsSampler } from './obs-stats-sampler'
 import { sha256File } from './recording-checksum'
 import { formatRecordingFailure, formatCorruptRecordingMessage } from './capture-backend'
 import { reportRecordingError } from './recording-errors'
-import { estimateRecordingBytes, exceedsRecordingSizeCap, recommendSettingsUnderCap } from './recording-size-estimate'
 import { shouldUseOnboardingBonus } from '../../src/lib/onboarding-match-mission'
 import { ffmpegPath } from './clip-extractor'
 import { alignValorantTimelineByRoundTimer, ffmpegFrameReader } from './valorant-timer-sync'
@@ -1714,7 +1713,7 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
       void mainProcess.ensureObsCaptureForGame(game)
       if (recorderConfig) {
         log.info(
-          `[Recorder] OBS · ${formatRecordingLabel(recorderConfig.quality, recorderConfig.bitrate, recorderConfig.fps ?? 30)}` +
+          `[Recorder] OBS · ${formatRecordingLabel(recorderConfig.quality, recorderConfig.fps ?? 30)}` +
           `${recorderConfig.manageObsVideo === false ? ' (OBS video settings unchanged)' : ''} (synced to OBS before recording)`,
         )
       }
@@ -2507,27 +2506,6 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
 
       mainProcess.tray?.setToolTip('UpForge — Starting recorder...')
       mainProcess.logActivity('Starting OBS recording…')
-      if (recorderConfig && recorderConfig.clipsOnly !== true && mainProcess.settingsManager?.get().fullMatchRecording !== false) {
-        const estimateBytes = estimateRecordingBytes({
-          bitrateMbps: recorderConfig.bitrate,
-          fps: recorderConfig.fps ?? 30,
-          quality: recorderConfig.quality === '1080p' ? '1080p' : '720p',
-        })
-        if (exceedsRecordingSizeCap(estimateBytes)) {
-          const recommended = recommendSettingsUnderCap()
-          const estimateGb = (estimateBytes / (1024 ** 3)).toFixed(1)
-          const msg =
-            `Recording settings may exceed the upload limit (~${estimateGb} GB per match). ` +
-            `Try ${formatRecordingLabel(recommended.quality, recommended.bitrate, recommended.fps)} in Settings → Recording.`
-          log.warn(`[Recorder] ${msg}`)
-          mainProcess.logActivity(msg)
-          mainProcess.mainWindow?.webContents.send('app:warning', {
-            message: msg,
-            actionLabel: 'Open Recording settings',
-            actionRoute: '/settings?tab=recording',
-          })
-        }
-      }
       mainProcess.mainWindow?.webContents.send('recording:starting', { starting: true })
       const telemetry = mainProcess.beginMatchTelemetry(game)
       telemetry.startSector('detect_to_record_start')
