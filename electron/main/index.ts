@@ -261,7 +261,6 @@ import { classifyActivationError } from './activation-error-codes'
 import {
   estimateRecordingBytes,
   exceedsRecordingSizeCap,
-  recommendSettingsUnderCap,
 } from './recording-size-estimate'
 import { mergeSkillProfileFromAnalysis } from '../../src/lib/skill-profile'
 import { shouldUseOnboardingBonus } from '../../src/lib/onboarding-match-mission'
@@ -653,6 +652,7 @@ const mainRuntimeBindings: MainRuntimeBindings = {
   get riotLocalApi(): MainRuntimeBindings["riotLocalApi"] { return riotLocalApi },
   get rowLocalExpiresAt(): MainRuntimeBindings["rowLocalExpiresAt"] { return rowLocalExpiresAt },
   get runStorageMaintenanceIfReady(): MainRuntimeBindings["runStorageMaintenanceIfReady"] { return runStorageMaintenanceIfReady },
+  get enforceRecordingStorageCapIfReady(): MainRuntimeBindings["enforceRecordingStorageCapIfReady"] { return () => mainSession.enforceRecordingStorageCapIfReady() },
   get runStuckAnalysisReconcile(): MainRuntimeBindings["runStuckAnalysisReconcile"] { return runStuckAnalysisReconcile },
   get saveReadyAnalyses(): MainRuntimeBindings["saveReadyAnalyses"] { return saveReadyAnalyses },
   get scanForOrphanedRecordings(): MainRuntimeBindings["scanForOrphanedRecordings"] { return scanForOrphanedRecordings },

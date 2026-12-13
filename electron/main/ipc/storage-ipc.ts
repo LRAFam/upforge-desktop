@@ -25,6 +25,7 @@ import {
   listFreeUpCandidates,
 } from '../storage-cleanup'
 import { buildStorageEstimate } from '../storage-stats'
+import { COACHING_RECORDING } from '../recording-preset'
 
 export interface StorageIpcDeps {
   recordingsStore: RecordingsStore
@@ -87,7 +88,7 @@ export function setupStorageHandlers(ipcMain: IpcMain, deps: StorageIpcDeps): vo
     if (!settings) {
       return buildStorageEstimate(savePath, {
         recordingPreset: 'coaching',
-        recordingBitrate: 5,
+        recordingBitrate: COACHING_RECORDING.bitrate,
         fullMatchRecording: true,
       })
     }

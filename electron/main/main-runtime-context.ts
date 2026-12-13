@@ -347,6 +347,7 @@ export interface MainRuntimeBindings {
     riotLocalApi: RiotLocalApi;
     rowLocalExpiresAt: (rec: PendingRecording) => number | null;
     runStorageMaintenanceIfReady: (notify?: boolean) => void;
+    enforceRecordingStorageCapIfReady: () => Promise<void>;
     runStuckAnalysisReconcile: () => Promise<number>;
     saveReadyAnalyses: (list: ReadyAnalysis[]) => void;
     scanForOrphanedRecordings: (force?: boolean, opts?: {

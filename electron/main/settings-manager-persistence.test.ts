@@ -115,3 +115,57 @@ describe('SettingsManager trainer sensitivity per game', () => {
     expect(new SettingsManager().get().trainerMouse).toMatchObject({ targetPalette: 'magenta', sensitivity: 0.35, dpi: 1600 })
   })
 })
+
+describe('SettingsManager recording quality', () => {
+  it('a new install records at 1080p30', () => {
+    const settings = new SettingsManager().get()
+    expect(settings).toMatchObject({ recordingPreset: 'coaching', recordingQuality: '1080p', recordingFps: 30 })
+  })
+
+  it('moves a player still on the old 720p default to 1080p30', () => {
+    fs.writeFileSync(settingsFile(), JSON.stringify({
+      recordingPreset: 'coaching', recordingQuality: '720p', recordingBitrate: 5, recordingFps: 30,
+    }))
+    expect(new SettingsManager().get()).toMatchObject({
+      recordingPreset: 'coaching', recordingQuality: '1080p', recordingFps: 30,
+    })
+  })
+
+  it('keeps a player who chose lighter recording on 720p30', () => {
+    fs.writeFileSync(settingsFile(), JSON.stringify({
+      recordingPreset: 'coaching', recordingQuality: '720p', recordingLight: true, recordingFps: 30,
+    }))
+    expect(new SettingsManager().get()).toMatchObject({
+      recordingPreset: 'coaching', recordingQuality: '720p', recordingLight: true, recordingFps: 30,
+    })
+  })
+
+  it('keeps a Pro player who chose creator 720p on 720p', () => {
+    fs.writeFileSync(settingsFile(), JSON.stringify({
+      recordingPreset: 'creator', recordingQuality: '720p', recordingBitrate: 5, recordingFps: 30,
+    }))
+    expect(new SettingsManager().get()).toMatchObject({
+      recordingPreset: 'creator', recordingQuality: '720p', recordingFps: 30,
+    })
+  })
+
+  it('keeps a Pro player who chose creator 1080p60', () => {
+    fs.writeFileSync(settingsFile(), JSON.stringify({
+      recordingPreset: 'creator', recordingQuality: '1080p', recordingBitrate: 10, recordingFps: 60,
+    }))
+    expect(new SettingsManager().get()).toMatchObject({
+      recordingPreset: 'creator', recordingQuality: '1080p', recordingFps: 60,
+    })
+  })
+})
+
+describe('SettingsManager recordings folder limit', () => {
+  it('defaults to 40 GB and clamps saved values', () => {
+    expect(new SettingsManager().get().recordingStorageCapGb).toBe(40)
+    fs.writeFileSync(settingsFile(), JSON.stringify({ recordingStorageCapGb: 5000 }))
+    expect(new SettingsManager().get().recordingStorageCapGb).toBe(200)
+    const manager = new SettingsManager()
+    manager.save({ recordingStorageCapGb: 1 })
+    expect(manager.get().recordingStorageCapGb).toBe(10)
+  })
+})

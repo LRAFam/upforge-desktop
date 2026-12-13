@@ -508,8 +508,9 @@ function createSettings() {
   const settings = reactive<AppSettings>({
     primaryGame: 'valorant',
     recordingPreset: 'coaching',
-    recordingQuality: '720p',
-    recordingBitrate: 5,
+    recordingQuality: '1080p',
+    recordingLight: false,
+    recordingBitrate: 12,
     recordingFps: 30,
     audioEnabled: true,
     gameSoundOnly: false,
@@ -533,6 +534,7 @@ function createSettings() {
     clipCapture: { singleKills: true, multiKills: true, aces: true, clutches: true, deaths: true, objectives: true },
     showClipWatermark: true,
     recordingRetentionDays: 14,
+    recordingStorageCapGb: 40,
     fullMatchRecording: true,
     clipsInOtherModes: false,
     liveAutoClips: false,
@@ -1020,16 +1022,30 @@ function createSettings() {
       return
     }
     settings.recordingPreset = preset
+    // Mirrors electron/main/recording-preset.ts (bitrate = typical size, for estimates only).
     if (preset === 'coaching') {
-      settings.recordingQuality = '720p'
-      settings.recordingBitrate = 5
-      settings.recordingFps = 30
+      applyCoachingQuality()
     } else {
-      // Default Creator to 1080p; Pro can switch to 720p via setCreatorQuality
+      // Default Creator to 1080p60; Pro can switch to 720p via setCreatorQuality
       settings.recordingQuality = '1080p'
-      settings.recordingBitrate = 10
+      settings.recordingBitrate = 18
       settings.recordingFps = 60
     }
+    debouncedSave()
+  }
+
+  /** Coaching quality: 1080p30, or 720p30 when the player picked lighter recording. */
+  function applyCoachingQuality(): void {
+    settings.recordingQuality = settings.recordingLight ? '720p' : '1080p'
+    settings.recordingBitrate = settings.recordingLight ? 6 : 12
+    settings.recordingFps = 30
+  }
+
+  /** Lighter recording (720p30) for slower PCs — any player, coaching preset only. */
+  function setRecordingLight(on: boolean): void {
+    if (settings.recordingLight === on) return
+    settings.recordingLight = on
+    if (settings.recordingPreset === 'coaching') applyCoachingQuality()
     debouncedSave()
   }
 
@@ -1043,11 +1059,11 @@ function createSettings() {
     }
     if (quality === '720p') {
       settings.recordingQuality = '720p'
-      settings.recordingBitrate = 5
+      settings.recordingBitrate = 6
       settings.recordingFps = 30
     } else {
       settings.recordingQuality = '1080p'
-      settings.recordingBitrate = 10
+      settings.recordingBitrate = 18
       settings.recordingFps = 60
     }
     debouncedSave()
@@ -1604,6 +1620,7 @@ function createSettings() {
     setInGameFeedback,
     setRecordingPreset,
     setCreatorQuality,
+    setRecordingLight,
     settings,
     showBillingError,
     showSaved,

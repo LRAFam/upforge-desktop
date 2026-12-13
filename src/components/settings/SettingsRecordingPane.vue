@@ -38,6 +38,7 @@ const {
   purgeUntrackedRecordings,
   setRecordingPreset,
   setCreatorQuality,
+  setRecordingLight,
   openUpgrade,
   settings,
   storageBreakdown,
@@ -86,10 +87,12 @@ const modeHint = computed(() => {
   return 'Only selected modes are recorded. If none are selected, nothing is recorded.'
 })
 
+const LIGHT_RECORDING_HINT = 'Records at 720p and 30 fps. Use it if your games stutter while recording. Clips are softer.'
+
 const clipLengthChoices = CLIP_LENGTH_CHOICES
 /** Memory note for the chosen length at the current preset's bitrate. */
 const clipLengthHint = computed(() => {
-  const mb = replayBufferMemoryMb(settings.obsReplayBufferSeconds, settings.recordingBitrate ?? 5)
+  const mb = replayBufferMemoryMb(settings.obsReplayBufferSeconds, settings.recordingBitrate ?? 12)
   return `The clip hotkey (${clipHotkeyLabel.value}) and live clips save the last ${settings.obsReplayBufferSeconds} s. Longer clips use more memory while you play (about ${mb} MB) and more disk per clip.`
 })
 
@@ -194,14 +197,14 @@ const statusItems = computed<StatusItem[]>(() => {
       </div>
 
       <div class="uf-field">
-        <div class="uf-set-row-text"><span class="uf-t3">Recording format</span><span class="uf-t4">Preset applied to OBS when a match starts.</span></div>
+        <div class="uf-set-row-text"><span class="uf-t3">Recording format</span><span class="uf-t4">Applied to OBS when a match starts. OBS records at high quality, so file size changes with what is on screen. Never above your screen size.</span></div>
         <div class="uf-choices" role="radiogroup" aria-label="Recording format">
           <button type="button" role="radio" class="uf-choice" :aria-checked="settings.recordingPreset === 'coaching'" @click="setRecordingPreset('coaching')">
-            <span class="uf-choice-text"><span class="uf-t3">Coaching · 720p · 5 Mbps · 30 fps</span><span class="uf-t4">Best for AI analysis and fast uploads (~1.3 GB / match)</span></span>
+            <span class="uf-choice-text"><span class="uf-t3">Coaching · {{ settings.recordingLight ? '720p' : '1080p' }} · 30 fps</span><span class="uf-t4">{{ settings.recordingLight ? 'Lighter recording for slower PCs. About 45 MB a minute.' : 'Sharp clips and full AI analysis. About 90 MB a minute.' }}</span></span>
           </button>
           <button type="button" role="radio" class="uf-choice" :aria-checked="settings.recordingPreset === 'creator'" :aria-disabled="!hasProAccess" @click="setRecordingPreset('creator')">
             <span class="uf-choice-text">
-              <span class="uf-t3">Creator · {{ settings.recordingPreset === 'creator' && settings.recordingQuality === '720p' ? '720p · 5 Mbps · 30 fps' : '1080p · 10 Mbps · 60 fps' }}</span>
+              <span class="uf-t3">Creator · {{ settings.recordingPreset === 'creator' && settings.recordingQuality === '720p' ? '720p · 30 fps' : '1080p · 60 fps' }}</span>
               <span class="uf-t4">{{ hasProAccess ? 'Higher quality local VODs. Resolution syncs to OBS.' : 'Pro feature. Higher quality for streaming and content creation.' }}</span>
             </span>
             <span v-if="!hasProAccess" class="uf-choice-tag">Pro</span>
@@ -209,11 +212,14 @@ const statusItems = computed<StatusItem[]>(() => {
         </div>
         <p v-if="!hasProAccess" class="uf-t4">Creator recording (1080p · 60 fps) is on Pro. <button type="button" class="uf-link" @click="openUpgrade">See plans</button></p>
         <div v-if="hasProAccess && settings.recordingPreset === 'creator'" class="uf-seg" role="group" aria-label="Creator quality">
-          <button type="button" :aria-pressed="settings.recordingQuality === '720p'" @click="setCreatorQuality('720p')">720p · 30 fps</button>
-          <button type="button" :aria-pressed="settings.recordingQuality !== '720p'" @click="setCreatorQuality('1080p')">1080p · 60 fps · ~3 GB / match</button>
+          <button type="button" :aria-pressed="settings.recordingQuality === '720p'" @click="setCreatorQuality('720p')">720p · 30 fps · about 45 MB a minute</button>
+          <button type="button" :aria-pressed="settings.recordingQuality !== '720p'" @click="setCreatorQuality('1080p')">1080p · 60 fps · about 135 MB a minute</button>
         </div>
         <p v-if="settings.recordingPreset === 'creator'" class="uf-t4">Coaching uploads are compressed automatically. Your local file stays at full quality.</p>
       </div>
+      <SettingsRow v-if="settings.recordingPreset === 'coaching'" label="Lighter recording (720p)" :hint="LIGHT_RECORDING_HINT">
+        <SettingsToggle label="Lighter recording (720p)" :on="settings.recordingLight === true" @click="setRecordingLight(!settings.recordingLight)" />
+      </SettingsRow>
       <SettingsRow label="Audio" :hint="AUDIO_HINT" />
       <SettingsRow label="Game sound only (beta)" :hint="GAME_SOUND_ONLY_HINT">
         <SettingsToggle label="Game sound only (beta)" :on="settings.gameSoundOnly === true" @click="toggleGameSoundOnly()" />
@@ -312,6 +318,9 @@ const statusItems = computed<StatusItem[]>(() => {
       <SettingsRow label="Auto-delete routine kill clips" hint="Removes old 1K kill clips only. Clutches, aces, multikills, bookmarks and favourites are kept.">
         <select v-model.number="settings.clipKillRetentionDays" aria-label="Auto-delete routine kill clips" class="uf-select is-inline" @change="debouncedSave"><option :value="0">Never</option><option :value="7">After 7 days</option><option :value="14">After 14 days</option><option :value="30">After 30 days</option></select>
       </SettingsRow>
+      <SettingsRow label="Recordings folder limit" hint="When match recordings pass this size, the oldest analysed matches already in the cloud are cleared from this PC. Recordings only on this PC are never cleared — you get a notice instead.">
+        <select v-model.number="settings.recordingStorageCapGb" aria-label="Recordings folder limit" class="uf-select is-inline" @change="debouncedSave"><option :value="10">10 GB</option><option :value="20">20 GB</option><option :value="40">40 GB</option><option :value="80">80 GB</option><option :value="120">120 GB</option><option :value="200">200 GB</option></select>
+      </SettingsRow>
       <SettingsRow label="Auto-delete local match recordings" hint="Deletes pending local VODs and untracked files in your save folder on startup. Cloud-backed recordings are not affected.">
         <select v-model.number="settings.recordingRetentionDays" aria-label="Auto-delete local match recordings" class="uf-select is-inline" @change="debouncedSave"><option :value="0">Never (keep until uploaded or removed manually)</option><option :value="7">After 7 days (local-only, not on cloud)</option><option :value="14">After 14 days</option><option :value="30">After 30 days</option><option :value="60">After 60 days</option></select>
       </SettingsRow>
@@ -409,7 +418,7 @@ const statusItems = computed<StatusItem[]>(() => {
       <div class="space-y-3 border-t border-white/[0.06] pt-4">
         <div>
           <p class="text-sm font-semibold text-white">Recording format</p>
-          <p class="mt-1 text-xs text-gray-500">Preset applied to OBS when a match starts.</p>
+          <p class="mt-1 text-xs text-gray-500">Applied to OBS when a match starts. OBS records at high quality, so file size changes with what is on screen. Never above your screen size.</p>
         </div>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
@@ -421,8 +430,8 @@ const statusItems = computed<StatusItem[]>(() => {
             @click="setRecordingPreset('coaching')"
           >
             <p class="text-xs font-semibold text-gray-100">Coaching</p>
-            <p class="mt-1 text-[12px] font-medium text-gray-300">720p · 5 Mbps · 30 fps</p>
-            <p class="mt-1.5 text-[12px] text-gray-600">Best for AI analysis and fast uploads (~1.3 GB / match)</p>
+            <p class="mt-1 text-[12px] font-medium text-gray-300">{{ settings.recordingLight ? '720p' : '1080p' }} · 30 fps</p>
+            <p class="mt-1.5 text-[12px] text-gray-600">{{ settings.recordingLight ? 'Lighter recording for slower PCs. About 45 MB a minute.' : 'Sharp clips and full AI analysis. About 90 MB a minute.' }}</p>
           </button>
           <button
             type="button"
@@ -438,8 +447,8 @@ const statusItems = computed<StatusItem[]>(() => {
             </div>
             <p class="mt-1 text-[12px] font-medium text-gray-300">
               {{ settings.recordingPreset === 'creator' && settings.recordingQuality === '720p'
-                ? '720p · 5 Mbps · 30 fps'
-                : '1080p · 10 Mbps · 60 fps' }}
+                ? '720p · 30 fps'
+                : '1080p · 60 fps' }}
             </p>
             <p class="mt-1.5 text-[12px] text-gray-600">
               <template v-if="hasProAccess">Higher quality local VODs. Resolution syncs to OBS.</template>
@@ -464,7 +473,7 @@ const statusItems = computed<StatusItem[]>(() => {
             @click="setCreatorQuality('720p')"
           >
             <p class="text-xs font-semibold text-gray-100">720p</p>
-            <p class="mt-0.5 text-[12px] text-gray-500">5 Mbps · 30 fps</p>
+            <p class="mt-0.5 text-[12px] text-gray-500">30 fps · about 45 MB a minute</p>
           </button>
           <button
             type="button"
@@ -475,12 +484,15 @@ const statusItems = computed<StatusItem[]>(() => {
             @click="setCreatorQuality('1080p')"
           >
             <p class="text-xs font-semibold text-gray-100">1080p</p>
-            <p class="mt-0.5 text-[12px] text-gray-500">10 Mbps · 60 fps · ~3 GB / match</p>
+            <p class="mt-0.5 text-[12px] text-gray-500">60 fps · about 135 MB a minute</p>
           </button>
         </div>
         <p v-if="settings.recordingPreset === 'creator'" class="text-[12px] text-gray-600">
           Coaching uploads are compressed automatically. Your local file stays at full quality.
         </p>
+        <SettingsRow v-if="settings.recordingPreset === 'coaching'" label="Lighter recording (720p)" :hint="LIGHT_RECORDING_HINT">
+          <SettingsToggle label="Lighter recording (720p)" :on="settings.recordingLight === true" @click="setRecordingLight(!settings.recordingLight)" />
+        </SettingsRow>
         <SettingsRow label="Audio" :hint="AUDIO_HINT" />
         <SettingsRow label="Game sound only (beta)" :hint="GAME_SOUND_ONLY_HINT">
           <SettingsToggle label="Game sound only (beta)" :on="settings.gameSoundOnly === true" @click="toggleGameSoundOnly()" />
@@ -649,6 +661,14 @@ const statusItems = computed<StatusItem[]>(() => {
           <option :value="30">After 30 days</option>
         </select>
         <p class="mt-1 text-xs text-gray-600">Removes old 1K kill clips only. Clutches, aces, multikills, bookmarks and favourites are kept.</p>
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs text-gray-400">Recordings folder limit</label>
+        <select v-model.number="settings.recordingStorageCapGb" class="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs text-white focus:border-red-500/30 focus:outline-none" @change="debouncedSave">
+          <option :value="10">10 GB</option><option :value="20">20 GB</option><option :value="40">40 GB</option><option :value="80">80 GB</option><option :value="120">120 GB</option><option :value="200">200 GB</option>
+        </select>
+        <p class="mt-1 text-xs text-gray-600">When match recordings pass this size, the oldest analysed matches already in the cloud are cleared from this PC. Recordings only on this PC are never cleared — you get a notice instead.</p>
       </div>
 
       <div>

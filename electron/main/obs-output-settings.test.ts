@@ -109,6 +109,31 @@ describe('applyObsRecordingSettings replay configuration', () => {
     )).toBe(true)
   })
 
+  it('records 1080p30 at screen size on a smaller screen (no upscaling)', async () => {
+    const call = vi.fn(async (name: string, args?: Record<string, unknown>) => {
+      if (name === 'GetProfileParameter') {
+        if (args?.parameterName === 'Mode') return { parameterValue: 'Simple' }
+        return { parameterValue: null }
+      }
+      if (name === 'GetVideoSettings') return { outputWidth: 1600, outputHeight: 900 }
+      return {}
+    })
+
+    await applyObsRecordingSettings({ call } as never, {
+      quality: '1080p',
+      bitrate: 12,
+      fps: 30,
+      manageObsVideo: true,
+      audioEnabled: true,
+      savePath,
+      captureMonitor: 'auto',
+      clipsOnly: false,
+    }, null, { displaySize: { width: 1600, height: 900 }, detectEncoders: async () => null })
+
+    const video = call.mock.calls.find(([name]) => name === 'SetVideoSettings')?.[1]
+    expect(video).toMatchObject({ baseWidth: 1600, baseHeight: 900, outputWidth: 1600, outputHeight: 900, fpsNumerator: 30 })
+  })
+
   it('does not reset OBS video when canvas and fps already match', async () => {
     const call = vi.fn(async (name: string, args?: Record<string, unknown>) => {
       if (name === 'GetProfileParameter') {

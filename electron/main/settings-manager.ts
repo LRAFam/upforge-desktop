@@ -12,6 +12,7 @@ import {
 } from './onboarding-settings'
 import { migrateObsPreserveSceneDefaultV2 } from './obs-preserve-scene-migrate'
 import { migrateAutoOpenBrowserInApp } from './auto-open-browser-migrate'
+import { DEFAULT_RECORDING_STORAGE_CAP_GB, normalizeRecordingStorageCapGb } from './recording-storage-cap'
 import {
   resolveRecordingOutput,
   type RecordingPresetId,
@@ -55,10 +56,12 @@ export const DEFAULT_CLIP_CAPTURE: ClipCaptureSettings = {
 export interface AppSettings {
   /** Active game context — drives dashboard copy, settings sections, and web links. */
   primaryGame: PrimaryGame
-  /** Coaching (720p) or creator (1080p60) recording preset. */
+  /** Coaching (1080p30, everyone) or creator (Pro: 1080p60 or 720p30) recording preset. */
   recordingPreset: RecordingPresetId
   recordingQuality: '720p' | '1080p'
-  recordingBitrate: number // Mbps — derived from recordingPreset
+  /** Player chose lighter recording (720p30) for a slower PC. Coaching only; off by default. */
+  recordingLight: boolean
+  recordingBitrate: number // typical Mbps for size estimates — derived from recordingPreset
   recordingFps: 24 | 30 | 60
   audioEnabled: boolean
   /**
@@ -136,6 +139,8 @@ export interface AppSettings {
   showClipWatermark: boolean
   /** Auto-delete local-only match recordings older than this many days (0 = disabled) */
   recordingRetentionDays: number
+  /** Cap on local match recordings, GB (10–200). Over it, analysed matches already in the cloud are cleared oldest first. */
+  recordingStorageCapGb: number
   /** Rebound global hotkeys (action → Electron accelerator). Missing actions use F8/F9/F10. */
   hotkeyBindings?: Partial<Record<'save-clip' | 'toggle-overlay' | 'take-screenshot', string>>
   /** When false, only save replay-buffer highlight clips (no full-match VOD). */
@@ -288,6 +293,7 @@ function applyRecordingPresetFields(
   const resolved = resolveRecordingOutput({
     recordingPreset: settings.recordingPreset,
     recordingQuality: settings.recordingQuality,
+    lightRecording: settings.recordingLight,
     allowCreator,
   })
   return {
@@ -301,6 +307,7 @@ function applyRecordingPresetFields(
 const DEFAULTS: AppSettings = {
   primaryGame: 'valorant',
   ...applyRecordingPresetFields({ recordingPreset: 'coaching' }),
+  recordingLight: false,
   audioEnabled: true,
   gameSoundOnly: false,
   savePath: '',
@@ -319,6 +326,7 @@ const DEFAULTS: AppSettings = {
   clipCapture: { ...DEFAULT_CLIP_CAPTURE },
   showClipWatermark: true,
   recordingRetentionDays: 14,
+  recordingStorageCapGb: DEFAULT_RECORDING_STORAGE_CAP_GB,
   fullMatchRecording: true,
   clipsInOtherModes: false,
   liveAutoClips: false,
@@ -406,6 +414,7 @@ export class SettingsManager {
         merged.savePath = DEFAULTS.savePath
       }
       merged.obsReplayBufferSeconds = normalizeClipLengthSeconds(merged.obsReplayBufferSeconds)
+      merged.recordingStorageCapGb = normalizeRecordingStorageCapGb(merged.recordingStorageCapGb)
       const result = { ...merged, ...applyRecordingPresetFields(merged) }
       if (!beforeMigrate || autoAnalyseConsent.migrated || autoOpenBrowserMigrate.migrated) {
         try {
@@ -523,6 +532,7 @@ export class SettingsManager {
     }
     // Clip length / replay buffer: 10–90 s (memory grows with length; see clip-length.ts).
     this.settings.obsReplayBufferSeconds = normalizeClipLengthSeconds(this.settings.obsReplayBufferSeconds)
+    this.settings.recordingStorageCapGb = normalizeRecordingStorageCapGb(this.settings.recordingStorageCapGb)
     try {
       this.writeFileAtomic(JSON.stringify(this.settings, null, 2))
     } catch (err: unknown) {
