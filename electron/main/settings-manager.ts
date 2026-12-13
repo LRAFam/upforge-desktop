@@ -199,6 +199,11 @@ export interface AppSettings {
   obsStreamerMode: boolean
   /** Games whose default capture recorded black/frozen in a match; UpForge uses WGC for them. */
   obsCaptureFallbackGames?: string[]
+  /**
+   * Off by default: a black/frozen capture mid-match only shows a notice. On: UpForge switches
+   * that game's OBS capture to Windows Graphics Capture automatically.
+   */
+  obsAutoCaptureFix: boolean
   /** Stable identity of the UpForge-created gameplay scene, scoped to its OBS collection. */
   obsGameplayScene?: ObsSceneIdentity
   /** OBS-owned, non-gameplay files that orphan recovery must not import as matches. */
@@ -329,6 +334,7 @@ const DEFAULTS: AppSettings = {
   obsReplayBufferSeconds: 30,
   obsPreserveActiveScene: false,
   obsStreamerMode: false,
+  obsAutoCaptureFix: false,
   trainerMouse: normalizeTrainerMouse(null),
   crosshairSettings: { ...DEFAULT_CROSSHAIR_SETTINGS },
   autoOpenBrowser: false,

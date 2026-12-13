@@ -90,15 +90,19 @@ export interface CaptureInputInfo {
  * - `use_wgc_next_match`: game capture → changing the source kind needs a remove/recreate, which
  *   UpForge never does mid-recording; use window capture (WGC) from the next match instead.
  * - `warn`: nothing safe left to change; tell the player.
+ * - `notify`: the automatic fix is off (setting `obsAutoCaptureFix`, default off): tell the
+ *   player what to check and change nothing in OBS.
  */
-export type CaptureHealthAction = 'none' | 'switch_to_wgc' | 'use_wgc_next_match' | 'warn'
+export type CaptureHealthAction = 'none' | 'switch_to_wgc' | 'use_wgc_next_match' | 'warn' | 'notify'
 
 export function decideCaptureHealthAction(
   verdict: CaptureHealthVerdict,
   input: CaptureInputInfo,
-  opts: { alreadySwitched: boolean },
+  opts: { alreadySwitched: boolean; autoFix?: boolean },
 ): CaptureHealthAction {
   if (verdict === 'ok' || verdict === 'unknown') return 'none'
+  // Detection + notice only unless the player turned the automatic switch on.
+  if (opts.autoFix !== true) return 'notify'
   if (input.platform !== 'win32' || opts.alreadySwitched) return 'warn'
   if (input.inputKind === 'window_capture' && input.method !== WGC_WINDOW_CAPTURE_METHOD) return 'switch_to_wgc'
   if (input.inputKind === 'game_capture') return 'use_wgc_next_match'
@@ -117,6 +121,8 @@ export function captureHealthMessage(
       return `Your ${gameLabel} recording looked ${looks}, so UpForge switched OBS to another way of capturing the game. Recording carries on.`
     case 'use_wgc_next_match':
       return `Your ${gameLabel} recording looks ${looks}. UpForge will capture the game another way from your next match. Keep the game in focus, not minimised, for the rest of this one.`
+    case 'notify':
+      return `Your ${gameLabel} recording looks ${looks}. Open OBS and check the UpForge scene shows your game, and keep the game in focus, not minimised.`
     case 'warn':
       return `Your ${gameLabel} recording still looks ${looks}. Open OBS and check the UpForge scene shows your game, and keep the game in focus, not minimised.`
   }

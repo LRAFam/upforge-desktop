@@ -343,6 +343,8 @@ export interface AppSettings {
   obsPreserveActiveScene: boolean
   /** Streamer mode: record the live OBS scene with the player's own settings while streaming */
   obsStreamerMode?: boolean
+  /** Black/frozen capture: switch OBS to Windows Graphics Capture automatically (off = notice only) */
+  obsAutoCaptureFix?: boolean
   /** Stable identity of the UpForge-created gameplay scene, scoped to its OBS collection. */
   obsGameplayScene?: {
     collectionName: string | null

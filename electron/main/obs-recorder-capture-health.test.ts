@@ -51,8 +51,8 @@ function fakeObs(input: { inputKind: string; method?: number }, frames: () => st
   })
 }
 
-function recordingRecorder(game: string) {
-  const rec = new OBSRecorder(() => ({ host: 'localhost', port: 4455, password: '', replayBufferSeconds: 30, obsPreserveActiveScene: false }))
+function recordingRecorder(game: string, opts: { autoFix?: boolean } = { autoFix: true }) {
+  const rec = new OBSRecorder(() => ({ host: 'localhost', port: 4455, password: '', replayBufferSeconds: 30, obsPreserveActiveScene: false, obsAutoCaptureFix: opts.autoFix === true }))
   Object.assign(rec, { _connected: true, _recording: true, _matchOwnedRecording: true, _startedAt: Date.now() })
   rec.resetRecordingDiagnostics(game)
   rec.onCaptureHealth = vi.fn()
@@ -70,6 +70,20 @@ afterEach(() => {
 })
 
 describe('in-match capture health check', () => {
+  it('default (automatic fix off): a black capture only gets a notice, OBS is not changed', async () => {
+    fakeObs({ inputKind: 'window_capture', method: 0 }, () => 'black')
+    const { rec, schedule } = recordingRecorder('cs2', {})
+    schedule()
+    await vi.advanceTimersByTimeAsync(80_000)
+    expect(mock.call).not.toHaveBeenCalledWith('SetInputSettings', expect.anything())
+    expect(mock.call).not.toHaveBeenCalledWith('StopRecord')
+    expect(rec.onCaptureHealth).toHaveBeenCalledTimes(1)
+    expect(rec.onCaptureHealth).toHaveBeenCalledWith(expect.objectContaining({
+      game: 'cs2', verdict: 'black', action: 'notify', message: expect.stringMatching(/CS2 recording looks black/),
+    }))
+    expect(rec.getRecordingDiagnostics()).toMatchObject({ capture_health: 'black', capture_health_action: 'notify' })
+  })
+
   it('waits ~45 s, then switches a black CS2 window capture to WGC in place and checks again', async () => {
     fakeObs({ inputKind: 'window_capture', method: 0 }, () => 'black')
     const { rec, schedule } = recordingRecorder('cs2')

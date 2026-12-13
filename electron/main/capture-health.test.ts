@@ -71,19 +71,26 @@ describe('decideCaptureHealthAction', () => {
     expect(decideCaptureHealthAction('unknown', { ...win, inputKind: 'window_capture', method: 0 }, { alreadySwitched: false })).toBe('none')
   })
 
+  it('by default (automatic fix off) only tells the player and changes nothing', () => {
+    expect(decideCaptureHealthAction('black', { ...win, inputKind: 'window_capture', method: 0 }, { alreadySwitched: false })).toBe('notify')
+    expect(decideCaptureHealthAction('frozen', { ...win, inputKind: 'game_capture', method: null }, { alreadySwitched: false })).toBe('notify')
+    expect(decideCaptureHealthAction('black', { ...win, inputKind: 'window_capture', method: 0 }, { alreadySwitched: false, autoFix: false })).toBe('notify')
+    expect(captureHealthMessage('black', 'notify', 'CS2')).toMatch(/CS2 recording looks black\. Open OBS/)
+  })
+
   it('switches window capture to WGC in place (CS2 / Deadlock)', () => {
-    expect(decideCaptureHealthAction('black', { ...win, inputKind: 'window_capture', method: 0 }, { alreadySwitched: false })).toBe('switch_to_wgc')
+    expect(decideCaptureHealthAction('black', { ...win, inputKind: 'window_capture', method: 0 }, { alreadySwitched: false, autoFix: true })).toBe('switch_to_wgc')
   })
 
   it('never recreates game capture mid-match: uses WGC from the next match (Valorant)', () => {
-    expect(decideCaptureHealthAction('frozen', { ...win, inputKind: 'game_capture', method: null }, { alreadySwitched: false })).toBe('use_wgc_next_match')
+    expect(decideCaptureHealthAction('frozen', { ...win, inputKind: 'game_capture', method: null }, { alreadySwitched: false, autoFix: true })).toBe('use_wgc_next_match')
   })
 
   it('only warns once WGC is already in use, after a switch, or off Windows', () => {
-    expect(decideCaptureHealthAction('black', { ...win, inputKind: 'window_capture', method: 2 }, { alreadySwitched: false })).toBe('warn')
-    expect(decideCaptureHealthAction('black', { ...win, inputKind: 'window_capture', method: 0 }, { alreadySwitched: true })).toBe('warn')
-    expect(decideCaptureHealthAction('black', { platform: 'darwin', inputKind: 'window_capture', method: null }, { alreadySwitched: false })).toBe('warn')
-    expect(decideCaptureHealthAction('black', { ...win, inputKind: null, method: null }, { alreadySwitched: false })).toBe('warn')
+    expect(decideCaptureHealthAction('black', { ...win, inputKind: 'window_capture', method: 2 }, { alreadySwitched: false, autoFix: true })).toBe('warn')
+    expect(decideCaptureHealthAction('black', { ...win, inputKind: 'window_capture', method: 0 }, { alreadySwitched: true, autoFix: true })).toBe('warn')
+    expect(decideCaptureHealthAction('black', { platform: 'darwin', inputKind: 'window_capture', method: null }, { alreadySwitched: false, autoFix: true })).toBe('warn')
+    expect(decideCaptureHealthAction('black', { ...win, inputKind: null, method: null }, { alreadySwitched: false, autoFix: true })).toBe('warn')
   })
 
   it('tells the player plainly, naming the game', () => {

@@ -546,6 +546,7 @@ function createSettings() {
     obsReplayBufferSeconds: 30,
     obsPreserveActiveScene: false,
     obsStreamerMode: false,
+    obsAutoCaptureFix: false,
     trainerMouse: {
       dpi: 800,
       game: 'valorant',

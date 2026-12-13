@@ -813,6 +813,7 @@ const obsRecorder = new OBSRecorder(
       obsPreserveActiveScene: s?.obsPreserveActiveScene ?? false,
       obsStreamerMode: s?.obsStreamerMode === true,
       obsCaptureFallbackGames: s?.obsCaptureFallbackGames,
+      obsAutoCaptureFix: s?.obsAutoCaptureFix === true,
       obsRecordVerifyMs: s?.obsRecordVerifyMs,
       obsGameplayScene: s?.obsGameplayScene,
     }

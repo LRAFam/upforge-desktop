@@ -116,6 +116,11 @@ export interface OBSSettings {
   obsStreamerMode?: boolean
   /** Games whose default capture recorded black/frozen in a match; they use WGC window capture. */
   obsCaptureFallbackGames?: string[]
+  /**
+   * Off by default: a black/frozen capture only gets a notice. On: UpForge switches that game's
+   * capture to Windows Graphics Capture (and keeps obsCaptureFallbackGames in use).
+   */
+  obsAutoCaptureFix?: boolean
 }
 
 /** What the in-match capture check found and did. */
@@ -745,6 +750,12 @@ export class OBSRecorder {
     }, delayMs)
   }
 
+  /** Saved WGC fallbacks only apply while the automatic capture fix is on (off by default). */
+  private _syncCaptureFallbacks(): void {
+    const s = this.getSettings()
+    setObsCaptureFallbackGames(s.obsAutoCaptureFix === true ? s.obsCaptureFallbackGames : [])
+  }
+
   private _captureHealthOwned(generation: number): boolean {
     return generation === this._captureHealthGeneration
       && this._connected
@@ -802,7 +813,10 @@ export class OBSRecorder {
     }
     const input = await this._readCaptureInput()
     if (!this._captureHealthOwned(generation)) return
-    let action = decideCaptureHealthAction(verdict, { platform: process.platform, ...input }, { alreadySwitched })
+    let action = decideCaptureHealthAction(verdict, { platform: process.platform, ...input }, {
+      alreadySwitched,
+      autoFix: this.getSettings().obsAutoCaptureFix === true,
+    })
     if (action === 'none') return
     if (action === 'switch_to_wgc') {
       try {
@@ -1294,7 +1308,7 @@ export class OBSRecorder {
       return { ok: false }
     }
     const target = game ?? this.getPrimaryGame?.() ?? 'valorant'
-    setObsCaptureFallbackGames(this.getSettings().obsCaptureFallbackGames)
+    this._syncCaptureFallbacks()
     try {
       const { captureWindow } = await retargetUpForgeCapture(
         this._obs,
@@ -1507,7 +1521,7 @@ export class OBSRecorder {
     this._clipsOnlySession = config?.clipsOnly === true
     this._streamerSession = false
     this._stopCaptureHealthCheck()
-    setObsCaptureFallbackGames(this.getSettings().obsCaptureFallbackGames)
+    this._syncCaptureFallbacks()
 
     const saveDir = config?.savePath ?? join(app.getPath('userData'), 'recordings')
     this._recordingSaveDir = saveDir
