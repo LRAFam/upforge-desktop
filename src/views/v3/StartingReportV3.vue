@@ -9,6 +9,7 @@ import UfButton from '../../components/v3/UfButton.vue'
 import UfSkeleton from '../../components/v3/UfSkeleton.vue'
 import { canStartFocus, insufficientLine, loadingLine, startingReportView, type StartingGame } from '../../lib/starting-report'
 import { useStartingReport } from '../../components/v3/starting/useStartingReport'
+import { useStartingReportViewed } from '../../components/v3/starting/useStartingReportViewed'
 import Cs2SteamImportV3 from '../../components/v3/starting/Cs2SteamImportV3.vue'
 import { ofN } from '../../components/v3/coach-flow/coach-visuals'
 
@@ -20,6 +21,8 @@ const game = computed<StartingGame>(() => {
 })
 const { data, loading, generating, load } = useStartingReport(game)
 const view = computed(() => startingReportView(data.value))
+// Opening this page with a ready report counts as having seen it (the Home card does not).
+useStartingReportViewed(game, computed(() => view.value.kind === 'ready'))
 const focusState = ref<'idle' | 'starting' | 'started' | 'failed'>('idle')
 
 onMounted(() => { void load({ generate: true }) })
