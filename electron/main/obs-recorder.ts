@@ -7,6 +7,7 @@ import { existsSync, statSync } from 'fs'
 import { join } from 'path'
 import https from 'https'
 import log from 'electron-log'
+import { applyReplayBufferLength } from './obs-replay-buffer-length'
 import {
   CRITICAL_FREE_DISK_BYTES,
   STOP_RECORDING_FREE_DISK_BYTES,
@@ -18,6 +19,7 @@ import {
   setupUpForgeScene,
   getUpForgeSceneIdentity,
   UPFORGE_SCENE_NAME,
+  UPFORGE_INPUT_NAME,
   retargetUpForgeCapture,
   fitUpForgeCaptureToCanvas,
   refitCaptureWithSettle,
@@ -33,6 +35,16 @@ import {
   resolveObsWebSocketPassword,
 } from './obs-profile-installer'
 import { applyObsRecordingSettings, type ObsApplyResult } from './obs-output-settings'
+import {
+  applyObsAudioRouting,
+  buildObsAudioRoutingPlan,
+  readAudioRestoreList,
+  needsGameOnlyUndo,
+  readObsAudioInputs,
+  resolveRecordingAudioMode,
+  restoreObsAudioRouting,
+  writeAudioRestoreList,
+} from './obs-audio-routing'
 import {
   anyObsOutputActive,
   describeLiveObsOutputs,
@@ -66,6 +78,21 @@ import { waitForRecordingProgress, waitForRecordingStopped } from './obs-record-
 import { OutputBytesTrail, classifyOutputStall, fileGrew, type OutputSample, type OutputStallKind } from './obs-output-stall'
 import { clearObsTestRecording, isObsTestRecording, withObsRecordingOperation } from './obs-recording-operation'
 import { isRegisteredObsScene, type ObsSceneIdentity } from './obs-scene-identity'
+import {
+  CAPTURE_HEALTH_FIRST_CHECK_MS,
+  CAPTURE_HEALTH_RECHECK_MS,
+  CAPTURE_HEALTH_SAMPLES,
+  CAPTURE_HEALTH_SAMPLE_GAP_MS,
+  WGC_WINDOW_CAPTURE_METHOD,
+  captureHealthMessage,
+  decideCaptureHealthAction,
+  frameFingerprint,
+  judgeCaptureHealth,
+  type CaptureHealthAction,
+  type CaptureHealthSample,
+  type CaptureHealthVerdict,
+} from './capture-health'
+import { gameLabel, setObsCaptureFallbackGames } from './game-config'
 
 type CapturePreviewResult =
   | { ok: true; dataUrl: string; quality: CaptureFrameQuality }
@@ -81,6 +108,27 @@ export interface OBSSettings {
   /** Milliseconds to wait for outputActive after StartRecord. */
   obsRecordVerifyMs?: number
   obsGameplayScene?: ObsSceneIdentity
+  /**
+   * Streamer mode (off by default): while OBS is streaming or the virtual camera is on and the
+   * program scene is not the UpForge scene, record the player's own program output with their
+   * own OBS settings instead of refusing the match. The stream itself is never touched.
+   */
+  obsStreamerMode?: boolean
+  /** Games whose default capture recorded black/frozen in a match; they use WGC window capture. */
+  obsCaptureFallbackGames?: string[]
+  /**
+   * Off by default: a black/frozen capture only gets a notice. On: UpForge switches that game's
+   * capture to Windows Graphics Capture (and keeps obsCaptureFallbackGames in use).
+   */
+  obsAutoCaptureFix?: boolean
+}
+
+/** What the in-match capture check found and did. */
+export interface CaptureHealthEvent {
+  game: string
+  verdict: 'black' | 'frozen'
+  action: Exclude<CaptureHealthAction, 'none'>
+  message: string
 }
 
 export interface OBSStatus {
@@ -132,6 +180,13 @@ interface LiveKillEvent {
 export interface ReplayClipSavedMeta {
   eventTimeSec?: number
   victimName?: string
+  /** Clip label; default 'kill' (Live Client kill poll). */
+  trigger?: 'kill' | 'multikill' | 'ace' | 'hotkey' | 'manual'
+  title?: string
+  killCount?: number
+  round?: number | null
+  /** ms into the capture when the moment happened (end of the saved buffer for hotkey saves). */
+  momentOffsetMs?: number
 }
 
 type RecordingDiagnostics = {
@@ -174,6 +229,12 @@ type RecordingDiagnostics = {
   obs_ended_file_kept: boolean | null;
   /** Free space on the recording drive when OBS ended the output (bytes; null = unknown). */
   free_disk_bytes_at_end: number | null;
+  /** Last in-match capture check (black / frozen / ok / unknown); null = not run yet. */
+  capture_health: CaptureHealthVerdict | null;
+  /** In-match capture fix UpForge applied (or asked for), if any. */
+  capture_health_action: CaptureHealthAction | null;
+  /** Streamer mode recorded the player's own program output (OBS was live). */
+  streamer_mode: boolean | null;
 }
 
 function emptyRecordingDiagnostics(game: string | null): RecordingDiagnostics {
@@ -187,6 +248,7 @@ function emptyRecordingDiagnostics(game: string | null): RecordingDiagnostics {
     scene_switch_skipped: null, scene_switch_error: null, program_scene_named_upforge: null,
     obs_record_state: null, obs_record_state_age_ms: null, obs_stop_requested_in_obs: null,
     obs_ended_file_kept: null, free_disk_bytes_at_end: null,
+    capture_health: null, capture_health_action: null, streamer_mode: null,
   }
 }
 
@@ -296,6 +358,10 @@ export class OBSRecorder {
   /** Set when OBS process exits while match-owned — avoids double reclaim. */
   private _obsProcessDiedDuringMatch = false
   private _clipsOnlySession = false
+  /** This match records the player's live program output (streamer mode), not the UpForge scene. */
+  private _streamerSession = false
+  private _captureHealthTimer: ReturnType<typeof setTimeout> | null = null
+  private _captureHealthGeneration = 0
   private _lastConnectWarnAt = 0
   /** Last game OBS capture was pointed at — used to force refresh on game switches. */
   private _lastCaptureGame: string | null = null
@@ -325,6 +391,8 @@ export class OBSRecorder {
    * finished is kept for the match end (`outputPath`), or null when it could not be finalised.
    */
   onObsEndedRecording?: (info: { outputPath: string | null; stopRequestedInObs: boolean | null }) => void
+  /** The in-match capture check found a black or frozen picture (see capture-health.ts). */
+  onCaptureHealth?: (event: CaptureHealthEvent) => void
 
   /** Suppress ConnectionClosed while we intentionally tear down before reconnecting. */
   private _suppressConnectionEvents = false
@@ -538,7 +606,8 @@ export class OBSRecorder {
         }
 
         this.onConnectionChange?.(true)
-        if (this._playerObsRestore && !this._matchOwnedRecording && !this._recording) {
+        if (!this._matchOwnedRecording && !this._recording) {
+          // Also finishes a track restore left over from a crash or a lost connection.
           void this._restorePlayerObsState()
         }
         if (this._disconnectedDuringRecording && this._matchOwnedRecording) {
@@ -631,23 +700,141 @@ export class OBSRecorder {
     }
   }
 
+  /** One frame of the UpForge gameplay scene as a BGRA bitmap (null when OBS sent no image). */
+  private async _grabUpForgeFrame(): Promise<{ dataUrl: string; bitmap: Uint8Array; width: number; height: number } | null> {
+    const result = await this._obs.call('GetSourceScreenshot', {
+      sourceName: UPFORGE_SCENE_NAME,
+      imageFormat: 'jpg',
+      imageWidth: 960,
+      imageHeight: 540,
+      imageCompressionQuality: 72,
+    }) as { imageData?: string }
+    if (!result.imageData) return null
+    const image = nativeImage.createFromDataURL(result.imageData)
+    const size = image.getSize()
+    return { dataUrl: result.imageData, bitmap: image.toBitmap(), width: size.width, height: size.height }
+  }
+
   private async _captureSourcePreviewOnce(): Promise<CapturePreviewResult> {
     try {
-      const result = await this._obs.call('GetSourceScreenshot', {
-        sourceName: UPFORGE_SCENE_NAME,
-        imageFormat: 'jpg',
-        imageWidth: 960,
-        imageHeight: 540,
-        imageCompressionQuality: 72,
-      }) as { imageData?: string }
-      if (!result.imageData) return { ok: false, error: 'preview_missing' }
-      const image = nativeImage.createFromDataURL(result.imageData)
-      const size = image.getSize()
-      const quality = assessCaptureFrame(image.toBitmap(), size.width, size.height)
-      return { ok: true, dataUrl: result.imageData, quality }
+      const frame = await this._grabUpForgeFrame()
+      if (!frame) return { ok: false, error: 'preview_missing' }
+      const quality = assessCaptureFrame(frame.bitmap, frame.width, frame.height)
+      return { ok: true, dataUrl: frame.dataUrl, quality }
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
     }
+  }
+
+  // ── In-match capture health ────────────────────────────────────────────────
+
+  private _stopCaptureHealthCheck(): void {
+    this._captureHealthGeneration++
+    if (this._captureHealthTimer) clearTimeout(this._captureHealthTimer)
+    this._captureHealthTimer = null
+  }
+
+  /**
+   * Look at the recording a short while after it starts. Skipped for streamer sessions (the
+   * program scene is the player's own layout) and for Overstep (UpForge's own trainer window).
+   */
+  private _scheduleCaptureHealthCheck(game: string, delayMs = CAPTURE_HEALTH_FIRST_CHECK_MS, alreadySwitched = false): void {
+    if (game === 'overstep' || this._streamerSession) return
+    if (this._captureHealthTimer) clearTimeout(this._captureHealthTimer)
+    const generation = ++this._captureHealthGeneration
+    this._captureHealthTimer = setTimeout(() => {
+      this._captureHealthTimer = null
+      void this._runCaptureHealthCheck(game, generation, alreadySwitched).catch((err) => {
+        log.warn('[OBSRecorder] Capture health check failed:', err instanceof Error ? err.message : err)
+      })
+    }, delayMs)
+  }
+
+  /** Saved WGC fallbacks only apply while the automatic capture fix is on (off by default). */
+  private _syncCaptureFallbacks(): void {
+    const s = this.getSettings()
+    setObsCaptureFallbackGames(s.obsAutoCaptureFix === true ? s.obsCaptureFallbackGames : [])
+  }
+
+  private _captureHealthOwned(generation: number): boolean {
+    return generation === this._captureHealthGeneration
+      && this._connected
+      && this._matchOwnedRecording
+      && this._recording
+      && !this._streamerSession
+      && !this._stopInFlight
+      && !this._recordingFailure
+  }
+
+  private async _sampleCaptureHealth(): Promise<CaptureHealthSample | null> {
+    try {
+      const frame = await withTimeout(this._grabUpForgeFrame(), 4_000, 'capture_health_timeout')
+      if (!frame) return null
+      return {
+        quality: assessCaptureFrame(frame.bitmap, frame.width, frame.height),
+        fingerprint: frameFingerprint(frame.bitmap, frame.width, frame.height),
+      }
+    } catch (err) {
+      log.warn('[OBSRecorder] Capture health frame unavailable:', err instanceof Error ? err.message : err)
+      return null
+    }
+  }
+
+  private async _readCaptureInput(): Promise<{ inputKind: string | null; method: number | null }> {
+    try {
+      const res = await withTimeout(
+        this._obs.call('GetInputSettings', { inputName: UPFORGE_INPUT_NAME }),
+        3000,
+        'OBS input settings timed out',
+      ) as { inputKind?: string; inputSettings?: { method?: unknown } }
+      const method = res.inputSettings?.method
+      return { inputKind: res.inputKind ?? null, method: typeof method === 'number' ? method : null }
+    } catch {
+      return { inputKind: null, method: null }
+    }
+  }
+
+  private async _runCaptureHealthCheck(game: string, generation: number, alreadySwitched: boolean): Promise<void> {
+    const samples: Array<CaptureHealthSample | null> = []
+    for (let i = 0; i < CAPTURE_HEALTH_SAMPLES; i++) {
+      if (!this._captureHealthOwned(generation)) return
+      if (i > 0) {
+        await new Promise((resolve) => setTimeout(resolve, CAPTURE_HEALTH_SAMPLE_GAP_MS))
+        if (!this._captureHealthOwned(generation)) return
+      }
+      samples.push(await this._sampleCaptureHealth())
+    }
+    if (!this._captureHealthOwned(generation)) return
+    const verdict = judgeCaptureHealth(samples)
+    this._startDiagnostics.capture_health = verdict
+    if (verdict === 'ok' || verdict === 'unknown') {
+      log.info('[OBSRecorder] Capture health check:', verdict)
+      return
+    }
+    const input = await this._readCaptureInput()
+    if (!this._captureHealthOwned(generation)) return
+    let action = decideCaptureHealthAction(verdict, { platform: process.platform, ...input }, {
+      alreadySwitched,
+      autoFix: this.getSettings().obsAutoCaptureFix === true,
+    })
+    if (action === 'none') return
+    if (action === 'switch_to_wgc') {
+      try {
+        // Same source, only its method changes: no remove/recreate while the match records.
+        await withTimeout(this._obs.call('SetInputSettings', {
+          inputName: UPFORGE_INPUT_NAME,
+          inputSettings: { method: WGC_WINDOW_CAPTURE_METHOD },
+          overlay: true,
+        }), 3000, 'OBS input settings timed out')
+      } catch (err) {
+        log.warn('[OBSRecorder] Could not switch capture method mid-match:', err instanceof Error ? err.message : err)
+        action = 'warn'
+      }
+    }
+    this._startDiagnostics.capture_health_action = action
+    log.warn('[OBSRecorder] Capture looks', verdict, 'during the match — action:', action, input)
+    this.onCaptureHealth?.({ game, verdict, action, message: captureHealthMessage(verdict, action, gameLabel(game)) })
+    if (action === 'switch_to_wgc') this._scheduleCaptureHealthCheck(game, CAPTURE_HEALTH_RECHECK_MS, true)
   }
 
   async setupScene(game = 'valorant', forceSwitchScene = false): Promise<ObsSetupResult> {
@@ -966,6 +1153,8 @@ export class OBSRecorder {
     this._startedAt = null
     this._disconnectedDuringRecording = false
     this._clipsOnlySession = false
+    this._streamerSession = false
+    this._stopCaptureHealthCheck()
     this._replayBufferActive = false
     this.onStatusChange?.(false)
     return true
@@ -987,8 +1176,9 @@ export class OBSRecorder {
       return true
     }
     if (!(await this.isObsOutputActive())) return false
-    const startedOnGameplay = this._unownedRecordingStartedOnGameplay
-      ?? await this.isCurrentProgramSceneGameplay()
+    // A streamer-mode match records the player's own scene, so its scene check is not "UpForge".
+    const startedOnGameplay = (this._streamerSession && this._matchOwnedRecording)
+      || (this._unownedRecordingStartedOnGameplay ?? await this.isCurrentProgramSceneGameplay())
     if (!startedOnGameplay) {
       log.info('[OBSRecorder] Leaving active OBS recording unowned — it started on a non-gameplay scene')
       return false
@@ -1118,6 +1308,7 @@ export class OBSRecorder {
       return { ok: false }
     }
     const target = game ?? this.getPrimaryGame?.() ?? 'valorant'
+    this._syncCaptureFallbacks()
     try {
       const { captureWindow } = await retargetUpForgeCapture(
         this._obs,
@@ -1328,6 +1519,9 @@ export class OBSRecorder {
     this._disconnectedDuringRecording = false
     this._obsProcessDiedDuringMatch = false
     this._clipsOnlySession = config?.clipsOnly === true
+    this._streamerSession = false
+    this._stopCaptureHealthCheck()
+    this._syncCaptureFallbacks()
 
     const saveDir = config?.savePath ?? join(app.getPath('userData'), 'recordings')
     this._recordingSaveDir = saveDir
@@ -1372,6 +1566,11 @@ export class OBSRecorder {
       // stream, virtual camera or unknown output state keeps the player's scene on screen.
       const sceneSwitchBlocked = liveOutputsBlockSceneSwitch(liveOutputs)
       const canSwitchScene = sceneOptions.switchScene !== false && !sceneSwitchBlocked
+      // Streamer mode only covers a stream or virtual camera. A player's own recording is refused
+      // earlier, and an unknown output state stays hands-off.
+      const streamerMode = this.getSettings().obsStreamerMode === true
+        && (liveOutputs.streaming || liveOutputs.virtualCam)
+        && !liveOutputs.unknown && !liveOutputs.recording
       this._startDiagnostics.scene_switch_skipped = sceneOptions.switchScene === false
         ? 'keep_scene_setting'
         : sceneSwitchBlocked ? describeLiveObsOutputs(liveOutputs) : null
@@ -1412,14 +1611,23 @@ export class OBSRecorder {
         !(await this.isCurrentProgramSceneGameplay())
         && !(await this._recoverGameplayScene(canSwitchScene))
       ) {
-        throw new Error(wrongGameplaySceneMessage(sceneOptions.switchScene === false, sceneSwitchBlocked ? describeLiveObsOutputs(liveOutputs) : null))
+        if (!streamerMode) {
+          throw new Error(wrongGameplaySceneMessage(sceneOptions.switchScene === false, sceneSwitchBlocked ? describeLiveObsOutputs(liveOutputs) : null))
+        }
+        // Record what the player is already sending live: their scene, overlay and camera, with
+        // their OBS settings. Only StartRecord/StopRecord are used; the stream is never touched.
+        this._streamerSession = true
+        this._startDiagnostics.streamer_mode = true
+        log.info('[OBSRecorder] Streamer mode — recording the live program scene with the player OBS settings')
       }
       checkCancelled()
 
       if (config && !ownProfile) {
         // Player profile is active (OBS was live or would not switch): record with their settings.
         log.info('[OBSRecorder] Recording with the player OBS profile unchanged')
-        this._startupWarning = 'OBS was busy, so UpForge recorded with your own OBS settings and folder.'
+        this._startupWarning = this._streamerSession
+          ? 'You are live in OBS, so UpForge is recording your stream scene with your own OBS settings and folder.'
+          : 'OBS was busy, so UpForge recorded with your own OBS settings and folder.'
       } else if (config) {
         this._startDiagnostics.stage = 'output_settings'
         const applyResult = await applyObsRecordingSettings(this._obs, config, this._obsStudioVersion)
@@ -1432,6 +1640,9 @@ export class OBSRecorder {
           throw new Error(msg)
         }
         this._startupWarning = applyResult.warnings[0] ?? null
+        // Game sound only when the player opted in (UpForge profile only); otherwise untouched.
+        await this._applyAudioRouting(config)
+        checkCancelled()
         const resLabel = applyResult.outputWidth && applyResult.outputHeight
           ? `${applyResult.outputWidth}×${applyResult.outputHeight}`
           : config.quality
@@ -1528,6 +1739,7 @@ export class OBSRecorder {
         `[OBSRecorder] ${this._clipsOnlySession ? 'Clips-only session' : 'Recording'} started for game:`,
         game,
       )
+      this._scheduleCaptureHealthCheck(game)
 
       // Full VOD sessions use timestamp bookmarks and post-game extraction, so they never
       // start the replay buffer. Clips-only sessions started and verified it above.
@@ -1623,6 +1835,7 @@ export class OBSRecorder {
     this._matchOwnedRecording = true
     this._startedAt = Date.now()
     this._verifyingStart = true
+    await applyReplayBufferLength(this._obs, this.getSettings().replayBufferSeconds)
     try {
       await withTimeout(this._obs.call('StartReplayBuffer'), 5000, 'OBS StartReplayBuffer timed out')
     } catch (err) {
@@ -1704,6 +1917,7 @@ export class OBSRecorder {
 
   private _markRecordingFailure(message: string, phase?: 'stop'): void {
     this._stopProgressWatch()
+    this._stopCaptureHealthCheck()
     this._recordingFailure = message
     this._lastError = message
     this._recording = false
@@ -2102,6 +2316,8 @@ export class OBSRecorder {
     this._matchOwnedRecording = false
     this._startedAt = null
     this._clipsOnlySession = false
+    this._streamerSession = false
+    this._stopCaptureHealthCheck()
     this._disconnectedDuringRecording = false
     this._noteRecordingStopped()
     // After a crash the file only exists if OBS got to write it; the match-end path scan handles the rest.
@@ -2138,8 +2354,57 @@ export class OBSRecorder {
     this._playerObsRestore = merged.profileName || merged.sceneName ? merged : null
   }
 
+  private _audioRestorePath(): string {
+    return join(app.getPath('userData'), 'obs-audio-restore.json')
+  }
+
+  /** Choose what sound the recording holds. Never blocks a recording: failures are logged. */
+  private async _applyAudioRouting(config: RecorderConfig): Promise<void> {
+    try {
+      let mode = resolveRecordingAudioMode(config)
+      if (mode === null) {
+        // Not opted in: leave OBS sound as it is. Only undo an earlier opt-in on UpForge's own
+        // profile (track 6 recording); player sources are never touched in this path.
+        const current = await this._obs.call('GetProfileParameter', {
+          parameterCategory: 'SimpleOutput',
+          parameterName: 'RecTracks',
+        }) as { parameterValue?: unknown }
+        if (!needsGameOnlyUndo(current?.parameterValue)) return
+        mode = 'voice'
+      }
+      const inputs = await readObsAudioInputs(this._obs)
+      const plan = buildObsAudioRoutingPlan({
+        mode,
+        platform: process.platform,
+        obsStudioVersion: this._obsStudioVersion,
+        inputs,
+      })
+      const result = await applyObsAudioRouting(this._obs, plan)
+      if (result.cleared.length) {
+        const restorePath = this._audioRestorePath()
+        writeAudioRestoreList(restorePath, [...readAudioRestoreList(restorePath), ...result.cleared])
+      }
+    } catch (err) {
+      log.warn('[OBSRecorder] Audio routing skipped (non-fatal):', describeObsError(err))
+    }
+  }
+
+  /** Put back the track ticks UpForge took off the player's sources, once nothing UpForge owns records. */
+  private async _restoreAudioRouting(): Promise<void> {
+    if (!this._connected || this._recording || this._matchOwnedRecording) return
+    try {
+      const restorePath = this._audioRestorePath()
+      const names = readAudioRestoreList(restorePath)
+      if (!names.length) return
+      writeAudioRestoreList(restorePath, await restoreObsAudioRouting(this._obs, names))
+    } catch (err) {
+      log.warn('[OBSRecorder] Audio track restore failed (will retry):', describeObsError(err))
+    }
+  }
+
   /** Best effort: put back the player's OBS profile and scene once nothing UpForge owns is live. */
   private async _restorePlayerObsState(): Promise<void> {
+    await this._restoreAudioRouting()
     const pending = this._playerObsRestore
     if (!pending || !this._connected) return
     if (await restorePlayerObsState(this._obs, pending, UPFORGE_SCENE_NAME)) {
@@ -2250,6 +2515,23 @@ export class OBSRecorder {
     } finally {
       this._savingReplay = false
     }
+  }
+
+  /** True while the replay buffer is running (clips-only sessions). */
+  isReplayBufferActive(): boolean {
+    return this._connected && this._replayBufferActive
+  }
+
+  /**
+   * Save the replay buffer and attach `meta` to the ReplayBufferSaved callback.
+   * Returns null without touching another save's meta when one is already in flight.
+   */
+  async saveReplayClipWithMeta(meta: ReplayClipSavedMeta, timeoutMs = 10_000): Promise<string | null> {
+    if (!this._connected || !this._replayBufferActive || this._savingReplay) return null
+    this._pendingReplayMeta = meta
+    const clipPath = await this.saveReplayClip(timeoutMs)
+    if (!clipPath && this._pendingReplayMeta === meta) this._pendingReplayMeta = undefined
+    return clipPath
   }
 
   // ── Live kill detection via Riot Local Client API ────────────────────────────

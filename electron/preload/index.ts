@@ -77,6 +77,11 @@ const api = {
     logout: () => ipcRenderer.invoke('auth:logout'),
     resendVerificationEmail: (email: string) =>
       ipcRenderer.invoke('auth:resend-verification-email', email) as Promise<{ ok: boolean; message?: string; error?: string }>,
+    startBrowserLogin: () =>
+      ipcRenderer.invoke('auth:browser-login-start') as Promise<{ ok: boolean; userCode?: string; error?: string }>,
+    waitBrowserLogin: () =>
+      ipcRenderer.invoke('auth:browser-login-wait') as Promise<{ ok: boolean; error?: string; reason?: string }>,
+    cancelBrowserLogin: () => ipcRenderer.invoke('auth:browser-login-cancel') as Promise<{ ok: boolean }>,
     getUser: () => ipcRenderer.invoke('auth:get-user'),
     refreshUser: () => ipcRenderer.invoke('auth:refresh-user'),
     getOnboardingCampaign: () => ipcRenderer.invoke('auth:get-onboarding-campaign'),
@@ -138,7 +143,7 @@ const api = {
     openUrl: (url: string) => ipcRenderer.invoke('app:open-url', { url }),
     openWebShell: (path: string) => ipcRenderer.invoke('app:open-web-shell', { path }),
     startCheckout: (
-      intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack' } | { kind: 'browse'; path?: string },
+      intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack'; consent?: { accept_no_refund: true; accept_immediate_start: true } } | { kind: 'browse'; path?: string },
       source: string,
     ) => ipcRenderer.invoke('billing:start-checkout', { intent, source }),
     getFocus: () => ipcRenderer.invoke('focus:get'),
@@ -365,6 +370,10 @@ const api = {
     get: (opts?: { game?: string; allGames?: boolean }) => ipcRenderer.invoke('clips:get', opts ?? {}),
     getThumbnail: (id: string) => ipcRenderer.invoke('clips:get-thumbnail', { id }),
     saveCover: (id: string) => ipcRenderer.invoke('clips:save-cover', { id }),
+    saveFile: (id: string) => ipcRenderer.invoke('clips:save-file', { id }),
+    exportVertical: (id: string, mode: 'blur' | 'crop') => ipcRenderer.invoke('clips:export-vertical', { id, mode }),
+    startDrag: (id: string) => ipcRenderer.send('clips:start-drag', { id }),
+    openShareIntent: (target: 'x' | 'reddit', url: string, text: string) => ipcRenderer.invoke('clips:open-share-intent', { target, url, text }),
     delete: (id: string) => ipcRenderer.invoke('clips:delete', { id }),
     deleteMany: (ids: string[]) => ipcRenderer.invoke('clips:delete-many', { ids }),
     bulkFavorite: (ids: string[], favorited: boolean) => ipcRenderer.invoke('clips:bulk-favorite', { ids, favorited }),
@@ -721,6 +730,7 @@ const api = {
       'obs:replay-saved',
       'obs:connection-changed',
       'obs:setup-progress',
+      'obs:install-progress',
       'obs:status',
       'trainer:session-result',
       'trainer:session-ended',

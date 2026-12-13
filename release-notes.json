@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.60",
+    "date": "2026-12-13",
+    "kind": "minor",
+    "summary": "Sign in through your browser, share your best play in one click, buy report packs again, and see your focus in League, CS2 and Deadlock."
+  },
+  {
     "version": "3.4.59",
     "date": "2026-12-11",
     "kind": "minor",

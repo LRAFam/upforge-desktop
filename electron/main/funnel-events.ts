@@ -83,19 +83,21 @@ export async function trackFunnelEvent(
   }
 }
 
-export function trackAppOpened(): void {
-  void trackFunnelEvent('desktop_app_opened')
+/** `launch_on_startup`: lets admin see the share of installs that start with Windows. */
+export function trackAppOpened(launchOnStartup?: boolean): void {
+  void trackFunnelEvent('desktop_app_opened', typeof launchOnStartup === 'boolean' ? { launch_on_startup: launchOnStartup } : undefined)
 }
 
 export function trackLogin(): void {
   void trackFunnelEvent('desktop_login')
 }
 
-export function trackOnboardingComplete(recordingVerified?: boolean): void {
+export function trackOnboardingComplete(recordingVerified?: boolean, launchOnStartup?: boolean): void {
   void trackFunnelEvent('desktop_onboarding_complete', {
     recording_setup_status: recordingVerified === undefined
       ? 'unknown'
       : recordingVerified ? 'test_passed' : 'not_verified',
+    ...(typeof launchOnStartup === 'boolean' ? { launch_on_startup: launchOnStartup } : {}),
   })
 }
 

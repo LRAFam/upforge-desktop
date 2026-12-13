@@ -1,6 +1,6 @@
 {
   "name": "upforge-desktop",
-  "version": "3.4.59",
+  "version": "3.4.60",
   "description": "UpForge Desktop — Automatic Valorant gameplay recording and AI coaching",
   "main": "./out/main/index.js",
   "author": "UpForge",
@@ -119,7 +119,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": false,
       "createStartMenuShortcut": true,
-      "runAfterFinish": false,
+      "runAfterFinish": true,
       "include": "build/installer.nsh",
       "allowElevation": true
     },

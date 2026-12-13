@@ -1,5 +1,9 @@
 /**
  * Shift local clip timing after a VOD sync nudge so extract-time metadata stays aligned.
+ *
+ * A nudge moves where match events sit in the video; the clip file on disk does not move.
+ * So `clipStartMs` (where the file was cut) stays, and the moment / event offsets move by
+ * `deltaMs` both in the VOD and inside the file. Events nudged outside the file are dropped.
  */
 import type { ClipRecord, ClipStore } from './clip-store'
 
@@ -12,15 +16,15 @@ export function shiftClipTimingByDelta(
   if (clip.momentOffsetMs != null) {
     patch.momentOffsetMs = Math.max(0, clip.momentOffsetMs + deltaMs)
   }
-  if (clip.clipStartMs != null) {
-    patch.clipStartMs = Math.max(0, clip.clipStartMs + deltaMs)
-  }
   if (clip.clipEvents?.length) {
-    patch.clipEvents = clip.clipEvents.map((ev) => ({
-      ...ev,
-      vod_offset_ms: Math.max(0, ev.vod_offset_ms + deltaMs),
-      // clip_offset_ms is relative to the file — unchanged by a global VOD nudge
-    }))
+    const fileMs = clip.durationSeconds > 0 ? Math.round(clip.durationSeconds * 1000) : Infinity
+    patch.clipEvents = clip.clipEvents
+      .map((ev) => ({
+        ...ev,
+        vod_offset_ms: Math.max(0, ev.vod_offset_ms + deltaMs),
+        clip_offset_ms: ev.clip_offset_ms + deltaMs,
+      }))
+      .filter((ev) => ev.clip_offset_ms >= 0 && ev.clip_offset_ms <= fileMs)
   }
   return patch
 }

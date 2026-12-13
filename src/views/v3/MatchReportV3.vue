@@ -21,7 +21,7 @@ import { formatMapLabel, getAgentImage, getMapImage } from '../../lib/valorant'
 import { singleFlight } from '../../lib/single-flight'
 import { matchReportView, reportPracticeMetric, valorantNotesPending, type MatchReportState } from '../../lib/match-report'
 import {
-  applyGameNotes, applyMatchChecks, cs2NotesFacts, type GameNotesResult,
+  activeGameFocus, applyGameNotes, applyMatchChecks, cs2NotesFacts, withFocusStep, type GameNotesResult,
   cs2ReportView, deadlockReportView, lolReportView,
   type Cs2ReportTimeline, type DeadlockReportResponse, type LolReportResponse, type ReportGame,
 } from '../../lib/match-report-games'
@@ -46,7 +46,9 @@ import {
 import { hasAnalysisQuotaRemaining } from '../../lib/tier-features'
 import { openAnalysisVodReview } from '../../lib/open-vod-review'
 import { openUpgrade } from '../../lib/upgrade'
-import { matchCheckLine } from '../../lib/focuses'
+import { fetchPlanCatalogue, type PlanCatalogue } from '../../lib/plan-offer'
+import { claimNotesCapOfferSlot, fetchPlusDailyNotes, notesCapOffer } from '../../lib/notes-cap-offer'
+import { matchCheckLine, type FocusItem } from '../../lib/focuses'
 
 const route = useRoute()
 const router = useRouter()
@@ -137,6 +139,8 @@ async function loadNotes(g: 'lol' | 'deadlock' | 'cs2', id: string, facts: unkno
     }
     const pending = res.notes_status === 'pending' && !res.notes
     notesStillPending = pending
+    // CS2 counts the match (and starts a first focus from it) on this call: read the focus again.
+    if (g === 'cs2' && !cs2FocusReread) { cs2FocusReread = true; void loadGameFocus(g, id) }
     // This match's focus rows don't wait for the notes (CS2 counts the match on this call).
     if (pending) {
       state.value = { kind: 'ready', view: applyMatchChecks(state.value.view, res) }
@@ -199,6 +203,29 @@ const reportChecking = reportPoller.active
 function retry(): void { void load() }
 onMounted(() => { void load() })
 watch([matchId, game], () => { void load() })
+
+/**
+ * League / CS2 / Deadlock: the player's active focus and its number for the "Next game" list, as the
+ * Valorant report lists its focus. The first ranked match in a game starts the first focus.
+ */
+const gameFocus = ref<FocusItem | null>(null)
+let cs2FocusReread = false
+let focusRead = 0
+async function loadGameFocus(g: ReportGame, id: string): Promise<void> {
+  const read = ++focusRead
+  if (g === 'valorant') { gameFocus.value = null; return }
+  const res = await window.api?.app?.listFocuses?.(g).catch(() => null)
+  // Only the newest read counts (the re-read after a CS2 match counts must not lose to the first one).
+  if (read !== focusRead || id !== matchId.value || g !== game.value) return
+  gameFocus.value = activeGameFocus(res)
+}
+function resetGameFocus(): void {
+  gameFocus.value = null
+  cs2FocusReread = false
+  void loadGameFocus(game.value, matchId.value)
+}
+onMounted(resetGameFocus)
+watch([matchId, game], resetGameFocus)
 
 /**
  * Valorant: when the match's recording is on this PC, its timeline (round summaries, every kill,
@@ -318,6 +345,11 @@ const notFoundText = computed(() => {
 })
 
 const view = computed(() => (state.value?.kind === 'ready' ? state.value.view : null))
+const nextSteps = computed(() => {
+  const v = view.value
+  if (!v) return []
+  return game.value === 'valorant' ? v.nextSteps : withFocusStep(v.nextSteps, gameFocus.value)
+})
 useRecoveryReportVisit(computed(() => view.value && game.value === 'valorant' && recordingChecked.value ? { result: 'match_report', result_id: matchId.value } : null))
 useAppointmentReportVisit(computed(() => view.value && game.value === 'valorant' && recordingChecked.value ? { result: 'match_report', result_id: matchId.value } : null))
 // One "opened" per match per app session, sent once the page knows what it offers for the recording.
@@ -337,6 +369,27 @@ const noteLine = computed(() => {
     failed: otherGame && notesFailed.value,
   })
 })
+// Free player out of today's coach notes: one plain Plus line with live numbers, on one report a day.
+const planCatalogue = ref<PlanCatalogue | null>(null)
+const plusDailyNotes = ref<number | null>(null)
+const capOfferSlot = ref(false)
+const capOffer = computed(() => (noteLine.value === 'capped' && capOfferSlot.value
+  ? notesCapOffer(profileUser.value, planCatalogue.value, plusDailyNotes.value)
+  : null))
+watch([noteLine, matchId, () => profileUser.value?.tier], () => {
+  capOfferSlot.value = false
+  if (noteLine.value !== 'capped' || !notesCapOffer(profileUser.value, null, null)) return
+  let storage: Storage | null = null
+  try { storage = window.localStorage } catch { storage = null }
+  capOfferSlot.value = claimNotesCapOfferSlot(matchId.value, storage)
+  if (capOfferSlot.value) {
+    void fetchPlanCatalogue().then(c => { planCatalogue.value = c })
+    void fetchPlusDailyNotes().then(n => { plusDailyNotes.value = n })
+  }
+}, { immediate: true })
+function getPlusForNotes(): void {
+  openUpgrade('match_report_notes_cap', { kind: 'plan', tier: 'plus' })
+}
 /** Stats-based UpForge score only: this report has no coach rating to fall back to. */
 const ufScore = computed(() => {
   const s = matchScore({ upforge_score: view.value?.upforgeScore })
@@ -446,6 +499,7 @@ function back(): void { if (window.history.length > 1) router.back(); else route
           <p v-if="view.headline" class="uf-t1">{{ view.headline }}</p>
           <p v-if="noteLine === 'recurrence' && view.recurrence" class="uf-t4 mr3-recur" :class="`mr3-recur--${view.recurrence.tone}`">{{ view.recurrence.text }}</p>
           <p v-else-if="noteLine === 'capped'" class="uf-t2">Today’s free coach notes are used. The facts below are still yours, and notes come back tomorrow.</p>
+          <p v-if="capOffer" class="uf-t4 mr3-cap-offer">{{ capOffer.line }} <button type="button" class="uf-link" @click="getPlusForNotes">{{ capOffer.label }}</button></p>
           <p v-else-if="noteLine === 'loading'" class="uf-t4" aria-live="polite">Your coach is reading this match…</p>
           <p v-else-if="noteLine === 'failed'" class="uf-t2" aria-live="polite">The coach note didn’t load. <button type="button" class="uf-link" @click="retryNotes">Try again</button></p>
           <p v-else-if="noteLine === 'none'" class="uf-t2">No coach note for this match. The facts below come straight from your match data.</p>
@@ -528,10 +582,10 @@ function back(): void { if (window.history.length > 1) router.back(); else route
               <span class="uf-label">What went well</span>
               <p class="uf-t3">{{ view.positive }}</p>
             </div>
-            <div v-if="view.nextSteps.length" class="mr3-next">
+            <div v-if="nextSteps.length" class="mr3-next">
               <span class="uf-label">Next game</span>
               <ol>
-                <li v-for="(step, i) in view.nextSteps" :key="i" class="uf-t3">{{ step.text }}</li>
+                <li v-for="(step, i) in nextSteps" :key="i" class="uf-t3">{{ step.text }}</li>
               </ol>
               <p v-if="view.drill" class="uf-t3 mr3-drill">
                 <span class="uf-t4">Drill</span> {{ view.drill.text }}<span v-if="view.drill.why" class="uf-t4"> · {{ view.drill.why }}</span>
@@ -597,6 +651,7 @@ function back(): void { if (window.history.length > 1) router.back(); else route
 .mr3-actions { display: flex; gap: 12px; margin-top: 8px; }
 @media (max-width: 900px) { .mr3-cols { grid-template-columns: minmax(0, 1fr); } .mr3-body { padding: 20px; } }
 .mr3-recur { margin: 0; color: var(--uf-muted); }
+.mr3-cap-offer { margin: 0; color: var(--uf-muted); }
 .mr3-recur--habit { color: var(--uf-gold); }
 .mr3-recur--new { color: var(--uf-bone); }
 </style>

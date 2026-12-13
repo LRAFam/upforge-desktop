@@ -1,5 +1,5 @@
 /** Pure parsing of the self-test switch (no imports, so selftest-early can load it first). */
-export const SELFTESTS = ['demo-worker'] as const
+export const SELFTESTS = ['demo-worker', 'launch'] as const
 export type SelftestName = typeof SELFTESTS[number]
 
 /** Both UPFORGE_SELFTEST=1 and `--selftest=<name>` are required. */

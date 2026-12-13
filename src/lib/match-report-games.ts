@@ -7,7 +7,7 @@ import type { FactRow, MatchReportView, NextStep } from './match-report'
 import { buildCs2MatchView, type Cs2StatsV1 } from '../components/v3/matchpage/cs2/cs2-match-view'
 import { deadlockBandArt, deadlockItemBuild, type DeadlockHeroArt } from './deadlock-item-build'
 import { sanitizeUpforgeScore, sanitizeUpforgeScoreBreakdown } from './upforge-score-breakdown'
-import { sanitizeMatchChecks } from './focuses'
+import { focusGoal, sanitizeMatchChecks, type FocusItem } from './focuses'
 
 export type ReportGame = 'valorant' | 'lol' | 'deadlock' | 'cs2'
 
@@ -104,7 +104,7 @@ export function lolReportView(res: LolReportResponse): MatchReportView {
     steps.push({ text: `You were ${plural(at10.opponent_cs - at10.cs, 'CS', 'CS')} behind ${opp} at 10:00. Next game, put the first 10 minutes into last-hitting.`, drillMetric: null })
   }
   if (c.control_wards === 0) steps.push({ text: 'You placed no control wards. Buy one on your next back.', drillMetric: null })
-  if (res.focus && res.focus.progress?.status === 'active' && steps.length < 3) steps.push({ text: `Keep working on your focus: ${res.focus.label}.`, drillMetric: null })
+  if (res.focus && res.focus.progress?.status === 'active' && steps.length < 3) steps.push({ text: `Keep working on your focus: ${res.focus.label}.`, drillMetric: null, fromFocus: true })
   v.nextSteps = steps.slice(0, 3)
 
   if (n(c.solo_kills) && c.solo_kills >= 1) v.positive = `You won ${plural(c.solo_kills, 'solo kill')}.`
@@ -292,6 +292,26 @@ export function applyGameNotes(view: MatchReportView, res: GameNotesResult | nul
     notesCapped: false,
     hasCoachNote: true,
   }
+}
+
+/**
+ * The active focus from a /api/focuses answer (League, CS2, Deadlock): the app's `ok` result or the API's
+ * own `success` body. Null when there is none or the list failed.
+ */
+export function activeGameFocus(res: { ok?: boolean; success?: boolean; focuses?: FocusItem[] } | null | undefined): FocusItem | null {
+  if (!(res?.ok ?? res?.success) || !Array.isArray(res?.focuses)) return null
+  return res.focuses.find(f => (f.status ?? f.progress?.status) === 'active' && typeof f.label === 'string' && Number.isFinite(f.target)) ?? null
+}
+
+/**
+ * League / CS2 / Deadlock "Next game" list with the player's focus and its number, as Valorant lists its
+ * focus. A player's first ranked match starts their first focus, so even the first report ends with a target.
+ * The focus step always shows (it replaces the third step when the list is full).
+ */
+export function withFocusStep(steps: NextStep[], focus: FocusItem | null | undefined): NextStep[] {
+  if (!focus) return steps
+  const rest = steps.filter(s => !s.fromFocus).slice(0, 2)
+  return [...rest, { text: `Your focus: ${focus.label}. ${focusGoal(focus)} next game.`, drillMetric: null, fromFocus: true }]
 }
 
 /** This match's focus rows from a notes answer; an answer without the list leaves the report as it is. */

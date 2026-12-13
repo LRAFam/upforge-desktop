@@ -237,12 +237,15 @@ export interface AppSettings {
   recordingBitrate: number
   recordingFps: 24 | 30 | 60
   audioEnabled: boolean
+  /** Opt-in: record game sound only, without mic / voice chat (off = OBS sound unchanged). */
+  gameSoundOnly: boolean
   /** Custom storage root; legacy default paths are resolved by the main process. */
   savePath: string
   /** Actual recordings folder for the current profile under the selected storage root. */
   effectiveSavePath?: string
   recordingPathWarning?: string | null
   launchOnStartup: boolean
+  launchOnStartupPromptAnswered?: boolean
   autoDelete: boolean
   /**
    * Legacy Valorant mode list (synced with recordedModesByGame.valorant).
@@ -291,6 +294,10 @@ export interface AppSettings {
   recordingRetentionDays: number
   /** When false, only replay-buffer highlight clips are saved (no full-match VOD). */
   fullMatchRecording: boolean
+  /** Opt-in: queues not recorded in full still get a clips-only session (clip hotkey works). */
+  clipsInOtherModes?: boolean
+  /** Clips-only sessions: auto-save clips on kills / round ends (off = clip hotkey only) */
+  liveAutoClips?: boolean
   /** Play a sound when a notification fires */
   notificationSound: boolean
   /** Show match status in Discord Rich Presence */
@@ -336,6 +343,10 @@ export interface AppSettings {
   obsReplayBufferSeconds: number
   /** Keep active OBS scene when recording starts (for stream layouts with face cam) */
   obsPreserveActiveScene: boolean
+  /** Streamer mode: record the live OBS scene with the player's own settings while streaming */
+  obsStreamerMode?: boolean
+  /** Black/frozen capture: switch OBS to Windows Graphics Capture automatically (off = notice only) */
+  obsAutoCaptureFix?: boolean
   /** Stable identity of the UpForge-created gameplay scene, scoped to its OBS collection. */
   obsGameplayScene?: {
     collectionName: string | null
@@ -708,6 +719,8 @@ export interface ClipRecord {
   uploadStatus: 'local' | 'uploading' | 'uploaded' | 'failed'
   apiClipId: number | null
   shareToken: string | null
+  shareUrl?: string | null
+  shareApiClipId?: number | null
   analysisStatus: 'none' | 'queued' | 'processing' | 'completed' | 'failed'
   verdict: string | null
   suggestion: string | null
@@ -994,6 +1007,11 @@ declare global {
         login: (email: string, password: string) => Promise<{ ok: boolean; user?: unknown; error?: string; code?: string }>
         logout: () => Promise<void>
         resendVerificationEmail: (email: string) => Promise<{ ok: boolean; message?: string; error?: string }>
+        /** "Sign in with your browser": opens upforge.gg to approve; returns the code shown there. */
+        startBrowserLogin: () => Promise<{ ok: boolean; userCode?: string; error?: string }>
+        /** Resolves once the web approves (signed in), or it expires / is cancelled. */
+        waitBrowserLogin: () => Promise<{ ok: boolean; error?: string; reason?: string }>
+        cancelBrowserLogin: () => Promise<{ ok: boolean }>
         getUser: () => Promise<unknown>
         refreshUser: () => Promise<unknown>
         getOnboardingCampaign: () => Promise<import('./lib/desktop-onboarding-campaign').DesktopOnboardingCampaignResult>
@@ -1072,7 +1090,7 @@ declare global {
         /** Open an upforge.gg path in the authenticated in-app web shell */
         openWebShell: (path: string) => Promise<{ ok: boolean; error?: string }>
         startCheckout: (
-          intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack' } | { kind: 'browse'; path?: string },
+          intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack'; consent?: import('./lib/purchase-consent').PurchaseConsentBody } | { kind: 'browse'; path?: string },
           source: string,
         ) => Promise<{ ok: boolean; opened: 'stripe' | 'pricing' | 'billing'; reason?: string }>
         getFocus: () => Promise<import('./lib/focus').FocusResponse | null>
@@ -1593,6 +1611,14 @@ declare global {
         getThumbnail: (id: string) => Promise<string | null>
         /** Save the vertical 1080x1920 cover JPG via a save dialog. */
         saveCover: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
+        /** Save a copy of the clip file via a save dialog. */
+        saveFile: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
+        /** Encode a vertical 1080x1920 copy (TikTok, Shorts, Reels) on this PC and save it via a dialog. blur = whole frame over a blurred fill; crop = zoomed centre. */
+        exportVertical: (id: string, mode: 'blur' | 'crop') => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
+        /** Start a native drag of the clip file out of the window (call from dragstart). */
+        startDrag: (id: string) => void
+        /** Open an X or Reddit post prefilled with an UpForge share link. */
+        openShareIntent: (target: 'x' | 'reddit', url: string, text: string) => Promise<{ ok: boolean; error?: string }>
         delete: (id: string) => Promise<{ ok: boolean }>
         deleteMany: (ids: string[]) => Promise<{ ok: boolean; count?: number; error?: string }>
         bulkFavorite: (ids: string[], favorited: boolean) => Promise<{ ok: boolean; count?: number }>
@@ -1605,18 +1631,19 @@ declare global {
         setHotkey: (action: string, accelerator: string) => Promise<{ ok: boolean }>
         upload: (id: string) => Promise<{ ok: boolean; apiClipId?: number; error?: string; needsUpgrade?: boolean; message?: string; upgradeUrl?: string; uploadResolution?: 'hd' | '720p' }>
         requestAnalysis: (id: string) => Promise<{ ok: boolean; error?: string; needsUpgrade?: boolean; refused?: boolean; message?: string; upgradeUrl?: string }>
-        share: (id: string) => Promise<{ ok: boolean; shareToken?: string; error?: string }>
+        share: (id: string) => Promise<{ ok: boolean; shareToken?: string; shareUrl?: string; reused?: boolean; error?: string }>
         publish: (id: string, caption?: string) => Promise<{ ok: boolean; status?: 'live' | 'pending_review'; error?: string; code?: string }>
         unpublish: (id: string) => Promise<{ ok: boolean; error?: string; code?: string }>
-        saveBookmark: () => Promise<{ ok: boolean; bookmarkCount?: number; reason?: string }>
-        trim: (id: string, startSec: number, endSec: number) => Promise<{ ok: boolean; error?: string }>
+        saveBookmark: () => Promise<{ ok: boolean; bookmarkCount?: number; instant?: boolean; reason?: string }>
+        /** cloudUpdated: the clip was already shared and its cloud copy now shows the trim (same link). */
+        trim: (id: string, startSec: number, endSec: number) => Promise<{ ok: boolean; error?: string; cloudUpdated?: boolean; cloudError?: string }>
       }
       recap: {
         exportStitched: (opts: {
           recordingId: string
           highlights: Array<{ id: string; clipId?: string | null; videoOffsetMs?: number | null; rank?: number }>
           maxMoments?: number
-        }) => Promise<{ ok: boolean; path?: string; error?: string }>
+        }) => Promise<{ ok: boolean; path?: string; clipId?: string; error?: string }>
       }
       squad: {
         getTeam: () => Promise<{

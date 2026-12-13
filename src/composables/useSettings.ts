@@ -1,3 +1,4 @@
+import { normalizeClipLengthSeconds } from '../lib/clip-length'
 import { openUpgrade as startUpgrade } from '../lib/upgrade'
 import { CleanupScope } from '../lib/cleanup-scope'
 import { ref, computed, reactive, inject, provide, onMounted, onUnmounted, toRaw, watch, type InjectionKey } from 'vue'
@@ -14,7 +15,7 @@ import {
 import { getTierBadgeClass, getTierBadgeLabel, formatGameMode } from '../lib/valorant'
 import { hasProAccess as proAccessForUser } from '../lib/subscription'
 import { BADGE_PREVIEW_ITEMS, getBadgeIconUrl, getSubscriptionIconUrl } from '../lib/rank-assets'
-import { isPaymentPastDue, openBillingPortal as requestBillingPortal } from '../lib/billing'
+import { isPaymentPastDue, openManagePlan } from '../lib/billing'
 import { uiV3 } from '../lib/ui-v3'
 import { readArchiveQuota } from '../lib/archive-retention-hint'
 import { usePrimaryGame } from './usePrimaryGame'
@@ -285,6 +286,28 @@ function createSettings() {
     }
   }
   
+  /** "Clip length": last 30 / 60 / 90 s for the clip hotkey and replay-buffer clips. */
+  async function setClipLength(seconds: number): Promise<void> {
+    settings.obsReplayBufferSeconds = normalizeClipLengthSeconds(seconds)
+    const saved = await window.api.settings.save({ obsReplayBufferSeconds: settings.obsReplayBufferSeconds })
+    settings.obsReplayBufferSeconds = saved.obsReplayBufferSeconds
+    showSaved()
+  }
+
+  async function toggleClipsInOtherModes(): Promise<void> {
+    const next = settings.clipsInOtherModes !== true
+    settings.clipsInOtherModes = next
+    await window.api.settings.save({ clipsInOtherModes: next })
+    showSaved()
+  }
+
+  async function toggleLiveAutoClips(): Promise<void> {
+    const next = settings.liveAutoClips !== true
+    settings.liveAutoClips = next
+    await window.api.settings.save({ liveAutoClips: next })
+    showSaved()
+  }
+
   async function toggleFullMatchRecording(): Promise<void> {
     const next = settings.fullMatchRecording === false
     settings.fullMatchRecording = next
@@ -489,6 +512,7 @@ function createSettings() {
     recordingBitrate: 5,
     recordingFps: 30,
     audioEnabled: true,
+    gameSoundOnly: false,
     savePath: '',
     launchOnStartup: false,
     autoDelete: true,
@@ -510,6 +534,8 @@ function createSettings() {
     showClipWatermark: true,
     recordingRetentionDays: 14,
     fullMatchRecording: true,
+    clipsInOtherModes: false,
+    liveAutoClips: false,
     notificationSound: true,
     discordRichPresence: true,
     autoSwitchGameTab: true,
@@ -527,6 +553,8 @@ function createSettings() {
     obsPassword: '',
     obsReplayBufferSeconds: 30,
     obsPreserveActiveScene: false,
+    obsStreamerMode: false,
+    obsAutoCaptureFix: false,
     trainerMouse: {
       dpi: 800,
       game: 'valorant',
@@ -987,8 +1015,8 @@ function createSettings() {
   function setRecordingPreset(preset: 'coaching' | 'creator'): void {
     if (settings.recordingPreset === preset) return
     if (preset === 'creator' && !hasProAccess.value) {
-      showToast('Creator recording requires Pro — upgrade to unlock')
-      openUpgrade()
+      // Locked, not a purchase: say so and let the player press See plans themselves.
+      showToast('Creator recording is on Pro.')
       return
     }
     settings.recordingPreset = preset
@@ -1007,8 +1035,7 @@ function createSettings() {
 
   function setCreatorQuality(quality: '720p' | '1080p'): void {
     if (!hasProAccess.value) {
-      showToast('Creator recording requires Pro — upgrade to unlock')
-      openUpgrade()
+      showToast('Creator recording is on Pro.')
       return
     }
     if (settings.recordingPreset !== 'creator') {
@@ -1110,9 +1137,10 @@ function createSettings() {
     billingMessage.value = ''
     billingMessageError.value = false
     try {
-      const result = await requestBillingPortal()
+      // Plan page first (reason + save offers), Stripe after: same flow as the website.
+      const result = await openManagePlan()
       if (!result.ok) {
-        billingMessage.value = result.error ?? 'Could not open billing portal.'
+        billingMessage.value = result.error ?? 'Could not open your plan page.'
         billingMessageError.value = true
       }
     } finally {
@@ -1600,6 +1628,9 @@ function createSettings() {
     toastTimer,
     toggleAudio,
     toggleFullMatchRecording,
+    setClipLength,
+    toggleClipsInOtherModes,
+    toggleLiveAutoClips,
     toggleKey,
     toggleClipCapture,
     toggleClipWatermark,

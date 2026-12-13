@@ -71,6 +71,8 @@ function side(team: string | undefined): 'CT' | 'T' | null {
 }
 
 export class Cs2GsiTracker {
+  /** Called as each live event is recorded (clips-only replay saves listen for kills). */
+  onLiveEvent: ((event: Cs2LiveEvent) => void) | null = null
   private recordingStartMs: number | null = null
   private providerSteamId: string | null = null
   private playerSteamId: string | null = null
@@ -169,7 +171,7 @@ export class Cs2GsiTracker {
         const gained = next.kills - this.lastStats.kills
         // Negative deltas (team kills) and huge jumps (reconnect) are not shown as kills.
         if (gained > 0 && gained <= 5) {
-          for (let i = 0; i < gained; i++) this.events.push({ type: 'kill', round, videoOffsetMs: offset })
+          for (let i = 0; i < gained; i++) this.pushEvent({ type: 'kill', round, videoOffsetMs: offset })
         }
       }
       // match_stats.deaths often lands after the next round starts, so it cannot time a death. A death
@@ -183,7 +185,12 @@ export class Cs2GsiTracker {
     if (this.deathLoggedForRound === round) return
     this.deathLoggedForRound = round
     this.deathsLogged++
-    this.events.push({ type: 'death', round, videoOffsetMs: offset })
+    this.pushEvent({ type: 'death', round, videoOffsetMs: offset })
+  }
+
+  private pushEvent(event: Cs2LiveEvent): void {
+    this.events.push(event)
+    try { this.onLiveEvent?.(event) } catch { /* listeners never break GSI ingest */ }
   }
 
   /** What GSI saw, or null when it saw nothing usable (e.g. GSI cfg not loaded yet). */

@@ -39,6 +39,9 @@ interface Setup {
   analyse?: () => Promise<{ ok?: boolean; error?: string; code?: string }>
   /** Extra top-level fields on the API's report response (e.g. focus_checks). */
   report?: Record<string, unknown>
+  /** GET /api/focuses answer (League, CS2, Deadlock), and the CS2 notes answer. */
+  listFocuses?: () => Promise<unknown>
+  getGameMatchNotes?: () => Promise<unknown>
 }
 async function mountReport(setup: Setup) {
   const analyse = vi.fn(setup.analyse ?? (async () => ({ ok: true })))
@@ -57,6 +60,8 @@ async function mountReport(setup: Setup) {
         getMatchReport: async () => ({ ok: true, report: reportFor(setup.matchId, setup.report) }),
         getGameMatchReport: async () => ({ ok: false, error: 'not_found' }),
         startCheckout,
+        ...(setup.listFocuses ? { listFocuses: setup.listFocuses } : {}),
+        ...(setup.getGameMatchNotes ? { getGameMatchNotes: setup.getGameMatchNotes } : {}),
       },
       recordings: { listAll, getTimeline: async () => setup.timeline ?? null, analyse },
       analyses: { getTimeline: getAnalysisTimeline },
@@ -190,6 +195,22 @@ describe('local CS2 result-view activation', () => {
     } })
     await settle()
     expect(page.trackMatchReport).toHaveBeenCalledWith('opened', { game: 'cs2', video: 'none', result_id: 'local-cs2-activation' })
+  })
+  it('ends with the focus the first ranked match started, read again after the match counts', async () => {
+    const adr = { id: 9, metric: 'adr', label: 'ADR', better: 'higher', unit: 'count', baseline: 70, target: 77, checks: [], status: 'active',
+      progress: { games_played: 0, hits: 0, games_required: 10, hits_required: 3, status: 'active' }, started_at: null, completed_at: null }
+    let counted = false
+    const listFocuses = vi.fn(async () => ({ ok: true, game: 'cs2', max_active: 1, focuses: counted ? [adr] : [], options: [], recent: [] }))
+    const getGameMatchNotes = vi.fn(async () => { counted = true; return { ok: true, notes: null, notes_source: 'data', focus_checks: [] } })
+    const page = await mountReport({ matchId: 'local-cs2-first', game: 'cs2', listFocuses, getGameMatchNotes, timeline: {
+      map: 'de_mirage', match_stats: { schema_version: 1, rounds: 22, score: '9-13',
+        player_stats: { kills: 14, deaths: 17, assists: 3 }, round_stats: {}, utility_stats: {}, economy_stats: {} },
+    } })
+    await settle()
+    expect(listFocuses).toHaveBeenCalledTimes(2)
+    expect(listFocuses).toHaveBeenCalledWith('cs2')
+    expect(page.text()).toContain('Next game')
+    expect(page.text()).toContain('Your focus: ADR. At least 77 next game.')
   })
   it('does not claim a viewed result when the local demo is still unavailable', async () => {
     const page = await mountReport({ matchId: 'local-cs2-missing', game: 'cs2', timeline: { map: 'de_mirage', match_stats: null } })

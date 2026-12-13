@@ -12,6 +12,7 @@ import path from 'path'
 import fs from 'fs'
 import log from 'electron-log'
 import { showAppNotification } from './app-notifications'
+import { clipsReadyNotice } from './clip-ready-toast'
 import { ClipStore } from './clip-store'
 import { ClipExtractor } from './clip-extractor'
 import type { ExtractOptions, ExtractResult } from './clip-extractor'
@@ -22,6 +23,7 @@ import { detectClutchRoundsForGame } from './demo-clutch'
 import type { ClipGame } from './clip-game'
 import type { ClipCaptureSettings } from './settings-manager'
 import { pickDeathClips } from './death-clips'
+import { hotkeyClipWindow } from '../../src/lib/clip-length'
 import { OBJECTIVE_CLIP_AFTER_MS, OBJECTIVE_CLIP_BEFORE_MS, objectiveClipTitle, pickObjectiveClips } from './objective-clips'
 import { buildClipKills } from './kill-clip-grouping'
 import {
@@ -105,6 +107,8 @@ export interface ClipPipelineContext {
   getRecordingStartTime: () => number | null
   /** User preferences for which highlight clip types to auto-extract. */
   getClipCapture: () => ClipCaptureSettings
+  /** Player's clip length (Settings → "Clip length"); hotkey clips use it. Missing → 30 s. */
+  getClipLengthSeconds?: () => number
   logActivity: (msg: string) => void
   notifySilent: () => boolean
   /** Send an IPC event to the main window (null when window is not available). */
@@ -113,6 +117,8 @@ export interface ClipPipelineContext {
   onClipsExtracted?: (count: number) => void
   /** Burn the UpForge logo into shareable clips (defaults to on). */
   shouldWatermark?: () => boolean
+  /** Show the app on Clips with this clip open; `share` also uploads (if needed) and copies the link. */
+  openClip?: (clipId: string | null, opts?: { share?: boolean }) => void
 }
 
 // ── ClipPipeline class ────────────────────────────────────────────────────────
@@ -481,7 +487,7 @@ export class ClipPipeline {
       log.info(`[ClipExtract] kills=${clipKills.length} first5_offsets=[${sample}] videoPath=${videoPath}`)
     }
 
-    // ── Hotkey bookmarks → 30s manual clips ───────────────────────────────
+    // ── Hotkey bookmarks → manual clips of the player's clip length ───────
     // Bookmarks are wall-clock times; without the recording start they cannot be placed
     // in the file (`?? 0` used to turn them into epoch offsets that failed as "past end").
     const recordingStart = this.ctx.getRecordingStartTime()
@@ -491,10 +497,10 @@ export class ClipPipeline {
     }
     for (const bookmarkedAt of recordingStart == null ? [] : hotkeyBookmarks) {
       const offsetMs = bookmarkedAt - recordingStart!
-      const startMs = Math.max(0, offsetMs - 25_000)
+      const { startMs, durationMs } = hotkeyClipWindow(offsetMs, this.ctx.getClipLengthSeconds?.())
       const ok = await this.saveClip({
-        draft: { trigger: 'hotkey', map, agent, durationSeconds: 30, round: null, killCount: null, analysisJobId, game, ...baseMeta },
-        videoPath, vodDurationMs, startMs, durationMs: 30_000, thumbMs: offsetMs,
+        draft: { trigger: 'hotkey', map, agent, durationSeconds: durationMs / 1000, round: null, killCount: null, analysisJobId, game, ...baseMeta },
+        videoPath, vodDurationMs, startMs, durationMs, thumbMs: offsetMs,
         patch: { momentOffsetMs: offsetMs, clipStartMs: startMs },
         out: extractedClipIds, errorPrefix: '[ClipExtract] Hotkey clip failed',
       })
@@ -547,14 +553,31 @@ export class ClipPipeline {
       logActivity(`${extractedClipIds.length} late-extracted clip${extractedClipIds.length === 1 ? '' : 's'} saved`)
       this.ctx.notifyMainWindow('clips:new', extractedClipIds)
       this.ctx.onClipsExtracted?.(extractedClipIds.length)
-      showAppNotification({
-        title: 'UpForge — Clips Ready',
-        body: `${extractedClipIds.length} highlight clip${extractedClipIds.length === 1 ? '' : 's'} saved from your match!`,
-        silent: notifySilent(),
-      })
+      this.showClipsReady(extractedClipIds, notifySilent, true)
     }
   }
 
+
+  /** "Clips Ready" toast that leads with the best play: click opens it, Share copies its link. */
+  private showClipsReady(extractedClipIds: string[], notifySilent: () => boolean, late: boolean): void {
+    const records = extractedClipIds
+      .map(id => this.ctx.clipStore.getById(id))
+      .filter((c): c is ClipRecord => !!c)
+    const notice = clipsReadyNotice(records, extractedClipIds.length, late)
+    const openClip = this.ctx.openClip
+    showAppNotification({
+      title: notice.title,
+      body: notice.body,
+      silent: notifySilent(),
+      ...(openClip ? {
+        onClick: () => openClip(notice.bestClipId),
+        ...(notice.bestClipId ? {
+          actions: notice.actions,
+          onAction: () => openClip(notice.bestClipId, { share: true }),
+        } : {}),
+      } : {}),
+    })
+  }
 
   private _finalizeExtraction(
     extractedClipIds: string[],
@@ -565,11 +588,7 @@ export class ClipPipeline {
     if (extractedClipIds.length > 0) {
       this.ctx.logActivity(`${extractedClipIds.length} clip${extractedClipIds.length === 1 ? '' : 's'} saved from match`)
       this.ctx.notifyMainWindow('clips:new', extractedClipIds)
-      showAppNotification({
-        title: 'UpForge — Clips Ready',
-        body: `${extractedClipIds.length} highlight clip${extractedClipIds.length === 1 ? '' : 's'} saved`,
-        silent: notifySilent(),
-      })
+      this.showClipsReady(extractedClipIds, notifySilent, false)
     } else {
       const killCount  = timeline?.playerKills?.length ?? 0
       const hotkeyCount = this.ctx.hotkeyBookmarks.length

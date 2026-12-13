@@ -106,11 +106,24 @@ export function gameSupportsRounds(game: string | null | undefined): boolean {
   return gameConfig(game).supportsRounds
 }
 
+/** Games whose default capture recorded black/frozen in a match: use WGC window capture instead. */
+const wgcFallbackGames = new Set<GameId>()
+
+/** Sync the per-game capture fallbacks saved in settings (see capture-health.ts). */
+export function setObsCaptureFallbackGames(games: readonly string[] | null | undefined): void {
+  wgcFallbackGames.clear()
+  for (const game of games ?? []) {
+    if (game === 'valorant' || game === 'cs2' || game === 'deadlock' || game === 'lol') wgcFallbackGames.add(game)
+  }
+}
+
 /** OBS capture policy (window vs game capture, and window-capture method) for a game. */
 export function obsCaptureConfig(game: string | null | undefined): GameConfig['obsCapture'] {
   // Native Overstep capture is separate from the coaching game registry.
   if (game === 'overstep') return { useWindowCapture: true, windowCaptureMethod: 2 }
-  return gameConfig(game).obsCapture
+  const config = gameConfig(game)
+  if (wgcFallbackGames.has(config.id)) return { useWindowCapture: true, windowCaptureMethod: 2 }
+  return config.obsCapture
 }
 
 export interface ResolveGameModeOpts {

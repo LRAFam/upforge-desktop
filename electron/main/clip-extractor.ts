@@ -90,6 +90,28 @@ export interface TrimOptions {
   outputPath: string
 }
 
+/**
+ * ffmpeg args for a frame-accurate clip trim: input seek + re-encode (ffmpeg decodes from the
+ * keyframe before `startSec` and drops frames until `startSec`, so the file starts exactly there).
+ */
+export function buildAccurateClipTrimArgs(opts: TrimOptions): string[] {
+  const dur = opts.endSec - opts.startSec
+  if (!(dur > 0) || opts.startSec < 0) throw new Error('Trim end must be after start')
+  return [
+    '-y',
+    '-ss', String(opts.startSec),
+    '-i', opts.sourcePath,
+    '-t', String(dur),
+    '-map', '0:v:0',
+    '-map', '0:a:0?',
+    '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-threads', '2', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '128k',
+    '-avoid_negative_ts', 'make_zero',
+    '-movflags', '+faststart',
+    opts.outputPath,
+  ]
+}
+
 export class ClipExtractor {
   private encoder: string | null = null
   private frameHeights = new Map<string, number>()
@@ -236,12 +258,32 @@ export class ClipExtractor {
         '-ss', String(opts.startSec),
         '-i', opts.sourcePath,
         '-t', String(dur),
+        // First audio track only (game sound with the UpForge OBS profile), never a mic track.
+        '-map', '0:v:0',
+        '-map', '0:a:0?',
         '-c:v', 'copy',
         '-c:a', 'copy',
         '-avoid_negative_ts', '1',
         '-movflags', '+faststart',
         opts.outputPath,
       ])
+    } catch (err) {
+      try { if (fs.existsSync(opts.outputPath)) fs.unlinkSync(opts.outputPath) } catch { /* ignore */ }
+      throw err
+    }
+  }
+
+  /**
+   * Trim a saved clip exactly at `startSec` (re-encode). A stream copy would start at the
+   * keyframe before `startSec` (up to ~2 s early), which shifts every in-clip timestamp.
+   * Clips are short, so the re-encode is quick; a burned-in logo is kept.
+   */
+  async trimClip(opts: TrimOptions): Promise<void> {
+    mkdirSync(dirname(opts.outputPath), { recursive: true })
+    const args = buildAccurateClipTrimArgs(opts)
+    const dur = opts.endSec - opts.startSec
+    try {
+      await this._run(args, Math.min(600_000, Math.max(120_000, Math.ceil(dur * 5) * 1000)))
     } catch (err) {
       try { if (fs.existsSync(opts.outputPath)) fs.unlinkSync(opts.outputPath) } catch { /* ignore */ }
       throw err
@@ -452,6 +494,30 @@ export class ClipExtractor {
     }
   }
 
+  /** True when the file has an audio stream (header probe; false when unreadable). */
+  async hasAudioStream(filePath: string): Promise<boolean> {
+    try {
+      const stderr = await this._probeMetadataStderr(filePath, probeTimeoutMs(fs.statSync(filePath).size))
+      return /Stream #\d+:\d+.*: Audio:/.test(stderr)
+    } catch {
+      return false
+    }
+  }
+
+  /**
+   * Run a prepared re-encode (match recap render) through the shared encoder fallback and
+   * match-pause guard. `cwd` lets drawtext find the bundled font by file name.
+   */
+  async renderPrepared(args: string[], outputPath: string, timeoutMs: number, cwd?: string): Promise<void> {
+    mkdirSync(dirname(outputPath), { recursive: true })
+    try {
+      await this._run(args, timeoutMs, cwd)
+    } catch (err) {
+      try { if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath) } catch { /* ignore */ }
+      throw err
+    }
+  }
+
   private async _run(args: string[], timeoutMs = 60_000, cwd?: string): Promise<void> {
     if (!args.includes('libx264')) {
       return backgroundWork.run((signal) => this._runOnce(args, timeoutMs, signal, cwd))
@@ -459,7 +525,7 @@ export class ClipExtractor {
     const encoders = [...new Set([...(this.encoder ? [this.encoder] : []), ...clipEncoders(process.platform)])]
     for (const encoder of encoders) {
       try {
-        await backgroundWork.run((signal) => this._runOnce(withClipEncoder(args, encoder), timeoutMs, signal))
+        await backgroundWork.run((signal) => this._runOnce(withClipEncoder(args, encoder), timeoutMs, signal, cwd))
         this.encoder = encoder
         return
       } catch (err) {

@@ -94,6 +94,7 @@ import {
 } from './match-wait-guard'
 import { Recorder } from './recorder'
 import { OBSRecorder } from './obs-recorder'
+import { liveReplayTrigger } from './live-replay-trigger'
 import { shouldResumeMatchDetectionOnObsConnect } from './obs-match-resume'
 import { buildRecorderConfig } from './obs-output-settings'
 import { hasProAccess } from './subscription'
@@ -292,6 +293,13 @@ import log from 'electron-log'
 import { setupMainProcessErrorHandlers, reportError, reportDiagnostic, setDiskFullAction } from './error-reporter'
 import { recordErrorActivity, clearErrorActivity, recentErrorActivity } from './error-activity'
 import { runSelftest } from './selftest'
+import {
+  LAUNCH_SELFTEST_SETTLE_MS,
+  LAUNCH_SELFTEST_TIMEOUT_MS,
+  evaluateLaunchSelftest,
+  initialLaunchSelftestState,
+  launchSelftestDone,
+} from './selftest-launch'
 import { createDiagnosticReporter, type DiagnosticEvent, type DiagnosticRateState } from './diagnostic-reporter'
 import { reportPipelineError, shouldReportAnalysisPipelineError } from './pipeline-errors'
 import {
@@ -810,6 +818,9 @@ const obsRecorder = new OBSRecorder(
       password: s?.obsPassword ?? '',
       replayBufferSeconds: s?.obsReplayBufferSeconds ?? 30,
       obsPreserveActiveScene: s?.obsPreserveActiveScene ?? false,
+      obsStreamerMode: s?.obsStreamerMode === true,
+      obsCaptureFallbackGames: s?.obsCaptureFallbackGames,
+      obsAutoCaptureFix: s?.obsAutoCaptureFix === true,
       obsRecordVerifyMs: s?.obsRecordVerifyMs,
       obsGameplayScene: s?.obsGameplayScene,
     }
@@ -1141,6 +1152,22 @@ function wireRecorderStatus(rec: OBSRecorder, label: string): void {
       onClick: openRecordingStorageSettings,
     })
   }
+  rec.onCaptureHealth = (event) => {
+    if (isQuitting) return
+    reportRecordingError('mid-match', `Capture looked ${event.verdict} during the match (${event.action})`, {
+      label, recording_context: rec.getRecordingDiagnostics(),
+    })
+    if (event.action === 'switch_to_wgc' || event.action === 'use_wgc_next_match') {
+      const current = settingsManager?.get()
+      const games = new Set(current?.obsCaptureFallbackGames ?? [])
+      if (current && !games.has(event.game)) {
+        games.add(event.game)
+        settingsManager.save({ obsCaptureFallbackGames: [...games] })
+      }
+    }
+    logActivity(event.message)
+    notifyRecordingUx(event.message, 'UpForge — Recording')
+  }
   rec.onRecoveredDuringMatch = () => {
     logActivity('OBS reconnected mid-match — recording continues')
     tray?.setToolTip('UpForge — Recording')
@@ -1263,39 +1290,64 @@ trainerBridge.setAuthManager(authManager)
 wireRecorderStatus(obsRecorder, 'OBS')
 
 // When OBS saves a replay buffer clip during a live match, add it to the clip store immediately
+// TODO(clips watermark): replay-buffer files go straight to the clip store and never pass through
+// ClipExtractor.extract, so a watermark applied at extraction does not reach them. Burn it in here
+// (or on upload/export) once the watermark flag lands.
 obsRecorder.onReplayClipSaved = (clipPath, trigger, meta) => {
-  log.info('[Main] OBS replay clip saved during match:', clipPath, trigger)
-  const live = riotLocalApi.getLiveMatchContext()
-  const momentOffsetMs = meta?.eventTimeSec != null
+  log.info('[Main] OBS replay clip saved during match:', clipPath, trigger, meta?.trigger ?? 'kill')
+  const replayGame = currentRecordingOwnerGame()
+  const game = replayGame ? normalizePrimaryGame(replayGame) : null
+  // Riot live context only describes Valorant / League; other games use their own live feeds.
+  const riotGame = game === 'valorant' || game === 'lol'
+  const live = riotGame
+    ? riotLocalApi.getLiveMatchContext()
+    : { map: game === 'cs2' ? getLatestGsiMap() : game === 'deadlock' ? getDeadlockMap() : null, agent: game === 'deadlock' ? getDeadlockHero() : null, gameMode: null, matchId: null }
+  const momentOffsetMs = meta?.momentOffsetMs ?? (meta?.eventTimeSec != null
     ? riotLocalApi.estimateLiveEventVideoOffsetMs(meta.eventTimeSec)
-    : null
+    : null)
   const durationSeconds = settingsManager?.get().obsReplayBufferSeconds ?? 30
   const clipStartMs = momentOffsetMs != null
     ? Math.max(0, momentOffsetMs - Math.round(durationSeconds * 1000))
     : null
-  const replayGame = currentRecordingOwnerGame()
+  const clipTrigger = meta?.trigger ?? 'kill'
   const rec = clipStore.forUser(replayCaptureOwnerId).add({
     path: clipPath,
     thumbPath: null,
-    trigger: 'kill',
+    trigger: clipTrigger,
     map: live.map,
     agent: live.agent,
     durationSeconds,
-    round: riotLocalApi.getLiveRoundIndex(),
-    killCount: 1,
+    round: meta?.round !== undefined ? meta.round : riotGame ? riotLocalApi.getLiveRoundIndex() : null,
+    killCount: meta?.killCount ?? (clipTrigger === 'kill' ? 1 : null),
     analysisJobId: null,
     matchId: live.matchId,
     gameMode: live.gameMode,
     weapon: null,
     abilitySlot: null,
     // Replay buffer runs only during a detected match; label by that, never by the game tab.
-    game: replayGame ? normalizePrimaryGame(replayGame) : null,
+    game,
     momentOffsetMs,
     clipStartMs,
   })
-  logActivity('OBS kill clip saved')
+  if (meta?.title) clipStore.forUser(replayCaptureOwnerId).update(rec.id, { title: meta.title })
+  logActivity(clipTrigger === 'hotkey' ? 'Instant clip saved' : `OBS ${clipTrigger === 'manual' ? 'round' : clipTrigger} clip saved`)
   mainWindow?.webContents.send('clips:new', [rec.id])
   mainWindow?.webContents.send('obs:replay-saved', { clipId: rec.id, path: clipPath })
+}
+
+// Clips-only sessions: save the replay buffer on live game events (CS2 GSI kills, Valorant
+// round ends) and on the clip hotkey. Full-match sessions never arm this (no replay buffer).
+liveReplayTrigger.configure({
+  isArmed: () => obsRecorder.isClipsOnlySession() && obsRecorder.isReplayBufferActive(),
+  // Off by default: only the clip hotkey saves until the player turns on live clips.
+  autoSavesEnabled: () => settingsManager?.get().liveAutoClips === true,
+  save: (meta) => obsRecorder.saveReplayClipWithMeta(meta),
+  getRecordingStartTime: () => currentRecordingStartTime,
+})
+// Valorant has no live kill feed; the last seconds of each round are the clip.
+riotLocalApi.onRoundEnded = (roundIndex) => liveReplayTrigger.roundEnd('valorant', roundIndex)
+cs2GsiTracker.onLiveEvent = (event) => {
+  if (event.type === 'kill') liveReplayTrigger.kill('cs2', event.round)
 }
 
 const performanceManager = new PerformanceManager()
@@ -2396,10 +2448,20 @@ function clipPipelineForOwner(ownerId: number | null, context: LocalClipContext)
     hotkeyBookmarks: context.bookmarks,
     getRecordingStartTime: () => context.recordingStartTime,
     getClipCapture: () => settingsManager?.get().clipCapture ?? DEFAULT_CLIP_CAPTURE,
+    getClipLengthSeconds: () => settingsManager?.get().obsReplayBufferSeconds ?? 30,
     shouldWatermark: () => clipWatermarkEnabled(hasProAccess(authManager.getUser()), settingsManager?.get().showClipWatermark),
     logActivity: (msg) => logActivity(msg),
     notifySilent: () => notifySilent(),
     notifyMainWindow: (channel, data) => mainWindow?.webContents.send(channel, data),
+    openClip: (clipId, opts) => {
+      focusMainWindow()
+      const query: Record<string, string> = clipId ? { clip: clipId } : {}
+      if (clipId && opts?.share) query.share = '1'
+      const wc = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null
+      const send = () => wc?.send('app:navigate', { path: '/clips', query })
+      if (wc?.isLoading()) wc.once('did-finish-load', send)
+      else send()
+    },
     onClipsExtracted: (count) => {
       if (lastMatchDiagnostic) lastMatchDiagnostic.clipsExtracted = (lastMatchDiagnostic.clipsExtracted ?? 0) + count
     },
@@ -2706,8 +2768,8 @@ async function requestPostGameDebrief(opts: {
   })
 }
 
-function createMainWindow(startAuthenticated: boolean = false): BrowserWindow {
-  return _createMainWindow(startAuthenticated, () => isQuitting)
+function createMainWindow(startAuthenticated: boolean = false, opts?: { startHidden?: boolean }): BrowserWindow {
+  return _createMainWindow(startAuthenticated, () => isQuitting, opts)
 }
 
 function createPostGameWindow(): BrowserWindow {
@@ -2884,8 +2946,8 @@ function createMainLagReporter(): (event: DiagnosticEvent) => boolean {
   })
 }
 
-function createSplashWindow(): BrowserWindow {
-  return _createSplashWindow()
+function createSplashWindow(opts?: { show?: boolean }): BrowserWindow {
+  return _createSplashWindow(opts)
 }
 
 function showDevelopmentPostGamePreview(): void {
@@ -2950,7 +3012,63 @@ if (!selftestRequest && app.isPackaged && !app.isDefaultProtocolClient(DEEP_LINK
   try { app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME) } catch (err) { log.warn('[DeepLink] Could not register protocol:', err) }
 }
 
+/**
+ * Self-test "launch" (CI only, needs UPFORGE_SELFTEST=1 + --selftest=launch): open the real main
+ * window hidden, wait for it to load, fail on any crash. startApp never runs, so no OBS, sign-in,
+ * auto-update, tray or game detection. Rules: selftest-launch.ts.
+ */
+async function runLaunchSelftest(): Promise<number> {
+  const started = Date.now()
+  const state = initialLaunchSelftestState()
+  const describe = (err: unknown) => (err instanceof Error ? err.stack ?? err.message : String(err))
+  process.on('uncaughtException', (err) => { state.mainError ??= describe(err) })
+  process.on('unhandledRejection', (err) => { state.mainError ??= describe(err) })
+  await app.whenReady()
+  let settled = false
+  await new Promise<void>((resolve) => {
+    const check = () => { if (launchSelftestDone(state, settled)) resolve() }
+    const timer = setTimeout(() => { state.timedOut = true; resolve() }, LAUNCH_SELFTEST_TIMEOUT_MS)
+    try {
+      const win = _createMainWindow(false, () => true, { startHidden: true })
+      const wc = win.webContents
+      wc.on('did-finish-load', () => {
+        state.loaded = true
+        setTimeout(() => { settled = true; check() }, LAUNCH_SELFTEST_SETTLE_MS)
+      })
+      wc.on('did-fail-load', (_e, code, desc, url, isMainFrame) => {
+        if (isMainFrame) { state.loadFailed = `${code} ${desc} ${url}`; check() }
+      })
+      wc.on('render-process-gone', (_e, details) => { state.rendererGone = details.reason; check() })
+      wc.on('preload-error', (_e, path, err) => { state.preloadError = `${path}: ${describe(err)}`; check() })
+      wc.on('console-message', (event) => {
+        // Newer Electron passes the level on the event ('error'); older builds used a number (3).
+        const level = (event as unknown as { level?: unknown }).level
+        if (level === 'error' || level === 3) state.consoleErrors++
+      })
+    } catch (err) {
+      state.mainError = describe(err)
+      check()
+    }
+    const poll = setInterval(() => {
+      if (launchSelftestDone(state, settled)) { clearInterval(poll); clearTimeout(timer); resolve() }
+    }, 250)
+  })
+  const result = evaluateLaunchSelftest(state, Date.now() - started)
+  const line = JSON.stringify({ appVersion: APP_VERSION, platform: process.platform, arch: process.arch, packaged: app.isPackaged, ...result }) + '\n'
+  try { process.stdout.write(line) } catch { /* stdout may be closed on Windows GUI builds */ }
+  if (process.env.UPFORGE_SELFTEST_OUT) {
+    try { fs.writeFileSync(process.env.UPFORGE_SELFTEST_OUT, line) } catch { /* reported by the missing file in CI */ }
+  }
+  return result.code
+}
+
 void (async () => {
+  if (selftestRequest === 'launch') {
+    // Hard stop well past the 90 s self-test timeout.
+    setTimeout(() => app.exit(2), 150_000)
+    app.exit(await runLaunchSelftest())
+    return
+  }
   if (selftestRequest) {
     // Hard stop in case the worker neither answers nor times out.
     setTimeout(() => app.exit(2), 150_000)

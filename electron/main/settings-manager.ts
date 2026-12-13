@@ -2,6 +2,7 @@ import { app } from 'electron'
 import fs from 'fs'
 import path from 'path'
 import { recordingDirectoryProblem } from './recording-save-safety'
+import { normalizeClipLengthSeconds } from '../../src/lib/clip-length'
 import { DEFAULT_CROSSHAIR_SETTINGS, mergeTrainerMouse, normalizeCrosshairSettings, normalizeTrainerMouse } from './trainer-settings'
 import type { TrainerAimByGame, TrainerGame } from '../../src/lib/trainer-games'
 import type { TrainerTargetPalette, TrainerWindowMode } from '../../src/lib/trainer-display'
@@ -60,9 +61,17 @@ export interface AppSettings {
   recordingBitrate: number // Mbps — derived from recordingPreset
   recordingFps: 24 | 30 | 60
   audioEnabled: boolean
+  /**
+   * Opt-in: record game sound only (no mic / Discord), so clips can be shared without anyone's
+   * voice (OBS 28+ on Windows; in-game voice chat is part of game sound). Off (default) = OBS
+   * records whatever it captures, exactly as before, and UpForge changes no audio settings.
+   */
+  gameSoundOnly: boolean
   /** Custom storage root; the capture owner's profile folder is appended at runtime. */
   savePath: string
   launchOnStartup: boolean
+  /** Setup asked "Start UpForge with Windows?" and stored the answer (launch-on-startup-choice.ts). */
+  launchOnStartupPromptAnswered?: boolean
   autoDelete: boolean // delete recording after successful upload
   /**
    * Legacy Valorant-only mode list. Kept in sync with recordedModesByGame.valorant
@@ -127,8 +136,20 @@ export interface AppSettings {
   showClipWatermark: boolean
   /** Auto-delete local-only match recordings older than this many days (0 = disabled) */
   recordingRetentionDays: number
+  /** Rebound global hotkeys (action → Electron accelerator). Missing actions use F8/F9/F10. */
+  hotkeyBindings?: Partial<Record<'save-clip' | 'toggle-overlay' | 'take-screenshot', string>>
   /** When false, only save replay-buffer highlight clips (no full-match VOD). */
   fullMatchRecording: boolean
+  /**
+   * Opt-in: queues left out of "Record game modes" (Deathmatch, Wingman…) still get a clips-only
+   * session (replay buffer, no full video), so the clip hotkey works there. Default off.
+   */
+  clipsInOtherModes?: boolean
+  /**
+   * Opt-in (default off): in clips-only sessions, save the replay buffer automatically on live
+   * game events (CS2 kills, Valorant round ends). Off = only the clip hotkey saves.
+   */
+  liveAutoClips?: boolean
   /** Play a sound when a notification fires */
   notificationSound: boolean
   /** Show match status in Discord Rich Presence (requires Discord desktop + activity sharing on) */
@@ -176,6 +197,18 @@ export interface AppSettings {
   obsReplayBufferSeconds: number
   /** Keep the streamer's active OBS scene when a match starts (do not auto-switch to UpForge). */
   obsPreserveActiveScene: boolean
+  /**
+   * Streamer mode (off by default): when OBS is streaming or the virtual camera is on, record the
+   * live program scene with the player's own OBS settings instead of refusing the match.
+   */
+  obsStreamerMode: boolean
+  /** Games whose default capture recorded black/frozen in a match; UpForge uses WGC for them. */
+  obsCaptureFallbackGames?: string[]
+  /**
+   * Off by default: a black/frozen capture mid-match only shows a notice. On: UpForge switches
+   * that game's OBS capture to Windows Graphics Capture automatically.
+   */
+  obsAutoCaptureFix: boolean
   /** Stable identity of the UpForge-created gameplay scene, scoped to its OBS collection. */
   obsGameplayScene?: ObsSceneIdentity
   /** OBS-owned, non-gameplay files that orphan recovery must not import as matches. */
@@ -269,6 +302,7 @@ const DEFAULTS: AppSettings = {
   primaryGame: 'valorant',
   ...applyRecordingPresetFields({ recordingPreset: 'coaching' }),
   audioEnabled: true,
+  gameSoundOnly: false,
   savePath: '',
   launchOnStartup: false,
   autoDelete: true,
@@ -286,6 +320,8 @@ const DEFAULTS: AppSettings = {
   showClipWatermark: true,
   recordingRetentionDays: 14,
   fullMatchRecording: true,
+  clipsInOtherModes: false,
+  liveAutoClips: false,
   notificationSound: true,
   discordRichPresence: true,
   autoSwitchGameTab: true,
@@ -303,6 +339,8 @@ const DEFAULTS: AppSettings = {
   obsPassword: '',
   obsReplayBufferSeconds: 30,
   obsPreserveActiveScene: false,
+  obsStreamerMode: false,
+  obsAutoCaptureFix: false,
   trainerMouse: normalizeTrainerMouse(null),
   crosshairSettings: { ...DEFAULT_CROSSHAIR_SETTINGS },
   autoOpenBrowser: false,
@@ -367,6 +405,7 @@ export class SettingsManager {
       if (!String(merged.savePath ?? '').trim()) {
         merged.savePath = DEFAULTS.savePath
       }
+      merged.obsReplayBufferSeconds = normalizeClipLengthSeconds(merged.obsReplayBufferSeconds)
       const result = { ...merged, ...applyRecordingPresetFields(merged) }
       if (!beforeMigrate || autoAnalyseConsent.migrated || autoOpenBrowserMigrate.migrated) {
         try {
@@ -482,6 +521,8 @@ export class SettingsManager {
     if (!String(this.settings.savePath ?? '').trim()) {
       this.settings.savePath = DEFAULTS.savePath
     }
+    // Clip length / replay buffer: 10–90 s (memory grows with length; see clip-length.ts).
+    this.settings.obsReplayBufferSeconds = normalizeClipLengthSeconds(this.settings.obsReplayBufferSeconds)
     try {
       this.writeFileAtomic(JSON.stringify(this.settings, null, 2))
     } catch (err: unknown) {

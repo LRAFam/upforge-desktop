@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { agentFullPortrait, recentWhen, analysedMatch, heroMismatchNote, insightMatch, syncedMatch, analysedThisWeek, coachLine, daysAgo, dedupeByMatch, focusTitleParts, formSquareLabel, heroMetaParts, heroScore, homeMapLabel, homeVerdictGame, homeStateNote, liveStatus, pickPrimaryAction, relativeDay, resultTone, resultWord } from './home-v3'
+import { agentFullPortrait, recentWhen, analysedMatch, heroMismatchNote, insightMatch, syncedMatch, analysedThisWeek, coachLine, daysAgo, dedupeByMatch, focusTitleParts, formSquareLabel, heroMetaParts, heroScore, homeMapLabel, homeVerdictGame, homeStateNote, liveStatus, pickPrimaryAction, relativeDay, resultTone, resultWord, showRecordingSetupSecondary } from './home-v3'
 
 describe('pickPrimaryAction', () => {
   it('opens the last match whenever there is one', () => {
     expect(pickPrimaryAction({ hasMatch: true, obsConnected: false, isValorant: true })).toBe('open_last_match')
   })
-  it('asks for recording setup when nothing is recorded and OBS is off', () => {
-    expect(pickPrimaryAction({ hasMatch: false, obsConnected: false, isValorant: true })).toBe('setup_recording')
+  it('leads Valorant with the free match check even when OBS is off', () => {
+    expect(pickPrimaryAction({ hasMatch: false, obsConnected: false, isValorant: true })).toBe('check_matches')
+  })
+  it('asks for recording setup for other games when nothing is recorded and OBS is off', () => {
+    expect(pickPrimaryAction({ hasMatch: false, obsConnected: false, isValorant: false })).toBe('setup_recording')
+  })
+  it('keeps recording setup as a second button for Valorant only while OBS is off and no match exists', () => {
+    expect(showRecordingSetupSecondary({ hasMatch: false, obsConnected: false, isValorant: true })).toBe(true)
+    expect(showRecordingSetupSecondary({ hasMatch: false, obsConnected: true, isValorant: true })).toBe(false)
+    expect(showRecordingSetupSecondary({ hasMatch: true, obsConnected: false, isValorant: true })).toBe(false)
+    expect(showRecordingSetupSecondary({ hasMatch: false, obsConnected: false, isValorant: false })).toBe(false)
   })
   it('checks Riot matches for Valorant when recording is ready but no match exists yet', () => {
     expect(pickPrimaryAction({ hasMatch: false, obsConnected: true, isValorant: true })).toBe('check_matches')
