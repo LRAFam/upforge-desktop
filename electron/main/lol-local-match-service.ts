@@ -47,6 +47,31 @@ function hasTeams(v: unknown): v is EogStatsBlock {
 }
 
 /**
+ * The signed-in League account on this PC (puuid, Riot ID, platform) and the client version.
+ * Never throws; anything not read is null.
+ */
+export async function readLolLocalIdentity<L>(
+  lockfile: L,
+  get: <T>(lockfile: L, apiPath: string) => Promise<T>,
+): Promise<LolLocalIdentity> {
+  const safe = async <T>(apiPath: string): Promise<T | null> => {
+    try { return await get<T>(lockfile, apiPath) } catch { return null }
+  }
+  const [summoner, platformId, version] = await Promise.all([
+    safe<{ puuid?: string; gameName?: string; tagLine?: string }>('/lol-summoner/v1/current-summoner'),
+    safe<string>('/lol-platform-config/v1/namespaces/LoginDataPacket/platformId'),
+    safe<string>('/lol-patch/v1/game-version'),
+  ])
+  return {
+    puuid: typeof summoner?.puuid === 'string' && summoner.puuid ? summoner.puuid : null,
+    gameName: typeof summoner?.gameName === 'string' && summoner.gameName ? summoner.gameName : null,
+    tagLine: typeof summoner?.tagLine === 'string' && summoner.tagLine ? summoner.tagLine : null,
+    platformId: typeof platformId === 'string' && platformId ? platformId : null,
+    gameVersion: typeof version === 'string' && version ? version : null,
+  }
+}
+
+/**
  * Wait for gameflow PreEndOfGame/EndOfGame, then read `/lol-end-of-game/v1/eog-stats-block`.
  * Also reads the local identity (puuid, Riot ID, platform) and client version for the patch.
  * Never throws; anything not read is null.
@@ -64,18 +89,7 @@ export async function readLolEndOfGame<L>(
     try { return await deps.get<T>(lockfile, apiPath) } catch { return null }
   }
 
-  const [summoner, platformId, version] = await Promise.all([
-    safe<{ puuid?: string; gameName?: string; tagLine?: string }>('/lol-summoner/v1/current-summoner'),
-    safe<string>('/lol-platform-config/v1/namespaces/LoginDataPacket/platformId'),
-    safe<string>('/lol-patch/v1/game-version'),
-  ])
-  const identity: LolLocalIdentity = {
-    puuid: typeof summoner?.puuid === 'string' && summoner.puuid ? summoner.puuid : null,
-    gameName: typeof summoner?.gameName === 'string' && summoner.gameName ? summoner.gameName : null,
-    tagLine: typeof summoner?.tagLine === 'string' && summoner.tagLine ? summoner.tagLine : null,
-    platformId: typeof platformId === 'string' && platformId ? platformId : null,
-    gameVersion: typeof version === 'string' && version ? version : null,
-  }
+  const identity = await readLolLocalIdentity(lockfile, deps.get)
 
   const deadline = now() + (opts.timeoutMs ?? 120_000)
   const pollMs = opts.pollMs ?? 3_000

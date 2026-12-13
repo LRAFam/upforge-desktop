@@ -1,0 +1,509 @@
+{
+ "gameId": 7400000003,
+ "platformId": "EUW1",
+ "queueId": 420,
+ "mapId": 11,
+ "gameMode": "CLASSIC",
+ "gameType": "MATCHED_GAME",
+ "gameVersion": "16.23.725.1234",
+ "gameCreation": 1765400000000,
+ "gameCreationDate": "2025-12-10T21:33:20.000Z",
+ "gameDuration": 1800,
+ "seasonId": 16,
+ "participants": [
+  {
+   "participantId": 1,
+   "teamId": 100,
+   "championId": 266,
+   "spell1Id": 4,
+   "spell2Id": 12,
+   "stats": {
+    "win": true,
+    "kills": 3,
+    "deaths": 4,
+    "assists": 6,
+    "champLevel": 16,
+    "totalMinionsKilled": 190,
+    "neutralMinionsKilled": 8,
+    "goldEarned": 11000,
+    "totalDamageDealtToChampions": 15000,
+    "totalDamageTaken": 20000,
+    "damageDealtToObjectives": 3000,
+    "visionScore": 20,
+    "wardsPlaced": 8,
+    "wardsKilled": 2,
+    "visionWardsBoughtInGame": 2,
+    "perk0": 8010,
+    "gameEndedInEarlySurrender": false,
+    "item0": 3071,
+    "item1": 3047,
+    "item2": 6630,
+    "item3": 0,
+    "item4": 1036,
+    "item5": 0,
+    "item6": 3340
+   },
+   "timeline": {
+    "lane": "TOP",
+    "role": "SOLO"
+   }
+  },
+  {
+   "participantId": 2,
+   "teamId": 100,
+   "championId": 64,
+   "spell1Id": 4,
+   "spell2Id": 11,
+   "stats": {
+    "win": true,
+    "kills": 5,
+    "deaths": 3,
+    "assists": 9,
+    "champLevel": 15,
+    "totalMinionsKilled": 30,
+    "neutralMinionsKilled": 160,
+    "goldEarned": 11300,
+    "totalDamageDealtToChampions": 16000,
+    "totalDamageTaken": 20500,
+    "damageDealtToObjectives": 3200,
+    "visionScore": 30,
+    "wardsPlaced": 12,
+    "wardsKilled": 5,
+    "visionWardsBoughtInGame": 4,
+    "perk0": 8010,
+    "gameEndedInEarlySurrender": false,
+    "item0": 3071,
+    "item1": 3047,
+    "item2": 6630,
+    "item3": 0,
+    "item4": 1036,
+    "item5": 0,
+    "item6": 3340
+   },
+   "timeline": {
+    "lane": "JUNGLE",
+    "role": "NONE"
+   }
+  },
+  {
+   "participantId": 3,
+   "teamId": 100,
+   "championId": 103,
+   "spell1Id": 4,
+   "spell2Id": 14,
+   "stats": {
+    "win": true,
+    "kills": 7,
+    "deaths": 2,
+    "assists": 8,
+    "champLevel": 17,
+    "totalMinionsKilled": 210,
+    "neutralMinionsKilled": 12,
+    "goldEarned": 11600,
+    "totalDamageDealtToChampions": 17000,
+    "totalDamageTaken": 21000,
+    "damageDealtToObjectives": 3400,
+    "visionScore": 22,
+    "wardsPlaced": 9,
+    "wardsKilled": 3,
+    "visionWardsBoughtInGame": 2,
+    "perk0": 8010,
+    "gameEndedInEarlySurrender": false,
+    "item0": 3071,
+    "item1": 3047,
+    "item2": 6630,
+    "item3": 0,
+    "item4": 1036,
+    "item5": 0,
+    "item6": 3340
+   },
+   "timeline": {
+    "lane": "MIDDLE",
+    "role": "SOLO"
+   }
+  },
+  {
+   "participantId": 4,
+   "teamId": 100,
+   "championId": 222,
+   "spell1Id": 4,
+   "spell2Id": 7,
+   "stats": {
+    "win": true,
+    "kills": 9,
+    "deaths": 5,
+    "assists": 7,
+    "champLevel": 16,
+    "totalMinionsKilled": 230,
+    "neutralMinionsKilled": 10,
+    "goldEarned": 11900,
+    "totalDamageDealtToChampions": 18000,
+    "totalDamageTaken": 21500,
+    "damageDealtToObjectives": 3600,
+    "visionScore": 18,
+    "wardsPlaced": 7,
+    "wardsKilled": 2,
+    "visionWardsBoughtInGame": 1,
+    "perk0": 8010,
+    "gameEndedInEarlySurrender": false,
+    "item0": 3071,
+    "item1": 3047,
+    "item2": 6630,
+    "item3": 0,
+    "item4": 1036,
+    "item5": 0,
+    "item6": 3340
+   },
+   "timeline": {
+    "lane": "BOTTOM",
+    "role": "DUO_CARRY"
+   }
+  },
+  {
+   "participantId": 5,
+   "teamId": 100,
+   "championId": 412,
+   "spell1Id": 4,
+   "spell2Id": 3,
+   "stats": {
+    "win": true,
+    "kills": 1,
+    "deaths": 6,
+    "assists": 14,
+    "champLevel": 12,
+    "totalMinionsKilled": 25,
+    "neutralMinionsKilled": 0,
+    "goldEarned": 12200,
+    "totalDamageDealtToChampions": 19000,
+    "totalDamageTaken": 22000,
+    "damageDealtToObjectives": 3800,
+    "visionScore": 60,
+    "wardsPlaced": 30,
+    "wardsKilled": 8,
+    "visionWardsBoughtInGame": 9,
+    "perk0": 8010,
+    "gameEndedInEarlySurrender": false,
+    "item0": 3071,
+    "item1": 3047,
+    "item2": 6630,
+    "item3": 0,
+    "item4": 1036,
+    "item5": 0,
+    "item6": 3340
+   },
+   "timeline": {
+    "lane": "BOTTOM",
+    "role": "DUO_SUPPORT"
+   }
+  },
+  {
+   "participantId": 6,
+   "teamId": 200,
+   "championId": 516,
+   "spell1Id": 4,
+   "spell2Id": 12,
+   "stats": {
+    "win": false,
+    "kills": 2,
+    "deaths": 5,
+    "assists": 10,
+    "champLevel": 15,
+    "totalMinionsKilled": 180,
+    "neutralMinionsKilled": 4,
+    "goldEarned": 12500,
+    "totalDamageDealtToChampions": 20000,
+    "totalDamageTaken": 22500,
+    "damageDealtToObjectives": 4000,
+    "visionScore": 15,
+    "wardsPlaced": 6,
+    "wardsKilled": 1,
+    "visionWardsBoughtInGame": 1,
+    "perk0": 8010,
+    "gameEndedInEarlySurrender": false,
+    "item0": 3071,
+    "item1": 3047,
+    "item2": 6630,
+    "item3": 0,
+    "item4": 1036,
+    "item5": 0,
+    "item6": 3340
+   },
+   "timeline": {
+    "lane": "TOP",
+    "role": "SOLO"
+   }
+  },
+  {
+   "participantId": 7,
+   "teamId": 200,
+   "championId": 254,
+   "spell1Id": 4,
+   "spell2Id": 11,
+   "stats": {
+    "win": false,
+    "kills": 4,
+    "deaths": 4,
+    "assists": 8,
+    "champLevel": 14,
+    "totalMinionsKilled": 40,
+    "neutralMinionsKilled": 150,
+    "goldEarned": 12800,
+    "totalDamageDealtToChampions": 21000,
+    "totalDamageTaken": 23000,
+    "damageDealtToObjectives": 4200,
+    "visionScore": 25,
+    "wardsPlaced": 10,
+    "wardsKilled": 4,
+    "visionWardsBoughtInGame": 3,
+    "perk0": 8010,
+    "gameEndedInEarlySurrender": false,
+    "item0": 3071,
+    "item1": 3047,
+    "item2": 6630,
+    "item3": 0,
+    "item4": 1036,
+    "item5": 0,
+    "item6": 3340
+   },
+   "timeline": {
+    "lane": "JUNGLE",
+    "role": "NONE"
+   }
+  },
+  {
+   "participantId": 8,
+   "teamId": 200,
+   "championId": 61,
+   "spell1Id": 4,
+   "spell2Id": 14,
+   "stats": {
+    "win": false,
+    "kills": 6,
+    "deaths": 3,
+    "assists": 6,
+    "champLevel": 16,
+    "totalMinionsKilled": 200,
+    "neutralMinionsKilled": 6,
+    "goldEarned": 13100,
+    "totalDamageDealtToChampions": 22000,
+    "totalDamageTaken": 23500,
+    "damageDealtToObjectives": 4400,
+    "visionScore": 20,
+    "wardsPlaced": 8,
+    "wardsKilled": 2,
+    "visionWardsBoughtInGame": 2,
+    "perk0": 8010,
+    "gameEndedInEarlySurrender": false,
+    "item0": 3071,
+    "item1": 3047,
+    "item2": 6630,
+    "item3": 0,
+    "item4": 1036,
+    "item5": 0,
+    "item6": 3340
+   },
+   "timeline": {
+    "lane": "MIDDLE",
+    "role": "SOLO"
+   }
+  },
+  {
+   "participantId": 9,
+   "teamId": 200,
+   "championId": 51,
+   "spell1Id": 4,
+   "spell2Id": 7,
+   "stats": {
+    "win": false,
+    "kills": 8,
+    "deaths": 2,
+    "assists": 5,
+    "champLevel": 15,
+    "totalMinionsKilled": 220,
+    "neutralMinionsKilled": 8,
+    "goldEarned": 13400,
+    "totalDamageDealtToChampions": 23000,
+    "totalDamageTaken": 24000,
+    "damageDealtToObjectives": 4600,
+    "visionScore": 17,
+    "wardsPlaced": 7,
+    "wardsKilled": 2,
+    "visionWardsBoughtInGame": 1,
+    "perk0": 8010,
+    "gameEndedInEarlySurrender": false,
+    "item0": 3071,
+    "item1": 3047,
+    "item2": 6630,
+    "item3": 0,
+    "item4": 1036,
+    "item5": 0,
+    "item6": 3340
+   },
+   "timeline": {
+    "lane": "BOTTOM",
+    "role": "DUO_CARRY"
+   }
+  },
+  {
+   "participantId": 10,
+   "teamId": 200,
+   "championId": 117,
+   "spell1Id": 4,
+   "spell2Id": 3,
+   "stats": {
+    "win": false,
+    "kills": 0,
+    "deaths": 7,
+    "assists": 12,
+    "champLevel": 11,
+    "totalMinionsKilled": 20,
+    "neutralMinionsKilled": 0,
+    "goldEarned": 13700,
+    "totalDamageDealtToChampions": 24000,
+    "totalDamageTaken": 24500,
+    "damageDealtToObjectives": 4800,
+    "visionScore": 55,
+    "wardsPlaced": 28,
+    "wardsKilled": 6,
+    "visionWardsBoughtInGame": 8,
+    "perk0": 8010,
+    "gameEndedInEarlySurrender": false,
+    "item0": 3071,
+    "item1": 3047,
+    "item2": 6630,
+    "item3": 0,
+    "item4": 1036,
+    "item5": 0,
+    "item6": 3340
+   },
+   "timeline": {
+    "lane": "BOTTOM",
+    "role": "DUO_SUPPORT"
+   }
+  }
+ ],
+ "participantIdentities": [
+  {
+   "participantId": 1,
+   "player": {
+    "puuid": "fixture-other-puuid-0000",
+    "gameName": "Player0",
+    "tagLine": "EUW",
+    "summonerName": "",
+    "platformId": "EUW1"
+   }
+  },
+  {
+   "participantId": 2,
+   "player": {
+    "puuid": "fixture-other-puuid-0001",
+    "gameName": "Player1",
+    "tagLine": "EUW",
+    "summonerName": "",
+    "platformId": "EUW1"
+   }
+  },
+  {
+   "participantId": 3,
+   "player": {
+    "puuid": "fixture-local-puuid-0001",
+    "gameName": "Adam Plays",
+    "tagLine": "UPF",
+    "summonerName": "",
+    "platformId": "EUW1"
+   }
+  },
+  {
+   "participantId": 4,
+   "player": {
+    "puuid": "fixture-other-puuid-0003",
+    "gameName": "Player3",
+    "tagLine": "EUW",
+    "summonerName": "",
+    "platformId": "EUW1"
+   }
+  },
+  {
+   "participantId": 5,
+   "player": {
+    "puuid": "fixture-other-puuid-0004",
+    "gameName": "Player4",
+    "tagLine": "EUW",
+    "summonerName": "",
+    "platformId": "EUW1"
+   }
+  },
+  {
+   "participantId": 6,
+   "player": {
+    "puuid": "fixture-other-puuid-0005",
+    "gameName": "Player5",
+    "tagLine": "EUW",
+    "summonerName": "",
+    "platformId": "EUW1"
+   }
+  },
+  {
+   "participantId": 7,
+   "player": {
+    "puuid": "fixture-other-puuid-0006",
+    "gameName": "Player6",
+    "tagLine": "EUW",
+    "summonerName": "",
+    "platformId": "EUW1"
+   }
+  },
+  {
+   "participantId": 8,
+   "player": {
+    "puuid": "fixture-other-puuid-0007",
+    "gameName": "Player7",
+    "tagLine": "EUW",
+    "summonerName": "",
+    "platformId": "EUW1"
+   }
+  },
+  {
+   "participantId": 9,
+   "player": {
+    "puuid": "fixture-other-puuid-0008",
+    "gameName": "Player8",
+    "tagLine": "EUW",
+    "summonerName": "",
+    "platformId": "EUW1"
+   }
+  },
+  {
+   "participantId": 10,
+   "player": {
+    "puuid": "fixture-other-puuid-0009",
+    "gameName": "Player9",
+    "tagLine": "EUW",
+    "summonerName": "",
+    "platformId": "EUW1"
+   }
+  }
+ ],
+ "teams": [
+  {
+   "teamId": 100,
+   "win": "Win",
+   "towerKills": 8,
+   "dragonKills": 3,
+   "baronKills": 1,
+   "riftHeraldKills": 1,
+   "inhibitorKills": 2,
+   "hordeKills": 4
+  },
+  {
+   "teamId": 200,
+   "win": "Fail",
+   "towerKills": 3,
+   "dragonKills": 1,
+   "baronKills": 0,
+   "riftHeraldKills": 0,
+   "inhibitorKills": 0,
+   "hordeKills": 2
+  }
+ ]
+}
