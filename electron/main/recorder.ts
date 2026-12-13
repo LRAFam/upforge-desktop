@@ -12,8 +12,8 @@ export interface RecorderConfig {
   bitrate: number // Mbps
   fps?: 24 | 30 | 60
   audioEnabled?: boolean
-  /** OBS: also record the microphone and voice chat (off = game sound only). */
-  recordVoiceAudio?: boolean
+  /** OBS (Windows, opt-in): record game sound only, without mic / voice chat. Off = unchanged. */
+  gameSoundOnly?: boolean
   savePath: string
   captureMonitor?: 'auto' | number // which monitor to capture; 'auto' = detect from Valorant window
   /** When false, skip SetVideoSettings so OBS keeps the creator's stream/canvas config. */

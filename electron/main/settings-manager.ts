@@ -61,10 +61,11 @@ export interface AppSettings {
   recordingFps: 24 | 30 | 60
   audioEnabled: boolean
   /**
-   * Also record the microphone and voice chat. Off (default) = game sound only, so clips can be
-   * shared without anyone's voice (OBS on Windows; in-game voice chat is part of game sound).
+   * Opt-in: record game sound only (no mic / Discord), so clips can be shared without anyone's
+   * voice (OBS 28+ on Windows; in-game voice chat is part of game sound). Off (default) = OBS
+   * records whatever it captures, exactly as before, and UpForge changes no audio settings.
    */
-  recordVoiceAudio: boolean
+  gameSoundOnly: boolean
   /** Custom storage root; the capture owner's profile folder is appended at runtime. */
   savePath: string
   launchOnStartup: boolean
@@ -278,7 +279,7 @@ const DEFAULTS: AppSettings = {
   primaryGame: 'valorant',
   ...applyRecordingPresetFields({ recordingPreset: 'coaching' }),
   audioEnabled: true,
-  recordVoiceAudio: false,
+  gameSoundOnly: false,
   savePath: '',
   launchOnStartup: false,
   autoDelete: true,

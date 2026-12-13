@@ -37,6 +37,7 @@ import {
   applyObsAudioRouting,
   buildObsAudioRoutingPlan,
   readAudioRestoreList,
+  needsGameOnlyUndo,
   readObsAudioInputs,
   resolveRecordingAudioMode,
   restoreObsAudioRouting,
@@ -1449,7 +1450,7 @@ export class OBSRecorder {
           throw new Error(msg)
         }
         this._startupWarning = applyResult.warnings[0] ?? null
-        // Game sound only unless the player opted in to mic / voice chat (UpForge profile only).
+        // Game sound only when the player opted in (UpForge profile only); otherwise untouched.
         await this._applyAudioRouting(config)
         checkCancelled()
         const resLabel = applyResult.outputWidth && applyResult.outputHeight
@@ -2165,9 +2166,20 @@ export class OBSRecorder {
   /** Choose what sound the recording holds. Never blocks a recording: failures are logged. */
   private async _applyAudioRouting(config: RecorderConfig): Promise<void> {
     try {
+      let mode = resolveRecordingAudioMode(config)
+      if (mode === null) {
+        // Not opted in: leave OBS sound as it is. Only undo an earlier opt-in on UpForge's own
+        // profile (track 6 recording); player sources are never touched in this path.
+        const current = await this._obs.call('GetProfileParameter', {
+          parameterCategory: 'SimpleOutput',
+          parameterName: 'RecTracks',
+        }) as { parameterValue?: unknown }
+        if (!needsGameOnlyUndo(current?.parameterValue)) return
+        mode = 'voice'
+      }
       const inputs = await readObsAudioInputs(this._obs)
       const plan = buildObsAudioRoutingPlan({
-        mode: resolveRecordingAudioMode(config),
+        mode,
         platform: process.platform,
         obsStudioVersion: this._obsStudioVersion,
         inputs,

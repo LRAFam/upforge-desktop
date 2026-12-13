@@ -228,7 +228,7 @@ describe('player OBS profile and scene are left as found', () => {
   })
 })
 
-describe('recording sound: game only unless the player opts in', () => {
+describe('recording sound: unchanged unless the player opts in to game sound only', () => {
   const realPlatform = process.platform
   afterEach(() => { Object.defineProperty(process, 'platform', { value: realPlatform }) })
 
@@ -263,10 +263,42 @@ describe('recording sound: game only unless the player opts in', () => {
     return rec
   }
 
-  it('Windows: records track 6 with only the game capture on it, then puts the player sources back', async () => {
+  it('default (not opted in): sends no audio requests, so OBS sound is exactly as before', async () => {
     Object.defineProperty(process, 'platform', { value: 'win32' })
     const env = withAudioInputs()
     await playMatch(idle(), mock.root)
+    expect(mock.call).not.toHaveBeenCalledWith('SetInputAudioTracks', expect.anything())
+    expect(mock.call).not.toHaveBeenCalledWith('SetInputSettings', expect.objectContaining({ inputSettings: expect.objectContaining({ capture_audio: expect.anything() }) }))
+    expect(mock.call).not.toHaveBeenCalledWith('SetProfileParameter', expect.objectContaining({ parameterName: 'RecTracks' }))
+    expect(env.obs.profiles.UpForge.params['SimpleOutput/RecTracks']).toBeUndefined()
+    expect(env.tracks['Mic/Aux']![6]).toBe(true)
+  })
+
+  it('opted out after opting in: puts UpForge\'s profile back on the normal mix, player sources untouched', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const env = withAudioInputs()
+    env.obs.profiles.UpForge.params['SimpleOutput/RecTracks'] = '32'
+    await playMatch(idle(), mock.root)
+    expect(env.obs.profiles.UpForge.params['SimpleOutput/RecTracks']).toBe('1')
+    expect(env.captureSettings).toEqual({ capture_audio: false })
+    expect(mock.call).not.toHaveBeenCalledWith('SetInputAudioTracks', expect.objectContaining({ inputName: 'Mic/Aux' }))
+    expect(mock.call).not.toHaveBeenCalledWith('SetInputAudioTracks', expect.objectContaining({ inputName: 'Desktop Audio' }))
+  })
+
+  it('opted in on Windows: records track 6 with only the game capture on it, then puts the player sources back', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const env = withAudioInputs()
+    const rec = idle()
+    vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(true)
+    vi.spyOn(rec as unknown as { _startLiveKillPoll(): void }, '_startLiveKillPoll').mockImplementation(() => {})
+    const started = Promise.allSettled([rec.start('valorant', {
+      quality: '720p', bitrate: 5, fps: 30, audioEnabled: true, gameSoundOnly: true, savePath: mock.root, captureMonitor: 'auto', manageObsVideo: true,
+    })])
+    await vi.advanceTimersByTimeAsync(1000)
+    expect((await started)[0]!.status).toBe('fulfilled')
+    const stopped = rec.stop()
+    await vi.advanceTimersByTimeAsync(5000)
+    await stopped
     // During the match: mic and desktop audio off track 6, game capture alone on it.
     expect(env.recordingTracks()!['Mic/Aux']).toMatchObject({ 1: true, 6: false })
     expect(env.recordingTracks()!['Desktop Audio']).toMatchObject({ 1: true, 6: false })
@@ -280,26 +312,10 @@ describe('recording sound: game only unless the player opts in', () => {
     expect(fs.existsSync(path.join(mock.root, 'obs-audio-restore.json'))).toBe(false)
   })
 
-  it('opted in: records the normal track 1 mix and changes no player source', async () => {
-    Object.defineProperty(process, 'platform', { value: 'win32' })
-    const env = withAudioInputs()
-    const rec = idle()
-    vi.spyOn(rec, 'isCurrentProgramSceneGameplay').mockResolvedValue(true)
-    vi.spyOn(rec as unknown as { _startLiveKillPoll(): void }, '_startLiveKillPoll').mockImplementation(() => {})
-    const started = Promise.allSettled([rec.start('valorant', {
-      quality: '720p', bitrate: 5, fps: 30, audioEnabled: true, recordVoiceAudio: true, savePath: mock.root, captureMonitor: 'auto', manageObsVideo: true,
-    })])
-    await vi.advanceTimersByTimeAsync(1000)
-    expect((await started)[0]!.status).toBe('fulfilled')
-    expect(env.obs.profiles.UpForge.params['SimpleOutput/RecTracks']).toBe('1')
-    expect(env.recordingTracks()!['Mic/Aux']![6]).toBe(true)
-    expect(env.captureSettings).toEqual({ capture_audio: false })
-    expect(mock.call).not.toHaveBeenCalledWith('SetInputAudioTracks', expect.objectContaining({ inputName: 'Mic/Aux' }))
-  })
-
   it('a failed audio step never blocks the recording', async () => {
     Object.defineProperty(process, 'platform', { value: 'win32' })
-    withAudioInputs()
+    const env = withAudioInputs()
+    env.obs.profiles.UpForge.params['SimpleOutput/RecTracks'] = '32' // forces the undo path
     const base = mock.call.getMockImplementation()!
     mock.call.mockImplementation(async (method: string, args?: Record<string, unknown>) => {
       if (method === 'GetInputList') throw new Error('OBS busy')

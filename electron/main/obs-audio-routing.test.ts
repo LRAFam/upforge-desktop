@@ -15,6 +15,7 @@ import {
   buildObsAudioRoutingPlan,
   readAudioRestoreList,
   readObsAudioInputs,
+  needsGameOnlyUndo,
   resolveRecordingAudioMode,
   restoreObsAudioRouting,
   writeAudioRestoreList,
@@ -35,15 +36,21 @@ function plan(mode: 'game' | 'voice' | 'off', platform: NodeJS.Platform = 'win32
 }
 
 describe('resolveRecordingAudioMode', () => {
-  it('defaults to game sound only', () => {
-    expect(resolveRecordingAudioMode({})).toBe('game')
-    expect(resolveRecordingAudioMode({ audioEnabled: true, recordVoiceAudio: false })).toBe('game')
+  it('is off by default: no audio routing at all, OBS sound stays as it was', () => {
+    expect(resolveRecordingAudioMode({})).toBeNull()
+    expect(resolveRecordingAudioMode({ gameSoundOnly: false })).toBeNull()
   })
-  it('records mic and voice only when the player opts in', () => {
-    expect(resolveRecordingAudioMode({ audioEnabled: true, recordVoiceAudio: true })).toBe('voice')
+  it('records game sound only when the player opts in', () => {
+    expect(resolveRecordingAudioMode({ gameSoundOnly: true })).toBe('game')
   })
-  it('honours the audio switch', () => {
-    expect(resolveRecordingAudioMode({ audioEnabled: false, recordVoiceAudio: true })).toBe('off')
+})
+
+describe('needsGameOnlyUndo', () => {
+  it('only when UpForge\'s profile still records the game-only track', () => {
+    expect(needsGameOnlyUndo('32')).toBe(true)
+    expect(needsGameOnlyUndo('1')).toBe(false)
+    expect(needsGameOnlyUndo(null)).toBe(false)
+    expect(needsGameOnlyUndo(undefined)).toBe(false)
   })
 })
 

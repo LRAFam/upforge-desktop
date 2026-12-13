@@ -5,7 +5,8 @@
  * audio tracks by default, and Simple Output records track 1 only. So by default a recording
  * holds game sound, the player's microphone and any voice chat mixed together.
  *
- * Default ("game"): on Windows with OBS 28+, UpForge's own capture source captures the game
+ * Opt-in setting `gameSoundOnly` (off by default; off = OBS sound is left exactly as before,
+ * UpForge sends no audio requests). When on ("game"): on Windows with OBS 28+, UpForge's own capture source captures the game
  * window's sound ("Capture Audio") on track 6 only, and the UpForge profile records track 6
  * only. Other sources are taken off track 6 for the match and put back afterwards, so track 1
  * (streams, the player's own recordings) never changes.
@@ -34,18 +35,26 @@ export const REC_TRACKS_GAME_ONLY = String(1 << (GAME_AUDIO_TRACK - 1))
 export const REC_TRACKS_DEFAULT = '1'
 
 /**
- * - game: game sound only (default)
- * - voice: everything OBS hears, including the microphone and voice chat (old behaviour)
- * - off: no sound
+ * - game: game sound only (opt-in `gameSoundOnly`)
+ * - voice: everything OBS hears, including the microphone and voice chat (the normal mix).
+ *   Used only to undo an earlier opt-in on UpForge's own profile.
+ * - off: no sound (plan builder only; not chosen from settings today)
  */
 export type RecordingAudioMode = 'game' | 'voice' | 'off'
 
+/**
+ * null = the player has not opted in: send no audio requests at all, so OBS records exactly
+ * what it did before (unless an earlier opt-in must be undone, see obs-recorder).
+ */
 export function resolveRecordingAudioMode(config: {
-  audioEnabled?: boolean
-  recordVoiceAudio?: boolean
-}): RecordingAudioMode {
-  if (config.audioEnabled === false) return 'off'
-  return config.recordVoiceAudio === true ? 'voice' : 'game'
+  gameSoundOnly?: boolean
+}): RecordingAudioMode | null {
+  return config.gameSoundOnly === true ? 'game' : null
+}
+
+/** True when UpForge's own profile still records the game-only track from an earlier opt-in. */
+export function needsGameOnlyUndo(recTracks: unknown): boolean {
+  return recTracks === REC_TRACKS_GAME_ONLY
 }
 
 /** SimpleOutput/RecTracks and per-source "Capture Audio" both arrived in OBS 28. */

@@ -489,7 +489,7 @@ function createSettings() {
     recordingBitrate: 5,
     recordingFps: 30,
     audioEnabled: true,
-    recordVoiceAudio: false,
+    gameSoundOnly: false,
     savePath: '',
     launchOnStartup: false,
     autoDelete: true,
