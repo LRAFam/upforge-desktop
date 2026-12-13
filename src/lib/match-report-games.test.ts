@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyGameNotes, CS2_ROUND_DATA_MAX_BYTES, cs2NotesFacts, cs2ReportView, deadlockReportView, lolReportView, ordinal } from './match-report-games'
+import { activeGameFocus, applyGameNotes, CS2_ROUND_DATA_MAX_BYTES, cs2NotesFacts, cs2ReportView, deadlockReportView, lolReportView, ordinal, withFocusStep } from './match-report-games'
+import type { FocusItem } from './focuses'
 
 describe('lolReportView', () => {
   const res = {
@@ -229,5 +230,38 @@ describe('cs2NotesFacts round_data', () => {
     const big = { ...t, playerDeaths: Array.from({ length: 400 }, (_, i) => ({ round: i, alive: '5v5', weapon: 'ak47', roundTime: 10.5, distance: 12.3 })) }
     expect(JSON.stringify(big.playerDeaths).length).toBeGreaterThan(CS2_ROUND_DATA_MAX_BYTES)
     expect(cs2NotesFacts(big)).not.toHaveProperty('round_data')
+  })
+})
+
+describe('next-game focus step (League, CS2, Deadlock)', () => {
+  const focus = (over: Partial<FocusItem> = {}): FocusItem => ({
+    id: 1, metric: 'adr', label: 'ADR', better: 'higher', baseline: 70, target: 77, checks: [], unit: 'count', status: 'active',
+    progress: { games_played: 0, hits: 0, games_required: 10, hits_required: 3, status: 'active' },
+    started_at: null, completed_at: null, ...over,
+  })
+
+  it('picks the active focus from a focuses answer', () => {
+    expect(activeGameFocus({ ok: true, focuses: [focus({ id: 2, status: 'replaced' }), focus({ id: 3 })] })?.id).toBe(3)
+    expect(activeGameFocus({ ok: true, focuses: [] })).toBeNull()
+    expect(activeGameFocus({ ok: false })).toBeNull()
+    expect(activeGameFocus({ success: true, focuses: [focus({ id: 4 })] })?.id).toBe(4)
+    expect(activeGameFocus({ success: false })).toBeNull()
+    expect(activeGameFocus(null)).toBeNull()
+  })
+
+  it('ends the list with the focus and its number, as the first report after the first ranked match', () => {
+    const steps = withFocusStep([], focus())
+    expect(steps).toEqual([{ text: 'Your focus: ADR. At least 77 next game.', drillMetric: null, fromFocus: true }])
+    const share = withFocusStep([], focus({ label: 'Opening deaths', better: 'lower', target: 0.2, unit: 'share_of_rounds' }))
+    expect(share[0].text).toBe('Your focus: Opening deaths. At most 20% of rounds next game.')
+  })
+
+  it('keeps two other steps, replaces an older focus line, and leaves the list alone without a focus', () => {
+    const others = [{ text: 'a', drillMetric: null }, { text: 'b', drillMetric: null }, { text: 'c', drillMetric: null }]
+    expect(withFocusStep(others, focus()).map(s => s.text)).toEqual(['a', 'b', 'Your focus: ADR. At least 77 next game.'])
+    const lol = lolReportView({ match_id: 'L1', facts: {}, focus: { label: 'Deaths', progress: { status: 'active' } } })
+    expect(withFocusStep(lol.nextSteps, focus({ label: 'Deaths', better: 'lower', target: 6 })).map(s => s.text))
+      .toEqual(['Your focus: Deaths. At most 6 next game.'])
+    expect(withFocusStep(others, null)).toBe(others)
   })
 })
