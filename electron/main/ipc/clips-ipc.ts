@@ -1,4 +1,5 @@
 import { trackProductActivity } from '../product-activity'
+import { setupClipShareHandlers } from './clip-share-ipc'
 /**
  * clips-ipc.ts
  * IPC handlers for clips: CRUD, upload, S3 streaming, analysis polling, trim, hotkeys.
@@ -422,4 +423,6 @@ export function setupClipHandlers(
       payload.maxMoments ?? 5,
     )
   })
+
+  setupClipShareHandlers(ipcMain, clipStore)
 }

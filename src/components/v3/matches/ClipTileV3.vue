@@ -6,7 +6,7 @@ import UfIcon from '../UfIcon.vue'
 import { clipDeleteMessage } from '../../../lib/delete-copy'
 import { clipMomentFacts } from '../../../lib/clip-priority'
 
-defineProps<{
+const props = defineProps<{
   clip: ClipRecord
   thumb?: string
   title: string
@@ -20,14 +20,25 @@ defineProps<{
   busy: boolean
   canAnalyse: boolean
   uploadTitle?: string
+  /** Dragging the thumbnail drags the video file out of the app. */
+  draggableFile?: boolean
 }>()
-const emit = defineEmits<{ open: []; toggle: []; favourite: []; upload: []; analyse: []; delete: [] }>()
+const emit = defineEmits<{ open: []; toggle: []; favourite: []; upload: []; analyse: []; delete: []; dragout: [] }>()
 const confirming = ref(false)
+
+function onDragStart(e: DragEvent) {
+  if (!props.draggableFile || props.bulk) return
+  e.preventDefault()
+  emit('dragout')
+}
 </script>
 
 <template>
   <article class="uf-clip" :class="{ 'is-selected': selected }">
-    <button type="button" class="uf-clip-media" :aria-label="bulk ? `Select ${title}` : `Play ${title}`" @click="bulk ? emit('toggle') : emit('open')">
+    <button type="button" class="uf-clip-media" :aria-label="bulk ? `Select ${title}` : `Play ${title}`"
+      :draggable="draggableFile && !bulk ? 'true' : undefined"
+      @dragstart="onDragStart"
+      @click="bulk ? emit('toggle') : emit('open')">
       <img v-if="thumb" :src="thumb" alt="" class="uf-clip-img">
       <span v-else class="uf-clip-img uf-clip-empty"><UfIcon name="play" :size="22" /></span>
       <span class="uf-clip-scrim" />
