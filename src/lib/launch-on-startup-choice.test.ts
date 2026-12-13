@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { LAUNCH_ON_STARTUP_SETUP_DEFAULT, initialLaunchOnStartupChoice, launchOnStartupChoicePatch } from './launch-on-startup-choice'
 
 describe('launch on startup choice', () => {
-  it('is pre-selected on in setup by default', () => {
-    expect(LAUNCH_ON_STARTUP_SETUP_DEFAULT).toBe(true)
+  it('is not pre-selected in setup, matching the Settings default (off)', () => {
+    expect(LAUNCH_ON_STARTUP_SETUP_DEFAULT).toBe(false)
     expect(initialLaunchOnStartupChoice(null)).toBe(LAUNCH_ON_STARTUP_SETUP_DEFAULT)
     expect(initialLaunchOnStartupChoice({ launchOnStartup: false })).toBe(LAUNCH_ON_STARTUP_SETUP_DEFAULT)
   })

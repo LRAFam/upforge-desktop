@@ -7,11 +7,12 @@ const nsis = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).build.
 const updater = readFileSync(join(root, 'electron', 'main', 'updater.ts'), 'utf8')
 
 describe('Windows installer', () => {
-  it('offers "Run UpForge" on the Finish page and adds a desktop shortcut for a fresh install', () => {
+  it('offers "Run UpForge" on the Finish page and leaves the desktop shortcut as before (off)', () => {
     // Assisted installer: runAfterFinish only adds the Finish-page checkbox.
+    // createDesktopShortcut stays false: electron-builder would also re-add it on every update.
     expect(nsis.oneClick).toBe(false)
     expect(nsis.runAfterFinish).toBe(true)
-    expect(nsis.createDesktopShortcut).toBe(true)
+    expect(nsis.createDesktopShortcut).toBe(false)
   })
 
   it('auto-updates stay silent, so the Finish page (and its launch) never runs during an update', () => {

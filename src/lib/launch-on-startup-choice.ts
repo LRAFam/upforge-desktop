@@ -4,10 +4,11 @@
  */
 
 /**
- * The answer pre-selected in setup. The owner's call: flip to `false` to make it opt-in.
- * The Settings default for existing players (settings-manager.ts `launchOnStartup: false`) is separate.
+ * The answer pre-selected in setup. Off, to match the Settings default (settings-manager.ts
+ * `launchOnStartup: false`): setup asks, but never switches it on unless the player ticks it.
+ * The owner's call: flip to `true` to pre-select it.
  */
-export const LAUNCH_ON_STARTUP_SETUP_DEFAULT = true
+export const LAUNCH_ON_STARTUP_SETUP_DEFAULT = false
 
 export const LAUNCH_ON_STARTUP_CHOICE_LABEL = 'Start UpForge with Windows'
 export const LAUNCH_ON_STARTUP_CHOICE_HINT = 'It waits quietly in the tray, so your matches are recorded and checked without opening the app.'
