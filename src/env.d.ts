@@ -1610,6 +1610,8 @@ declare global {
         saveCover: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
         /** Save a copy of the clip file via a save dialog. */
         saveFile: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
+        /** Encode a vertical 1080x1920 copy (TikTok, Shorts, Reels) on this PC and save it via a dialog. blur = whole frame over a blurred fill; crop = zoomed centre. */
+        exportVertical: (id: string, mode: 'blur' | 'crop') => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
         /** Start a native drag of the clip file out of the window (call from dragstart). */
         startDrag: (id: string) => void
         /** Open an X or Reddit post prefilled with an UpForge share link. */
@@ -1630,7 +1632,8 @@ declare global {
         publish: (id: string, caption?: string) => Promise<{ ok: boolean; status?: 'live' | 'pending_review'; error?: string; code?: string }>
         unpublish: (id: string) => Promise<{ ok: boolean; error?: string; code?: string }>
         saveBookmark: () => Promise<{ ok: boolean; bookmarkCount?: number; instant?: boolean; reason?: string }>
-        trim: (id: string, startSec: number, endSec: number) => Promise<{ ok: boolean; error?: string }>
+        /** cloudUpdated: the clip was already shared and its cloud copy now shows the trim (same link). */
+        trim: (id: string, startSec: number, endSec: number) => Promise<{ ok: boolean; error?: string; cloudUpdated?: boolean; cloudError?: string }>
       }
       recap: {
         exportStitched: (opts: {

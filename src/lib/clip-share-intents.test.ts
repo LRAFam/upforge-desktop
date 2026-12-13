@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clipShareIntentUrl, clipShareText, isUpforgeShareLink } from './clip-share-intents'
+import { clipShareIntentUrl, clipShareText, clipVerticalCaption, isUpforgeShareLink } from './clip-share-intents'
 
 const link = 'https://upforge.gg/match/abc123?ref=CODE'
 
@@ -31,5 +31,14 @@ describe('clip share intents', () => {
     expect(clipShareText({ trigger: 'clutch', map: 'Ascent' })).toBe('My clutch on Ascent')
     expect(clipShareText({ trigger: 'multikill', map: null })).toBe('My multi-kill')
     expect(clipShareText({ trigger: 'kill' })).toBe('My play')
+  })
+})
+
+describe('clipVerticalCaption', () => {
+  it('post text, game tag and the share link when there is one', () => {
+    expect(clipVerticalCaption({ trigger: 'clutch', map: 'Ascent', game: 'valorant' }, link))
+      .toBe(`My clutch on Ascent #valorant #upforge\n${link}`)
+    expect(clipVerticalCaption({ title: 'Ninja defuse', game: 'cs2' })).toBe('Ninja defuse #cs2 #upforge')
+    expect(clipVerticalCaption({ trigger: 'ace', map: null }, 'https://evil.example/x')).toBe('My ace #valorant #upforge')
   })
 })

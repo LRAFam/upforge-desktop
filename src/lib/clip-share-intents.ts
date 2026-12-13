@@ -41,3 +41,15 @@ export function clipShareIntentUrl(target: ClipShareTarget, link: string, text: 
   }
   return `https://www.reddit.com/submit?url=${encodeURIComponent(link)}&title=${encodeURIComponent(t)}`
 }
+
+const GAME_TAGS: Record<string, string> = { valorant: '#valorant', cs2: '#cs2', deadlock: '#deadlock', lol: '#leagueoflegends' }
+
+/** Caption to paste with a vertical upload (TikTok has no share link intent). */
+export function clipVerticalCaption(
+  clip: { title?: string | null; trigger?: string | null; map?: string | null; game?: string | null },
+  shareLink?: string | null,
+): string {
+  const tags = [GAME_TAGS[clip.game ?? 'valorant'] ?? '#valorant', '#upforge'].join(' ')
+  const link = shareLink && isUpforgeShareLink(shareLink) ? `\n${shareLink}` : ''
+  return `${clipShareText(clip)} ${tags}${link}`
+}

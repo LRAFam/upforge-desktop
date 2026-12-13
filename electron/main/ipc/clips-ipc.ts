@@ -22,6 +22,7 @@ import { _clipInFlight, apiPost, pollClipAnalysis } from './api-helpers'
 import type { RecordingsStore } from '../recordings-store'
 import type { SettingsManager } from '../settings-manager'
 import { buildClipUploadPayload, resolveClipTimeline } from '../clip-coaching-context'
+import { isCloudClipGone, replaceCloudClipVideo, type CloudReplaceResult } from '../clip-cloud-replace'
 import { buildCoachingSubmissionExtras } from '../match-coaching-context'
 import { exportMatchRecap } from '../recap-export'
 import { hasProAccess } from '../subscription'
@@ -225,6 +226,23 @@ export function setupClipHandlers(
     return { ok }
   })
 
+  /** Send the local file as the new video of the clip's existing cloud copy (same share link). */
+  async function replaceCloudVideo(clip: import('../clip-store').ClipRecord, token: string): Promise<CloudReplaceResult> {
+    let cleanup: string | null = null
+    try {
+      const upload = await resolveClipUploadPath(clip)
+      cleanup = upload.cleanup
+      const result = await replaceCloudClipVideo({ apiBase, token, apiPost, putFile: putFileToPresignedUrl }, clip, upload.path)
+      if (result.ok) clipStore.update(clip.id, { uploadStatus: 'uploaded', thumbnailUploaded: result.thumbnailUploaded })
+      else if (isCloudClipGone(result)) clipStore.update(clip.id, { apiClipId: null, shareToken: null, published: false })
+      return result
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    } finally {
+      if (cleanup && fs.existsSync(cleanup)) { try { fs.unlinkSync(cleanup) } catch { /* ignore */ } }
+    }
+  }
+
   ipcMain.handle('clips:upload', async (_e, { id }: { id: string }) => {
     const clip = clipStore.getById(id)
     if (!clip) return { ok: false, error: 'Clip not found' }
@@ -236,6 +254,17 @@ export function setupClipHandlers(
 
     _clipInFlight.add(id)
     clipStore.update(id, { uploadStatus: 'uploading' })
+
+    // Already in the cloud (trimmed since): replace that copy so the share link stays the same.
+    if (clip.apiClipId) {
+      const replaced = await replaceCloudVideo(clip, token)
+      if (replaced.ok || !isCloudClipGone(replaced)) {
+        clipStore.update(id, { uploadStatus: replaced.ok ? 'uploaded' : 'failed' })
+        _clipInFlight.delete(id)
+        return replaced.ok ? { ok: true, apiClipId: clip.apiClipId } : { ok: false, error: replaced.error }
+      }
+      clip.apiClipId = null
+    }
 
     let uploadCleanup: string | null = null
     try {
@@ -399,7 +428,7 @@ export function setupClipHandlers(
     _clipInFlight.add(id)
     const trimmedPath = clip.path.replace(/\.mp4$/, '_trimmed.mp4')
     try {
-      await clipExtractor.trim({ sourcePath: clip.path, startSec, endSec, outputPath: trimmedPath })
+      await clipExtractor.trimClip({ sourcePath: clip.path, startSec, endSec, outputPath: trimmedPath })
       // Same folder, so rename is atomic; a failure keeps the original clip.
       replaceClipFileKeepingOriginal(clip.path, trimmedPath)
       const dur = endSec - startSec
@@ -408,7 +437,14 @@ export function setupClipHandlers(
         uploadStatus: 'local',
         ...clipTimingAfterTrim(clip, startSec, endSec),
       })
-      return { ok: true }
+      // In the cloud already: update that copy so the share link shows the trimmed clip.
+      const trimmed = clipStore.getById(id)
+      const token = trimmed?.apiClipId ? auth.getToken() : null
+      if (!trimmed || !token) return { ok: true }
+      clipStore.update(id, { uploadStatus: 'uploading' })
+      const cloud = await replaceCloudVideo(trimmed, token)
+      if (!cloud.ok) clipStore.update(id, { uploadStatus: 'local' })
+      return { ok: true, cloudUpdated: cloud.ok, ...(cloud.ok ? {} : { cloudError: cloud.error }) }
     } catch (err) {
       try { if (fs.existsSync(trimmedPath)) fs.unlinkSync(trimmedPath) } catch { /* ignore */ }
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
@@ -433,5 +469,5 @@ export function setupClipHandlers(
     )
   })
 
-  setupClipShareHandlers(ipcMain, clipStore)
+  setupClipShareHandlers(ipcMain, clipStore, { clipExtractor, watermarkOn: clipWatermarkOn })
 }
