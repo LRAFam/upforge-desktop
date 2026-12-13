@@ -14,7 +14,7 @@ import {
 import { getTierBadgeClass, getTierBadgeLabel, formatGameMode } from '../lib/valorant'
 import { hasProAccess as proAccessForUser } from '../lib/subscription'
 import { BADGE_PREVIEW_ITEMS, getBadgeIconUrl, getSubscriptionIconUrl } from '../lib/rank-assets'
-import { isPaymentPastDue, openBillingPortal as requestBillingPortal } from '../lib/billing'
+import { isPaymentPastDue, openManagePlan } from '../lib/billing'
 import { uiV3 } from '../lib/ui-v3'
 import { readArchiveQuota } from '../lib/archive-retention-hint'
 import { usePrimaryGame } from './usePrimaryGame'
@@ -987,8 +987,8 @@ function createSettings() {
   function setRecordingPreset(preset: 'coaching' | 'creator'): void {
     if (settings.recordingPreset === preset) return
     if (preset === 'creator' && !hasProAccess.value) {
-      showToast('Creator recording requires Pro — upgrade to unlock')
-      openUpgrade()
+      // Locked, not a purchase: say so and let the player press See plans themselves.
+      showToast('Creator recording is on Pro.')
       return
     }
     settings.recordingPreset = preset
@@ -1007,8 +1007,7 @@ function createSettings() {
 
   function setCreatorQuality(quality: '720p' | '1080p'): void {
     if (!hasProAccess.value) {
-      showToast('Creator recording requires Pro — upgrade to unlock')
-      openUpgrade()
+      showToast('Creator recording is on Pro.')
       return
     }
     if (settings.recordingPreset !== 'creator') {
@@ -1110,9 +1109,10 @@ function createSettings() {
     billingMessage.value = ''
     billingMessageError.value = false
     try {
-      const result = await requestBillingPortal()
+      // Plan page first (reason + save offers), Stripe after: same flow as the website.
+      const result = await openManagePlan()
       if (!result.ok) {
-        billingMessage.value = result.error ?? 'Could not open billing portal.'
+        billingMessage.value = result.error ?? 'Could not open your plan page.'
         billingMessageError.value = true
       }
     } finally {

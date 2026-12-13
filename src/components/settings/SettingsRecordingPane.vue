@@ -37,6 +37,7 @@ const {
   purgeUntrackedRecordings,
   setRecordingPreset,
   setCreatorQuality,
+  openUpgrade,
   settings,
   storageBreakdown,
   storageBusy,
@@ -179,7 +180,7 @@ const statusItems = computed<StatusItem[]>(() => {
           <button type="button" role="radio" class="uf-choice" :aria-checked="settings.recordingPreset === 'coaching'" @click="setRecordingPreset('coaching')">
             <span class="uf-choice-text"><span class="uf-t3">Coaching · 720p · 5 Mbps · 30 fps</span><span class="uf-t4">Best for AI analysis and fast uploads (~1.3 GB / match)</span></span>
           </button>
-          <button type="button" role="radio" class="uf-choice" :aria-checked="settings.recordingPreset === 'creator'" @click="setRecordingPreset('creator')">
+          <button type="button" role="radio" class="uf-choice" :aria-checked="settings.recordingPreset === 'creator'" :aria-disabled="!hasProAccess" @click="setRecordingPreset('creator')">
             <span class="uf-choice-text">
               <span class="uf-t3">Creator · {{ settings.recordingPreset === 'creator' && settings.recordingQuality === '720p' ? '720p · 5 Mbps · 30 fps' : '1080p · 10 Mbps · 60 fps' }}</span>
               <span class="uf-t4">{{ hasProAccess ? 'Higher quality local VODs. Resolution syncs to OBS.' : 'Pro feature. Higher quality for streaming and content creation.' }}</span>
@@ -187,6 +188,7 @@ const statusItems = computed<StatusItem[]>(() => {
             <span v-if="!hasProAccess" class="uf-choice-tag">Pro</span>
           </button>
         </div>
+        <p v-if="!hasProAccess" class="uf-t4">Creator recording (1080p · 60 fps) is on Pro. <button type="button" class="uf-link" @click="openUpgrade">See plans</button></p>
         <div v-if="hasProAccess && settings.recordingPreset === 'creator'" class="uf-seg" role="group" aria-label="Creator quality">
           <button type="button" :aria-pressed="settings.recordingQuality === '720p'" @click="setCreatorQuality('720p')">720p · 30 fps</button>
           <button type="button" :aria-pressed="settings.recordingQuality !== '720p'" @click="setCreatorQuality('1080p')">1080p · 60 fps · ~3 GB / match</button>
@@ -411,6 +413,10 @@ const statusItems = computed<StatusItem[]>(() => {
             </p>
           </button>
         </div>
+        <p v-if="!hasProAccess" class="text-[12px] text-gray-500">
+          Creator recording (1080p · 60 fps) is on Pro.
+          <button type="button" class="underline hover:text-gray-300" @click="openUpgrade">See plans</button>
+        </p>
         <div
           v-if="hasProAccess && settings.recordingPreset === 'creator'"
           class="grid grid-cols-2 gap-2"

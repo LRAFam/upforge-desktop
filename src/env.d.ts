@@ -708,6 +708,8 @@ export interface ClipRecord {
   uploadStatus: 'local' | 'uploading' | 'uploaded' | 'failed'
   apiClipId: number | null
   shareToken: string | null
+  shareUrl?: string | null
+  shareApiClipId?: number | null
   analysisStatus: 'none' | 'queued' | 'processing' | 'completed' | 'failed'
   verdict: string | null
   suggestion: string | null
@@ -1072,7 +1074,7 @@ declare global {
         /** Open an upforge.gg path in the authenticated in-app web shell */
         openWebShell: (path: string) => Promise<{ ok: boolean; error?: string }>
         startCheckout: (
-          intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack' } | { kind: 'browse'; path?: string },
+          intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack'; consent?: import('./lib/purchase-consent').PurchaseConsentBody } | { kind: 'browse'; path?: string },
           source: string,
         ) => Promise<{ ok: boolean; opened: 'stripe' | 'pricing' | 'billing'; reason?: string }>
         getFocus: () => Promise<import('./lib/focus').FocusResponse | null>
@@ -1592,6 +1594,12 @@ declare global {
         getThumbnail: (id: string) => Promise<string | null>
         /** Save the vertical 1080x1920 cover JPG via a save dialog. */
         saveCover: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
+        /** Save a copy of the clip file via a save dialog. */
+        saveFile: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
+        /** Start a native drag of the clip file out of the window (call from dragstart). */
+        startDrag: (id: string) => void
+        /** Open an X or Reddit post prefilled with an UpForge share link. */
+        openShareIntent: (target: 'x' | 'reddit', url: string, text: string) => Promise<{ ok: boolean; error?: string }>
         delete: (id: string) => Promise<{ ok: boolean }>
         deleteMany: (ids: string[]) => Promise<{ ok: boolean; count?: number; error?: string }>
         bulkFavorite: (ids: string[], favorited: boolean) => Promise<{ ok: boolean; count?: number }>
@@ -1604,7 +1612,7 @@ declare global {
         setHotkey: (action: string, accelerator: string) => Promise<{ ok: boolean }>
         upload: (id: string) => Promise<{ ok: boolean; apiClipId?: number; error?: string; needsUpgrade?: boolean; message?: string; upgradeUrl?: string; uploadResolution?: 'hd' | '720p' }>
         requestAnalysis: (id: string) => Promise<{ ok: boolean; error?: string; needsUpgrade?: boolean; refused?: boolean; message?: string; upgradeUrl?: string }>
-        share: (id: string) => Promise<{ ok: boolean; shareToken?: string; error?: string }>
+        share: (id: string) => Promise<{ ok: boolean; shareToken?: string; shareUrl?: string; reused?: boolean; error?: string }>
         publish: (id: string, caption?: string) => Promise<{ ok: boolean; status?: 'live' | 'pending_review'; error?: string; code?: string }>
         unpublish: (id: string) => Promise<{ ok: boolean; error?: string; code?: string }>
         saveBookmark: () => Promise<{ ok: boolean; bookmarkCount?: number; reason?: string }>
@@ -1615,7 +1623,7 @@ declare global {
           recordingId: string
           highlights: Array<{ id: string; clipId?: string | null; videoOffsetMs?: number | null; rank?: number }>
           maxMoments?: number
-        }) => Promise<{ ok: boolean; path?: string; error?: string }>
+        }) => Promise<{ ok: boolean; path?: string; clipId?: string; error?: string }>
       }
       squad: {
         getTeam: () => Promise<{

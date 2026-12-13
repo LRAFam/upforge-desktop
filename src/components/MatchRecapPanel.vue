@@ -109,7 +109,7 @@ async function exportRecapVideo() {
   <section v-if="hasContent" class="mr3" aria-label="Match recap">
     <div class="mr3-head">
       <span class="uf-label">Match recap · {{ recap.featured.length }} moments</span>
-      <button v-if="recordingId && recap.featured.length" type="button" class="uf-link" :disabled="exporting" @click="exportRecapVideo">{{ exporting ? 'Stitching…' : exportDone ? 'Saved' : 'Export recap' }}</button>
+      <button v-if="recordingId && recap.featured.length" type="button" class="uf-link" :disabled="exporting" @click="exportRecapVideo">{{ exporting ? 'Stitching…' : exportDone ? 'Saved to Clips' : 'Export recap' }}</button>
     </div>
     <button v-for="item in recap.featured" :key="item.id" type="button" class="mr3-row" :class="{ 'mr3-row--go': item.videoOffsetMs != null || item.clipId }" @click="onSelect(item)">
       <span class="mr3-kind" :class="`mr3-kind--${v3Tone(item.kind)}`">{{ highlightKindLabel(item.kind) }}</span>
@@ -138,7 +138,7 @@ async function exportRecapVideo() {
           :class="exportDone ? 'border-emerald-500/30 text-emerald-300 bg-emerald-500/10' : 'border-white/[0.10] text-gray-400 hover:text-white hover:border-white/[0.18]'"
           :disabled="exporting"
           @click="exportRecapVideo"
-        >{{ exporting ? 'Stitching…' : exportDone ? 'Saved!' : 'Export recap' }}</button>
+        >{{ exporting ? 'Stitching…' : exportDone ? 'Saved to Clips' : 'Export recap' }}</button>
         <span class="text-[12px] text-gray-600 tabular-nums">{{ recap.featured.length }} moments</span>
       </div>
     </div>

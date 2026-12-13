@@ -46,6 +46,8 @@ import {
 import { hasAnalysisQuotaRemaining } from '../../lib/tier-features'
 import { openAnalysisVodReview } from '../../lib/open-vod-review'
 import { openUpgrade } from '../../lib/upgrade'
+import { fetchPlanCatalogue, type PlanCatalogue } from '../../lib/plan-offer'
+import { claimNotesCapOfferSlot, fetchPlusDailyNotes, notesCapOffer } from '../../lib/notes-cap-offer'
 import { matchCheckLine } from '../../lib/focuses'
 
 const route = useRoute()
@@ -337,6 +339,27 @@ const noteLine = computed(() => {
     failed: otherGame && notesFailed.value,
   })
 })
+// Free player out of today's coach notes: one plain Plus line with live numbers, on one report a day.
+const planCatalogue = ref<PlanCatalogue | null>(null)
+const plusDailyNotes = ref<number | null>(null)
+const capOfferSlot = ref(false)
+const capOffer = computed(() => (noteLine.value === 'capped' && capOfferSlot.value
+  ? notesCapOffer(profileUser.value, planCatalogue.value, plusDailyNotes.value)
+  : null))
+watch([noteLine, matchId, () => profileUser.value?.tier], () => {
+  capOfferSlot.value = false
+  if (noteLine.value !== 'capped' || !notesCapOffer(profileUser.value, null, null)) return
+  let storage: Storage | null = null
+  try { storage = window.localStorage } catch { storage = null }
+  capOfferSlot.value = claimNotesCapOfferSlot(matchId.value, storage)
+  if (capOfferSlot.value) {
+    void fetchPlanCatalogue().then(c => { planCatalogue.value = c })
+    void fetchPlusDailyNotes().then(n => { plusDailyNotes.value = n })
+  }
+}, { immediate: true })
+function getPlusForNotes(): void {
+  openUpgrade('match_report_notes_cap', { kind: 'plan', tier: 'plus' })
+}
 /** Stats-based UpForge score only: this report has no coach rating to fall back to. */
 const ufScore = computed(() => {
   const s = matchScore({ upforge_score: view.value?.upforgeScore })
@@ -446,6 +469,7 @@ function back(): void { if (window.history.length > 1) router.back(); else route
           <p v-if="view.headline" class="uf-t1">{{ view.headline }}</p>
           <p v-if="noteLine === 'recurrence' && view.recurrence" class="uf-t4 mr3-recur" :class="`mr3-recur--${view.recurrence.tone}`">{{ view.recurrence.text }}</p>
           <p v-else-if="noteLine === 'capped'" class="uf-t2">Today’s free coach notes are used. The facts below are still yours, and notes come back tomorrow.</p>
+          <p v-if="capOffer" class="uf-t4 mr3-cap-offer">{{ capOffer.line }} <button type="button" class="uf-link" @click="getPlusForNotes">{{ capOffer.label }}</button></p>
           <p v-else-if="noteLine === 'loading'" class="uf-t4" aria-live="polite">Your coach is reading this match…</p>
           <p v-else-if="noteLine === 'failed'" class="uf-t2" aria-live="polite">The coach note didn’t load. <button type="button" class="uf-link" @click="retryNotes">Try again</button></p>
           <p v-else-if="noteLine === 'none'" class="uf-t2">No coach note for this match. The facts below come straight from your match data.</p>
@@ -597,6 +621,7 @@ function back(): void { if (window.history.length > 1) router.back(); else route
 .mr3-actions { display: flex; gap: 12px; margin-top: 8px; }
 @media (max-width: 900px) { .mr3-cols { grid-template-columns: minmax(0, 1fr); } .mr3-body { padding: 20px; } }
 .mr3-recur { margin: 0; color: var(--uf-muted); }
+.mr3-cap-offer { margin: 0; color: var(--uf-muted); }
 .mr3-recur--habit { color: var(--uf-gold); }
 .mr3-recur--new { color: var(--uf-bone); }
 </style>
