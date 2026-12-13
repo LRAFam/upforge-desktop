@@ -293,6 +293,13 @@ import log from 'electron-log'
 import { setupMainProcessErrorHandlers, reportError, reportDiagnostic, setDiskFullAction } from './error-reporter'
 import { recordErrorActivity, clearErrorActivity, recentErrorActivity } from './error-activity'
 import { runSelftest } from './selftest'
+import {
+  LAUNCH_SELFTEST_SETTLE_MS,
+  LAUNCH_SELFTEST_TIMEOUT_MS,
+  evaluateLaunchSelftest,
+  initialLaunchSelftestState,
+  launchSelftestDone,
+} from './selftest-launch'
 import { createDiagnosticReporter, type DiagnosticEvent, type DiagnosticRateState } from './diagnostic-reporter'
 import { reportPipelineError, shouldReportAnalysisPipelineError } from './pipeline-errors'
 import {
@@ -3005,7 +3012,59 @@ if (!selftestRequest && app.isPackaged && !app.isDefaultProtocolClient(DEEP_LINK
   try { app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME) } catch (err) { log.warn('[DeepLink] Could not register protocol:', err) }
 }
 
+/**
+ * Self-test "launch" (CI only, needs UPFORGE_SELFTEST=1 + --selftest=launch): open the real main
+ * window hidden, wait for it to load, fail on any crash. startApp never runs, so no OBS, sign-in,
+ * auto-update, tray or game detection. Rules: selftest-launch.ts.
+ */
+async function runLaunchSelftest(): Promise<number> {
+  const started = Date.now()
+  const state = initialLaunchSelftestState()
+  const describe = (err: unknown) => (err instanceof Error ? err.stack ?? err.message : String(err))
+  process.on('uncaughtException', (err) => { state.mainError ??= describe(err) })
+  process.on('unhandledRejection', (err) => { state.mainError ??= describe(err) })
+  await app.whenReady()
+  let settled = false
+  await new Promise<void>((resolve) => {
+    const check = () => { if (launchSelftestDone(state, settled)) resolve() }
+    const timer = setTimeout(() => { state.timedOut = true; resolve() }, LAUNCH_SELFTEST_TIMEOUT_MS)
+    try {
+      const win = _createMainWindow(false, () => true, { startHidden: true })
+      const wc = win.webContents
+      wc.on('did-finish-load', () => {
+        state.loaded = true
+        setTimeout(() => { settled = true; check() }, LAUNCH_SELFTEST_SETTLE_MS)
+      })
+      wc.on('did-fail-load', (_e, code, desc, url, isMainFrame) => {
+        if (isMainFrame) { state.loadFailed = `${code} ${desc} ${url}`; check() }
+      })
+      wc.on('render-process-gone', (_e, details) => { state.rendererGone = details.reason; check() })
+      wc.on('preload-error', (_e, path, err) => { state.preloadError = `${path}: ${describe(err)}`; check() })
+      wc.on('console-message', (_e, level) => { if (level >= 3) state.consoleErrors++ })
+    } catch (err) {
+      state.mainError = describe(err)
+      check()
+    }
+    const poll = setInterval(() => {
+      if (launchSelftestDone(state, settled)) { clearInterval(poll); clearTimeout(timer); resolve() }
+    }, 250)
+  })
+  const result = evaluateLaunchSelftest(state, Date.now() - started)
+  const line = JSON.stringify({ appVersion: APP_VERSION, platform: process.platform, arch: process.arch, packaged: app.isPackaged, ...result }) + '\n'
+  try { process.stdout.write(line) } catch { /* stdout may be closed on Windows GUI builds */ }
+  if (process.env.UPFORGE_SELFTEST_OUT) {
+    try { fs.writeFileSync(process.env.UPFORGE_SELFTEST_OUT, line) } catch { /* reported by the missing file in CI */ }
+  }
+  return result.code
+}
+
 void (async () => {
+  if (selftestRequest === 'launch') {
+    // Hard stop well past the 90 s self-test timeout.
+    setTimeout(() => app.exit(2), 150_000)
+    app.exit(await runLaunchSelftest())
+    return
+  }
   if (selftestRequest) {
     // Hard stop in case the worker neither answers nor times out.
     setTimeout(() => app.exit(2), 150_000)
