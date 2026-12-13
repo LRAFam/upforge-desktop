@@ -192,6 +192,13 @@ export interface AppSettings {
   obsReplayBufferSeconds: number
   /** Keep the streamer's active OBS scene when a match starts (do not auto-switch to UpForge). */
   obsPreserveActiveScene: boolean
+  /**
+   * Streamer mode (off by default): when OBS is streaming or the virtual camera is on, record the
+   * live program scene with the player's own OBS settings instead of refusing the match.
+   */
+  obsStreamerMode: boolean
+  /** Games whose default capture recorded black/frozen in a match; UpForge uses WGC for them. */
+  obsCaptureFallbackGames?: string[]
   /** Stable identity of the UpForge-created gameplay scene, scoped to its OBS collection. */
   obsGameplayScene?: ObsSceneIdentity
   /** OBS-owned, non-gameplay files that orphan recovery must not import as matches. */
@@ -321,6 +328,7 @@ const DEFAULTS: AppSettings = {
   obsPassword: '',
   obsReplayBufferSeconds: 30,
   obsPreserveActiveScene: false,
+  obsStreamerMode: false,
   trainerMouse: normalizeTrainerMouse(null),
   crosshairSettings: { ...DEFAULT_CROSSHAIR_SETTINGS },
   autoOpenBrowser: false,

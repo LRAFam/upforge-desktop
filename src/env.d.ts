@@ -341,6 +341,8 @@ export interface AppSettings {
   obsReplayBufferSeconds: number
   /** Keep active OBS scene when recording starts (for stream layouts with face cam) */
   obsPreserveActiveScene: boolean
+  /** Streamer mode: record the live OBS scene with the player's own settings while streaming */
+  obsStreamerMode?: boolean
   /** Stable identity of the UpForge-created gameplay scene, scoped to its OBS collection. */
   obsGameplayScene?: {
     collectionName: string | null

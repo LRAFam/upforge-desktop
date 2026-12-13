@@ -545,6 +545,7 @@ function createSettings() {
     obsPassword: '',
     obsReplayBufferSeconds: 30,
     obsPreserveActiveScene: false,
+    obsStreamerMode: false,
     trainerMouse: {
       dpi: 800,
       game: 'valorant',

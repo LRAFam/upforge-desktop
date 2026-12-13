@@ -811,6 +811,8 @@ const obsRecorder = new OBSRecorder(
       password: s?.obsPassword ?? '',
       replayBufferSeconds: s?.obsReplayBufferSeconds ?? 30,
       obsPreserveActiveScene: s?.obsPreserveActiveScene ?? false,
+      obsStreamerMode: s?.obsStreamerMode === true,
+      obsCaptureFallbackGames: s?.obsCaptureFallbackGames,
       obsRecordVerifyMs: s?.obsRecordVerifyMs,
       obsGameplayScene: s?.obsGameplayScene,
     }
@@ -1141,6 +1143,22 @@ function wireRecorderStatus(rec: OBSRecorder, label: string): void {
       allowDuringRecording: true,
       onClick: openRecordingStorageSettings,
     })
+  }
+  rec.onCaptureHealth = (event) => {
+    if (isQuitting) return
+    reportRecordingError('mid-match', `Capture looked ${event.verdict} during the match (${event.action})`, {
+      label, recording_context: rec.getRecordingDiagnostics(),
+    })
+    if (event.action === 'switch_to_wgc' || event.action === 'use_wgc_next_match') {
+      const current = settingsManager?.get()
+      const games = new Set(current?.obsCaptureFallbackGames ?? [])
+      if (current && !games.has(event.game)) {
+        games.add(event.game)
+        settingsManager.save({ obsCaptureFallbackGames: [...games] })
+      }
+    }
+    logActivity(event.message)
+    notifyRecordingUx(event.message, 'UpForge — Recording')
   }
   rec.onRecoveredDuringMatch = () => {
     logActivity('OBS reconnected mid-match — recording continues')
