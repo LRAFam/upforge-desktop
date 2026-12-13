@@ -46,6 +46,16 @@ export function isCloudClipGone(result: CloudReplaceResult): boolean {
   return !result.ok && result.status === 404 && result.code === 'Clip not found'
 }
 
+/**
+ * True when the API has no replace route yet (older API: 404 that is not "Clip not found", or
+ * 405). Upload then makes a fresh cloud copy, exactly as before this feature.
+ */
+export function isCloudReplaceUnavailable(result: CloudReplaceResult): boolean {
+  if (result.ok) return false
+  if (result.status === 405) return true
+  return result.status === 404 && result.code !== 'Clip not found'
+}
+
 export async function replaceCloudClipVideo(
   deps: CloudReplaceDeps,
   clip: Pick<ClipRecord, 'apiClipId' | 'thumbPath' | 'durationSeconds' | 'clipStartMs' | 'momentOffsetMs' | 'clipEvents'>,

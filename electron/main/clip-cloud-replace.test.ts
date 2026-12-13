@@ -2,7 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildClipReplaceCompleteBody, isCloudClipGone, replaceCloudClipVideo } from './clip-cloud-replace'
+import { buildClipReplaceCompleteBody, isCloudClipGone, isCloudReplaceUnavailable, replaceCloudClipVideo } from './clip-cloud-replace'
 
 let dir = ''
 beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uf-replace-')) })
@@ -60,6 +60,17 @@ describe('isCloudClipGone', () => {
     expect(isCloudClipGone({ ok: false, error: 'route missing', status: 404 })).toBe(false)
     expect(isCloudClipGone({ ok: false, error: 'x', code: 'Clip file not found on storage. Upload may have failed.', status: 404 })).toBe(false)
     expect(isCloudClipGone({ ok: true, thumbnailUploaded: false })).toBe(false)
+  })
+})
+
+describe('isCloudReplaceUnavailable', () => {
+  it('is true only when the API has no replace route yet (upload then makes a fresh copy, as before)', () => {
+    expect(isCloudReplaceUnavailable({ ok: false, error: 'route missing', status: 404 })).toBe(true)
+    expect(isCloudReplaceUnavailable({ ok: false, error: 'not allowed', status: 405 })).toBe(true)
+    expect(isCloudReplaceUnavailable({ ok: false, error: 'Clip not found', code: 'Clip not found', status: 404 })).toBe(false)
+    expect(isCloudReplaceUnavailable({ ok: false, error: 'too big', code: 'replacement_too_large', status: 422 })).toBe(false)
+    expect(isCloudReplaceUnavailable({ ok: false, error: 'offline' })).toBe(false)
+    expect(isCloudReplaceUnavailable({ ok: true, thumbnailUploaded: false })).toBe(false)
   })
 })
 

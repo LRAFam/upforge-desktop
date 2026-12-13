@@ -22,7 +22,7 @@ import { _clipInFlight, apiPost, pollClipAnalysis } from './api-helpers'
 import type { RecordingsStore } from '../recordings-store'
 import type { SettingsManager } from '../settings-manager'
 import { buildClipUploadPayload, resolveClipTimeline } from '../clip-coaching-context'
-import { isCloudClipGone, replaceCloudClipVideo, type CloudReplaceResult } from '../clip-cloud-replace'
+import { isCloudClipGone, isCloudReplaceUnavailable, replaceCloudClipVideo, type CloudReplaceResult } from '../clip-cloud-replace'
 import { buildCoachingSubmissionExtras } from '../match-coaching-context'
 import { exportMatchRecap } from '../recap-export'
 import { hasProAccess } from '../subscription'
@@ -234,7 +234,7 @@ export function setupClipHandlers(
       cleanup = upload.cleanup
       const result = await replaceCloudClipVideo({ apiBase, token, apiPost, putFile: putFileToPresignedUrl }, clip, upload.path)
       if (result.ok) clipStore.update(clip.id, { uploadStatus: 'uploaded', thumbnailUploaded: result.thumbnailUploaded })
-      else if (isCloudClipGone(result)) clipStore.update(clip.id, { apiClipId: null, shareToken: null, published: false })
+      else if (isCloudClipGone(result)) clipStore.update(clip.id, { apiClipId: null, shareToken: null, shareUrl: null, published: false })
       return result
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
@@ -256,9 +256,10 @@ export function setupClipHandlers(
     clipStore.update(id, { uploadStatus: 'uploading' })
 
     // Already in the cloud (trimmed since): replace that copy so the share link stays the same.
+    // An API without the replace route yet falls through to a fresh upload, as before.
     if (clip.apiClipId) {
       const replaced = await replaceCloudVideo(clip, token)
-      if (replaced.ok || !isCloudClipGone(replaced)) {
+      if (replaced.ok || !(isCloudClipGone(replaced) || isCloudReplaceUnavailable(replaced))) {
         clipStore.update(id, { uploadStatus: replaced.ok ? 'uploaded' : 'failed' })
         _clipInFlight.delete(id)
         return replaced.ok ? { ok: true, apiClipId: clip.apiClipId } : { ok: false, error: replaced.error }
