@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 // A map dot is a seek, not a buy button: pricing opens only from the "See plans" button.
-const src = readFileSync(new URL('./useVodReview.ts', import.meta.url), 'utf8')
+const src = readFileSync(new URL('./useVodReview.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
 describe('spatial map dot clicks', () => {
   it('never open pricing from onSpatialSelect', () => {
