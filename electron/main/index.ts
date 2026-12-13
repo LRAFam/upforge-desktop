@@ -3040,7 +3040,11 @@ async function runLaunchSelftest(): Promise<number> {
       })
       wc.on('render-process-gone', (_e, details) => { state.rendererGone = details.reason; check() })
       wc.on('preload-error', (_e, path, err) => { state.preloadError = `${path}: ${describe(err)}`; check() })
-      wc.on('console-message', (_e, level) => { if (level >= 3) state.consoleErrors++ })
+      wc.on('console-message', (event) => {
+        // Newer Electron passes the level on the event ('error'); older builds used a number (3).
+        const level = (event as unknown as { level?: unknown }).level
+        if (level === 'error' || level === 3) state.consoleErrors++
+      })
     } catch (err) {
       state.mainError = describe(err)
       check()
