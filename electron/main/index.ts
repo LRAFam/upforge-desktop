@@ -2420,6 +2420,7 @@ function clipPipelineForOwner(ownerId: number | null, context: LocalClipContext)
     hotkeyBookmarks: context.bookmarks,
     getRecordingStartTime: () => context.recordingStartTime,
     getClipCapture: () => settingsManager?.get().clipCapture ?? DEFAULT_CLIP_CAPTURE,
+    getClipLengthSeconds: () => settingsManager?.get().obsReplayBufferSeconds ?? 30,
     shouldWatermark: () => clipWatermarkEnabled(hasProAccess(authManager.getUser()), settingsManager?.get().showClipWatermark),
     logActivity: (msg) => logActivity(msg),
     notifySilent: () => notifySilent(),

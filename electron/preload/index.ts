@@ -728,6 +728,7 @@ const api = {
       'obs:replay-saved',
       'obs:connection-changed',
       'obs:setup-progress',
+      'obs:install-progress',
       'obs:status',
       'trainer:session-result',
       'trainer:session-ended',

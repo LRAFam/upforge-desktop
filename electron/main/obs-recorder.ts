@@ -7,6 +7,7 @@ import { existsSync, statSync } from 'fs'
 import { join } from 'path'
 import https from 'https'
 import log from 'electron-log'
+import { applyReplayBufferLength } from './obs-replay-buffer-length'
 import {
   CRITICAL_FREE_DISK_BYTES,
   STOP_RECORDING_FREE_DISK_BYTES,
@@ -1644,6 +1645,7 @@ export class OBSRecorder {
     this._matchOwnedRecording = true
     this._startedAt = Date.now()
     this._verifyingStart = true
+    await applyReplayBufferLength(this._obs, this.getSettings().replayBufferSeconds)
     try {
       await withTimeout(this._obs.call('StartReplayBuffer'), 5000, 'OBS StartReplayBuffer timed out')
     } catch (err) {

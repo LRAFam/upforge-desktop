@@ -9,8 +9,25 @@ import {
   obsInstallDirsFromRegistry,
   parseRegValue,
   parseRunningObsPaths,
+  parseWingetProgress,
   steamObsExePaths,
 } from './obs-installer'
+
+describe('winget progress', () => {
+  it('reads the download bar as a percent (newest frame wins)', () => {
+    expect(parseWingetProgress('  ██▒▒▒▒  12.0 MB /  120 MB\r  ██████▒▒  60.0 MB /  120 MB')).toEqual({ phase: 'downloading', percent: 50 })
+    expect(parseWingetProgress('  512 KB / 1.00 MB')).toEqual({ phase: 'downloading', percent: 50 })
+    expect(parseWingetProgress('  ████  75%')).toEqual({ phase: 'downloading', percent: 75 })
+  })
+  it('switches to installing once the download is done', () => {
+    expect(parseWingetProgress('Successfully verified installer hash\r\nStarting package install...')).toEqual({ phase: 'installing', percent: null })
+    expect(parseWingetProgress('Downloading https://example.invalid/OBS-Studio-Full-Installer-x64.exe')).toEqual({ phase: 'downloading', percent: null })
+  })
+  it('ignores other output', () => {
+    expect(parseWingetProgress('Found OBS Studio [OBSProject.OBSStudio]')).toBeNull()
+    expect(parseWingetProgress('')).toBeNull()
+  })
+})
 
 describe('OBS install discovery', () => {
   it('reads a custom install folder from the OBS registry key (any locale)', () => {

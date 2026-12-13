@@ -77,7 +77,12 @@ export function setupMediaHandlers(
       isConnected: () => obsRecorder.isConnected(),
       isRunning: isObsProcessRunning,
       isInstalled: isObsInstalled,
-      install: installObsViaWinget,
+      // Show the download/install on screen: a silent winget install can take minutes.
+      install: () => installObsViaWinget((p) => {
+        BrowserWindow.getAllWindows().forEach(w => {
+          if (!w.isDestroyed()) w.webContents.send('obs:install-progress', p)
+        })
+      }),
       configure: () => {
         const result = ensureObsProfileInstalled(password, port)
         if (result.ok && !cfg.obsPassword?.trim()) settingsManager.save({ obsPassword: password })

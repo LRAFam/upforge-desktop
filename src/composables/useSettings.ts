@@ -1,3 +1,4 @@
+import { normalizeClipLengthSeconds } from '../lib/clip-length'
 import { openUpgrade as startUpgrade } from '../lib/upgrade'
 import { CleanupScope } from '../lib/cleanup-scope'
 import { ref, computed, reactive, inject, provide, onMounted, onUnmounted, toRaw, watch, type InjectionKey } from 'vue'
@@ -285,6 +286,21 @@ function createSettings() {
     }
   }
   
+  /** "Clip length": last 30 / 60 / 90 s for the clip hotkey and replay-buffer clips. */
+  async function setClipLength(seconds: number): Promise<void> {
+    settings.obsReplayBufferSeconds = normalizeClipLengthSeconds(seconds)
+    const saved = await window.api.settings.save({ obsReplayBufferSeconds: settings.obsReplayBufferSeconds })
+    settings.obsReplayBufferSeconds = saved.obsReplayBufferSeconds
+    showSaved()
+  }
+
+  async function toggleClipsInOtherModes(): Promise<void> {
+    const next = settings.clipsInOtherModes !== true
+    settings.clipsInOtherModes = next
+    await window.api.settings.save({ clipsInOtherModes: next })
+    showSaved()
+  }
+
   async function toggleFullMatchRecording(): Promise<void> {
     const next = settings.fullMatchRecording === false
     settings.fullMatchRecording = next
@@ -511,6 +527,7 @@ function createSettings() {
     showClipWatermark: true,
     recordingRetentionDays: 14,
     fullMatchRecording: true,
+    clipsInOtherModes: false,
     notificationSound: true,
     discordRichPresence: true,
     autoSwitchGameTab: true,
@@ -1601,6 +1618,8 @@ function createSettings() {
     toastTimer,
     toggleAudio,
     toggleFullMatchRecording,
+    setClipLength,
+    toggleClipsInOtherModes,
     toggleKey,
     toggleClipCapture,
     toggleClipWatermark,

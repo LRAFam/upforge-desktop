@@ -185,7 +185,7 @@ function previewOnboarding(): void {
       <p class="uf-t4">Leave the password blank to use the UpForge default after profile install.</p>
       <div class="uf-field">
         <div class="uf-usage-head"><span class="uf-t3">Replay buffer (kill clips)</span><span class="uf-t4 uf-num">{{ settings.obsReplayBufferSeconds }}s</span></div>
-        <input v-model.number="settings.obsReplayBufferSeconds" type="range" min="10" max="120" step="5" aria-label="Replay buffer seconds" class="uf-range" @input="debouncedSave()">
+        <input v-model.number="settings.obsReplayBufferSeconds" type="range" min="10" max="90" step="5" aria-label="Replay buffer seconds" class="uf-range" @input="debouncedSave()">
       </div>
       <SettingsRow
         label="Keep my active OBS scene when a match starts"
@@ -328,7 +328,7 @@ function previewOnboarding(): void {
           <label class="text-xs text-gray-400">Replay buffer (kill clips)</label>
           <span class="text-xs text-gray-500">{{ settings.obsReplayBufferSeconds }}s</span>
         </div>
-        <input v-model.number="settings.obsReplayBufferSeconds" type="range" min="10" max="120" step="5" class="w-full" :style="{ accentColor: 'var(--game-accent, #ef4444)' }" @input="debouncedSave()" />
+        <input v-model.number="settings.obsReplayBufferSeconds" type="range" min="10" max="90" step="5" class="w-full" :style="{ accentColor: 'var(--game-accent, #ef4444)' }" @input="debouncedSave()" />
       </div>
 
       <label class="flex cursor-pointer items-start gap-3">
