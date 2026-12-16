@@ -5,6 +5,7 @@
 
 import type { DuelFailureDiagnostics } from './duel-diagnostics'
 import { HELP_TROUBLESHOOTING_URL } from './help-links'
+import type { ReportFallback } from './report-fallback'
 
 export type AnalysisFailureKind =
   | 'refunded_quality'
@@ -46,6 +47,8 @@ export interface AnalysisErrorPayload {
   recoveryAction?: string
   /** Help page for this failure (upforge.gg/help#troubleshooting). */
   helpUrl?: string
+  /** Free web starting report offered when the player can't fix this failure (switch-gated). */
+  fallback?: ReportFallback | null
 }
 
 function extractXmlErrorParts(raw: string): { code?: string; message?: string } {

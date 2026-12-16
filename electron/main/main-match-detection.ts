@@ -28,7 +28,7 @@ import { gameLabel, idleTooltip, normalizeGameId as normalizePrimaryGame, resolv
 import { emptyMatchData } from './recording-sync'
 import { getActiveUserId } from './user-session'
 import { resolveRecordingSavePath } from './user-data-paths'
-import { trackFirstRecording, trackMatchDetected, trackRecordingStarted, trackRecordingFailed } from './funnel-events'
+import { trackMatchDetected, trackRecordingStarted, trackRecordingFailed } from './funnel-events'
 import { clearTrainerLaunchGame } from './ipc/gaming-ipc'
 import { startObsStatsSampler } from './obs-stats-sampler'
 import { sha256File } from './recording-checksum'
@@ -2603,9 +2603,8 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
         }
         telemetry.setEndReason('start_failed')
         mainProcess.emitActiveOpsLap()
-        if (game === 'valorant') {
-          trackRecordingFailed(msg, mainProcess.isObsUnavailableError(msg) ? 'obs' : 'record')
-        }
+        // Every game: League / CS2 / Deadlock start failures were not measured before.
+        trackRecordingFailed(msg, mainProcess.isObsUnavailableError(msg) ? 'obs' : 'record', game)
         const unownedBlocked = /already recording/i.test(msg)
         const startVerifyFailed = /did not become active/i.test(msg)
         const startTimedOut = /OBS start timed out/i.test(msg)
@@ -2653,8 +2652,8 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
       if (applied?.outputWidth && applied.outputHeight) {
         mainProcess.logActivity(`OBS canvas ${applied.outputWidth}×${applied.outputHeight} @ ${applied.fps} fps (${applied.quality})`)
       }
-      if (game === 'valorant') trackRecordingStarted('valorant')
-      else trackFirstRecording(game)
+      // Every game (also sends the once-only desktop_first_recording).
+      trackRecordingStarted(game)
 
       if (game === 'valorant') {
         setTimeout(() => {

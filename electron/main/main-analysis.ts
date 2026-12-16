@@ -313,7 +313,7 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
     }
 
     send('post-game:upload-start', { game, map, agent, archiveOnly: true })
-    if (game === 'valorant') trackUploadStarted('valorant')
+    trackUploadStarted(game)
     send('post-game:upload-progress', 3)
     archiveProgress('uploading', 0)
 
@@ -576,7 +576,7 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
       matchDetailsStatus: mainProcess.lastMatchDiagnostic?.matchDetailsStatus ?? 'pending',
       killsInTimeline: mainProcess.lastMatchDiagnostic?.killsInTimeline ?? 0,
     })
-    if (game === 'valorant') trackUploadStarted('valorant')
+    trackUploadStarted(game)
     send('post-game:upload-progress', 3)
     if (recordingId) {
       mainProcess.recordingsStore.setUploadProgress(recordingId, 3)

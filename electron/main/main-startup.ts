@@ -67,7 +67,8 @@ import { startAnalysisPoll, stopActiveAnalysisPoll, getActiveAnalysisPollJobId }
 import { buildAnalysisPipelineDiagnostics } from './analysis-pipeline-diagnostics'
 import { SettingsManager } from './settings-manager'
 import { setupIpcHandlers, setupClipHandlers } from './ipc-handlers'
-import { initFunnelEvents, trackAppOpened, trackLogin, trackFirstMatchSynced, trackCs2DemoImport } from './funnel-events'
+import { initFunnelEvents, trackAppOpened, trackLogin, trackFirstMatchSynced, trackCs2DemoImport, trackMatchSyncFailed, trackReportFallbackShown } from './funnel-events'
+import { matchSyncFailureLine, matchSyncFallback, reportFallbackEnabled } from '../../src/lib/report-fallback'
 import { UpgradeRequiredError } from './errors'
 import { RecordingsStore, riotAccountRole, type PendingRecording } from './recordings-store'
 import { rowTimelineSummary } from './recordings-store-files'
@@ -1224,7 +1225,9 @@ export function createMainStartup(mainProcess: MainStartupContext) {
           onReport: update => log.info(`[FocusSync] report: ${focusReportDiagnostic(update)}`),
         }, limit)
         log.info(`[FocusSync] ${reason}: ok=${res.ok} uploaded=${res.uploaded} skipped=${res.skipped}${res.reason ? ` reason=${res.reason}` : ''}`)
-        if (res.ok) trackFirstMatchSynced(res.uploaded)
+        // A partly failed sync (one match Riot hasn't released, one not this player's) still made reports.
+        trackFirstMatchSynced(res.uploaded, 'valorant')
+        if (!res.ok) trackMatchSyncFailed(res.reason, reason, res.uploaded)
         lastFocusSyncFailReason = res.ok ? null : res.reason ?? 'sync_failed'
         // An in-flight response belongs to the account that started it, even after logout.
         if (!ownsSession()) return null
@@ -1259,6 +1262,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       } catch {
         // Axios errors can contain authorization headers; never log the raw error.
         log.warn(`[FocusSync] ${reason}: ok=false reason=sync_failed`)
+        trackMatchSyncFailed('sync_failed', reason)
         lastFocusSyncFailReason = 'sync_failed'
         return ownsSession() ? { ok: false, reason: 'sync_failed', uploaded: 0, skipped: 0, latest: null } : null
       } finally {
@@ -1510,7 +1514,24 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       const delays = [120_000, 6 * 60_000, 15 * 60_000]
       const attempt = (i: number) => setTimeout(async () => {
         const res = await runFocusSync(i === 0 ? 'match_end' : 'match_end_retry', 5)
-        if (i + 1 < delays.length && shouldRetryFocusSync(res)) attempt(i + 1)
+        const willRetry = i + 1 < delays.length && shouldRetryFocusSync(res)
+        if (willRetry) { attempt(i + 1); return }
+        // The app stopped trying for this match: say so plainly and offer the web report (switch, off by default).
+        const fallback = res && !res.ok ? matchSyncFallback({
+          enabled: reportFallbackEnabled(mainProcess.authManager.getUser()),
+          reason: res.reason,
+          finalAttempt: true,
+          uploaded: res.uploaded,
+        }) : null
+        if (!fallback) return
+        trackReportFallbackShown('valorant', 'match_sync', res?.reason ?? 'unknown')
+        showAppNotification({
+          title: 'No report for your last match',
+          body: `${matchSyncFailureLine(res?.reason)} ${fallback.line}`,
+          silent: mainProcess.notifySilent(),
+          deferWhileRecording: true,
+          onClick: () => { void shell.openExternal(fallback.url) },
+        })
       }, delays[i] - (i > 0 ? delays[i - 1] : 0))
       attempt(0)
     }

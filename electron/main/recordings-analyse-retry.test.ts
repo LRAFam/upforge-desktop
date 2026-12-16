@@ -6,6 +6,7 @@ import ts from 'typescript'
 import { asCompletedPollStatus, isTerminalPollSuccess } from './analysis-completion'
 import { classifyActivationError } from './activation-error-codes'
 import { buildAnalysisErrorPayload, classifyAnalysisFailure, type AnalysisErrorPayload } from '../../src/lib/analysis-failure-messages'
+import { reportFallbackEnabled, videoReportFallback } from '../../src/lib/report-fallback'
 
 // Exercise the registered production handler without starting Electron, OBS or background services.
 const source = ts.createSourceFile('index.ts', readMainRuntimeSource('main-startup.ts', 'main-analysis-notifications.ts'), ts.ScriptTarget.Latest, true)
@@ -188,6 +189,8 @@ describe('duplicate upload failure callers', () => {
       notifyRecordingsUpdated: vi.fn(), shouldReportAnalysisPipelineError: () => false,
       sendPostGameEventForRecording: emit, getActiveUserId: () => 7,
       trackUploadFailed: track, isLikelyNetworkFailure: () => false,
+      authManager: { getUser: () => ({ features: { report_fallback: true } }) },
+      reportFallbackEnabled, videoReportFallback, trackReportFallbackShown: track,
     })
     context.mainProcess = context
   vm.runInContext(failureCode, context)
@@ -199,5 +202,53 @@ describe('duplicate upload failure callers', () => {
     expect(emit).not.toHaveBeenCalled()
     expect(track).not.toHaveBeenCalled()
     expect(recording).toEqual({ pipelineStatus: 'uploading', lastAnalysisError: null })
+  })
+})
+
+describe('failures the player cannot fix', () => {
+  function dispatcher(features: Record<string, unknown> | null) {
+    const recording = { game: 'valorant', pipelineStatus: 'uploading', lastAnalysisError: null as string | null }
+    const notify = vi.fn()
+    const fallbackShown = vi.fn()
+    const context = vm.createContext({
+      classifyActivationError, classifyAnalysisFailure, buildAnalysisErrorPayload,
+      recordingsStore: { getById: () => recording, setAnalysisFailure: vi.fn(), markAnalysisFailureNotified: vi.fn() },
+      postGameWindow: null, mainWindow: { webContents: { send: vi.fn() } },
+      notifyRecordingsUpdated: vi.fn(), shouldReportAnalysisPipelineError: () => false,
+      sendPostGameEventForRecording: vi.fn(), getActiveUserId: () => 7,
+      trackUploadFailed: vi.fn(), isLikelyNetworkFailure: () => false,
+      authManager: { getUser: () => ({ features }) },
+      reportFallbackEnabled, videoReportFallback, trackReportFallbackShown: fallbackShown,
+      recentFailureNotifications: new Map(), FAILURE_NOTIFY_COOLDOWN_MS: 0,
+      showAppNotification: notify, notifySilent: () => true, shell: { openExternal: vi.fn() },
+    })
+    context.mainProcess = context
+    vm.runInContext(failureCode, context)
+    const dispatch = vm.runInContext('dispatchAnalysisFailure', context) as (raw: string, opts: object) => AnalysisErrorPayload
+    return { dispatch, notify, fallbackShown }
+  }
+
+  it('says what happened and offers the web starting report when the switch is on', () => {
+    const d = dispatcher({ report_fallback: true })
+    const payload = d.dispatch('Recording file not found at expected path', { recordingId: 'r1' })
+    expect(payload.failureCode).toBe('recording_file_missing')
+    expect(payload.fallback?.url).toBe('https://upforge.gg/starting-report/valorant?from=desktop_fallback')
+    expect(d.fallbackShown).toHaveBeenCalledWith('valorant', 'video', 'recording_file_missing')
+    const body = d.notify.mock.calls[0]?.[0]?.body as string
+    expect(body).toMatch(/free starting report on upforge\.gg/)
+    expect(typeof d.notify.mock.calls[0]?.[0]?.onClick).toBe('function')
+  })
+
+  it('changes nothing while the switch is off', () => {
+    const d = dispatcher(null)
+    const payload = d.dispatch('Recording file not found at expected path', { recordingId: 'r1' })
+    expect(payload.fallback).toBeUndefined()
+    expect(d.fallbackShown).not.toHaveBeenCalled()
+    expect(d.notify.mock.calls[0]?.[0]?.onClick).toBeUndefined()
+  })
+
+  it('does not offer it for a failure the player can retry', () => {
+    const d = dispatcher({ report_fallback: true })
+    expect(d.dispatch('upload stalled', { recordingId: 'r1' }).fallback).toBeUndefined()
   })
 })
