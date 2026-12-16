@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('electron-log', () => ({ default: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
+
+import {
+  initFunnelEvents,
+  matchSyncReasonCode,
+  resetMatchSyncFailuresForTest,
+  trackFirstMatchSynced,
+  trackMatchSyncFailed,
+  trackRecordingFailed,
+  trackRecordingStarted,
+  trackReportFallbackShown,
+  trackUploadFailed,
+  trackUploadStarted,
+} from './funnel-events'
+
+function fakeAuth() {
+  const post = vi.fn().mockResolvedValue({ data: { success: true } })
+  initFunnelEvents({ getToken: () => 'tok', getApi: () => ({ post }) } as never, '9.9.9')
+  return post
+}
+const sent = (post: ReturnType<typeof vi.fn>) => post.mock.calls.map(c => c[1] as { event: string; properties?: Record<string, unknown> })
+
+describe('free match report sync failures', () => {
+  beforeEach(() => resetMatchSyncFailuresForTest())
+
+  it('sends a known reason code with the trigger', async () => {
+    const post = fakeAuth()
+    expect(trackMatchSyncFailed('not_your_match', 'match_end')).toBe(true)
+    await Promise.resolve()
+    expect(sent(post)).toEqual([expect.objectContaining({
+      event: 'match_sync_failed',
+      app_version: '9.9.9',
+      properties: { game: 'valorant', reason: 'not_your_match', trigger: 'match_end', uploaded: 0 },
+    })])
+  })
+
+  it('sends each reason once per session and skips a sync already running', async () => {
+    const post = fakeAuth()
+    trackMatchSyncFailed('riot_client_unavailable', 'startup')
+    trackMatchSyncFailed('riot_client_unavailable', 'client_open')
+    trackMatchSyncFailed('sync_in_progress', 'manual')
+    trackMatchSyncFailed('http_502', 'match_end')
+    await Promise.resolve()
+    expect(sent(post).map(e => e.properties?.reason)).toEqual(['riot_client_unavailable', 'http_502'])
+  })
+
+  it('never sends free text from a reason', () => {
+    expect(matchSyncReasonCode('Error: secret token abc')).toBe('other')
+    expect(matchSyncReasonCode(undefined)).toBe('other')
+    expect(matchSyncReasonCode('http_503')).toBe('http_503')
+    expect(matchSyncReasonCode('http_50x')).toBe('other')
+  })
+
+  it('first_match_synced carries the game', async () => {
+    const post = fakeAuth()
+    trackFirstMatchSynced(2, 'valorant')
+    await Promise.resolve()
+    expect(sent(post)[0]).toMatchObject({ event: 'first_match_synced', properties: { uploaded: 2, game: 'valorant' } })
+  })
+})
+
+describe('recording and upload steps for every game', () => {
+  it('keeps the game on start, failure and upload events', async () => {
+    const post = fakeAuth()
+    trackRecordingStarted('lol')
+    trackRecordingFailed('OBS start timed out', 'record', 'deadlock')
+    trackUploadStarted('cs2')
+    trackUploadFailed('upload stalled', 'cs2')
+    trackReportFallbackShown('cs2', 'video', 'recording_file_missing')
+    await Promise.resolve()
+    expect(sent(post).map(e => [e.event, e.properties?.game])).toEqual([
+      ['recording_started', 'lol'],
+      ['desktop_first_recording', 'lol'],
+      ['recording_failed', 'deadlock'],
+      ['upload_started', 'cs2'],
+      ['upload_failed', 'cs2'],
+      ['report_fallback_shown', 'cs2'],
+    ])
+  })
+})

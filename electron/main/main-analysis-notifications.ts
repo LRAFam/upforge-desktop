@@ -1,5 +1,5 @@
 import { matchPollPause } from './poll-pause'
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, shell } from 'electron'
 import { join } from 'path'
 import { showAppNotification } from './app-notifications'
 import { addReady, readReadyFile, writeReadyFile, type ReadyAnalysis } from './ready-analyses'
@@ -13,7 +13,8 @@ import { type AnalysisPollStatus } from './analysis-poll'
 import { reconcileStuckAnalysisJobs, type ReconciledAnalysisContext } from './stuck-analysis-reconciler'
 import { buildAnalysisErrorPayload, classifyAnalysisFailure, formatAnalysisFailureMessage, isDegradedTelemetryResult, type AnalysisErrorPayload } from './analysis-failure-messages'
 import { parseDuelFailureDiagnostics, diagnosticsSummary, type DuelFailureDiagnostics } from '../../src/lib/duel-diagnostics'
-import { trackUploadFailed, trackAnalysisDegraded } from './funnel-events'
+import { trackUploadFailed, trackAnalysisDegraded, trackReportFallbackShown } from './funnel-events'
+import { reportFallbackEnabled, videoReportFallback } from '../../src/lib/report-fallback'
 import { classifyActivationError } from './activation-error-codes'
 import { parseMatchHighlightsFromApi } from '../../src/lib/match-highlights'
 import { extractSpatialFromAnalysisPayload } from '../../src/lib/analysis-enrichment'
@@ -168,10 +169,20 @@ export function createMainAnalysisNotifications(mainProcess: MainAnalysisNotific
       clipsOnly?: boolean
       failureDiagnostics?: DuelFailureDiagnostics | null
       preparationDiagnostics?: RecordingPreparationError['diagnostics']
+      game?: string
     } = {},
   ): AnalysisErrorPayload {
     const classified = classifyActivationError(rawError)
     const presentation = classifyAnalysisFailure(rawError)
+    const fallbackGame = opts.game
+      ?? (opts.recordingId ? mainProcess.recordingsStore.getById(opts.recordingId)?.game : undefined)
+      ?? 'valorant'
+    // A failure the player can't fix still ends with something to read (server switch, off by default).
+    const fallback = videoReportFallback({
+      enabled: reportFallbackEnabled(mainProcess.authManager.getUser()),
+      failureCode: classified.code,
+      game: fallbackGame,
+    })
     const payload = buildAnalysisErrorPayload(rawError, {
       recordingId: opts.recordingId ?? undefined,
       needsUpgrade: opts.needsUpgrade,
@@ -181,6 +192,7 @@ export function createMainAnalysisNotifications(mainProcess: MainAnalysisNotific
       failureDiagnostics: opts.failureDiagnostics ?? null,
       failureCode: classified.code,
       recoveryAction: classified.definition.recoveryAction,
+      ...(fallback ? { fallback } : {}),
       ...(classified.code !== 'unknown'
         ? {
             // The generic prepare failure already names its recovery step; other prepare failures
@@ -205,6 +217,8 @@ export function createMainAnalysisNotifications(mainProcess: MainAnalysisNotific
         return payload
       }
     }
+
+    if (fallback) trackReportFallbackShown(fallbackGame, 'video', classified.code)
 
     if (opts.recordingId) {
       mainProcess.recordingsStore.setAnalysisFailure(opts.recordingId, payload.message, {
@@ -267,13 +281,16 @@ export function createMainAnalysisNotifications(mainProcess: MainAnalysisNotific
       const cooldownOk = !lastNotified || now - lastNotified >= mainProcess.FAILURE_NOTIFY_COOLDOWN_MS
       if (!alreadyNotifiedThisRecording && cooldownOk) {
         mainProcess.recentFailureNotifications.set(notifyKey, now)
-        const notifBody = payload.hint
-          ? `${payload.message} ${payload.hint}`
-          : payload.message
+        const notifBody = payload.fallback
+          ? `${payload.message} ${payload.fallback.line}`
+          : payload.hint
+            ? `${payload.message} ${payload.hint}`
+            : payload.message
         showAppNotification({
           title: payload.creditRefunded ? `${payload.title} — credit refunded` : payload.title,
           body: notifBody.length > 220 ? `${notifBody.slice(0, 217)}…` : notifBody,
           silent: mainProcess.notifySilent(),
+          ...(payload.fallback ? { onClick: () => { void shell.openExternal(payload.fallback!.url) } } : {}),
         })
         if (opts.recordingId) mainProcess.recordingsStore.markAnalysisFailureNotified(opts.recordingId)
       }
@@ -300,9 +317,10 @@ export function createMainAnalysisNotifications(mainProcess: MainAnalysisNotific
     if (classifyActivationError(rawError).code === 'upload_already_in_progress') {
       return dispatchAnalysisFailure(rawError, opts)
     }
-    if (opts.game === 'valorant') {
-      trackUploadFailed(rawError, 'valorant')
-    }
+    // Every game: League / CS2 / Deadlock upload failures were not measured before.
+    trackUploadFailed(rawError, opts.game
+      ?? (opts.recordingId ? mainProcess.recordingsStore.getById(opts.recordingId)?.game : undefined)
+      ?? 'valorant')
     // Ensure quota walls always carry needsUpgrade for UI + phase mapping
     const classifiedKind = classifyAnalysisFailure(rawError).kind
     const needsUpgrade = opts.needsUpgrade ?? (classifiedKind === 'quota' || classifiedKind === 'quota_required')

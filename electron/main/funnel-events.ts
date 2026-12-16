@@ -52,6 +52,10 @@ export type FunnelEventName =
   // Board 11b (round 7)
   | 'postgame_opened'
   | 'first_match_synced'
+  // A free match report sync that did not finish (known reason codes only; once per reason per session)
+  | 'match_sync_failed'
+  // An unfixable failure offered the web starting report instead (see report-fallback.ts)
+  | 'report_fallback_shown'
   | 'recording_enabled'
   // Free match report → video (kept apart from `report_opened`, which means the video coaching report)
   | 'match_report_opened'
@@ -265,6 +269,50 @@ export function trackPostgameOpened(game: string): void {
 /** Board 11b: the first free match note synced (server keeps it once per user). */
 export function trackFirstMatchSynced(uploaded: number, game?: string): void {
   if (uploaded > 0) void trackFunnelEvent('first_match_synced', game ? { uploaded, game } : { uploaded })
+}
+
+/** Reason codes a free match report sync can end with (match-report-sync.ts); anything else is `other`. */
+const MATCH_SYNC_REASONS = new Set([
+  'riot_client_unavailable', 'fetch_failed', 'match_history_unavailable', 'some_matches_failed',
+  'no_recent_matches', 'not_your_match', 'invalid_match', 'network_error', 'sign_in_required', 'sync_failed',
+])
+const MATCH_SYNC_TRIGGERS = new Set(['startup', 'client_open', 'match_end', 'match_end_retry', 'manual'])
+const reportedSyncFailures = new Set<string>()
+
+/** Known code for a sync failure reason: http_NNN keeps its status, unknown text never leaves the app. */
+export function matchSyncReasonCode(reason: string | undefined | null): string {
+  const r = reason ?? ''
+  if (MATCH_SYNC_REASONS.has(r)) return r
+  if (/^http_\d{3}$/.test(r)) return r
+  return 'other'
+}
+
+/**
+ * A free match report sync ended without a clean result. Sent once per reason per app session
+ * (startup and retries would otherwise repeat it); `sync_in_progress` is not a failure.
+ */
+export function trackMatchSyncFailed(reason: string | undefined | null, trigger: string, uploaded = 0): boolean {
+  if (reason === 'sync_in_progress') return false
+  const code = matchSyncReasonCode(reason)
+  if (reportedSyncFailures.has(code)) return false
+  reportedSyncFailures.add(code)
+  void trackFunnelEvent('match_sync_failed', {
+    game: 'valorant',
+    reason: code,
+    trigger: MATCH_SYNC_TRIGGERS.has(trigger) ? trigger : 'other',
+    uploaded,
+  })
+  return true
+}
+
+/** Test hook: forget which sync failures were already sent this session. */
+export function resetMatchSyncFailuresForTest(): void {
+  reportedSyncFailures.clear()
+}
+
+/** The web starting report was offered after a failure the player can't fix (no URLs or text sent). */
+export function trackReportFallbackShown(game: string, source: 'video' | 'match_sync', failureCode: string): void {
+  void trackFunnelEvent('report_fallback_shown', { game, source, failure_code: failureCode.slice(0, 64) })
 }
 
 /** CS2 first run: one import run from Steam's recent matches (counts and a known code only). */

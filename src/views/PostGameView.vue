@@ -10,7 +10,7 @@
       :status="compactStatus"
       :timing="compactTiming"
       :primary-label="quotaOffer ? quotaOffer.label : state === 'ready' && result?.analysis_id ? 'Review coaching' : state === 'ready' ? 'Open report' : 'Open UpForge'"
-      :secondary-label="quotaOffer ? 'See all plans' : state === 'ready' && result?.analysis_id && analysisUrl ? 'Open on upforge.gg' : null"
+      :secondary-label="quotaOffer ? 'See all plans' : state === 'ready' && result?.analysis_id && analysisUrl ? 'Open on upforge.gg' : reportFallback ? reportFallback.label : null"
       :show-expectations="['preparing', 'uploading', 'analysing'].includes(state)"
       :score="v3ScoreLine"
       :show-feedback="state === 'ready' && Boolean(result?.analysis_id)"
@@ -178,6 +178,8 @@ async function loadCategoryPercentiles(): Promise<void> {
 
 const errorMessage = ref('')
 const errorDetails = ref<AnalysisErrorPayload | null>(null)
+/** Unfixable failure: the free web starting report instead (set by main only when the server switch is on). */
+const reportFallback = computed(() => (state.value === 'error' && !quotaOffer.value ? errorDetails.value?.fallback ?? null : null))
 const clipsOnlyError = ref(false)
 const needsUpgrade = ref(false)
 const upgradeUrl = ref('https://upforge.gg/pricing')
@@ -556,7 +558,10 @@ const compactBody = computed(() => {
     return focus ? `Fix first: ${focus}` : `${matchHeadline.value} is ready to review.`
   }
   if (quotaOffer.value) return `${errorMessage.value ? `${errorMessage.value.trim().replace(/\.?$/, '.')} ` : ''}${quotaOffer.value.line} Your recording is kept.`
-  if (state.value === 'error') return errorMessage.value || 'Open UpForge to review the problem and retry.'
+  if (state.value === 'error') {
+    const what = errorMessage.value || 'Open UpForge to review the problem and retry.'
+    return reportFallback.value ? `${what.trim().replace(/\.?$/, '.')} ${reportFallback.value.line}` : what
+  }
   if (state.value === 'archived') return 'The VOD is available from your dashboard.'
   return pendingAnalysisMessage.value || 'Open UpForge when you are ready to continue.'
 })
@@ -1107,6 +1112,10 @@ async function handleCompactPrimary() {
 function handleCompactSecondary(): void {
   if (quotaOffer.value) {
     openUpgrade(QUOTA_SOURCE, { kind: 'browse', path: `/pricing?from=${QUOTA_SOURCE}` })
+    return
+  }
+  if (reportFallback.value) {
+    void window.api.app.openUrl(reportFallback.value.url)
     return
   }
   viewFullAnalysis()

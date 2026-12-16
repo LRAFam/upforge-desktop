@@ -222,7 +222,7 @@ export interface AuthUser {
   onboarding?: { connect_steam?: boolean; connected_riot_account?: boolean } | null
   stripe_subscription_status?: string | null
   /** Server-side feature flags for this account (e.g. lol_local_reports). Absent = all off. */
-  features?: { lol_local_reports?: boolean; lol_local_history?: boolean } | null
+  features?: { lol_local_reports?: boolean; lol_local_history?: boolean; report_fallback?: boolean } | null
 }
 
 export interface ValorantStats {
