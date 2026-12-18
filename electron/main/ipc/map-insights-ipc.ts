@@ -6,7 +6,9 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron'
 import type { AuthManager } from '../auth-manager'
 import { isTrustedRendererUrl } from '../renderer-trust'
-import { parseRerunSpec, type RerunSpec } from '../../../src/lib/rerun-pack'
+import { isFocusRerunMetric, parseRerunSpec, type FocusRerunMetric, type RerunSpec } from '../../../src/lib/rerun-pack'
+
+export type { FocusRerunMetric }
 
 type Api = { get: (url: string, config?: { params?: Record<string, string | number> }) => Promise<{ data?: unknown; status?: number }> }
 type Refusal = { ok: false; error: string }
@@ -257,12 +259,15 @@ export const REMATCH_MAX_TRIES = 12
 export async function fetchRematch(
   api: Api,
   wait: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms)),
+  focus?: FocusRerunMetric,
 ): Promise<RematchResult> {
   let specs: RerunSpec[] = []
   for (let tries = 1; tries <= REMATCH_MAX_TRIES; tries++) {
     let body: Record<string, unknown>
     try {
-      body = rec((await api.get('/api/valorant/insights/rematch')).data)
+      body = rec((await (focus
+        ? api.get('/api/valorant/insights/rematch', { params: { focus } })
+        : api.get('/api/valorant/insights/rematch'))).data)
     } catch {
       return specs.length ? { ok: true, specs } : { ok: false, error: 'Could not load your deaths. Try again.' }
     }
@@ -272,8 +277,10 @@ export async function fetchRematch(
     const ms = num(body.retry_after_ms) ?? RERUN_WAIT_MS.default
     await wait(Math.min(RERUN_WAIT_MS.max, Math.max(RERUN_WAIT_MS.min, ms)))
   }
-  return specs.length ? { ok: true, specs } : { ok: false, error: REMATCH_NONE }
+  return specs.length ? { ok: true, specs } : { ok: false, error: focus ? FOCUS_RERUN_NONE : REMATCH_NONE }
 }
+
+export const FOCUS_RERUN_NONE = 'None of these deaths has a replay to rerun yet. Deaths from matches with a parsed replay show up here.'
 
 const safeId = (v: unknown, max = 128): string | null => (typeof v === 'string' && v.length > 0 && v.length <= max && /^[\w\-./:]+$/.test(v) ? v : null)
 
@@ -304,5 +311,10 @@ export function setupMapInsightsHandlers(ipcMain: IpcMain, auth: AuthManager): v
     if (typeof duelId !== 'number' || !Number.isInteger(duelId) || duelId <= 0) return { ok: false, error: 'Invalid request' }
     return fetchRerunSpec(auth.getApi(), duelId)
   })
-  ipcMain.handle('insights:rematch', event => refusal(event) ?? fetchRematch(auth.getApi()))
+  ipcMain.handle('insights:rematch', (event, focus: unknown) => {
+    const r = refusal(event)
+    if (r) return r
+    if (focus != null && !isFocusRerunMetric(focus)) return { ok: false, error: 'Invalid request' }
+    return fetchRematch(auth.getApi(), undefined, focus ?? undefined)
+  })
 }

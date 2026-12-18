@@ -6,10 +6,33 @@
 import { ref, type Ref } from 'vue'
 import { readCache, writeCache } from './stale-cache'
 
+/**
+ * The practice step for a focus with no trainer drill (newer API, behind a server switch): rerun the player's
+ * own replay deaths behind that focus, or a habit to try in the next match.
+ */
+export interface FocusPracticeStep {
+  kind: 'rerun_moments' | 'next_match'
+  label: string
+  text: string
+  /** Asked before each try (e.g. "where was my nearest teammate?"); null when none. */
+  prompt: string | null
+}
+
 export interface DrillRulebookEntry {
   trigger: string
   title: string
   scenarios: { key: string; label: string }[]
+  practice?: FocusPracticeStep
+}
+
+function parsePractice(v: unknown): FocusPracticeStep | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
+  const p = v as Record<string, unknown>
+  if (p.kind !== 'rerun_moments' && p.kind !== 'next_match') return undefined
+  const label = typeof p.label === 'string' ? p.label.trim() : ''
+  const text = typeof p.text === 'string' ? p.text.trim() : ''
+  if (!label || !text) return undefined
+  return { kind: p.kind, label, text, prompt: typeof p.prompt === 'string' && p.prompt.trim() ? p.prompt.trim() : null }
 }
 
 export type DrillRulebook = Record<string, DrillRulebookEntry>
@@ -26,7 +49,8 @@ export function parseDrillRulebook(raw: unknown): DrillRulebook | null {
         !!s && typeof s === 'object' && typeof (s as { key?: unknown }).key === 'string')
         .map(s => ({ key: s.key, label: typeof s.label === 'string' ? s.label : s.key }))
       : []
-    out[metric] = { trigger: typeof e.trigger === 'string' ? e.trigger : metric, title: typeof e.title === 'string' ? e.title : '', scenarios }
+    const practice = parsePractice(e.practice)
+    out[metric] = { trigger: typeof e.trigger === 'string' ? e.trigger : metric, title: typeof e.title === 'string' ? e.title : '', scenarios, ...(practice ? { practice } : {}) }
   }
   return out
 }

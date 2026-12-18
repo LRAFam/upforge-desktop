@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { REMATCH_MAX_TRIES, REMATCH_NONE, RERUN_MAX_TRIES, RERUN_NOT_AVAILABLE, RERUN_NOT_BUILT, fetchMapInsights, fetchRematch, fetchMapsPlayed, fetchRerunSpec, insightsParams, parseMapInsights, parseMapsPlayed } from './map-insights-ipc'
+import { FOCUS_RERUN_NONE, REMATCH_MAX_TRIES, REMATCH_NONE, RERUN_MAX_TRIES, RERUN_NOT_AVAILABLE, RERUN_NOT_BUILT, fetchMapInsights, fetchRematch, fetchMapsPlayed, fetchRerunSpec, insightsParams, parseMapInsights, parseMapsPlayed } from './map-insights-ipc'
 import { ASCENT_INSIGHTS_BODY, EMPTY_INSIGHTS_BODY, MAPS_PLAYED_BODY } from '../../../src/components/v3/yourmap/__fixtures__/ascent-insights'
 
 describe('parseMapInsights', () => {
@@ -150,5 +150,14 @@ describe('fetchRematch', () => {
     expect(capped.ok && capped.specs).toHaveLength(1)                       // plays what was ready
     const down = await fetchRematch({ get: async () => { throw new Error('offline') } }, async () => {})
     expect(down.ok).toBe(false)
+  })
+
+  it('a focus asks for that focus\'s deaths and says so when none has a replay', async () => {
+    const asked: unknown[] = []
+    const res = await fetchRematch({ get: async (url, config) => { asked.push([url, config]); return { data: { focus: 'zero_damage_round_rate', moments: [moment(7)], pending: 0 } } } }, async () => {}, 'zero_damage_round_rate')
+    expect(asked).toEqual([['/api/valorant/insights/rematch', { params: { focus: 'zero_damage_round_rate' } }]])
+    expect(res.ok && res.specs.map(s => s.duel_id)).toEqual([7])
+    const none = await fetchRematch({ get: async () => ({ data: { moments: [], pending: 0, deaths: 0 } }) }, async () => {}, 'opening_death_rate')
+    expect(none).toEqual({ ok: false, error: FOCUS_RERUN_NONE })
   })
 })
