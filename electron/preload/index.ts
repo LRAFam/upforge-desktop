@@ -152,6 +152,7 @@ const api = {
     addFocus: (game: string, metric: string, target?: number | null) => ipcRenderer.invoke('focuses:add', { game, metric, target: target ?? null }),
     dropFocus: (id: number) => ipcRenderer.invoke('focuses:drop', id),
     getMatchReport: (matchId: string) => ipcRenderer.invoke('match-report:get', matchId),
+    sendLineFeedback: (matchId: string, line: string, verdict: 'wrong' | 'helpful' | 'none', note?: string) => ipcRenderer.invoke('match-report:line-feedback', matchId, line, verdict, note ?? null),
     listMatchReports: (limit?: number, opts?: { everyQueue?: boolean; before?: string }) => ipcRenderer.invoke('match-report:list', limit, opts),
     getGameMatchReport: (game: 'lol' | 'deadlock', matchId: string) => ipcRenderer.invoke('match-report:get-game', game, matchId),
     getGameMatchNotes: (game: 'lol' | 'deadlock' | 'cs2', matchId: string, facts?: unknown) => ipcRenderer.invoke('match-report:game-notes', game, matchId, facts),
