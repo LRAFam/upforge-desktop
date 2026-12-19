@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.63",
+    "date": "2026-12-19",
+    "kind": "minor",
+    "summary": "CS2: your last matches are read from Steam soon after you sign in, and keeping CS2 open no longer uses up the tries."
+  },
+  {
     "version": "3.4.62",
     "date": "2026-12-19",
     "kind": "minor",
