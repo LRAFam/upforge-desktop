@@ -1427,8 +1427,17 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     })
     // After the focus sync's first run, so the two don't compete for the network at start. Only for
     // CS2 players (Steam demos are large); the CS2 starting-report card also starts it when it opens.
+    // Checked every 2 minutes, not once: a new player often signs in or picks CS2 after start-up.
+    const cs2ImportKick = () => {
+      if (!mainProcess.authManager.isAuthenticated()) return
+      if (normalizePrimaryGame(mainProcess.settingsManager.get().primaryGame) !== 'cs2') return
+      cs2Import.kickoff()
+    }
     setTimeout(() => {
-      if (normalizePrimaryGame(mainProcess.settingsManager.get().primaryGame) === 'cs2') void cs2Import.run('startup')
+      cs2ImportKick()
+      const cs2ImportTimer = setInterval(cs2ImportKick, 120_000)
+      cs2ImportTimer.unref?.()
+      app.once('will-quit', () => clearInterval(cs2ImportTimer))
     }, 90_000)
 
     ipcMain.handle('starting-report:dismiss', async (_event, game: unknown) => {
