@@ -1329,7 +1329,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       if (game === 'cs2') {
         // CS2: only matches whose demo was parsed on this PC (newest first, max 10).
         // Full match_stats + game_mode per match; known unranked modes (Wingman, Casual…) are left out.
-        const matches = cs2StartingReportMatches(mainProcess.recordingsStore.getAll())
+        const matches = cs2StartingReportMatches(mainProcess.recordingsStore.getCs2Matches())
         if (matches.length < 3) {
           // Not enough parsed demos yet: read the player's recent matches from Steam (no recording needed).
           void cs2Import.run('startup')
@@ -1346,7 +1346,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     // Without this a new CS2 player had no match until they recorded 3 (cs2-recent-demo-import.ts).
     const cs2Import = createCs2ImportScheduler({
       userId: () => (mainProcess.authManager.isAuthenticated() ? getActiveUserId() : null),
-      recordings: () => mainProcess.recordingsStore.getAll(),
+      recordings: () => mainProcess.recordingsStore.getCs2Matches(),
       deferHeavy: () => shouldDeferHeavyBackgroundWork(mainProcess.matchPriorityDeps()),
       runImport: async (shouldStop) => {
         const customReplayDir = mainProcess.settingsManager.get().cs2DemoDir
@@ -1354,7 +1354,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         const store = mainProcess.recordingsStore
         return importRecentCs2Demos({
           list: listRecentValveMatchesForImport,
-          recordings: () => store.getAll(),
+          recordings: () => store.getCs2Matches(),
           download: (m) => downloadValveMatchDemoForImport(m, customReplayDir),
           parse: (demoPath, m) => buildTimelineFromDemo({
             game: 'cs2', demoPath, localPlayerName,
@@ -1388,7 +1388,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         if (res.imported <= 0) return
         trackFirstMatchSynced(res.imported, 'cs2')
         mainProcess.notifyRecordingsUpdated()
-        if (cs2ImportNeeded(mainProcess.recordingsStore.getAll())) return
+        if (cs2ImportNeeded(mainProcess.recordingsStore.getCs2Matches())) return
         // Enough matches: build the starting report now and tell the player.
         void (async () => {
           const gen = await generateStartingReport('cs2')
