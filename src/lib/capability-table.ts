@@ -46,14 +46,14 @@ export function capabilityRows(usage: AccountUsage | null | undefined, coach: Co
         : r.resets_at ? `Monthly · next ${day(r.resets_at)}`
           : r.reset_on_next_use ? 'Monthly · starts with your next report' : 'Monthly'
     rows.push({
-      id: 'reports', name: 'Full-match AI reports',
+      id: 'reports', name: 'Video reviews',
       left: r.limit === null ? ADMIN_NO_CAP : `${r.remaining} of ${r.limit} left`,
       empty: r.limit !== null && r.remaining === 0,
-      usedBy: 'One per full-match AI report', resets: reportResets,
+      usedBy: 'One per video review', resets: reportResets,
       more: canBuyReports(r) ? 'buy_reports' : null, moreLabel: canBuyReports(r) ? 'Buy report credits' : null,
     })
     if (showPurchasedReports(r)) {
-      rows.push({ id: 'purchased', name: 'Purchased report credits', left: `${r.purchased} left`, empty: r.purchased === 0, usedBy: 'Full-match reports, separate from your included ones', resets: "Don't expire", more: canBuyReports(r) ? 'buy_reports' : null, moreLabel: canBuyReports(r) ? 'Buy report credits' : null })
+      rows.push({ id: 'purchased', name: 'Purchased report credits', left: `${r.purchased} left`, empty: r.purchased === 0, usedBy: 'Video reviews, separate from your included ones', resets: "Don't expire", more: canBuyReports(r) ? 'buy_reports' : null, moreLabel: canBuyReports(r) ? 'Buy report credits' : null })
     }
     rows.push({ id: 'coach_credits', name: 'Coach Credits', left: `${usage.coach_credits} left`, empty: usage.coach_credits === 0, usedBy: 'Ask AI coach questions after a match\'s included ones', resets: 'Not a monthly allowance', more: null, moreLabel: 'Buy packs in Ask AI coach' })
     const c = usage.cloud_storage

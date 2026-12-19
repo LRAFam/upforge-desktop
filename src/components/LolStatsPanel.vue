@@ -123,7 +123,7 @@
       </div>
 
       <div v-if="analyses.length" class="px-3.5 py-2 pb-3">
-        <p class="text-[12px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Riot match reports</p>
+        <p class="text-[12px] font-bold uppercase tracking-widest text-gray-600 mb-1.5">Riot match reviews</p>
         <div class="space-y-1">
           <button
             v-for="item in analyses.slice(0, 4)"
