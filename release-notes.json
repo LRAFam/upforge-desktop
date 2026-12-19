@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.62",
+    "date": "2026-12-19",
+    "kind": "minor",
+    "summary": "CS2: your starting report now builds from the matches read from Steam, and the same matches are no longer downloaded twice."
+  },
+  {
     "version": "3.4.61",
     "date": "2026-12-13",
     "kind": "minor",
