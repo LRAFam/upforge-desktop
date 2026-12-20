@@ -31,6 +31,11 @@ const api = {
     ask: (id: number, body: import('../../src/lib/workspace-coach').CoachQuestion) => ipcRenderer.invoke('workspace-coach:ask', id, body),
     credits: (pack: string, consent: PurchaseConsentBody) => ipcRenderer.invoke('workspace-coach:credits', pack, consent),
   },
+  /** Y27 #1548: rank-up review ask (the API decides; off until its desktop_ask switch is on). */
+  reviewAsk: {
+    check: () => ipcRenderer.invoke('review-ask:check') as Promise<{ ok: boolean; userId?: number; data?: import('../../src/lib/review-ask').ReviewAskEligibility }>,
+    shown: (props: { tiers?: number; reward_days?: number; again?: boolean }) => ipcRenderer.invoke('review-ask:shown', props) as Promise<{ ok: boolean }>,
+  },
   personalReview: { get: (source: unknown) => ipcRenderer.invoke('personal-review:get', source), save: (document: unknown) => ipcRenderer.invoke('personal-review:save', document) },
   accountUsage: { get: () => ipcRenderer.invoke('account:usage'), buyReports: (consent: PurchaseConsentBody) => ipcRenderer.invoke('account:report-checkout', consent) },
   roundReview: {

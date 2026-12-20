@@ -66,6 +66,8 @@ export type FunnelEventName =
   | 'warmup_prompt_declined'
   // CS2 first run: recent Steam matches read without recording (cs2-recent-demo-import.ts)
   | 'cs2_demo_import'
+  // Y27 #1548: rank-up review ask (same once-per-player event as the website's prompt)
+  | 'review_rankup_prompt_shown'
 
 export async function trackFunnelEvent(
   event: FunnelEventName,
