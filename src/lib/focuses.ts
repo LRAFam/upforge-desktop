@@ -15,6 +15,8 @@ export interface FocusItem extends Focus {
   origin?: 'coach' | 'player'
   /** What to practise for it (League); absent where the practice step is a trainer drill. */
   practice?: string | null
+  /** Newer API: how many matches the starting number came from (1 for a first focus from the first ranked match). */
+  baseline_matches?: number | null
 }
 
 export interface FocusOption {
@@ -75,6 +77,22 @@ export function unitFormat(unit: FocusUnit | null | undefined): BeforeAfterForma
 /** "At most 24% of rounds" / "At least 2.4" */
 export function focusGoal(f: Pick<FocusItem, 'better' | 'target' | 'unit'>): string {
   return `${f.better === 'lower' ? 'At most' : 'At least'} ${formatFocusValue(f.target, f.unit)}${SHARE_OF[f.unit ?? ''] ?? ''}`
+}
+
+/** Below this many matches in all (the starting ones plus those counted since), the target is called rough. */
+export const ROUGH_TARGET_MATCHES = 3
+
+/**
+ * A first focus started from one or two matches: "Target from 1 match: your next games show your real
+ * level." Null once the player has 3+ matches behind it (the normal focus display takes over), or when the
+ * API does not say how many matches the target came from.
+ */
+export function roughTargetNote(f: Pick<FocusItem, 'baseline_matches' | 'progress' | 'before_after' | 'checks'> | null | undefined): string | null {
+  const from = f?.baseline_matches
+  if (typeof from !== 'number' || !Number.isFinite(from) || from < 1) return null
+  const counted = beforeAfterOf(f)?.now_matches ?? f?.progress?.games_played ?? (Array.isArray(f?.checks) ? f.checks.length : 0)
+  if (from + counted >= ROUGH_TARGET_MATCHES) return null
+  return `Target from ${from} ${from === 1 ? 'match' : 'matches'}: your next games show your real level.`
 }
 
 /** "1 of 2 on target · 2 games left", then how it ended. */
