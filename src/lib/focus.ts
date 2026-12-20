@@ -18,7 +18,7 @@ export interface Focus {
   checks: FocusCheck[]
   progress: {
     games_played: number; hits: number; games_required: number; hits_required: number; status: string
-    /** Newer API: 'in_a_row' (done after 3 on target in a row), the current run and matches left. */
+    /** 'in_a_row' (old rule: done after 3 on target in a row) or 'before_after' (newer API: judged before vs now, see before_after), the current run and matches left. */
     rule?: 'in_a_row' | string
     streak?: number
     matches_left?: number
@@ -34,6 +34,108 @@ export interface Focus {
   coach?: { id: number; name: string | null } | null
   /** Set by the player's roster coach: the player cannot change it. */
   locked?: boolean
+  /** Newer API (progress.rule 'before_after'): before vs now with a band. Read it with `beforeAfterOf`. */
+  before_after?: unknown
+}
+
+/**
+ * Before vs now for a focus (newer API, progress.rule 'before_after'): the player's rate over their ranked
+ * matches before it started, the rate over the matches since with a 95% band, and the recheck about two
+ * weeks after it passed. The server decides pass / miss; these only say the numbers.
+ */
+export interface BeforeAfter {
+  before: number | null
+  before_matches: number
+  /** matches: their last ranked matches before it started; starting_value: too few of those. */
+  before_source: 'matches' | 'starting_value' | null
+  now: number | null
+  now_low: number | null
+  now_high: number | null
+  now_matches: number
+  min_matches: number
+  matches_until_verdict: number
+  clears_before: boolean
+  /** before_after, or pooled (clutches: judged on events, not this band). */
+  judged_by: string
+  recheck: { status: string; value: number | null; matches: number | null } | null
+}
+
+const baNum = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const baCount = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0)
+
+/** The API's before_after block, checked field by field. Null when absent (older API) or not an object. */
+export function parseBeforeAfter(value: unknown): BeforeAfter | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const b = value as Record<string, unknown>
+  const r = (b.recheck && typeof b.recheck === 'object' ? b.recheck : {}) as Record<string, unknown>
+  return {
+    before: baNum(b.before),
+    before_matches: baCount(b.before_matches),
+    before_source: b.before_source === 'matches' || b.before_source === 'starting_value' ? b.before_source : null,
+    now: baNum(b.now),
+    now_low: baNum(b.now_low),
+    now_high: baNum(b.now_high),
+    now_matches: baCount(b.now_matches),
+    min_matches: baCount(b.min_matches) || 8,
+    matches_until_verdict: baCount(b.matches_until_verdict),
+    clears_before: b.clears_before === true,
+    judged_by: typeof b.judged_by === 'string' ? b.judged_by : 'before_after',
+    recheck: typeof r.status === 'string' ? { status: r.status, value: baNum(r.value), matches: baNum(r.matches) } : null,
+  }
+}
+
+/** Before/after for a focus judged that way, with a "before" number; null otherwise (older API, old rule, clutches). */
+export function beforeAfterOf(f: { progress?: { rule?: string } | null; before_after?: unknown } | null | undefined): BeforeAfter | null {
+  if (f?.progress?.rule !== 'before_after') return null
+  const ba = parseBeforeAfter(f.before_after)
+  return ba && ba.judged_by !== 'pooled' && ba.before != null ? ba : null
+}
+
+/** How a value is said: "24% of rounds". `withUnit` false drops the " of rounds" part. */
+export type BeforeAfterFormat = (value: number, withUnit?: boolean) => string
+
+const baMatches = (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`
+
+/** "Before 30% (your last 20 matches) → now 24%, over 9 matches". Says what the numbers show, never why. */
+export function beforeAfterLine(ba: BeforeAfter, fmt: BeforeAfterFormat = v => pct(v)): string {
+  const source = ba.before_source === 'matches' ? `your last ${baMatches(ba.before_matches)}` : 'where this focus started'
+  const before = `Before ${fmt(ba.before ?? 0)} (${source})`
+  if (ba.now == null || ba.now_matches === 0) return before
+  return `${before} → now ${fmt(ba.now)}, over ${baMatches(ba.now_matches)}`
+}
+
+/** The band in plain words: "Likely between 20% and 28%: clearly better than before." Null until 2 matches. */
+export function beforeAfterBandLine(ba: BeforeAfter, fmt: BeforeAfterFormat = v => pct(v)): string | null {
+  if (ba.judged_by !== 'before_after' || ba.now_low == null || ba.now_high == null || ba.now_matches < 2) return null
+  const range = `Likely between ${fmt(ba.now_low, false)} and ${fmt(ba.now_high)}`
+  if (ba.clears_before) return `${range}: clearly better than before.`
+  if (ba.matches_until_verdict > 0) return `${range}. Too early to call.`
+  return `${range}: not clearly better than before yet.`
+}
+
+/** After a pass: "Rechecked 2 weeks later: still better than before (25% over 6 matches)." */
+export function recheckLine(ba: BeforeAfter, fmt: BeforeAfterFormat = v => pct(v)): string | null {
+  const r = ba.recheck
+  if (!r) return null
+  const since = r.value != null && r.matches ? ` (${fmt(r.value)} over ${baMatches(r.matches)})` : ''
+  if (r.status === 'pending') return 'We check again about 2 weeks after it passed.'
+  if (r.status === 'held') return `Rechecked 2 weeks later: still better than before${since}.`
+  if (r.status === 'slipped') return `Rechecked 2 weeks later: back near where it was${since}.`
+  if (r.status === 'not_enough_matches') return 'Not enough ranked matches since it passed to recheck it.'
+  return null
+}
+
+/** One progress line for a before/after focus, by status. */
+export function beforeAfterRunLine(status: string, ba: BeforeAfter, gamesPlayed: number, fmt: BeforeAfterFormat = v => pct(v)): string {
+  const line = beforeAfterLine(ba, fmt)
+  if (status === 'replaced') return gamesPlayed ? `Replaced after ${gamesPlayed} ${gamesPlayed === 1 ? 'game' : 'games'}` : 'Replaced before a game counted'
+  if (status === 'achieved') return `Done: ${line}`
+  if (status === 'missed') return `Not this time: ${line}`
+  if (ba.now_matches === 0) {
+    return `Starts with your next ranked game · judged after ${baMatches(ba.min_matches)} against ${ba.before_source === 'matches' ? 'your matches before it' : 'where it started'}`
+  }
+  const left = ba.matches_until_verdict
+  return `${line}${left > 0 ? ` · ${left} more ${left === 1 ? 'match' : 'matches'} until it's judged` : ''}`
 }
 
 export interface FocusResponse {
@@ -142,6 +244,12 @@ export function focusHeadline(focus: Focus): string {
 
 export function focusSubline(focus: Focus): string {
   const p = focus.progress
+  const ba = beforeAfterOf(focus)
+  if (ba) {
+    if (p.status === 'achieved') return `Done: ${beforeAfterLine(ba)}. Your next focus starts after your next match.`
+    if (p.status === 'missed') return `Not this time: ${beforeAfterLine(ba)}. A new focus starts after your next match.`
+    return beforeAfterRunLine(p.status, ba, p.games_played)
+  }
   if (p.status === 'achieved') return `Hit in ${p.hits} of ${p.games_played} games. Your next focus starts after your next match.`
   if (p.status === 'missed') return `Hit in ${p.hits} of ${p.games_played} games. A new focus starts after your next match.`
   const left = p.hits_required - p.hits
@@ -286,7 +394,9 @@ export function focusAttemptLine(done: Focus): string {
   const p = done.progress
   const lastPlayed = [...done.checks].reverse().find(c => c.played_at)?.played_at ?? null
   const span = focusDateSpan(done.started_at ?? done.checks[0]?.played_at, done.completed_at ?? lastPlayed)
-  const outcome = `${p.status === 'achieved' ? 'achieved' : 'missed'}, ${p.hits} of ${p.games_played} game${p.games_played === 1 ? '' : 's'} on target`
+  const outcome = beforeAfterOf(done)
+    ? `${p.status === 'achieved' ? 'achieved' : 'missed'}, over ${p.games_played} game${p.games_played === 1 ? '' : 's'}`
+    : `${p.status === 'achieved' ? 'achieved' : 'missed'}, ${p.hits} of ${p.games_played} game${p.games_played === 1 ? '' : 's'} on target`
   return [`Attempt ${done.attempt ?? 1}`, span || null, outcome].filter(Boolean).join(' · ')
 }
 
@@ -302,7 +412,8 @@ export function focusLastTryLine(focus: Focus | null | undefined, last: Focus | 
   if (!p.games_played) return ''
   const values = last.checks.map(c => c.value).filter(v => typeof v === 'number' && Number.isFinite(v))
   const avg = values.length ? ` (${pct(values.reduce((a, b) => a + b, 0) / values.length)} average)` : ''
-  return `Your last try counted ${p.games_played} game${p.games_played === 1 ? '' : 's'}: on target in ${p.hits}${avg}. This is a fresh ${focus.progress.games_required}-game try.`
+  const fresh = beforeAfterOf(focus) ? 'This is a fresh try.' : `This is a fresh ${focus.progress.games_required}-game try.`
+  return `Your last try counted ${p.games_played} game${p.games_played === 1 ? '' : 's'}: on target in ${p.hits}${avg}. ${fresh}`
 }
 
 /**
@@ -345,13 +456,16 @@ export function focusResult(done: Focus | null | undefined, next: Focus | null |
   const sameNext = !!next && next.id !== done.id && next.metric === done.metric && next.progress.status === 'active'
   const otherNext = !!next && next.id !== done.id && next.metric !== done.metric && next.progress.status === 'active'
   const nextTitle = next ? `${next.label} ${next.better === 'lower' ? 'under' : 'over'} ${pct(next.target)}` : ''
+  // Newer API: the result is before vs now over the matches it counted (and the recheck after a pass).
+  const ba = beforeAfterOf(done)
+  const baBody = ba ? [`${beforeAfterLine(ba)}.`, beforeAfterBandLine(ba), recheckLine(ba)].filter(Boolean).join(' ') : null
 
   if (p.status === 'achieved') {
     return {
       id: done.id,
       tone: 'achieved',
       title: `Focus complete: ${label}`,
-      body: `On target in ${p.hits} of ${p.games_played} games (goal ${goal}). ${moved}.`,
+      body: baBody ?? `On target in ${p.hits} of ${p.games_played} games (goal ${goal}). ${moved}.`,
       next: otherNext ? `New focus: ${nextTitle}.` : 'Your next focus comes from your next ranked match — a different habit.',
       attemptLine: focusAttemptLine(done),
       changeLine: '',
@@ -362,7 +476,7 @@ export function focusResult(done: Focus | null | undefined, next: Focus | null |
     id: done.id,
     tone: 'missed',
     title: `Not yet: ${label}`,
-    body: `On target in ${p.hits} of ${p.games_played} games (goal ${goal}). ${moved}.`,
+    body: baBody ?? `On target in ${p.hits} of ${p.games_played} games (goal ${goal}). ${moved}.`,
     next: sameNext
       ? `It stays your focus. ${attemptLabel(attempt!)} — practise it before you queue.`
       : otherNext ? `New focus: ${nextTitle}.` : 'Your next focus comes from your next ranked match.',
