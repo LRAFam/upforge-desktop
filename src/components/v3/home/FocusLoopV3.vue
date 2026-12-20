@@ -178,9 +178,9 @@ watch([focus, () => landingState.pending], async () => {
         <p class="uf-label">3 · After you play</p>
         <p class="uf-d3">{{ focusLeftLine(focus) }}</p>
         <p class="uf-t4 fl-muted">{{ focusCheckLine(focus) }}</p>
-        <ul v-if="!focus.sample" class="fl-rows" aria-label="Matches to go">
+        <ul v-if="!focus.sample" class="fl-rows" :aria-label="focus.beforeAfter ? 'Before and now' : 'Matches to go'">
           <li v-for="(s, i) in slots" :key="i" class="fl-row fl-row--static">
-            <span>{{ s.label }}</span><span :class="s.state === 'hit' ? 'fl-teal' : 'fl-muted'">{{ s.state === 'hit' ? 'on target' : 'waiting' }}</span>
+            <span>{{ s.label }}</span><span :class="s.state === 'hit' ? 'fl-teal' : 'fl-muted'">{{ s.value ?? (s.state === 'hit' ? 'on target' : 'waiting') }}</span>
           </li>
         </ul>
       </div>

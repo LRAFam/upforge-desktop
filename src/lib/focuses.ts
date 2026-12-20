@@ -2,7 +2,7 @@
  * The focus per game (GET/POST/DELETE /api/focuses; one at a time on newer APIs): what the player is
  * working on, what they could pick, and what recently ended. Display rules only; the API decides and checks.
  */
-import { focusSlots, type Focus } from './focus'
+import { beforeAfterOf, beforeAfterRunLine, focusSlots, type BeforeAfterFormat, type Focus } from './focus'
 
 /** How a focus number is said: a share of something (0–1, shown as %), a count, or a rate. */
 export type FocusUnit = 'share' | 'share_of_rounds' | 'share_of_deaths' | 'share_of_hits' | 'count' | 'rate' | string
@@ -67,6 +67,11 @@ export function formatFocusValue(value: number | null | undefined, unit: FocusUn
   return share ? `${Math.round(value * 100)}%` : trimNumber(value)
 }
 
+/** Before/after values in this focus's unit: "24% of rounds" (or "24%" without the unit part). */
+export function unitFormat(unit: FocusUnit | null | undefined): BeforeAfterFormat {
+  return (v, withUnit = true) => `${formatFocusValue(v, unit)}${withUnit ? (SHARE_OF[unit ?? ''] ?? '') : ''}`
+}
+
 /** "At most 24% of rounds" / "At least 2.4" */
 export function focusGoal(f: Pick<FocusItem, 'better' | 'target' | 'unit'>): string {
   return `${f.better === 'lower' ? 'At most' : 'At least'} ${formatFocusValue(f.target, f.unit)}${SHARE_OF[f.unit ?? ''] ?? ''}`
@@ -87,6 +92,8 @@ export function focusProgressLine(f: FocusItem): string {
     const left = Math.max(0, sm.needed - sm.events)
     return `${won} so far · ${left} more to go`
   }
+  const ba = beforeAfterOf(f)
+  if (ba) return beforeAfterRunLine(status, ba, p.games_played, unitFormat(f.unit))
   const inARow = (p as { rule?: string }).rule === 'in_a_row'
   if (inARow) {
     // Newer API: done after 3 on target in a row.
