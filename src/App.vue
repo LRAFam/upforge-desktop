@@ -179,6 +179,8 @@
 
     <!-- Disk filling up: every page, not only Settings (never deletes anything itself) -->
     <DiskSpaceBannerV3 v-if="uiV3 && showNav && !isPostGameRoute && route.path !== '/vod-review'" />
+    <!-- Y27 #1548: rank-up review ask (API decides; off until its desktop_ask switch is on) -->
+    <ReviewAskBannerV3 v-if="uiV3 && showNav" v-show="!isPostGameRoute && route.path !== '/vod-review'" />
 
     <!-- OBS setup banner — shown as soon as we detect OBS is not connected -->
     <div v-if="uiV3 && showObsBanner" class="uf-banner" role="status">
@@ -307,6 +309,7 @@ import PracticeAppointment from './components/dashboard/PracticeAppointment.vue'
 import TitleBarV3 from './components/v3/TitleBarV3.vue'
 import SidebarV3 from './components/v3/SidebarV3.vue'
 import DiskSpaceBannerV3 from './components/v3/shell/DiskSpaceBannerV3.vue'
+import ReviewAskBannerV3 from './components/v3/shell/ReviewAskBannerV3.vue'
 import WhatsNewTakeoverV3 from './components/v3/shell/WhatsNewTakeoverV3.vue'
 import { closeWhatsNew, openWhatsNew, readWhatsNewSeen, whatsNewOnLaunch, whatsNewPanel, writeWhatsNewSeen, type Takeover } from './lib/whats-new'
 import { uiV3 } from './lib/ui-v3'

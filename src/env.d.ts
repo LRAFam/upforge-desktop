@@ -963,6 +963,10 @@ declare global {
         ask: (id: number, body: import('./lib/workspace-coach').CoachQuestion) => Promise<import('./lib/review-notebook').NotebookResult<import('./lib/workspace-coach').CoachAnswer>>
         credits: (pack: string, consent: import('./lib/purchase-consent').PurchaseConsentBody) => Promise<import('./lib/review-notebook').NotebookResult<{ checkout_url: string }>>
       }
+      reviewAsk: {
+        check: () => Promise<{ ok: boolean; userId?: number; data?: import('./lib/review-ask').ReviewAskEligibility }>
+        shown: (props: { tiers?: number; reward_days?: number; again?: boolean }) => Promise<{ ok: boolean }>
+      }
       personalReview: { get: (source: import('./lib/personal-review').PersonalReviewSource) => Promise<import('./lib/review-notebook').NotebookResult<unknown>>; save: (document: import('./lib/personal-review').PersonalReview) => Promise<import('./lib/review-notebook').NotebookResult<unknown>> }
       storageAddon: { request: (request: import('./lib/storage-addon').StorageAddonRequest) => Promise<{ ok: true; data: import('./lib/storage-addon').StorageAddonSnapshot | null } | { ok: false; error: string; unavailable?: boolean }> }
       cloudClip: { review: (id: number, analyse?: boolean) => Promise<{ ok: true; data: import('./lib/cloud-clip-review').CloudClipReview } | { ok: false; error: string; needsUpgrade?: boolean; refused?: boolean }> }
