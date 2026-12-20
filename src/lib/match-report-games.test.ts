@@ -264,4 +264,22 @@ describe('next-game focus step (League, CS2, Deadlock)', () => {
       .toEqual(['Your focus: Deaths. At most 6 next game.'])
     expect(withFocusStep(others, null)).toBe(others)
   })
+
+  it('says a first target came from 1 match until the player has 3 matches', () => {
+    const first = withFocusStep([], focus({ baseline_matches: 1 }))
+    expect(first[0].text).toBe('Your focus: ADR. At least 77 next game. Target from 1 match: your next games show your real level.')
+    const one = { match_id: 'm2', value: 80, hit: true, played_at: null }
+    const second = focus({ baseline_matches: 1, checks: [one], progress: { games_played: 1, hits: 1, games_required: 10, hits_required: 3, status: 'active' } })
+    expect(withFocusStep([], second)[0].text).toContain('Target from 1 match')
+    const third = focus({ baseline_matches: 1, progress: { games_played: 2, hits: 1, games_required: 10, hits_required: 3, status: 'active' } })
+    expect(withFocusStep([], third)[0].text).toBe('Your focus: ADR. At least 77 next game.')
+    // before/after API: its counted matches win
+    const ba = focus({ baseline_matches: 2, progress: { games_played: 0, hits: 0, games_required: 10, hits_required: 3, status: 'active', rule: 'before_after' },
+      before_after: { before: 70, before_matches: 2, before_source: 'starting_value', now: 80, now_low: 80, now_high: 80, now_matches: 1, per: 'per_match',
+        min_matches: 8, max_matches: 15, matches_until_verdict: 7, clears_before: false, judged_by: 'before_after', recheck: null } })
+    expect(withFocusStep([], ba)[0].text).toBe('Your focus: ADR. At least 77 next game.')
+    // from a starting report (many matches), an older API, or a coach's pick: no note
+    expect(withFocusStep([], focus({ baseline_matches: 12 }))[0].text).toBe('Your focus: ADR. At least 77 next game.')
+    expect(withFocusStep([], focus({ baseline_matches: null }))[0].text).toBe('Your focus: ADR. At least 77 next game.')
+  })
 })
