@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.65",
+    "date": "2026-12-20",
+    "kind": "minor",
+    "summary": "CS2, Deadlock and League: after your first report, the next-game target says when it comes from just one match."
+  },
+  {
     "version": "3.4.64",
     "date": "2026-12-20",
     "kind": "minor",
