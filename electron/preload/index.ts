@@ -36,6 +36,11 @@ const api = {
     check: () => ipcRenderer.invoke('review-ask:check') as Promise<{ ok: boolean; userId?: number; data?: import('../../src/lib/review-ask').ReviewAskEligibility }>,
     shown: (props: { tiers?: number; reward_days?: number; again?: boolean }) => ipcRenderer.invoke('review-ask:shown', props) as Promise<{ ok: boolean }>,
   },
+  /** In-app upgrade sheet (the API decides; off until DESKTOP_UPGRADE_SHEET_ENABLED is on). */
+  upgradeSheet: {
+    context: () => ipcRenderer.invoke('upgrade-sheet:context') as Promise<{ ok: boolean; userId?: number; data?: import('../../src/lib/upgrade-sheet').UpgradeSheetContext }>,
+    viewed: (source: string) => ipcRenderer.invoke('upgrade-sheet:viewed', source) as Promise<{ ok: boolean }>,
+  },
   personalReview: { get: (source: unknown) => ipcRenderer.invoke('personal-review:get', source), save: (document: unknown) => ipcRenderer.invoke('personal-review:save', document) },
   accountUsage: { get: () => ipcRenderer.invoke('account:usage'), buyReports: (consent: PurchaseConsentBody) => ipcRenderer.invoke('account:report-checkout', consent) },
   roundReview: {
@@ -150,7 +155,8 @@ const api = {
     startCheckout: (
       intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack'; consent?: { accept_no_refund: true; accept_immediate_start: true } } | { kind: 'browse'; path?: string },
       source: string,
-    ) => ipcRenderer.invoke('billing:start-checkout', { intent, source }),
+      via?: 'sheet',
+    ) => ipcRenderer.invoke('billing:start-checkout', { intent, source, via }),
     getFocus: () => ipcRenderer.invoke('focus:get'),
     /** Several focuses per game: list, add one of the measured habits (optional own target), drop one. */
     listFocuses: (game: string) => ipcRenderer.invoke('focuses:list', game),

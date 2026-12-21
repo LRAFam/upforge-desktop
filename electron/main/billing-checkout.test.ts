@@ -15,11 +15,28 @@ describe('startCheckout', () => {
     const post = vi.fn().mockResolvedValue({ status: 200, data: { checkout_url: 'https://checkout.stripe.com/c/pay/cs_test_1' } })
     const d = deps(post)
     const res = await startCheckout({ kind: 'plan', tier: 'plus' }, 'riot_link', d)
-    expect(post).toHaveBeenCalledWith('/api/payment/subscription-checkout', { tier: 'plus' })
+    expect(post).toHaveBeenCalledWith('/api/payment/subscription-checkout', { tier: 'plus', billing: 'monthly', source: 'riot_link' })
     expect(d.openExternal).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_1')
     expect(d.openWebPath).not.toHaveBeenCalled()
     expect(d.trackUpgradeClicked).toHaveBeenCalledWith('riot_link')
     expect(res).toEqual({ ok: true, opened: 'stripe' })
+  })
+
+  it('a plan picked on the upgrade sheet counts as plan selected (not a second click) and is tagged in checkout', async () => {
+    const post = vi.fn().mockResolvedValue({ status: 200, data: { checkout_url: 'https://checkout.stripe.com/c/pay/cs_test_3' } })
+    const d = { ...deps(post), trackPlanSelected: vi.fn() }
+    const res = await startCheckout({ kind: 'plan', tier: 'pro' }, 'settings', d, { via: 'sheet' })
+    expect(post).toHaveBeenCalledWith('/api/payment/subscription-checkout', { tier: 'pro', billing: 'monthly', source: 'upgrade_sheet:settings' })
+    expect(d.trackUpgradeClicked).not.toHaveBeenCalled()
+    expect(d.trackPlanSelected).toHaveBeenCalledWith('settings', 'pro')
+    expect(res).toEqual({ ok: true, opened: 'stripe' })
+
+    // "See all plans" from the sheet: the pricing page, and no second Upgrade click either.
+    const all = { ...deps(vi.fn()), trackPlanSelected: vi.fn() }
+    await startCheckout({ kind: 'browse' }, 'settings', all, { via: 'sheet' })
+    expect(all.openWebPath).toHaveBeenCalledWith('/pricing')
+    expect(all.trackUpgradeClicked).not.toHaveBeenCalled()
+    expect(all.trackPlanSelected).not.toHaveBeenCalled()
   })
 
   it('buys the report pack with both no-refund consents when the player ticked the box', async () => {

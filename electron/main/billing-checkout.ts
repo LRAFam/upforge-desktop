@@ -11,6 +11,7 @@
  */
 
 import { isPurchaseConsentBody, type PurchaseConsentBody } from '../../src/lib/purchase-consent'
+import { sheetCheckoutSource } from '../../src/lib/upgrade-sheet'
 
 export type CheckoutIntent =
   | { kind: 'plan'; tier: 'plus' | 'pro' }
@@ -24,6 +25,13 @@ export interface CheckoutDeps {
   /** Open an upforge.gg path in the logged-in web shell. */
   openWebPath: (path: string) => Promise<void> | void
   trackUpgradeClicked: (source: string) => void
+  /** A plan picked on the in-app upgrade sheet (the sheet already counted the Upgrade click). */
+  trackPlanSelected?: (source: string, tier: 'plus' | 'pro') => void
+}
+
+export interface CheckoutOptions {
+  /** 'sheet' = chosen on the in-app upgrade sheet. */
+  via?: 'sheet'
 }
 
 export interface CheckoutResult {
@@ -57,8 +65,11 @@ export async function startCheckout(
   intent: CheckoutIntent,
   source: string,
   deps: CheckoutDeps,
+  options: CheckoutOptions = {},
 ): Promise<CheckoutResult> {
-  deps.trackUpgradeClicked(source)
+  const fromSheet = options.via === 'sheet'
+  if (!fromSheet) deps.trackUpgradeClicked(source)
+  else if (intent.kind === 'plan') deps.trackPlanSelected?.(source, intent.tier)
 
   const pricing = async (path: string, reason?: string): Promise<CheckoutResult> => {
     await deps.openWebPath(safeWebPath(path))
@@ -73,7 +84,14 @@ export async function startCheckout(
   }
 
   const [endpoint, body] = intent.kind === 'plan'
-    ? ['/api/payment/subscription-checkout', { tier: intent.tier }]
+    // Same body as the website's plan buttons: monthly, and which button opened checkout (stored on the
+    // Stripe session so created → completed splits by entry point). Creator discounts are applied by the
+    // API from the player's own referral.
+    ? ['/api/payment/subscription-checkout', {
+        tier: intent.tier,
+        billing: 'monthly',
+        source: fromSheet ? sheetCheckoutSource(source) : source.slice(0, 80),
+      }]
     : ['/api/payment/bundle-checkout', { bundle: '3-pack', accept_no_refund: true, accept_immediate_start: true }]
 
   let res: { status: number; data: unknown }
