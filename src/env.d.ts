@@ -963,6 +963,10 @@ declare global {
         ask: (id: number, body: import('./lib/workspace-coach').CoachQuestion) => Promise<import('./lib/review-notebook').NotebookResult<import('./lib/workspace-coach').CoachAnswer>>
         credits: (pack: string, consent: import('./lib/purchase-consent').PurchaseConsentBody) => Promise<import('./lib/review-notebook').NotebookResult<{ checkout_url: string }>>
       }
+      upgradeSheet: {
+        context: () => Promise<{ ok: boolean; userId?: number; data?: import('./lib/upgrade-sheet').UpgradeSheetContext }>
+        viewed: (source: string) => Promise<{ ok: boolean }>
+      }
       reviewAsk: {
         check: () => Promise<{ ok: boolean; userId?: number; data?: import('./lib/review-ask').ReviewAskEligibility }>
         shown: (props: { tiers?: number; reward_days?: number; again?: boolean }) => Promise<{ ok: boolean }>
@@ -1100,6 +1104,8 @@ declare global {
         startCheckout: (
           intent: { kind: 'plan'; tier: 'plus' | 'pro' } | { kind: 'pack'; consent?: import('./lib/purchase-consent').PurchaseConsentBody } | { kind: 'browse'; path?: string },
           source: string,
+          /** 'sheet' = chosen on the in-app upgrade sheet (counted as upgrade_plan_selected, not a second click). */
+          via?: 'sheet',
         ) => Promise<{ ok: boolean; opened: 'stripe' | 'pricing' | 'billing'; reason?: string }>
         getFocus: () => Promise<import('./lib/focus').FocusResponse | null>
         /** Several focuses per game (API /api/focuses). `unavailable` when the server does not have them yet. */

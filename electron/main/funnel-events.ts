@@ -68,6 +68,9 @@ export type FunnelEventName =
   | 'cs2_demo_import'
   // Y27 #1548: rank-up review ask (same once-per-player event as the website's prompt)
   | 'review_rankup_prompt_shown'
+  // In-app upgrade sheet (API switch): shown, and a plan button pressed (properties source, tier)
+  | 'upgrade_sheet_viewed'
+  | 'upgrade_plan_selected'
 
 export async function trackFunnelEvent(
   event: FunnelEventName,

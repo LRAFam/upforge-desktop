@@ -25,7 +25,7 @@ import { getActiveUserId } from '../user-session'
 import { resolveRecordingSavePath, recordingSavePathProblem } from '../user-data-paths'
 import { prepareRecordingDirectory } from '../recording-save-safety'
 import { openPathSafe } from '../shell-open'
-import { trackMatchReportOpened, trackMatchReportVideoClicked, trackOnboardingComplete, trackReportOpened, trackUpgradeClicked } from '../funnel-events'
+import { trackMatchReportOpened, trackMatchReportVideoClicked, trackOnboardingComplete, trackReportOpened, trackUpgradeClicked, trackFunnelEvent } from '../funnel-events'
 import { startCheckout, type CheckoutIntent } from '../billing-checkout'
 import { createCheckoutFocusRefresh } from '../checkout-focus-refresh'
 import { getFrontendBaseUrl } from '../api-base'
@@ -174,7 +174,7 @@ export function setupAppHandlers(
   app.on('browser-window-focus', () => checkoutRefresh.onFocus())
 
   // Upgrade buttons: Stripe checkout for the logged-in user, or the logged-in pricing page.
-  ipcMain.handle('billing:start-checkout', async (e, { intent, source }: { intent: CheckoutIntent; source: string }) => {
+  ipcMain.handle('billing:start-checkout', async (e, { intent, source, via }: { intent: CheckoutIntent; source: string; via?: unknown }) => {
     const parent = BrowserWindow.fromWebContents(e.sender)
     const safeSource = typeof source === 'string' ? source.slice(0, 40) : 'unknown'
     const result = await startCheckout(intent, safeSource, {
@@ -190,7 +190,8 @@ export function setupAppHandlers(
         if (!opened.ok) await shell.openExternal(`${getFrontendBaseUrl().replace(/\/$/, '')}${path}`)
       },
       trackUpgradeClicked,
-    })
+      trackPlanSelected: (src, tier) => { void trackFunnelEvent('upgrade_plan_selected', { source: src, tier }) },
+    }, { via: via === 'sheet' ? 'sheet' : undefined })
     if (result.ok && auth.isAuthenticated()) {
       checkoutOwner = auth.getUser()?.id ?? null
       checkoutRefresh.checkoutStarted()

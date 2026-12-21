@@ -20,6 +20,7 @@ import { setupCloudStorageHandlers } from './ipc/cloud-storage-ipc'
 import { APP_VERSION } from './app-version'
 import { setupReviewNotebookHandlers } from './ipc/review-notebook-ipc'
 import { setupReviewAskHandlers } from './ipc/review-ask-ipc'
+import { setupUpgradeSheetHandlers } from './ipc/upgrade-sheet-ipc'
 import { setupRoundReviewHandlers } from './ipc/round-review-ipc'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
@@ -583,6 +584,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     })
     setupReviewNotebookHandlers(ipcMain, mainProcess.authManager)
     setupReviewAskHandlers(ipcMain, mainProcess.authManager)
+    setupUpgradeSheetHandlers(ipcMain, mainProcess.authManager)
     // ── Dev only: "Replay a real match" coach-flow demo (local AI, production data read-only) ──
     if (is.dev) {
       setupCoachFlowDemoHandlers(ipcMain, mainProcess.authManager, (event) => {
