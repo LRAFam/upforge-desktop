@@ -32,18 +32,39 @@ describe('free match report sync failures', () => {
     expect(sent(post)).toEqual([expect.objectContaining({
       event: 'match_sync_failed',
       app_version: '9.9.9',
-      properties: { game: 'valorant', reason: 'not_your_match', trigger: 'match_end', uploaded: 0 },
+      properties: { game: 'valorant', reason: 'not_your_match', trigger: 'match_end', uploaded: 0, app_version: '9.9.9' },
     })])
   })
 
   it('sends each reason once per session and skips a sync already running', async () => {
     const post = fakeAuth()
-    trackMatchSyncFailed('riot_client_unavailable', 'startup')
-    trackMatchSyncFailed('riot_client_unavailable', 'client_open')
+    trackMatchSyncFailed('riot_client_unavailable', 'manual')
+    trackMatchSyncFailed('riot_client_unavailable', 'match_end')
     trackMatchSyncFailed('sync_in_progress', 'manual')
     trackMatchSyncFailed('http_502', 'match_end')
     await Promise.resolve()
     expect(sent(post).map(e => e.properties?.reason)).toEqual(['riot_client_unavailable', 'http_502'])
+  })
+
+  it('does not report the Riot Client not running yet on startup or client open', async () => {
+    const post = fakeAuth()
+    expect(trackMatchSyncFailed('riot_client_unavailable', 'startup')).toBe(false)
+    expect(trackMatchSyncFailed('riot_client_unavailable', 'client_open')).toBe(false)
+    await Promise.resolve()
+    expect(sent(post)).toEqual([])
+    // Still reported once the player or a finished match asks for a sync.
+    expect(trackMatchSyncFailed('riot_client_unavailable', 'match_end')).toBe(true)
+    // Other startup failures are still real failures.
+    expect(trackMatchSyncFailed('http_500', 'startup')).toBe(true)
+  })
+
+  it('passes known 422 codes and serialize_failed through as the reason', async () => {
+    const post = fakeAuth()
+    for (const r of ['invalid_match_data', 'unsupported_mode', 'not_your_match', 'serialize_failed', 'invalid_match', 'http_429']) {
+      trackMatchSyncFailed(r, 'match_end')
+    }
+    await Promise.resolve()
+    expect(sent(post).map(e => e.properties?.reason)).toEqual(['invalid_match_data', 'unsupported_mode', 'not_your_match', 'serialize_failed', 'invalid_match', 'http_429'])
   })
 
   it('never sends free text from a reason', () => {
@@ -78,5 +99,8 @@ describe('recording and upload steps for every game', () => {
       ['upload_failed', 'cs2'],
       ['report_fallback_shown', 'cs2'],
     ])
+    const byEvent = Object.fromEntries(sent(post).map(e => [e.event, e.properties]))
+    expect(byEvent.upload_failed?.app_version).toBe('9.9.9')
+    expect(byEvent.report_fallback_shown?.app_version).toBe('9.9.9')
   })
 })

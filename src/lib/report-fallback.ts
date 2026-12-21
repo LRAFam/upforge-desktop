@@ -35,7 +35,9 @@ export const UNFIXABLE_VIDEO_FAILURES: ReadonlySet<string> = new Set([
  * Free match report sync reasons that won't clear by waiting: the Riot account in the game isn't the
  * linked one, or Riot's match data was rejected. Other reasons are retried by the app.
  */
-export const UNFIXABLE_SYNC_REASONS: ReadonlySet<string> = new Set(['not_your_match', 'invalid_match'])
+export const UNFIXABLE_SYNC_REASONS: ReadonlySet<string> = new Set([
+  'not_your_match', 'invalid_match', 'invalid_match_data', 'unsupported_mode', 'serialize_failed',
+])
 
 export function reportFallbackEnabled(
   user: { features?: { report_fallback?: unknown } | null } | null | undefined,
@@ -91,7 +93,10 @@ export function matchSyncFallback(input: {
 /** Plain "what happened" line for a free match report sync that gave up. */
 export function matchSyncFailureLine(reason: string | null | undefined): string {
   if (reason === 'not_your_match') return 'The Riot account playing Valorant is not the one linked to UpForge, so we could not make a report for that match.'
-  if (reason === 'invalid_match') return 'Riot sent incomplete data for that match, so we could not make a report for it.'
+  if (reason === 'invalid_match' || reason === 'invalid_match_data' || reason === 'serialize_failed') {
+    return 'Riot sent incomplete data for that match, so we could not make a report for it.'
+  }
+  if (reason === 'unsupported_mode') return 'Match reports are not available for that game mode yet.'
   if (reason === 'riot_client_unavailable' || reason === 'fetch_failed') return 'We could not read that match from the Riot Client, so there is no report for it yet.'
   if (reason === 'match_history_unavailable' || reason === 'some_matches_failed' || reason === 'no_recent_matches') {
     return 'Riot has not released that match yet, so there is no report for it yet.'

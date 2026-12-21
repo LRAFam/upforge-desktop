@@ -1220,7 +1220,8 @@ export function createMainStartup(mainProcess: MainStartupContext) {
           post: async body => {
             if (!ownsSession()) throw new Error('Focus account changed')
             const r = await mainProcess.authManager.getApi().post('/api/match-report', body, { validateStatus: () => true, timeout: 120_000 })
-            return { status: r.status, data: r.data }
+            const retryAfter = r.status === 429 ? r.headers?.['retry-after'] : undefined
+            return { status: r.status, data: r.data, retryAfter: typeof retryAfter === 'string' || typeof retryAfter === 'number' ? retryAfter : null }
           },
           loadState: () => readFocusSyncState(root, userId),
           saveState: state => writeFocusSyncState(root, userId, state),
