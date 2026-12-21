@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ app: { isPackaged: false, getAppPath: () => process.cwd(), getPath: () => process.cwd() } }))
-import { EMPTY_SYNC_STATE, MATCHES_BACKFILL_MAX, matchReportsBefore, planMatchesBackfill, planUploads, shouldRetryFocusSync, syncMatchReports, type SyncState } from './match-report-sync'
+import { EMPTY_SYNC_STATE, MATCHES_BACKFILL_MAX, RATE_LIMIT_MAX_WAIT_MS, RATE_LIMIT_RETRIES, matchReportsBefore, rateLimitWaitMs, planMatchesBackfill, planUploads, shouldRetryFocusSync, syncMatchReports, type SyncState } from './match-report-sync'
 import type { RecentMatchFetchResult } from './recent-match-export'
 import type { Focus, FocusUpdate } from '../../src/lib/focus'
 
@@ -140,7 +140,7 @@ describe('syncMatchReports', () => {
   it('never re-tries matches that fail the data-quality gate', async () => {
     const h = harness(fetched([['bad', 100]]), () => ({ status: 200, data: { success: true } }))
     h.deps.serialize = () => { throw new Error('coaching_validation_failed') }
-    expect(await syncMatchReports(h.deps)).toMatchObject({ uploaded: 0, skipped: 1 })
+    expect(await syncMatchReports(h.deps)).toMatchObject({ ok: false, reason: 'serialize_failed', uploaded: 0, skipped: 1 })
     expect(h.saved()?.synced).toEqual(['bad'])
   })
 
@@ -180,6 +180,69 @@ describe('syncMatchReports', () => {
     expect(network.saved()?.synced).toEqual([])
     const rejected = harness(fetched([['new', 200]]), () => ({ status: 422, data: { error: 'not_your_match' } }))
     expect(await syncMatchReports(rejected.deps)).toMatchObject({ ok: false, reason: 'not_your_match', skipped: 1 })
+  })
+})
+
+describe('422 codes from POST /api/match-report', () => {
+  it.each(['invalid_match_data', 'unsupported_mode', 'not_your_match'])('keeps the known code %s as the reason', async code => {
+    const h = harness(fetched([['new', 200]]), () => ({ status: 422, data: { error: code, field: 'match_data' } }))
+    const res = await syncMatchReports(h.deps)
+    expect(res).toMatchObject({ ok: false, reason: code, skipped: 1 })
+    expect(h.saved()?.synced).toEqual(['new'])
+    // Unfixable: the after-match flow stops retrying and may offer the web report at once.
+    expect(shouldRetryFocusSync(res)).toBe(false)
+  })
+
+  it('maps an unknown code or a plain validation error to invalid_match', async () => {
+    const unknown = harness(fetched([['new', 200]]), () => ({ status: 422, data: { error: 'something_new <b>' } }))
+    expect(await syncMatchReports(unknown.deps)).toMatchObject({ reason: 'invalid_match' })
+    const plain = harness(fetched([['new', 200]]), () => ({ status: 422, data: { message: 'The match data field is required.', errors: {} } }))
+    expect(await syncMatchReports(plain.deps)).toMatchObject({ reason: 'invalid_match' })
+  })
+})
+
+describe('rate limits (429)', () => {
+  const ok = () => ({ status: 200, data: { success: true, focus: null, focus_event: null, report: { notes: {} } } })
+
+  it('waits for Retry-After and sends the same match again, then continues the sync', async () => {
+    let limited = 1
+    const h = harness(fetched([['a', 100], ['b', 200]]), (body: any) => {
+      if (body.match_id === 'a' && limited-- > 0) return { status: 429, data: {}, retryAfter: '7' } as any
+      return ok()
+    })
+    const sleep = vi.fn(async () => {})
+    const res = await syncMatchReports({ ...h.deps, sleep })
+    expect(sleep).toHaveBeenCalledWith(7000)
+    expect(h.posts.map(p => p.match_id)).toEqual(['a', 'a', 'b'])
+    expect(res).toMatchObject({ ok: true, uploaded: 2 })
+    expect(res.reason).toBeUndefined()
+  })
+
+  it('caps a long Retry-After', async () => {
+    let limited = 1
+    const h = harness(fetched([['a', 100]]), () => (limited-- > 0 ? { status: 429, data: {}, retryAfter: 3600 } as any : ok()))
+    const sleep = vi.fn(async () => {})
+    await syncMatchReports({ ...h.deps, sleep })
+    expect(sleep).toHaveBeenCalledWith(RATE_LIMIT_MAX_WAIT_MS)
+  })
+
+  it('reports http_429 only when retries are exhausted, keeps the match for the next sync, and retries later', async () => {
+    const h = harness(fetched([['a', 100], ['b', 200]]), () => ({ status: 429, data: {} }))
+    const sleep = vi.fn(async () => {})
+    const res = await syncMatchReports({ ...h.deps, sleep })
+    expect(h.posts).toHaveLength(1 + RATE_LIMIT_RETRIES)
+    expect(res).toMatchObject({ ok: false, reason: 'http_429', uploaded: 0 })
+    expect(h.saved()?.synced).toEqual([])
+    expect(shouldRetryFocusSync(res)).toBe(true)
+  })
+
+  it('works out the wait from seconds, an HTTP date, or a growing default', () => {
+    expect(rateLimitWaitMs('12', 0, 0)).toBe(12_000)
+    expect(rateLimitWaitMs(new Date(30_000).toUTCString(), 0, 0)).toBe(30_000)
+    expect(rateLimitWaitMs(null, 0, 0)).toBe(10_000)
+    expect(rateLimitWaitMs('nonsense', 1, 0)).toBe(20_000)
+    expect(rateLimitWaitMs(null, 5, 0)).toBe(RATE_LIMIT_MAX_WAIT_MS)
+    expect(rateLimitWaitMs('0', 0, 0)).toBe(1000)
   })
 })
 

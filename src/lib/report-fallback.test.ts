@@ -56,6 +56,9 @@ describe('matchSyncFallback', () => {
   it('offers it at once when waiting will not help', () => {
     expect(matchSyncFallback({ ...on, reason: 'not_your_match', finalAttempt: false })).not.toBeNull()
     expect(matchSyncFallback({ ...on, reason: 'invalid_match', finalAttempt: false })).not.toBeNull()
+    for (const reason of ['invalid_match_data', 'unsupported_mode', 'serialize_failed']) {
+      expect(matchSyncFallback({ ...on, reason, finalAttempt: false })?.url).toContain('/starting-report/valorant')
+    }
   })
 
   it('never offers it when a report was made, sign-in is the fix, or the switch is off', () => {

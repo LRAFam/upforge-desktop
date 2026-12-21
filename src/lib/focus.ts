@@ -211,8 +211,10 @@ export function focusSyncMessage(result: FocusSyncResult | null): string {
   if (result.reason === 'not_your_match') return 'The Riot account in Valorant does not match the account linked to UpForge.'
   if (result.reason === 'http_502') return 'The AI service is temporarily unavailable. Your match will be retried on the next check.'
   if (result.reason === 'network_error') return 'Could not reach UpForge. Your match will be retried on the next check.'
+  if (result.reason === 'http_429') return 'UpForge is busy checking your matches. The rest will be checked shortly.'
   if (result.reason?.startsWith('http_')) return 'UpForge could not process your match. It will be retried on the next check.'
-  if (result.reason === 'invalid_match') return 'Some matches could not be processed because their match data was incomplete or rejected.'
+  if (result.reason === 'unsupported_mode') return 'Some matches were skipped because match reports are not available for that game mode yet.'
+  if (result.reason === 'invalid_match' || result.reason === 'invalid_match_data' || result.reason === 'serialize_failed') return 'Some matches could not be processed because their match data was incomplete or rejected.'
   if (result.reason === 'riot_client_unavailable' || result.reason === 'fetch_failed') return 'Open Valorant (the Riot Client) so UpForge can read your recent matches.'
   if (result.reason === 'no_recent_matches') return 'No recent Valorant matches were found.'
   if (result.reason === 'some_matches_failed' && result.uploaded > 0) {

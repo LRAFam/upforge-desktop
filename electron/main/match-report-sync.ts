@@ -78,14 +78,44 @@ export function planUploads(
 
 export type FocusSyncPayload = FocusUpdate
 
+/** A POST /api/match-report reply; `retryAfter` is the raw Retry-After header on a 429, if any. */
+export interface PostReply { status: number; data: any; retryAfter?: string | number | null }
+
+/** 422 codes from POST /api/match-report kept as the failure reason; any other 422 counts as `invalid_match`. */
+export const MATCH_REPORT_422_CODES: ReadonlySet<string> = new Set(['not_your_match', 'invalid_match_data', 'unsupported_mode'])
+
+/** Rate limit (429) handling: tries per match, longest single wait, and total wait per sync. */
+export const RATE_LIMIT_RETRIES = 3
+export const RATE_LIMIT_MAX_WAIT_MS = 60_000
+export const RATE_LIMIT_SYNC_BUDGET_MS = 3 * 60_000
+const RATE_LIMIT_DEFAULT_WAIT_MS = 10_000
+
+/** How long to wait after a 429: Retry-After (seconds or HTTP date) when given, else a growing default; capped. */
+export function rateLimitWaitMs(retryAfter: string | number | null | undefined, attempt: number, now: number): number {
+  let ms: number | null = null
+  if (typeof retryAfter === 'number' && Number.isFinite(retryAfter)) ms = retryAfter * 1000
+  else if (typeof retryAfter === 'string' && retryAfter.trim()) {
+    const v = retryAfter.trim()
+    if (/^\d+(\.\d+)?$/.test(v)) ms = Number(v) * 1000
+    else {
+      const at = Date.parse(v)
+      if (Number.isFinite(at)) ms = at - now
+    }
+  }
+  if (ms == null || ms < 0) ms = RATE_LIMIT_DEFAULT_WAIT_MS * 2 ** attempt
+  return Math.min(Math.max(ms, 1000), RATE_LIMIT_MAX_WAIT_MS)
+}
+
 export interface SyncDeps {
   fetchRecent: (limit: number) => Promise<RecentMatchFetchResult>
-  post: (body: Record<string, unknown>) => Promise<{ status: number; data: any }>
+  post: (body: Record<string, unknown>) => Promise<PostReply>
   loadState: () => Promise<SyncState>
   saveState: (state: SyncState) => Promise<void>
   onReport?: (update: FocusSyncPayload) => void
   serialize?: (timeline: NonNullable<RecentMatchFetchResult['matches'][number]['timeline']>, warnings: string[]) => string
   now?: () => number
+  /** Waits between rate-limited tries (tests pass a fake). */
+  sleep?: (ms: number) => Promise<void>
 }
 
 export type SyncResult = FocusSyncResult
@@ -108,6 +138,21 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
   const backfill = planMatchesBackfill(listed, state, (deps.now ?? Date.now)())
   const backfillIds = new Set(backfill.map(p => p.matchId))
   plan.push(...backfill)
+  const now = deps.now ?? Date.now
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)))
+  let rateLimitWaited = 0
+  /** POST one match; on 429 wait (Retry-After, capped) and send the same match again, within the sync's budget. */
+  const postWithBackoff = async (body: Record<string, unknown>): Promise<PostReply> => {
+    let res = await deps.post(body)
+    for (let attempt = 0; res.status === 429 && attempt < RATE_LIMIT_RETRIES; attempt++) {
+      const wait = rateLimitWaitMs(res.retryAfter, attempt, now())
+      if (rateLimitWaited + wait > RATE_LIMIT_SYNC_BUDGET_MS) break
+      rateLimitWaited += wait
+      await sleep(wait)
+      res = await deps.post(body)
+    }
+    return res
+  }
   let aborted = false
   /** The API answered without matches_row: it predates match history rows, so keep the backfill for later. */
   let apiLacksRows = false
@@ -133,15 +178,15 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
     } catch {
       if (isBackfill) continue
       skipped++
-      reason ??= 'invalid_match'
+      reason ??= 'serialize_failed'
       markDone(p) // fails the data-quality gate: never retry this match
       continue
     }
-    let res: { status: number; data: any }
+    let res: PostReply
     try {
       // notes_async: the API answers with the facts at once and writes the AI notes in the background
       // (notes_status "pending"); the match report page reads them from GET /api/match-report/{id}.
-      res = await deps.post({ match_id: p.matchId, played_at_ms: p.startMs, history: p.history, notes_async: true, match_data: matchData })
+      res = await postWithBackoff({ match_id: p.matchId, played_at_ms: p.startMs, history: p.history, notes_async: true, match_data: matchData })
     } catch {
       reason = 'network_error'
       aborted = true
@@ -183,8 +228,10 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
       }
     } else if (res.status === 422) {
       skipped++
-      // Only retain known codes, never raw API error bodies or authorization data.
-      reason = res.data?.error === 'not_your_match' ? 'not_your_match' : reason ?? 'invalid_match'
+      // Only retain known codes, never raw API error bodies or authorization data. A 422 without a
+      // known code (older APIs, plain validation errors) stays `invalid_match`.
+      const code = typeof res.data?.error === 'string' && MATCH_REPORT_422_CODES.has(res.data.error) ? res.data.error as string : 'invalid_match'
+      reason = code === 'not_your_match' ? code : reason ?? code
       markDone(p) // not this player's match / invalid: never retry
     } else {
       reason = res.status === 401 || res.status === 403 ? 'sign_in_required' : `http_${res.status}`
@@ -211,7 +258,7 @@ export function shouldRetryFocusSync(res: SyncResult | null): boolean {
   if (res.ok) return res.uploaded === 0
   const r = res.reason ?? ''
   return r === 'some_matches_failed' || r === 'sync_in_progress' || r === 'network_error' || r === 'sync_failed'
-    || r === 'match_history_unavailable' || r === 'no_recent_matches' || /^http_5\d\d$/.test(r)
+    || r === 'match_history_unavailable' || r === 'no_recent_matches' || r === 'http_429' || /^http_5\d\d$/.test(r)
 }
 
 /** `before` for GET /api/match-reports: an ISO date from a row the list already shows, else null (ignored). */
