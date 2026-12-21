@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.66",
+    "date": "2026-12-21",
+    "kind": "minor",
+    "summary": "Match syncing waits and retries when the server is busy instead of giving up, and explains why a match could not be turned into a report."
+  },
+  {
     "version": "3.4.65",
     "date": "2026-12-20",
     "kind": "minor",
