@@ -52,6 +52,23 @@ const NEXT = 'Your next matches get coached automatically: a match report after 
 /** CS2 reports come from demos read on this PC, and only ranked 5v5 matches check a focus. */
 const NEXT_CS2 = 'Each CS2 match you record gets a report once its demo is read, and your focus is checked over your next 3 ranked 5v5 matches.'
 
+/**
+ * Where the report is shown. The desktop app sends every match it sees, so new reports come by
+ * themselves; on the web nothing does that (Deadlock aside), so the web lines say what to do.
+ */
+export type StartingSurface = 'desktop' | 'web'
+/** Web, Valorant / League: new matches reach UpForge through the desktop app. */
+const NEXT_WEB = 'Play with the UpForge desktop app open and each match gets a report, and your focus is checked over your next 3 games.'
+const NEXT_WEB_CS2 = 'Record your CS2 matches with the UpForge desktop app and each one gets a report once its demo is read. Your focus is checked over your next 3 ranked 5v5 matches.'
+/** Web, Deadlock: matches are read from your Steam account when you open them here, nothing to install. */
+const NEXT_WEB_DEADLOCK = 'After your next games, open your Deadlock matches here: each one has a match report, and your focus is checked over your next 3 games.'
+
+function nextLine(game: StartingGame | undefined, surface: StartingSurface): string {
+  if (surface === 'desktop') return game === 'cs2' ? NEXT_CS2 : NEXT
+  if (game === 'cs2') return NEXT_WEB_CS2
+  return game === 'deadlock' ? NEXT_WEB_DEADLOCK : NEXT_WEB
+}
+
 /** Games whose focus the API can start and check over the next matches (POST /api/starting-report/{game}/focus). */
 export const STARTABLE_FOCUS_GAMES: readonly StartingGame[] = ['valorant', 'lol', 'deadlock', 'cs2']
 export function canStartFocus(game: string | null | undefined): game is StartingGame {
@@ -120,7 +137,7 @@ export function startingStat(m: MetricFact): StartingStat {
   return { label, value, range, bar }
 }
 
-export function startingReportView(res: StartingReportResponse | null | undefined): StartingReportView {
+export function startingReportView(res: StartingReportResponse | null | undefined, surface: StartingSurface = 'desktop'): StartingReportView {
   if (!res || res.status === 'none' || res.status === 'unavailable') return { kind: 'none' }
   if (res.status === 'insufficient' || !res.report) {
     return { kind: 'insufficient', available: Math.max(0, res.matches_available ?? res.matches_used ?? 0), needed: MIN }
@@ -153,7 +170,7 @@ export function startingReportView(res: StartingReportResponse | null | undefine
         : null,
       canStart: checked && !!sugg && sugg.metric === focusKey,
     } : null,
-    next: res.game === 'cs2' ? NEXT_CS2 : NEXT,
+    next: nextLine(res.game, surface),
   }
 }
 
@@ -172,10 +189,17 @@ export function loadingLine(game: StartingGame): string {
  * "Not enough matches" line. CS2 is different: the API can't fetch CS2 matches, so the report reads
  * demos parsed on this PC (main sends at most 10): recent matches read from Steam plus recorded ones.
  */
-export function insufficientLine(game: StartingGame, available: number, needed: number): string {
+export function insufficientLine(game: StartingGame, available: number, needed: number, surface: StartingSurface = 'desktop'): string {
   const more = Math.max(1, needed - available)
   if (game === 'cs2') {
     return `Your CS2 report reads the demos of your last ranked matches, and it needs ${needed}. ${available === 0 ? 'None are ready yet' : `${available} ${available === 1 ? 'is' : 'are'} ready`}. UpForge reads your recent matches from Steam while Steam is open and CS2 is closed, and every match you play with UpForge open adds one.`
   }
-  return `We found ${plural(available, 'match', 'matches')}. Play ${more === 1 ? '1 more' : `${more} more`} and your starting report is written automatically.`
+  const found = `We found ${plural(available, 'match', 'matches')}.`
+  const play = `Play ${more === 1 ? '1 more' : `${more} more`}`
+  if (surface === 'web') {
+    // Deadlock: the API re-reads the Steam match history when the player comes back.
+    if (game === 'deadlock') return `${found} ${play}, then come back here later and your starting report is written.`
+    return `${found} ${play} with the UpForge desktop app open and your starting report is written automatically.`
+  }
+  return `${found} ${play} and your starting report is written automatically.`
 }
