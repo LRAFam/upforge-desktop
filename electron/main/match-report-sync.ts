@@ -84,6 +84,22 @@ export interface PostReply { status: number; data: any; retryAfter?: string | nu
 /** 422 codes from POST /api/match-report kept as the failure reason; any other 422 counts as `invalid_match`. */
 export const MATCH_REPORT_422_CODES: ReadonlySet<string> = new Set(['not_your_match', 'invalid_match_data', 'unsupported_mode'])
 
+/**
+ * Valorant modes with no rounds (Deathmatch, Team Deathmatch). They can never become a match report
+ * (POST /api/match-report requires roundSummaries), so the sync skips them quietly instead of posting
+ * them and counting a failure.
+ */
+export const ROUNDLESS_MODES: ReadonlySet<string> = new Set(['deathmatch', 'teamdeathmatch', 'team_deathmatch', 'hurm'])
+
+/** True when the serialized match has no rounds and comes from a roundless mode. */
+export function isRoundlessMatch(matchData: unknown): boolean {
+  const md = matchData as { roundSummaries?: unknown; gameMode?: unknown } | null
+  if (!md || typeof md !== 'object') return false
+  if (Array.isArray(md.roundSummaries) && md.roundSummaries.length > 0) return false
+  const mode = typeof md.gameMode === 'string' ? md.gameMode.trim().toLowerCase().replace(/[\s-]+/g, '_') : ''
+  return ROUNDLESS_MODES.has(mode)
+}
+
 /** Rate limit (429) handling: tries per match, longest single wait, and total wait per sync. */
 export const RATE_LIMIT_RETRIES = 3
 export const RATE_LIMIT_MAX_WAIT_MS = 60_000
@@ -180,6 +196,10 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
       skipped++
       reason ??= 'serialize_failed'
       markDone(p) // fails the data-quality gate: never retry this match
+      continue
+    }
+    if (isRoundlessMatch(matchData)) {
+      markDone(p) // Deathmatch / Team Deathmatch: no rounds, no report; not a failure
       continue
     }
     let res: PostReply

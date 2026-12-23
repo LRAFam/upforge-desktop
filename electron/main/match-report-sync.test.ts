@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ app: { isPackaged: false, getAppPath: () => process.cwd(), getPath: () => process.cwd() } }))
-import { EMPTY_SYNC_STATE, MATCHES_BACKFILL_MAX, RATE_LIMIT_MAX_WAIT_MS, RATE_LIMIT_RETRIES, matchReportsBefore, rateLimitWaitMs, planMatchesBackfill, planUploads, shouldRetryFocusSync, syncMatchReports, type SyncState } from './match-report-sync'
+import { EMPTY_SYNC_STATE, isRoundlessMatch, MATCHES_BACKFILL_MAX, RATE_LIMIT_MAX_WAIT_MS, RATE_LIMIT_RETRIES, matchReportsBefore, rateLimitWaitMs, planMatchesBackfill, planUploads, shouldRetryFocusSync, syncMatchReports, type SyncState } from './match-report-sync'
 import type { RecentMatchFetchResult } from './recent-match-export'
 import type { Focus, FocusUpdate } from '../../src/lib/focus'
 
@@ -343,5 +343,41 @@ describe('one-time match history backfill', () => {
     const res = await syncMatchReports({ ...h.deps, now: () => NOW })
     expect(res).toMatchObject({ ok: true, uploaded: 0, skipped: 0 })
     expect(h.saved()?.matchesBackfilledAt).toBe(NOW)
+  })
+})
+
+describe('roundless modes (Deathmatch, Team Deathmatch)', () => {
+  const dm = (t: any) => JSON.stringify({ match_data: t.id.startsWith('dm')
+    ? { puuid: 'me', gameMode: t.id === 'dm2' ? 'TEAMDEATHMATCH' : 'DEATHMATCH', roundSummaries: [], id: t.id }
+    : { puuid: 'me', gameMode: 'COMPETITIVE', roundSummaries: [{}], id: t.id } })
+
+  it('detects only round-less matches from round-less modes', () => {
+    expect(isRoundlessMatch({ gameMode: 'DEATHMATCH', roundSummaries: [] })).toBe(true)
+    expect(isRoundlessMatch({ gameMode: 'TEAMDEATHMATCH' })).toBe(true)
+    expect(isRoundlessMatch({ gameMode: 'Team Deathmatch', roundSummaries: [] })).toBe(true)
+    expect(isRoundlessMatch({ gameMode: 'COMPETITIVE', roundSummaries: [] })).toBe(false)
+    expect(isRoundlessMatch({ gameMode: 'DEATHMATCH', roundSummaries: [{}] })).toBe(false)
+    expect(isRoundlessMatch(null)).toBe(false)
+  })
+
+  it('skips them without posting or reporting a failure, and never retries them', async () => {
+    const ok = () => ({ status: 200, data: { success: true, report: { notes: {} } } })
+    const h = harness(fetched([['dm1', 100], ['dm2', 200], ['comp', 300]]), ok)
+    h.deps.serialize = dm
+    const res = await syncMatchReports(h.deps)
+    expect(h.posts.map(p => p.match_id)).toEqual(['comp'])
+    expect(res.ok).toBe(true)
+    expect(res.reason).toBeUndefined()
+    expect(res.skipped).toBe(0)
+    expect(h.saved()?.synced).toEqual(expect.arrayContaining(['dm1', 'dm2', 'comp']))
+  })
+
+  it('a sync with only Deathmatch games is not a failure', async () => {
+    const h = harness(fetched([['dm1', 100]]), () => { throw new Error('must not post') })
+    h.deps.serialize = dm
+    const res = await syncMatchReports(h.deps)
+    expect(h.posts).toEqual([])
+    expect(res.ok).toBe(true)
+    expect(res.reason).toBeUndefined()
   })
 })
