@@ -44,6 +44,22 @@ describe('startingReportView', () => {
     expect(v.next).toBe('Each CS2 match you record gets a report once its demo is read, and your focus is checked over your next 3 ranked 5v5 matches.')
   })
 
+  it('on the web, never says new matches get coached by themselves (Deadlock reads them on a visit)', () => {
+    const line = (game: StartingReportResponse['game']) => {
+      const v = startingReportView({ ...ready, game }, 'web')
+      if (v.kind !== 'ready') throw new Error('ready expected')
+      return v.next
+    }
+    expect(line('valorant')).toBe('Play with the UpForge desktop app open and each match gets a report, and your focus is checked over your next 3 games.')
+    expect(line('lol')).toContain('desktop app')
+    expect(line('cs2')).toContain('desktop app')
+    expect(line('deadlock')).toBe('After your next games, open your Deadlock matches here: each one has a match report, and your focus is checked over your next 3 games.')
+    for (const g of ['valorant', 'lol', 'cs2', 'deadlock'] as const) expect(line(g)).not.toMatch(/automatically/)
+    // the desktop keeps its line
+    const desk = startingReportView(ready)
+    expect(desk.kind === 'ready' && desk.next).toMatch(/^Your next matches get coached automatically/)
+  })
+
   it('never promises a focus check for a game without a focus loop', () => {
     const v = startingReportView({ ...ready, game: 'dota2' as never })
     if (v.kind !== 'ready') throw new Error('ready expected')
@@ -118,5 +134,11 @@ describe('insufficientLine', () => {
   })
   it('keeps the plain line for the other games', () => {
     expect(insufficientLine('valorant', 1, 3)).toBe('We found 1 match. Play 2 more and your starting report is written automatically.')
+  })
+  it('on the web, says the desktop app brings new matches in (Deadlock: come back later)', () => {
+    expect(insufficientLine('valorant', 1, 3, 'web')).toBe('We found 1 match. Play 2 more with the UpForge desktop app open and your starting report is written automatically.')
+    expect(insufficientLine('lol', 2, 3, 'web')).toContain('Play 1 more with the UpForge desktop app open')
+    expect(insufficientLine('deadlock', 0, 3, 'web')).toBe('We found 0 matches. Play 3 more, then come back here later and your starting report is written.')
+    expect(insufficientLine('cs2', 0, 3, 'web')).toBe(insufficientLine('cs2', 0, 3))
   })
 })
