@@ -49,6 +49,8 @@ import { openUpgrade } from '../../lib/upgrade'
 import { fetchPlanCatalogue, type PlanCatalogue } from '../../lib/plan-offer'
 import { claimNotesCapOfferSlot, fetchPlusDailyNotes, notesCapOffer } from '../../lib/notes-cap-offer'
 import { matchCheckLine, type FocusItem } from '../../lib/focuses'
+import LineVerdictV3 from '../../components/v3/coach-notes/LineVerdictV3.vue'
+import { evidenceLineKeys, lineFeedbackState, type LineVerdict } from '../../lib/report-line-feedback'
 
 const route = useRoute()
 const router = useRouter()
@@ -86,9 +88,24 @@ async function fetchReport(g: ReportGame, id: string): Promise<Loaded | null> {
   }
   const res = await window.api?.app?.getMatchReport?.(id).catch(() => null)
   if (!res) return null
+  if (res.ok) applyLineFeedback(id, res.report)
   if (res.ok && valorantNotesPending(res.report)) waitForValorantNotes(id)
   return res.ok ? { ok: true, state: { kind: 'ready', view: matchReportView(res.report) } } : res
 }
+
+/**
+ * Valorant, the player's own report: "Helpful" / "Wrong fact" on each coaching line, only when the API
+ * sends line_feedback.enabled. Keys match the API's (evidence.N counts the stored notes before blanks drop).
+ */
+const lineFb = ref<{ matchId: string; evidenceKeys: string[]; hasNextAction: boolean } | null>(null)
+const lineVerdicts = ref<Record<string, LineVerdict>>({})
+function applyLineFeedback(id: string, report: import('../../lib/match-report').MatchReportResponse): void {
+  if (id !== matchId.value) return
+  const fb = lineFeedbackState(report)
+  lineFb.value = fb ? { matchId: id, evidenceKeys: evidenceLineKeys(report), hasNextAction: !!report.report?.notes?.next_action?.text?.trim() } : null
+  lineVerdicts.value = fb ? { ...fb.verdicts } : {}
+}
+const lineFbOn = computed(() => game.value === 'valorant' && lineFb.value?.matchId === matchId.value)
 
 /**
  * Valorant: the API stores the report with data-only notes and writes the AI notes in the background
@@ -103,6 +120,7 @@ function waitForValorantNotes(id: string): void {
     if (!res?.ok || valorantNotesPending(res.report)) return false
     const next = { kind: 'ready' as const, view: matchReportView(res.report) }
     state.value = next
+    applyLineFeedback(id, res.report)
     writeCache(`match-report:valorant:${id}`, next)
     return true
   }
@@ -179,6 +197,8 @@ async function load(quiet = false): Promise<boolean> {
     const cached = readCache<MatchReportState>(key)
     state.value = cached?.value ?? null
     needsDemo.value = false
+    lineFb.value = null
+    lineVerdicts.value = {}
   }
   const res = await fetchReport(g, id)
   if (id !== matchId.value || g !== game.value) return true
@@ -496,16 +516,16 @@ function back(): void { if (window.history.length > 1) router.back(); else route
 
         <section class="mr3-coach">
           <span class="uf-label">{{ view.headlineLabel ?? 'What decided it' }}</span>
-          <p v-if="view.headline" class="uf-t1">{{ view.headline }}</p>
+          <p v-if="view.headline" class="uf-t1">{{ view.headline }}<LineVerdictV3 v-if="lineFbOn" :match-id="matchId" line="headline" :verdict="lineVerdicts.headline" @update="lineVerdicts = $event" /></p>
           <p v-if="noteLine === 'recurrence' && view.recurrence" class="uf-t4 mr3-recur" :class="`mr3-recur--${view.recurrence.tone}`">{{ view.recurrence.text }}</p>
           <p v-else-if="noteLine === 'capped'" class="uf-t2">Today’s free coach notes are used. The facts below are still yours, and notes come back tomorrow.</p>
           <p v-if="capOffer" class="uf-t4 mr3-cap-offer">{{ capOffer.line }} <button type="button" class="uf-link" @click="getPlusForNotes">{{ capOffer.label }}</button></p>
           <p v-else-if="noteLine === 'loading'" class="uf-t4" aria-live="polite">Your coach is reading this match…</p>
           <p v-else-if="noteLine === 'failed'" class="uf-t2" aria-live="polite">The coach note didn’t load. <button type="button" class="uf-link" @click="retryNotes">Try again</button></p>
           <p v-else-if="noteLine === 'none'" class="uf-t2">No coach note for this match. The facts below come straight from your match data.</p>
-          <p v-if="view.subline" class="uf-t2">{{ view.subline }}</p>
+          <p v-if="view.subline" class="uf-t2">{{ view.subline }}<LineVerdictV3 v-if="lineFbOn" :match-id="matchId" line="subline" :verdict="lineVerdicts.subline" @update="lineVerdicts = $event" /></p>
           <ul v-if="view.evidence?.length" class="mr3-evidence">
-            <li v-for="(line, i) in view.evidence" :key="i" class="uf-t3">{{ line }}</li>
+            <li v-for="(line, i) in view.evidence" :key="i" class="uf-t3">{{ line }}<LineVerdictV3 v-if="lineFbOn && lineFb?.evidenceKeys[i]" :match-id="matchId" :line="lineFb.evidenceKeys[i]" :verdict="lineVerdicts[lineFb.evidenceKeys[i]]" @update="lineVerdicts = $event" /></li>
           </ul>
           <p v-if="view.isAlt" class="uf-t4">Played on an alt account: coached, not counted for your focus.</p>
         </section>
@@ -580,21 +600,21 @@ function back(): void { if (window.history.length > 1) router.back(); else route
             </div>
             <div v-if="view.positive" class="mr3-focus">
               <span class="uf-label">What went well</span>
-              <p class="uf-t3">{{ view.positive }}</p>
+              <p class="uf-t3">{{ view.positive }}<LineVerdictV3 v-if="lineFbOn" :match-id="matchId" line="positive" :verdict="lineVerdicts.positive" @update="lineVerdicts = $event" /></p>
             </div>
             <div v-if="nextSteps.length" class="mr3-next">
               <span class="uf-label">Next game</span>
               <ol>
-                <li v-for="(step, i) in nextSteps" :key="i" class="uf-t3">{{ step.text }}</li>
+                <li v-for="(step, i) in nextSteps" :key="i" class="uf-t3">{{ step.text }}<LineVerdictV3 v-if="lineFbOn && i === 0 && lineFb?.hasNextAction && !step.fromFocus" :match-id="matchId" line="next_action" :verdict="lineVerdicts.next_action" @update="lineVerdicts = $event" /></li>
               </ol>
               <p v-if="view.drill" class="uf-t3 mr3-drill">
-                <span class="uf-t4">Drill</span> {{ view.drill.text }}<span v-if="view.drill.why" class="uf-t4"> · {{ view.drill.why }}</span>
+                <span class="uf-t4">Drill</span> {{ view.drill.text }}<span v-if="view.drill.why" class="uf-t4"> · {{ view.drill.why }}</span><LineVerdictV3 v-if="lineFbOn" :match-id="matchId" line="drill" :verdict="lineVerdicts.drill" @update="lineVerdicts = $event" />
               </p>
               <UfButton v-if="view.drill || view.nextSteps.some(s => s.drillMetric)" variant="secondary" icon="practice" @click="practise">Practise this</UfButton>
             </div>
             <div v-if="view.enemyRead" class="mr3-focus">
               <span class="uf-label">How they played</span>
-              <p class="uf-t3">{{ view.enemyRead }}</p>
+              <p class="uf-t3">{{ view.enemyRead }}<LineVerdictV3 v-if="lineFbOn" :match-id="matchId" line="enemy_read" :verdict="lineVerdicts.enemy_read" @update="lineVerdicts = $event" /></p>
             </div>
             <div v-if="view.watchRounds?.length" class="mr3-next">
               <span class="uf-label">Rounds to rewatch</span>

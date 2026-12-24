@@ -1113,6 +1113,8 @@ declare global {
         addFocus: (game: string, metric: string, target?: number | null) => Promise<import('./lib/focuses').FocusesResult>
         dropFocus: (id: number) => Promise<import('./lib/focuses').FocusesResult>
         getMatchReport: (matchId: string) => Promise<{ ok: true; report: import('./lib/match-report').MatchReportResponse } | { ok: false; error: string }>
+        /** "Helpful" / "Wrong fact" on one coaching line of the player's own Valorant report ("none" clears it). */
+        sendLineFeedback?: (matchId: string, line: string, verdict: 'wrong' | 'helpful' | 'none', note?: string) => Promise<{ ok: true; verdicts: Record<string, import('./lib/report-line-feedback').LineVerdict> } | { ok: false; error: string }>
         getGameMatchReport: (game: 'lol' | 'deadlock', matchId: string) => Promise<{ ok: true; report: unknown } | { ok: false; error: string }>
         getGameMatchNotes: (game: 'lol' | 'deadlock' | 'cs2', matchId: string, facts?: unknown) => Promise<{ ok: true; notes: unknown; notes_source: string | null; capped: boolean; notes_status?: 'ready' | 'pending' | 'capped' | 'none' | null; focus_checks?: unknown } | { ok: false; error: string }>
         getStartingReport: (game: import('./lib/starting-report').StartingGame) => Promise<{ ok: true; report: import('./lib/starting-report').StartingReportResponse } | { ok: false; error: string }>

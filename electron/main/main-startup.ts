@@ -55,6 +55,7 @@ import { shouldStartHidden } from './login-item'
 import { CLIENT_OPEN_SYNC_DELAYS_MS, shouldRetryClientOpenSync, shouldSyncOnClientOpen } from './client-open-sync'
 import { focusReportDiagnostic, readFocusSyncState, writeFocusSyncState } from './focus-state'
 import { hydrateFocusResponse } from '../../src/lib/focus'
+import { isLineKey, NOTE_MAX as LINE_NOTE_MAX, verdictsFromAnswer } from '../../src/lib/report-line-feedback'
 import { probeLolLcu, lolLinkedPuuidFromAuth } from './lol-lcu-api'
 import { gameLabel, normalizeGameId as normalizePrimaryGame } from './game-config'
 import { resolveMatchSessionStartMs } from './recording-sync'
@@ -1283,6 +1284,21 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       if (r?.status === 404) return { ok: false, error: 'not_found' }
       if (r?.status !== 200 || !r.data?.success) return { ok: false, error: 'unavailable' }
       return { ok: true, report: r.data }
+    })
+    // "Helpful" / "Wrong fact" on one coaching line of the player's own report (verdict "none" clears it).
+    ipcMain.handle('match-report:line-feedback', async (_event, matchId: unknown, line: unknown, verdict: unknown, note: unknown) => {
+      if (typeof matchId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(matchId)) return { ok: false, error: 'invalid_match' }
+      if (!isLineKey(line)) return { ok: false, error: 'invalid_line' }
+      if (verdict !== 'wrong' && verdict !== 'helpful' && verdict !== 'none') return { ok: false, error: 'invalid_verdict' }
+      const text = typeof note === 'string' ? note.trim().slice(0, LINE_NOTE_MAX) : ''
+      if (!mainProcess.authManager.isAuthenticated()) return { ok: false, error: 'signed_out' }
+      const r = await mainProcess.authManager.getApi().post(
+        `/api/match-report/${matchId}/line-feedback`,
+        { line, verdict, ...(text && verdict === 'wrong' ? { note: text } : {}) },
+        { validateStatus: () => true },
+      ).catch(() => null)
+      if (r?.status !== 200 || !r.data?.success) return { ok: false, error: r?.status === 404 ? 'not_found' : 'unavailable' }
+      return { ok: true, verdicts: verdictsFromAnswer(r.data) }
     })
     // League / Deadlock free data reports: facts computed by the API from data it already caches.
     ipcMain.handle('match-report:get-game', async (_event, game: unknown, matchId: unknown) => {
