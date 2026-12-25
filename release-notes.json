@@ -3,7 +3,7 @@
     "version": "3.4.69",
     "date": "2026-12-25",
     "kind": "minor",
-    "summary": "Fewer dead ends: failed uploads retry by themselves, notifications do what they say, All matches shows everything, and you can switch from Plus to Pro right in the app."
+    "summary": "Fewer dead ends: uploads retry by themselves, notifications do what they say, and you can switch to Pro right in the app."
   },
   {
     "version": "3.4.68",
