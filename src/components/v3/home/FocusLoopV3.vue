@@ -56,7 +56,8 @@ const drillWhy = computed(() => {
 const lastRun = computed(() => (props.lastDrill && props.lastDrill.scenario === scenario.value ? props.lastDrill.score : null))
 watch(scenario, s => emit('action', !!s), { immediate: true })
 function startDrill(): void {
-  router.push({ path: '/training', query: scenario.value ? { scenario: scenario.value } : {} }).catch(() => {})
+  // Opens Practice and starts the trainer on this drill (TrainingHubView reads `start=1` once).
+  router.push({ path: '/training', query: scenario.value ? { scenario: scenario.value, start: '1' } : {} }).catch(() => {})
 }
 
 // ── 2 · Last match ──
