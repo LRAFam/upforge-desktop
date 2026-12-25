@@ -186,19 +186,24 @@ export function setupAppHandlers(
       return planBecamePaid(paidWatchStartTier, user.tier)
     },
     onPaid: () => {
-      const user = auth.getUser()
-      BrowserWindow.getAllWindows().forEach(w => {
-        if (!w.isDestroyed()) w.webContents.send('account:billing-refreshed', user)
-      })
-      const win = paidWatchWindow && !paidWatchWindow.isDestroyed() ? paidWatchWindow : null
+      const win = paidWatchWindow
       paidWatchWindow = null
-      if (!win) return
-      if (win.isMinimized()) win.restore()
-      win.show()
-      win.focus()
-      win.webContents.send('checkout:completed', { plan: planName(user?.tier) })
+      announcePlanChanged(win)
     },
   })
+  /** New plan on the account: every window refreshes the profile; `win` shows what unlocked. */
+  function announcePlanChanged(target: BrowserWindow | null): void {
+    const user = auth.getUser()
+    BrowserWindow.getAllWindows().forEach(w => {
+      if (!w.isDestroyed()) w.webContents.send('account:billing-refreshed', user)
+    })
+    const win = target && !target.isDestroyed() ? target : null
+    if (!win) return
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+    win.webContents.send('checkout:completed', { plan: planName(user?.tier) })
+  }
   app.on('before-quit', () => paidWatch.stop())
   ipcMain.handle('billing:checkout-check-now', () => {
     paidWatch.checkNow()
@@ -216,6 +221,29 @@ export function setupAppHandlers(
             return { status: res.status, data: res.data }
           }
         : null,
+      get: auth.isAuthenticated()
+        ? async path => {
+            const res = await auth.getApi().get(path, { validateStatus: () => true })
+            return { status: res.status, data: res.data }
+          }
+        : null,
+      stepUpDialog: {
+        confirm: async text => {
+          const opts = { type: 'question' as const, title: text.title, message: text.message, detail: text.detail,
+            buttons: [text.confirmLabel, text.cancelLabel], defaultId: 0, cancelId: 1, noLink: true }
+          const { response } = parent ? await dialog.showMessageBox(parent, opts) : await dialog.showMessageBox(opts)
+          return response === 0
+        },
+        failed: async message => {
+          const opts = { type: 'warning' as const, title: 'Plan not changed', message: 'Your plan was not changed', detail: message, buttons: ['OK'] }
+          if (parent) await dialog.showMessageBox(parent, opts)
+          else await dialog.showMessageBox(opts)
+        },
+      },
+      onPlanChanged: async () => {
+        await auth.fetchUser().catch(() => null)
+        announcePlanChanged(parent)
+      },
       openExternal: url => shell.openExternal(url),
       openWebPath: async path => {
         const opened = await openWebShell(auth, path, parent).catch(() => ({ ok: false }))

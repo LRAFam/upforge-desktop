@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { isStripeCheckoutUrl, safeWebPath, startCheckout, type CheckoutDeps } from './billing-checkout'
+import { isStripeCheckoutUrl, safeWebPath, startCheckout, stepUpConfirmText, type CheckoutDeps } from './billing-checkout'
 
 function deps(post: CheckoutDeps['post']) {
   return {
@@ -75,7 +75,7 @@ describe('startCheckout', () => {
   it('sends subscribers to billing instead of a second subscription', async () => {
     const d = deps(vi.fn().mockResolvedValue({ status: 409, data: { success: false } }))
     const res = await startCheckout({ kind: 'plan', tier: 'pro' }, 'x', d)
-    expect(d.openWebPath).toHaveBeenCalledWith('/profile-payments')
+    expect(d.openWebPath).toHaveBeenCalledWith('/profile?tab=plan')
     expect(res.opened).toBe('billing')
   })
 
@@ -108,5 +108,63 @@ describe('startCheckout', () => {
     expect(safeWebPath('https://evil.example')).toBe('/pricing')
     expect(safeWebPath('//evil.example')).toBe('/pricing')
     expect(isStripeCheckoutUrl('http://checkout.stripe.com/x')).toBe(false)
+  })
+})
+
+describe('Plus → Pro in place', () => {
+  const offer = { to_name: 'Pro', amount_cents: 1999, interval: 'month', monthly_reports: 30, due_now_cents: 512, currency: 'usd', proration_date: 1700000000 }
+  function stepDeps(postStepUp: { status: number; data: unknown }, confirm = true, getRes: { status: number; data: unknown } = { status: 200, data: { available: true, offer } }) {
+    const post = vi.fn(async (path: string) => path === '/api/subscription/step-up'
+      ? postStepUp
+      : { status: 409, data: { success: false, step_up_available: true } })
+    return {
+      ...deps(post),
+      get: vi.fn().mockResolvedValue(getRes),
+      stepUpDialog: { confirm: vi.fn().mockResolvedValue(confirm), failed: vi.fn() },
+      onPlanChanged: vi.fn(),
+    }
+  }
+
+  it('shows today\'s price, switches on confirm, refreshes the plan, never opens billing', async () => {
+    const d = stepDeps({ status: 200, data: { success: true, tier: 'pro' } })
+    const res = await startCheckout({ kind: 'plan', tier: 'pro' }, 'post_game', d)
+    expect(d.get).toHaveBeenCalledWith('/api/subscription/step-up')
+    expect(d.stepUpDialog.confirm.mock.calls[0][0].detail).toBe('You pay $5.12 today for the rest of this billing month. Then Pro is $19.99/mo, with 30 full AI reports a month.')
+    expect(d.post).toHaveBeenCalledWith('/api/subscription/step-up', { proration_date: 1700000000 })
+    expect(d.onPlanChanged).toHaveBeenCalled()
+    expect(d.openWebPath).not.toHaveBeenCalled()
+    expect(d.openExternal).not.toHaveBeenCalled()
+    expect(res).toEqual({ ok: true, opened: 'step_up' })
+  })
+
+  it('"Not now" changes nothing', async () => {
+    const d = stepDeps({ status: 200, data: { success: true } }, false)
+    const res = await startCheckout({ kind: 'plan', tier: 'pro' }, 'post_game', d)
+    expect(d.post).toHaveBeenCalledTimes(1)
+    expect(d.onPlanChanged).not.toHaveBeenCalled()
+    expect(d.openWebPath).not.toHaveBeenCalled()
+    expect(res.reason).toBe('step_up_not_now')
+  })
+
+  it('a declined card says why and keeps the plan', async () => {
+    const d = stepDeps({ status: 402, data: { success: false, error: 'Your card was declined, so nothing changed.' } })
+    const res = await startCheckout({ kind: 'plan', tier: 'pro' }, 'post_game', d)
+    expect(d.stepUpDialog.failed).toHaveBeenCalledWith('Your card was declined, so nothing changed.')
+    expect(d.onPlanChanged).not.toHaveBeenCalled()
+    expect(res).toEqual({ ok: false, opened: 'step_up', reason: 'step_up_failed_402' })
+  })
+
+  it('no offer from the API falls back to the plan page', async () => {
+    const d = stepDeps({ status: 200, data: {} }, true, { status: 200, data: { available: false, offer: null } })
+    const res = await startCheckout({ kind: 'plan', tier: 'pro' }, 'post_game', d)
+    expect(d.stepUpDialog.confirm).not.toHaveBeenCalled()
+    expect(d.openWebPath).toHaveBeenCalledWith('/profile?tab=plan')
+    expect(res.opened).toBe('billing')
+  })
+
+  it('yearly and nothing due read right', () => {
+    const t = stepUpConfirmText({ ...offer, interval: 'year', amount_cents: 19900, due_now_cents: 0, monthly_reports: 0 })
+    expect(t.detail).toBe('Nothing to pay today. Then Pro is $199.00/yr.')
+    expect(t.confirmLabel).toBe('Switch to Pro')
   })
 })

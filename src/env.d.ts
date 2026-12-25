@@ -1110,7 +1110,7 @@ declare global {
           source: string,
           /** 'sheet' = chosen on the in-app upgrade sheet (counted as upgrade_plan_selected, not a second click). */
           via?: 'sheet',
-        ) => Promise<{ ok: boolean; opened: 'stripe' | 'pricing' | 'billing'; reason?: string }>
+        ) => Promise<{ ok: boolean; opened: 'stripe' | 'pricing' | 'billing' | 'step_up'; reason?: string }>
         /** Check the plan now while a checkout is being watched (no-op otherwise). */
         checkoutCheckNow?: () => Promise<{ ok: boolean }>
         getFocus: () => Promise<import('./lib/focus').FocusResponse | null>
