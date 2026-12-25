@@ -82,6 +82,12 @@ function go(to: string, ev?: MouseEvent) {
   router.push(to).catch(() => {})
 }
 
+/** Plan changed (checkout paid, Plus → Pro, billing refresh): read the profile again, no restart. */
+async function refreshPlan(): Promise<void> {
+  const p = await window.api?.profile?.get().catch(() => null)
+  if (p?.user) { profileUser.value = p.user; writeCache('sidebar:user', p.user) }
+}
+
 onMounted(async () => {
   const [p, s, squad] = await Promise.all([
     window.api?.profile?.get().catch(() => null),
@@ -100,7 +106,11 @@ const stopSettingsWatch = window.api?.on?.('settings:changed', (...args: unknown
   const s = args[0] as { devModeEnabled?: boolean } | undefined
   if (typeof s?.devModeEnabled === 'boolean') devMode.value = s.devModeEnabled
 })
-onUnmounted(() => { if (typeof stopSettingsWatch === 'function') stopSettingsWatch() })
+const stopPlanWatch = ['account:billing-refreshed', 'checkout:completed'].map(event => window.api?.on?.(event, () => { void refreshPlan() }))
+onUnmounted(() => {
+  if (typeof stopSettingsWatch === 'function') stopSettingsWatch()
+  stopPlanWatch.forEach(stop => { if (typeof stop === 'function') stop() })
+})
 </script>
 
 <template>
