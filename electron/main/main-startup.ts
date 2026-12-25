@@ -161,6 +161,7 @@ export type MainStartupContext = Pick<MainRuntimeBindings,
   | 'extractMatchClips'
   | 'ffmpegOk'
   | 'focusMainWindow'
+  | 'postMatchWorker'
   | 'gameDetector'
   | 'getRecordingBackendForStatus'
   | 'guestClaimDeclinedFor'
@@ -419,7 +420,11 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     } catch (err) {
       log.warn('[App] Failed to restore auth token — starting unauthenticated:', err)
     }
-    const recheckSession = () => { void mainProcess.authManager.refreshUserNow().catch(() => false) }
+    const recheckSession = () => {
+      void mainProcess.authManager.refreshUserNow().catch(() => false)
+      // A failed upload waiting to retry by itself is checked again on wake (UXQ1225-B01).
+      mainProcess.postMatchWorker?.kick()
+    }
     powerMonitor.on('resume', recheckSession)
     powerMonitor.on('unlock-screen', recheckSession)
     mainProcess.enforceRecordingPresetAccess()

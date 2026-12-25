@@ -15,6 +15,8 @@ export type PostMatchJobStage =
   | 'done'
   | 'failed'
   | 'deferred'
+  /** Failed on a connection-type error; runs again by itself at `retryAt` (capped, see post-match-auto-retry). */
+  | 'retry_wait'
 
 export interface PostMatchJob {
   id: string
@@ -33,6 +35,10 @@ export interface PostMatchJob {
   riotTag: string
   map: string | null
   agent: string | null
+  /** Automatic retries already scheduled for this job (manual enqueue resets it). */
+  autoRetries?: number
+  /** Earliest time (ms) a `retry_wait` job may run again. */
+  retryAt?: number | null
 }
 
 interface JobStoreFile {
@@ -99,6 +105,13 @@ export class PostMatchJobStore {
       .filter((j) => RUNNABLE.includes(j.stage) && (opts.isEligible?.(j) ?? true))
       .sort((a, b) => a.createdAt - b.createdAt)
     return candidates[0] ?? null
+  }
+
+  /** Jobs waiting for an automatic retry, soonest first. */
+  listRetryWaiting(): PostMatchJob[] {
+    return this.read().jobs
+      .filter((j) => j.stage === 'retry_wait')
+      .sort((a, b) => (a.retryAt ?? 0) - (b.retryAt ?? 0))
   }
 
   private read(): JobStoreFile {

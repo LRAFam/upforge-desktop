@@ -58,6 +58,7 @@ import {
   globalShortcut,
   dialog,
   powerMonitor,
+  net,
 } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
@@ -140,6 +141,7 @@ import {
   type PostMatchJob,
 } from './post-match-job-store'
 import { PostMatchDeferredError, PostMatchWorker } from './post-match-worker'
+import { isAutoRetryableFailure } from './post-match-auto-retry'
 import {
   resolveReadyRecordingPath,
   resolveReadyRecordingPathDetailed,
@@ -1690,6 +1692,7 @@ function initPostMatchWorker(userId: number): void {
     abortVodCompression()
   }
   postMatchQueueUserId = userId
+  postMatchWorker?.dispose()
   postMatchJobStore = new PostMatchJobStore(getPostMatchJobStorePath(userDataRoot(userId)))
   postMatchWorker = new PostMatchWorker({
     store: postMatchJobStore,
@@ -1708,6 +1711,24 @@ function initPostMatchWorker(userId: number): void {
       return settingsManager?.get().autoAnalyse === true && canAutoEnqueueRecording(rec) && !deadlockQueuePending(rec)
     },
     log: (msg) => log.info('[PostMatchWorker]', msg),
+    // UXQ1225-B01: a dropped connection retries by itself (3 tries max, 5 min / 30 min / 2 h apart).
+    shouldAutoRetry: (job, err) => {
+      const rec = recordingsStore.getById(job.recordingId)
+      const raw = err instanceof Error ? err.message : String(err)
+      return isAutoRetryableFailure(rec?.lastFailureCode ?? classifyActivationError(raw).code, raw)
+    },
+    prepareRetry: (job) => {
+      const rec = recordingsStore.getById(job.recordingId)
+      if (!rec || rec.analysed || rec.cloudArchived || job.ownerUserId !== getActiveUserId()) return 'drop'
+      if (!fs.existsSync(job.videoPath)) return 'drop'
+      // The player retried by hand meanwhile and hit something that needs them (quota, sign-in…).
+      if (rec.lastFailureCode && !isAutoRetryableFailure(rec.lastFailureCode, rec.lastAnalysisError ?? '')) return 'drop'
+      if (!net.isOnline() || activeUploadRecordingIds.has(rec.id)) return 'wait'
+      recordingsStore.clearAnalysisFailure(rec.id)
+      notifyRecordingsUpdated()
+      logActivity('Trying the match upload again by itself')
+      return 'run'
+    },
     runJob: async (job) => {
       activeMatchTelemetry?.startSector('upload')
       const matchingPostGameWindow = postGameWindow
