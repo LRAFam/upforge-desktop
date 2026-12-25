@@ -22,6 +22,8 @@ import { ClipExtractor } from './clip-extractor'
 import { HotkeyManager } from './hotkey-manager'
 import { PerformanceManager } from './performance-manager'
 import { TrainerBridge } from './trainer-bridge'
+import { setSignedInWebOpener } from './signed-in-web'
+import { openWebShell } from './web-shell'
 
 // Domain handler setup functions
 import { setupAchievementHandlers } from './ipc/achievements-ipc'
@@ -133,6 +135,9 @@ export function setupIpcHandlers(
   getRecordingOwnerGame: () => string | null = () => gameDetector.currentGame(),
 ): void {
   setupAchievementHandlers(ipcMain, auth)
+  // Signed-in upforge.gg links from any window open in the signed-in web shell (UXQ1225-C07).
+  setSignedInWebOpener(async (path, parent) =>
+    auth.isAuthenticated() && (await openWebShell(auth, path, parent).catch(() => ({ ok: false }))).ok)
   setupAuthHandlers(
     ipcMain,
     auth,
