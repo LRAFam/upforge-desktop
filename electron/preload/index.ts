@@ -89,8 +89,8 @@ const api = {
     logout: () => ipcRenderer.invoke('auth:logout'),
     resendVerificationEmail: (email: string) =>
       ipcRenderer.invoke('auth:resend-verification-email', email) as Promise<{ ok: boolean; message?: string; error?: string }>,
-    startBrowserLogin: () =>
-      ipcRenderer.invoke('auth:browser-login-start') as Promise<{ ok: boolean; userCode?: string; error?: string }>,
+    startBrowserLogin: (opts?: { signUp?: boolean }) =>
+      ipcRenderer.invoke('auth:browser-login-start', opts ?? {}) as Promise<{ ok: boolean; userCode?: string; error?: string }>,
     waitBrowserLogin: () =>
       ipcRenderer.invoke('auth:browser-login-wait') as Promise<{ ok: boolean; error?: string; reason?: string }>,
     cancelBrowserLogin: () => ipcRenderer.invoke('auth:browser-login-cancel') as Promise<{ ok: boolean }>,

@@ -81,7 +81,24 @@
               </template>
               <template v-else>
                 <h2 class="uf-t1">Sign in to UpForge</h2>
-                <p class="uf-t2">Use your UpForge account. New here? Create one on the website, then come back.</p>
+                <p class="uf-t2">Signed in on upforge.gg? Sign in with your browser. No password needed.</p>
+                <div v-if="browserCode" class="ob3-group" data-testid="onboarding-browser-waiting">
+                  <p v-if="browserSignUp" class="uf-t4" role="status">Create your account in your browser. When you're done, approve the app there. Check it shows this code:</p>
+                  <p v-else class="uf-t4" role="status">Approve in your browser. Check it shows this code:</p>
+                  <p class="ob3-code" data-testid="onboarding-browser-code">{{ browserCode }}</p>
+                  <div class="ob3-inline">
+                    <button type="button" class="uf-link" @click="cancelBrowserSignIn">Cancel</button>
+                  </div>
+                </div>
+                <p v-if="showReturnNote && !browserCode" class="uf-t4" role="status">{{ returnNote }}</p>
+                <p v-if="signInError" class="ob3-status uf-t4" role="alert"><span class="ob3-dot is-error" />{{ signInError }}</p>
+                <div class="ob3-inline">
+                  <button v-if="isPreview && !isAuthed" type="button" class="uf-btn-secondary" @click="nextStep">
+                    Continue without signing in
+                  </button>
+                  <button type="button" class="uf-link" :disabled="browserBusy" data-testid="onboarding-create-account" @click="openRegister">New to UpForge? Create account</button>
+                </div>
+                <span class="uf-label">Or use your email</span>
                 <div class="ob3-fields">
                   <label class="ob3-field">
                     <span class="uf-label">Email</span>
@@ -108,8 +125,6 @@
                     />
                   </label>
                 </div>
-                <p v-if="showReturnNote" class="uf-t4" role="status">{{ returnNote }}</p>
-                <p v-if="signInError" class="ob3-status uf-t4" role="alert"><span class="ob3-dot is-error" />{{ signInError }}</p>
                 <div v-if="needsVerification" class="ob3-inline">
                   <button type="button" class="uf-link" :disabled="resending" @click="resend(email)">
                     {{ resending ? 'Sending…' : 'Resend verification email →' }}
@@ -118,10 +133,9 @@
                 <p v-if="resendNote" class="uf-t4" role="status">{{ resendNote }}</p>
                 <p v-if="resendError" class="ob3-status uf-t4" role="alert"><span class="ob3-dot is-error" />{{ resendError }}</p>
                 <div class="ob3-inline">
-                  <button v-if="isPreview && !isAuthed" type="button" class="uf-btn-secondary" @click="nextStep">
-                    Continue without signing in
+                  <button type="button" class="uf-btn-secondary" :disabled="signInLoading || browserBusy" data-testid="onboarding-email-signin" @click="handleSignIn">
+                    {{ signInLoading ? 'Signing in…' : 'Sign in with email' }}
                   </button>
-                  <button type="button" class="uf-link" @click="openRegister">New to UpForge? Create account</button>
                 </div>
                 <p v-if="isPreview" class="uf-t4">Sign-in optional in preview · account links won&apos;t save</p>
               </template>
@@ -556,8 +570,8 @@
             <button v-if="isAuthed" type="button" class="uf-btn-primary" @click="resumeAccountSetup">
               <span>Continue</span>
             </button>
-            <button v-else type="button" class="uf-btn-primary" :disabled="signInLoading" @click="handleSignIn">
-              <span>{{ signInLoading ? 'Signing in…' : 'Sign in' }}</span>
+            <button v-else type="button" class="uf-btn-primary" :disabled="signInLoading || browserBusy" data-testid="onboarding-browser-signin" @click="startBrowserSignIn">
+              <span>{{ browserCode ? 'Waiting for your browser…' : browserBusy ? 'Opening your browser…' : 'Sign in with your browser' }}</span>
             </button>
           </template>
           <button v-else-if="step === 2" type="button" class="uf-btn-primary" :disabled="accountsLoading" @click="nextStep">
@@ -1333,6 +1347,7 @@ import {
 import type { PendingRecording, RecordingTimeline } from '../env'
 import { useVerificationResend } from '../composables/useVerificationResend'
 import { useCreateAccountReturn } from '../composables/useCreateAccountReturn'
+import { useBrowserSignIn } from '../composables/useBrowserSignIn'
 
 const DISCORD_INVITE_URL = 'https://discord.gg/MDD3WVRaEq'
 const OBS_DOWNLOAD_URL = 'https://obsproject.com/download'
@@ -1363,8 +1378,15 @@ const email = ref('')
 const password = ref('')
 const signInError = ref('')
 const { needsVerification, resending, resendNote, resendError, noteLoginResult, resend } = useVerificationResend()
-const { showReturnNote, returnNote, openCreateAccount, clearPendingSignup } = useCreateAccountReturn(email)
+const { showReturnNote, returnNote, openCreateAccount, rememberSignup, clearPendingSignup } = useCreateAccountReturn(email)
 const signInLoading = ref(false)
+// UXQ1225-A01: setup step 1 leads with "Sign in with your browser" (no password); "Create account" runs the
+// same flow through web sign-up, so a new player comes back signed in after verifying.
+const { browserCode, browserBusy, browserSignUp, start: startBrowser, cancel: cancelBrowserSignIn } = useBrowserSignIn({
+  onSignedIn: () => afterSignIn(),
+  onError: (message) => { signInError.value = message },
+  onSignUpFallback: openCreateAccount,
+})
 const isAuthed = ref(false)
 const isAdmin = ref(false)
 /** Who is signed in, for the v3 "You're signed in" step. */
@@ -2344,25 +2366,38 @@ async function resumeAccountSetup() {
 }
 
 function openRegister() {
-  void openCreateAccount()
+  if (signInLoading.value || browserBusy.value) return
+  rememberSignup()
+  void startBrowser({ signUp: true })
+}
+
+function startBrowserSignIn() {
+  if (signInLoading.value) return
+  void startBrowser()
+}
+
+/** Signed in (password or browser): start the campaign and move on to the next setup step. */
+async function afterSignIn() {
+  clearPendingSignup()
+  isAuthed.value = true
+  await refreshAuthState()
+  const campaign = await window.api.auth.startOnboardingCampaign()
+  if (!campaign.ok) {
+    signInError.value = campaign.error
+    return
+  }
+  await resumeAccountSetup()
 }
 
 async function handleSignIn() {
+  if (browserBusy.value) return
   signInError.value = ''
   signInLoading.value = true
   try {
     const result = await window.api.auth.login(email.value, password.value)
     noteLoginResult(result)
     if (result.ok) {
-      clearPendingSignup()
-      isAuthed.value = true
-      await refreshAuthState()
-      const campaign = await window.api.auth.startOnboardingCampaign()
-      if (!campaign.ok) {
-        signInError.value = campaign.error
-        return
-      }
-      await resumeAccountSetup()
+      await afterSignIn()
     } else {
       signInError.value = (result as { error?: string }).error || 'Invalid email or password.'
     }
