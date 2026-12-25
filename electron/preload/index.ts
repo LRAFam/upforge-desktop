@@ -499,6 +499,9 @@ const api = {
     setHabitStatus: (id: number, status: 'active' | 'improving' | 'resolved') => ipcRenderer.invoke('progress:set-habit-status', id, status),
     weeklyPlan: () => ipcRenderer.invoke('progress:weekly-plan'),
     skillProfile: () => ipcRenderer.invoke('progress:skill-profile'),
+    roadmapOffer: () => ipcRenderer.invoke('progress:roadmap-offer'),
+    roadmapBuild: () => ipcRenderer.invoke('progress:roadmap-build'),
+    roadmapBuildStatus: (jobId: string) => ipcRenderer.invoke('progress:roadmap-build-status', jobId),
   },
   insights: {
     /** Your map (Valorant): one map's fights, zones and facing; `matchId` = one match only. */

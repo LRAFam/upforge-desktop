@@ -1835,6 +1835,11 @@ declare global {
         weeklyPlan: () => Promise<import('../electron/main/ipc/progress-plan-ipc').WeeklyPlanResult>
         /** Category scores from coached matches (locked = not on this plan). */
         skillProfile: () => Promise<import('../electron/main/ipc/progress-plan-ipc').SkillProfileResult>
+        /** The 10-week plan the player's plan already includes (offer null = running or nothing included). */
+        roadmapOffer?: () => Promise<import('../electron/main/ipc/progress-plan-ipc').RoadmapOfferResult>
+        /** One-tap build from match data (queued on the API). */
+        roadmapBuild?: () => Promise<import('../electron/main/ipc/progress-plan-ipc').RoadmapBuildResult>
+        roadmapBuildStatus?: (jobId: string) => Promise<import('../electron/main/ipc/progress-plan-ipc').RoadmapBuildStatus>
         playstyleProfile: () => Promise<{
           matches_tracked: number
           vods_analyzed?: number
