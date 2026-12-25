@@ -96,7 +96,7 @@ describe('MatchReportV3: video coaching from the free report', () => {
     const rows = [{ id: 'rec-1', matchId: 'mr3-start', hasLocalFile: true, analysisReadiness: READY }]
     const page = await mountReport({ matchId: 'mr3-start', recordings: rows })
     expect(page.text()).toContain('Video coaching')
-    expect(page.text()).toContain('Upload it and the AI coach watches it on video. Uses 1 analysis (1 analysis left).')
+    expect(page.text()).toContain('Upload it and the AI coach watches it on video. Uses 1 AI report (1 AI report left).')
     expect(page.trackMatchReport.mock.calls).toEqual([['opened', { game: 'valorant', video: 'start' }]])
     expect(page.analyse).not.toHaveBeenCalled()
 
@@ -140,7 +140,7 @@ describe('MatchReportV3: video coaching from the free report', () => {
       recordings: rows,
       user: { tier: 'free', is_admin: false, analysis_stats: { total: 1, limit: 1 } },
     })
-    expect(page.text()).toContain('Your plan has no analyses left.')
+    expect(page.text()).toContain('Your plan has no AI reports left this month.')
     expect(pressable(page.root, 'Get AI coaching')).toBeUndefined()
     ;(pressable(page.root, 'See plans')!.props.onClick as () => void)()
     await settle()

@@ -669,6 +669,8 @@ export interface ProfileData {
       total: number
       limit: number | null
       subscription_ends_at?: string | null
+      /** When the monthly allowance refills (ISO). */
+      reset_at?: string | null
     }
     archive_stats?: {
       count?: number

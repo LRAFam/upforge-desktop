@@ -43,7 +43,7 @@ export function pendingRecordingFailureHint(rec: PendingRecording): string | nul
         : 'Tip: download the replay and attach the .dem from the dashboard for kills and clips.'
     }
     if (/timed out/i.test(message)) return 'Tip: try again — off-peak hours are usually faster.'
-    if (rec.lastAnalysisCreditRefunded) return 'Your coaching credit was refunded — you can try again.'
+    if (rec.lastAnalysisCreditRefunded) return 'It didn’t use one of your AI reports. You can try again.'
     return null
   }
 
@@ -55,6 +55,6 @@ export function pendingRecordingFailureHint(rec: PendingRecording): string | nul
   if (/incomplete|moov|finished saving/i.test(message)) {
     return 'Tip: let OBS finish writing after the match ends.'
   }
-  if (rec.lastAnalysisCreditRefunded) return 'Your coaching credit was refunded — you can try again.'
+  if (rec.lastAnalysisCreditRefunded) return 'It didn’t use one of your AI reports. You can try again.'
   return null
 }
