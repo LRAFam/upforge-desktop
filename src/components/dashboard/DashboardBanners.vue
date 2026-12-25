@@ -6,6 +6,7 @@ import { isPaidTier } from '../../lib/web-explore-links'
 import { AI_RATING_CAPTION, matchScore } from '../../lib/upforge-score'
 import { uiV3 } from '../../lib/ui-v3'
 import UfIcon from '../v3/UfIcon.vue'
+import { endingHomeLine, keepPlanNow, planEnding } from '../../lib/plan-ending'
 
 const {
   paymentPastDue,
@@ -46,6 +47,11 @@ const toastScore = computed(() => analysisCompleteToast.value
   ? matchScore({ upforge_score: analysisCompleteToast.value.upforgeScore, overall_score: analysisCompleteToast.value.score })
   : null)
 const userIsPaid = computed(() => isPaidTier(profile.value?.user?.tier))
+/** Scheduled cancel (UXQ1225-D08): end date, reports left, Keep my plan. */
+const endingLine = computed(() => {
+  const u = profile.value?.user
+  return endingHomeLine(u?.tier, planEnding.ending, u?.analysis_stats?.total, u?.analysis_stats?.limit)
+})
 
 function dismissBackgroundBanner() {
   backgroundWorkBanner.value = false
@@ -67,6 +73,21 @@ function dismissWarning() {
       <p class="uf-banner-text" style="margin: 0"><span class="uf-banner-main">Your last payment failed — update your card to keep your subscription active.</span></p>
       <div class="uf-banner-actions">
         <button type="button" class="uf-banner-link is-red" :disabled="billingPortalLoading" @click="openBillingPortal">{{ billingPortalLoading ? 'Opening…' : 'Fix payment' }}</button>
+      </div>
+    </div>
+
+    <div v-if="endingLine" class="uf-banner" role="status">
+      <span class="uf-banner-dot is-gold" aria-hidden="true" />
+      <p class="uf-banner-text" style="margin: 0"><span class="uf-banner-main">{{ endingLine }}</span></p>
+      <div class="uf-banner-actions">
+        <button type="button" class="uf-banner-link" :disabled="planEnding.keeping" @click="keepPlanNow">{{ planEnding.keeping ? 'Keeping…' : 'Keep my plan' }}</button>
+      </div>
+    </div>
+    <div v-else-if="planEnding.message" class="uf-banner" role="status">
+      <span class="uf-banner-dot" :class="{ 'is-red': planEnding.failed }" aria-hidden="true" />
+      <p class="uf-banner-text" style="margin: 0"><span class="uf-banner-main">{{ planEnding.message }}</span></p>
+      <div class="uf-banner-actions">
+        <button type="button" class="uf-banner-link" @click="planEnding.message = ''">Got it</button>
       </div>
     </div>
 
