@@ -28,6 +28,7 @@ import { openPathSafe } from '../shell-open'
 import { trackMatchReportOpened, trackMatchReportVideoClicked, trackOnboardingComplete, trackReportOpened, trackUpgradeClicked, trackFunnelEvent } from '../funnel-events'
 import { startCheckout, type CheckoutIntent } from '../billing-checkout'
 import { createCheckoutFocusRefresh } from '../checkout-focus-refresh'
+import { createCheckoutPaidWatch, planBecamePaid, planName } from '../checkout-paid-watch'
 import { getFrontendBaseUrl } from '../api-base'
 import { applyLayoutForRoute } from '../window-layouts'
 import { isInGameOverlayEnabled } from '../in-game-overlay'
@@ -173,6 +174,37 @@ export function setupAppHandlers(
   })
   app.on('browser-window-focus', () => checkoutRefresh.onFocus())
 
+  // Plan checkout open in the browser: check the plan every 5 s (max 15 min). When it lands, bring the
+  // app back to the front and tell the renderer, which returns to the screen the player paid from.
+  let paidWatchStartTier: string | null = null
+  let paidWatchWindow: BrowserWindow | null = null
+  const paidWatch = createCheckoutPaidWatch({
+    checkPaid: async () => {
+      if (!auth.isAuthenticated() || auth.getUser()?.id !== checkoutOwner) return null
+      const user = await auth.fetchUser()
+      if (!user || user.id !== checkoutOwner) return null
+      return planBecamePaid(paidWatchStartTier, user.tier)
+    },
+    onPaid: () => {
+      const user = auth.getUser()
+      BrowserWindow.getAllWindows().forEach(w => {
+        if (!w.isDestroyed()) w.webContents.send('account:billing-refreshed', user)
+      })
+      const win = paidWatchWindow && !paidWatchWindow.isDestroyed() ? paidWatchWindow : null
+      paidWatchWindow = null
+      if (!win) return
+      if (win.isMinimized()) win.restore()
+      win.show()
+      win.focus()
+      win.webContents.send('checkout:completed', { plan: planName(user?.tier) })
+    },
+  })
+  app.on('before-quit', () => paidWatch.stop())
+  ipcMain.handle('billing:checkout-check-now', () => {
+    paidWatch.checkNow()
+    return { ok: true }
+  })
+
   // Upgrade buttons: Stripe checkout for the logged-in user, or the logged-in pricing page.
   ipcMain.handle('billing:start-checkout', async (e, { intent, source, via }: { intent: CheckoutIntent; source: string; via?: unknown }) => {
     const parent = BrowserWindow.fromWebContents(e.sender)
@@ -195,6 +227,11 @@ export function setupAppHandlers(
     if (result.ok && auth.isAuthenticated()) {
       checkoutOwner = auth.getUser()?.id ?? null
       checkoutRefresh.checkoutStarted()
+      if (intent.kind === 'plan' && result.opened === 'stripe') {
+        paidWatchStartTier = auth.getUser()?.tier ?? null
+        paidWatchWindow = parent
+        paidWatch.start()
+      }
     }
     return result
   })

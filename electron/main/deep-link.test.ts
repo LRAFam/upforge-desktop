@@ -130,3 +130,23 @@ describe('parseUpforgeDeepLink · cloud storage', () => {
     ]) expect(parseUpforgeDeepLink(bad), bad).toBeNull()
   })
 })
+
+describe('parseUpforgeDeepLink · checkout complete', () => {
+  it('accepts upforge://checkout/complete (website checkout return page)', () => {
+    expect(parseUpforgeDeepLink('upforge://checkout/complete')).toEqual({ kind: 'checkout-complete' })
+    expect(parseUpforgeDeepLink('upforge://checkout/complete/')).toEqual({ kind: 'checkout-complete' })
+    expect(parseUpforgeDeepLink('UPFORGE://Checkout/complete')).toEqual({ kind: 'checkout-complete' })
+  })
+  it('rejects other paths, parameters and lookalike hosts', () => {
+    for (const bad of [
+      'upforge://checkout',
+      'upforge://checkout/',
+      'upforge://checkout/cancel',
+      'upforge://checkout/complete/x',
+      'upforge://checkout/complete?next=https://evil.example',
+      'upforge://checkout/complete#x',
+      'upforge://checkout.evil/complete',
+      'upforge://user@checkout/complete',
+    ]) expect(parseUpforgeDeepLink(bad), bad).toBeNull()
+  })
+})

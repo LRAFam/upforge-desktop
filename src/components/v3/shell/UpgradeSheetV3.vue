@@ -10,6 +10,10 @@ import UfDialog from '../UfDialog.vue'
 import UfButton from '../UfButton.vue'
 import { formatPlanPrice, personalLines, planLines, type SheetTier } from '../../../lib/upgrade-sheet'
 import { closeUpgradeSheet, refreshUpgradeContext, upgradeSheet } from '../../../lib/upgrade-sheet-store'
+import { useRoute } from 'vue-router'
+import { rememberCheckoutSpot } from '../../../lib/checkout-resume'
+
+const route = useRoute()
 
 const busy = ref<SheetTier | 'all' | null>(null)
 const error = ref('')
@@ -30,6 +34,8 @@ async function choose(tier: SheetTier): Promise<void> {
   error.value = ''
   try {
     const res = await window.api.app.startCheckout({ kind: 'plan', tier }, upgradeSheet.source, 'sheet')
+    // Paid in the browser → the app comes back to this exact screen (App.vue, checkout-resume.ts).
+    if (res?.ok && res.opened === 'stripe') rememberCheckoutSpot(route.fullPath, upgradeSheet.source)
     if (res?.ok) { closeUpgradeSheet(); return }
     error.value = 'Checkout did not open. Try again, or see all plans.'
   } catch {

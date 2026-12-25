@@ -13,6 +13,9 @@
  * Accepted (cloud retention warnings in notifications and emails → the Cloud storage page):
  *   upforge://cloud-storage
  *
+ * Accepted (the website's checkout return page after paying → back to the screen the player paid from):
+ *   upforge://checkout/complete
+ *
  * Never navigates to, opens or forwards the raw URL. The action is held in the main process until a
  * signed-in renderer takes it (so a link clicked before sign-in still lands after signing in).
  */
@@ -30,6 +33,7 @@ export type DeepLinkAction =
   | { kind: 'roster-join'; coachId: number }
   | { kind: 'open-analysis'; game: DeepLinkGame; analysisId: number }
   | { kind: 'open-cloud-storage' }
+  | { kind: 'checkout-complete' }
 
 function coachIdFrom(value: string | null | undefined): number | null {
   if (!value || !COACH_ID.test(value)) return null
@@ -75,6 +79,10 @@ export function parseUpforgeDeepLink(raw: unknown): DeepLinkAction | null {
 
   if (host === 'cloud-storage') {
     return path === '' && !url.search ? { kind: 'open-cloud-storage' } : null
+  }
+
+  if (host === 'checkout') {
+    return path === '/complete' && !url.search ? { kind: 'checkout-complete' } : null
   }
 
   if (host === 'analysis') {
