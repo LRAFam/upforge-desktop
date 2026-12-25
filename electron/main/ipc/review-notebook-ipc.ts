@@ -1,5 +1,6 @@
 import type { IpcMain } from 'electron'
 import type { AuthManager } from '../auth-manager'
+import { armBillingTripRefresh } from '../checkout-focus-refresh'
 import { CONSENT_MISSING_ERROR, isPurchaseConsentBody } from '../../../src/lib/purchase-consent'
 
 export function setupReviewNotebookHandlers(ipc: IpcMain, auth: AuthManager) {
@@ -78,6 +79,7 @@ export function setupReviewNotebookHandlers(ipc: IpcMain, auth: AuthManager) {
       if (auth.getToken() !== token || auth.getUser()?.id !== owner) return { ok: false, error: 'Your account changed.' }
       const url = new URL(result.data.checkout_url)
       if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') throw new Error('Invalid checkout destination')
+      armBillingTripRefresh() // new reports show when the player comes back
       return { ok: true, data: { checkout_url: url.toString() } }
     } catch { return { ok: false, error: 'Could not open checkout. Check your balance before retrying.' } }
   })
@@ -88,6 +90,7 @@ export function setupReviewNotebookHandlers(ipc: IpcMain, auth: AuthManager) {
     try {
       const result = await auth.getApi().post('/api/payment/chat-credit-checkout', { pack, ...consent })
       if (auth.getToken() !== token) return { ok: false, error: 'Your account changed.' }
+      armBillingTripRefresh() // new coach credits show when the player comes back
       return { ok: true, data: result.data }
     } catch { return { ok: false, error: 'Checkout unavailable. No credits have been purchased.' } }
   })

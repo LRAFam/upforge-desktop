@@ -40,7 +40,7 @@ async function buyReports() {
     const url = new URL(result.data.checkout_url)
     if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') throw new Error('Invalid checkout')
     await window.api.app.openUrl(url.toString())
-    if (generation === purchaseGeneration) purchaseNotice.value = 'Complete checkout in your browser, then return here. Refresh usage if your credits have not arrived yet.'
+    if (generation === purchaseGeneration) purchaseNotice.value = 'Finish checkout in your browser. Your new reports show here when you come back.'
   } catch { if (generation === purchaseGeneration) purchaseNotice.value = 'Could not open checkout. Check your balance before retrying.' }
   finally { if (generation === purchaseGeneration) purchasing.value = false }
 }

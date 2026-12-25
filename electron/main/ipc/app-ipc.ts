@@ -27,7 +27,7 @@ import { prepareRecordingDirectory } from '../recording-save-safety'
 import { openPathSafe } from '../shell-open'
 import { trackMatchReportOpened, trackMatchReportVideoClicked, trackOnboardingComplete, trackReportOpened, trackUpgradeClicked, trackFunnelEvent } from '../funnel-events'
 import { startCheckout, type CheckoutIntent } from '../billing-checkout'
-import { createCheckoutFocusRefresh } from '../checkout-focus-refresh'
+import { createCheckoutFocusRefresh, setBillingTripArm } from '../checkout-focus-refresh'
 import { createCheckoutPaidWatch, planBecamePaid, planName } from '../checkout-paid-watch'
 import { getFrontendBaseUrl } from '../api-base'
 import { applyLayoutForRoute } from '../window-layouts'
@@ -173,6 +173,13 @@ export function setupAppHandlers(
     })
   })
   app.on('browser-window-focus', () => checkoutRefresh.onFocus())
+  /** Any browser payment trip for the signed-in player: refresh on the next return to the app. */
+  function armCheckoutRefresh(): void {
+    if (!auth.isAuthenticated()) return
+    checkoutOwner = auth.getUser()?.id ?? null
+    checkoutRefresh.checkoutStarted()
+  }
+  setBillingTripArm(armCheckoutRefresh)
 
   // Plan checkout open in the browser: check the plan every 5 s (max 15 min). When it lands, bring the
   // app back to the front and tell the renderer, which returns to the screen the player paid from.
@@ -253,8 +260,7 @@ export function setupAppHandlers(
       trackPlanSelected: (src, tier) => { void trackFunnelEvent('upgrade_plan_selected', { source: src, tier }) },
     }, { via: via === 'sheet' ? 'sheet' : undefined })
     if (result.ok && auth.isAuthenticated()) {
-      checkoutOwner = auth.getUser()?.id ?? null
-      checkoutRefresh.checkoutStarted()
+      armCheckoutRefresh()
       if (intent.kind === 'plan' && result.opened === 'stripe') {
         paidWatchStartTier = auth.getUser()?.tier ?? null
         paidWatchWindow = parent
