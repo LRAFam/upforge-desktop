@@ -290,13 +290,23 @@ export function createMainAnalysisNotifications(mainProcess: MainAnalysisNotific
           title: payload.creditRefunded ? `${payload.title} — credit refunded` : payload.title,
           body: notifBody.length > 220 ? `${notifBody.slice(0, 217)}…` : notifBody,
           silent: mainProcess.notifySilent(),
-          ...(payload.fallback ? { onClick: () => { void shell.openExternal(payload.fallback!.url) } } : {}),
+          ...(payload.fallback
+            ? { onClick: () => { void shell.openExternal(payload.fallback!.url) } }
+            : opts.recordingId
+              ? { onClick: () => openFailedRecording(opts.recordingId!) }
+              : {}),
         })
         if (opts.recordingId) mainProcess.recordingsStore.markAnalysisFailureNotified(opts.recordingId)
       }
     }
 
     return payload
+  }
+
+  /** Failure toast click: Matches, scrolled to this recording with its Retry in view (UXQ1225-B01). */
+  function openFailedRecording(recordingId: string): void {
+    mainProcess.focusMainWindow()
+    mainProcess.mainWindow?.webContents.send('app:navigate', { path: '/recordings', query: { focus: recordingId } })
   }
 
   /** Route upload/prep failures through shared failure copy without duplicate OS notifications. */

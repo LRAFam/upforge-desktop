@@ -231,6 +231,7 @@ export function createMainSession(mainProcess: MainSessionContext) {
     mainProcess.uploadManager.abort()
     abortVodCompression()
     mainProcess.postMatchJobStore = null
+    mainProcess.postMatchWorker?.dispose()
     mainProcess.postMatchWorker = null
     mainProcess.postMatchQueueUserId = null
   }

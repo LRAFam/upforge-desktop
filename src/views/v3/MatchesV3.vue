@@ -6,7 +6,7 @@
  * Under Analysed, AI-analysed matches with no video on this PC are listed too (they open the review).
  * The Coaching reviews tab renders CoachingHistoryView embedded under the same header.
  */
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import type { AnalysisItem } from '../../env.d.ts'
 import { loadGameAnalyses } from '../../lib/game-modules'
 import type { PrimaryGame } from '../../lib/games'
@@ -249,6 +249,30 @@ watch(() => search.value.recorded, (recorded) => { if (recorded === 'not_recorde
 const hasRows = computed(() => searchedRecordings.value.length > 0 || searchedReports.value.length > 0 || searchedAnalyses.value.length > 0)
 const dateGroups = computed(() => matchListGroups(searchedRecordings.value, searchedReports.value, playedAt, Date.now(), searchedAnalyses.value))
 
+// A failed-upload toast opens Matches with ?focus=<recording id>: show that row (filters cleared once) and scroll to it.
+const focusId = computed(() => typeof route.query.focus === 'string' ? route.query.focus : '')
+const focusedId = ref('')
+let focusFiltersCleared = ''
+watch([focusId, dateGroups], async ([id]) => {
+  if (!id || focusedId.value === id) return
+  const group = dateGroups.value.find(g => g.items.some(i => i.kind === 'recording' && i.rec.id === id))
+  if (!group) {
+    if (focusFiltersCleared !== id && recordings.value.some(r => r.id === id)) {
+      focusFiltersCleared = id
+      setStatus('all')
+      gameFilter.value = 'all'
+      accountFilter.value = 'all'
+      clearSearch()
+    }
+    return
+  }
+  focusedId.value = id
+  if (!lib.isGroupExpanded(group.label)) lib.toggleGroup(group.label)
+  lib.showMoreInGroup(group.label)
+  await nextTick()
+  document.querySelector(`[data-recording-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}, { immediate: true })
+
 // Coaching reviews (same header) dates each review by its match too: analysis id → archive upload time.
 provide(ARCHIVE_DATES_KEY, computed(() => {
   const map = new Map<number, number>()
@@ -392,6 +416,8 @@ const countLine = computed(() => {
                 <MatchRowV3
                   v-else
                   :rec="item.rec"
+                  :data-recording-id="item.rec.id"
+                  :class="{ 'uf-row-focus': focusedId === item.rec.id }"
                   :busy="busyId === item.rec.id"
                   :selecting="selecting"
                   :selected="selectedIds.has(item.rec.id)"
@@ -466,6 +492,8 @@ const countLine = computed(() => {
 .uf-note { margin: 12px 40px 0; padding: 12px 0; border-top: 1px solid var(--uf-line); border-bottom: 1px solid var(--uf-line); }
 .uf-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 40px 32px; }
 .uf-msg { margin: 10px 0; color: var(--uf-gold); }
+/* The row a failure toast opened: a quiet marker on its left edge. */
+.uf-row-focus { box-shadow: inset 3px 0 0 var(--uf-red); background: var(--uf-hover); }
 .uf-state { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 40px 0; }
 .uf-groups { display: flex; flex-direction: column; gap: 26px; padding-top: 12px; }
 .uf-group-head { width: 100%; display: flex; justify-content: space-between; align-items: baseline; background: none; border: 0; padding: 0 0 10px; cursor: pointer; }
