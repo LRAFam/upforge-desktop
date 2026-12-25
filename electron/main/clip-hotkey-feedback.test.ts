@@ -23,10 +23,11 @@ describe('F9 with nothing recording', () => {
     expect(readFileSync(join(__dirname, 'in-game-feedback.ts'), 'utf8')).toContain('...(opts.onClick ? { onClick: opts.onClick } : {})')
   })
   it('Clips shows the setup button when recording is off, and Settings starts it once', () => {
-    const clips = readFileSync(join(__dirname, '../../src/views/ClipsView.vue'), 'utf8')
+    const clips = readFileSync(join(__dirname, '..', '..', 'src', 'views', 'ClipsView.vue'), 'utf8').replace(/\r\n/g, '\n')
     expect(clips).toContain('displayedClips.length === 0 && recordingOff" title="Clips need recording turned on"')
     expect(clips).toContain(">Turn on recording</UfButton>")
-    const settings = readFileSync(join(__dirname, '../../src/composables/useSettings.ts'), 'utf8')
+    // Normalise CRLF so the multi-line pattern also holds on a Windows checkout.
+    const settings = readFileSync(join(__dirname, '..', '..', 'src', 'composables', 'useSettings.ts'), 'utf8').replace(/\r\n/g, '\n')
     expect(settings).toMatch(/if \(route\.query\.setup === 'obs'\) \{\n\s+const query = \{ \.\.\.route\.query \}\n\s+delete query\.setup/)
   })
 })

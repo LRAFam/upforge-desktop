@@ -415,11 +415,11 @@ describe('Home "Start drill"', () => {
     expect(routeDrillToStart({ scenario: 'nope', start: '1' }, known)).toBeNull()
     expect(routeDrillToStart({ scenario: ['flick'], start: ['1'] }, known)).toBe('flick')
   })
-  it('Home links with start=1 and Practice drops it before launching', async () => {
-    const { readFileSync } = await import('node:fs')
-    const home = readFileSync(new URL('../home/FocusLoopV3.vue', import.meta.url), 'utf8')
+  it('Home links with start=1 and Practice drops it before launching', () => {
+    // Normalise CRLF so the multi-line pattern also holds on a Windows checkout.
+    const home = readFileSync(join(__dirname, '..', 'home', 'FocusLoopV3.vue'), 'utf8').replace(/\r\n/g, '\n')
     expect(home).toContain("query: scenario.value ? { scenario: scenario.value, start: '1' } : {}")
-    const hub = readFileSync(new URL('../../../views/TrainingHubView.vue', import.meta.url), 'utf8')
+    const hub = readFileSync(join(__dirname, '..', '..', '..', 'views', 'TrainingHubView.vue'), 'utf8').replace(/\r\n/g, '\n')
     expect(hub).toMatch(/delete query\.start\n\s+void router\.replace\([^)]*\)\.catch\(\(\) => \{\}\)\n\s+void launchDrill\(drillForScenario/)
   })
 })
