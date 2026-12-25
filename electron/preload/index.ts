@@ -48,6 +48,8 @@ const api = {
     list: (jobId: string) => ipcRenderer.invoke('round-review:list', jobId),
     get: (jobId: string, round: number) => ipcRenderer.invoke('round-review:get', jobId, round),
     request: (jobId: string, round: number) => ipcRenderer.invoke('round-review:request', jobId, round),
+    watch: (jobId: string, round: number, open: { id: string } | { timelineId: string }) => ipcRenderer.invoke('round-review:watch', jobId, round, open),
+    seen: (jobId: string, round: number) => ipcRenderer.invoke('round-review:seen', jobId, round),
   },
   reviewNotebook: {
     remove: (id: string, revision: number) => ipcRenderer.invoke('review-notebook:remove', id, revision),

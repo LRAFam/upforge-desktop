@@ -981,6 +981,10 @@ declare global {
         list: (jobId: string) => Promise<{ ok: true; reviews: import('./lib/round-review').RoundReview[]; allowance: import('./lib/round-review').RoundReviewAllowance; available?: boolean } | { ok: false; error: string; status?: number }>
         get: (jobId: string, round: number) => Promise<{ ok: true; review: import('./lib/round-review').RoundReview } | { ok: false; error: string; status?: number }>
         request: (jobId: string, round: number) => Promise<{ ok: true; review: import('./lib/round-review').RoundReview; charged: boolean; allowance: import('./lib/round-review').RoundReviewAllowance } | { ok: false; error: string; status?: number; allowance?: import('./lib/round-review').RoundReviewAllowance }>
+        /** Follow a pending review from main: "Round N review ready" toast that reopens this match (max 3 at once). */
+        watch?: (jobId: string, round: number, open: { id: string } | { timelineId: string }) => Promise<{ ok: boolean; error?: string }>
+        /** The finished review was seen on the match page: skip its toast. */
+        seen?: (jobId: string, round: number) => Promise<{ ok: boolean; error?: string }>
       }
       reviewNotebook: {
         remove: (id: string, revision: number) => Promise<import('./lib/review-notebook').NotebookResult<{ id: string; deleted: true }>>
