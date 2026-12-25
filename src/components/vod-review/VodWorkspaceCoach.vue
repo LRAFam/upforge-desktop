@@ -73,7 +73,8 @@ async function credits(pack: string) {
   } catch { if (current === generation) error.value = 'Could not open checkout. Check your credit balance before retrying.' }
   finally { if (current === generation) checkoutBusy.value = false }
 }
-const cleanups = [window.api.on('session:user-changed', clear), window.api.on('auth:session-expired', clear)]
+// New plan landed (checkout watch or focus refresh): reload so the lock lifts; the typed question stays.
+const cleanups = [window.api.on('session:user-changed', clear), window.api.on('auth:session-expired', clear), window.api.on('account:billing-refreshed', reload)]
 function canClose() { return (!question.value.trim() && !pending.value) || window.confirm('Leave the coach? Your unsent draft will be lost. Submitted questions stay saved to your account.') }
 onBeforeRouteLeave(canClose)
 defineExpose({ canClose })

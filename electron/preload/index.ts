@@ -157,6 +157,8 @@ const api = {
       source: string,
       via?: 'sheet',
     ) => ipcRenderer.invoke('billing:start-checkout', { intent, source, via }),
+    /** Back from the website's checkout page: check the plan now instead of on the next 5 s tick. */
+    checkoutCheckNow: () => ipcRenderer.invoke('billing:checkout-check-now'),
     getFocus: () => ipcRenderer.invoke('focus:get'),
     /** Several focuses per game: list, add one of the measured habits (optional own target), drop one. */
     listFocuses: (game: string) => ipcRenderer.invoke('focuses:list', game),
@@ -756,6 +758,7 @@ const api = {
       'deadlock:upload-progress',
       'spatial:population-updated',
       'account:billing-refreshed',
+      'checkout:completed',
     ]
     if (allowed.includes(channel)) {
       const handler = (_e: Electron.IpcRendererEvent, ...args: unknown[]) => callback(...args)

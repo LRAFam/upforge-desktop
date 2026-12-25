@@ -1107,6 +1107,8 @@ declare global {
           /** 'sheet' = chosen on the in-app upgrade sheet (counted as upgrade_plan_selected, not a second click). */
           via?: 'sheet',
         ) => Promise<{ ok: boolean; opened: 'stripe' | 'pricing' | 'billing'; reason?: string }>
+        /** Check the plan now while a checkout is being watched (no-op otherwise). */
+        checkoutCheckNow?: () => Promise<{ ok: boolean }>
         getFocus: () => Promise<import('./lib/focus').FocusResponse | null>
         /** Several focuses per game (API /api/focuses). `unavailable` when the server does not have them yet. */
         listFocuses: (game: string) => Promise<import('./lib/focuses').FocusesResult>

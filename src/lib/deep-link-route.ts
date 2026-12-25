@@ -6,6 +6,8 @@ export type DeepLinkTarget =
   | { type: 'web'; path: string }
   /** An analysis result: opened in the app by `openDeepLinkAnalysis` (match page, League report or Coaching reviews). */
   | { type: 'analysis'; game: PrimaryGame; analysisId: number }
+  /** Back from the website after paying: return to the screen the player paid from (checkout-resume.ts). */
+  | { type: 'checkout-complete' }
 
 const GAMES: readonly string[] = ['valorant', 'cs2', 'deadlock', 'lol']
 const validId = (id: unknown): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id > 0 && id <= 9_999_999_999
@@ -14,6 +16,7 @@ export function deepLinkRoute(action: unknown, uiV3: boolean): DeepLinkTarget | 
   const a = action as { kind?: unknown; coachId?: unknown; game?: unknown; analysisId?: unknown } | null | undefined
   if (!a) return null
   // Cloud retention warnings (notification / email): the Cloud storage page exists in both designs.
+  if (a.kind === 'checkout-complete') return { type: 'checkout-complete' }
   if (a.kind === 'open-cloud-storage') return { type: 'route', location: { path: '/cloud-storage', query: {} } }
   if (a.kind === 'open-analysis') {
     if (typeof a.game !== 'string' || !GAMES.includes(a.game) || !validId(a.analysisId)) return null

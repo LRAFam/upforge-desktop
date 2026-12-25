@@ -40,3 +40,9 @@ describe('deepLinkRoute · cloud storage', () => {
     }
   })
 })
+
+describe('deepLinkRoute · checkout complete', () => {
+  it('hands the checkout return to the resume logic in both designs', () => {
+    for (const ui of [true, false]) expect(deepLinkRoute({ kind: 'checkout-complete' }, ui)).toEqual({ type: 'checkout-complete' })
+  })
+})
