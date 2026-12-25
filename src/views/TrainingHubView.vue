@@ -62,6 +62,7 @@ import { cleanDrillTitle } from '../components/v3/practice/practice-v3'
 import { openWebFeature } from '../lib/web-explore-links'
 import { mergePracticeData, practiceRefreshNotice, shouldCachePracticeData, type PracticeDataReply, type TrainerData } from '../lib/practice-trainer-data'
 import { storeToRefs } from 'pinia'
+import { useReloadWhenBackOnline } from '../composables/useReloadWhenBackOnline'
 import { practiceActivity } from '../lib/trainer-achievements'
 import { DAILY_CHALLENGE_SETTINGS, dailyChallengeDone, dailyChallengeFor } from '../lib/daily-challenge'
 
@@ -799,6 +800,8 @@ async function retryTrainerRefresh() {
   const fetched = await fetchTrainerData(game)
   if (game === primaryGame.value) applyFetchedTrainerData(fetched, game)
 }
+// "Couldn't refresh" clears by itself when the connection comes back (UXQ1225-B05).
+useReloadWhenBackOnline(() => trainerRefreshNotice.value != null, retryTrainerRefresh)
 
 function applyTrainerData([history, plan, drills, insights, benchmark, expired]: TrainerData, game: string = primaryGame.value) {
   // A drill's best and rank only from runs on this app's trainer rules; an older group's best shows as an old best.

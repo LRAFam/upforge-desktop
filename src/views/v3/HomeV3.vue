@@ -13,6 +13,7 @@ import type { MatchReportRow } from '../../components/v3/matches/report-rows'
 import { REPORT_ROW_ID, heroInsightMatch, heroRow, recentRows, type RecentRow } from '../../components/v3/home/synced-home'
 import { useRouter } from 'vue-router'
 import { useDashboard } from '../../composables/useDashboard'
+import { useReloadWhenBackOnline } from '../../composables/useReloadWhenBackOnline'
 import HomePregameV3 from '../../components/v3/home/HomePregameV3.vue'
 import { recordingsWaiting } from '../../lib/count-defs'
 import { formatMapLabel, getAgentImage, getMapImage } from '../../lib/valorant'
@@ -61,6 +62,8 @@ import { focusMetricScenario } from '../../components/v3/practice/focus-drills'
 import { warmupFor } from '../../components/v3/home/focus-loop'
 
 const d = useDashboard()
+// "Couldn't refresh" clears by itself when the connection comes back (UXQ1225-B05).
+useReloadWhenBackOnline(() => d.refreshFailed.value, () => d.retryRefresh())
 const router = useRouter()
 // Focus note for the selected game only: cleared on game switch (no Valorant note on CS2).
 const focus = useGameScopedFocus<FocusUpdate>(d.primaryGame)

@@ -33,7 +33,7 @@ import { setupOverstepIntegration } from './overstep-integration'
 import { initProductActivity, trackProductActivity } from './product-activity'
 import { backgroundWork } from './background-work'
 import { matchPollPause } from './poll-pause'
-import { app, BrowserWindow, ipcMain, shell, globalShortcut, powerMonitor } from 'electron'
+import { app, BrowserWindow, ipcMain, shell, globalShortcut, powerMonitor, net } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -122,6 +122,10 @@ import { findLatestReplay } from './source-replay-finder'
 import { isTrustedRendererUrl } from './renderer-trust'
 import { initValorantContentFallback } from './valorant-content-fallback'
 import type { MainRuntimeBindings } from './main-runtime-context'
+
+/** After wake, look for the connection every 5 s for up to 2 min before telling screens to reload. */
+const CONNECTION_RESTORED_CHECK_MS = 5_000
+const CONNECTION_RESTORED_MAX_CHECKS = 24
 
 export type MainStartupContext = Pick<MainRuntimeBindings,
   | 'abortInFlightAnalysisForRecording'
@@ -419,7 +423,30 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     } catch (err) {
       log.warn('[App] Failed to restore auth token — starting unauthenticated:', err)
     }
-    const recheckSession = () => { void mainProcess.authManager.refreshUserNow().catch(() => false) }
+    // Wake / unlock: screens showing "Couldn't refresh" reload by themselves once the connection is up (UXQ1225-B05).
+    let restoredTimer: ReturnType<typeof setInterval> | null = null
+    const announceConnectionWhenOnline = () => {
+      if (restoredTimer) clearInterval(restoredTimer)
+      restoredTimer = null
+      const send = () => {
+        const win = mainProcess.mainWindow
+        if (win && !win.isDestroyed()) win.webContents.send('app:connection-restored')
+      }
+      if (net.isOnline()) { send(); return }
+      let checks = 0
+      restoredTimer = setInterval(() => {
+        checks++
+        if (net.isOnline()) send()
+        if (net.isOnline() || checks >= CONNECTION_RESTORED_MAX_CHECKS) {
+          if (restoredTimer) clearInterval(restoredTimer)
+          restoredTimer = null
+        }
+      }, CONNECTION_RESTORED_CHECK_MS)
+    }
+    const recheckSession = () => {
+      void mainProcess.authManager.refreshUserNow().catch(() => false)
+      announceConnectionWhenOnline()
+    }
     powerMonitor.on('resume', recheckSession)
     powerMonitor.on('unlock-screen', recheckSession)
     mainProcess.enforceRecordingPresetAccess()

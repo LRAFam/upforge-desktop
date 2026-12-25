@@ -712,6 +712,7 @@ const api = {
       'app:activity-log',
       'app:activity-entry',
       'app:activity-toast',
+      'app:connection-restored',
       'updater:checking',
       'updater:available',
       'updater:progress',

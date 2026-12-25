@@ -30,6 +30,7 @@ import { recordingGameTitle } from '../../lib/recording-display'
 import { formatRecordingBytes } from '../../lib/recording-library'
 import { cloudBytes } from '../../lib/cloud-storage'
 import { useAccountUsage } from '../../composables/useAccountUsage'
+import { useReloadWhenBackOnline } from '../../composables/useReloadWhenBackOnline'
 import { useCloudRetention } from '../../composables/useCloudRetention'
 import { matchDateMs } from '../../components/v3/matches/match-meta'
 
@@ -65,6 +66,12 @@ const {
   recordings, filtered, chipFiltered, gamesPresent, gameFilter, statusChip, accountFilter, hasAltRows, loading, cloudLoading, libraryError, cloudError,
   message, busyId, obsConnected, recordingsBytes, selecting, selectedIds, pendingDelete,
 } = lib
+// Footage / cloud load errors clear by themselves when the connection comes back (UXQ1225-B05).
+const SIGNED_OUT_CLOUD = 'Sign in to load cloud footage.'
+useReloadWhenBackOnline(
+  () => Boolean(libraryError.value) || (Boolean(cloudError.value) && cloudError.value !== SIGNED_OUT_CLOUD),
+  () => Promise.allSettled([libraryError.value ? lib.load() : null, cloudError.value ? lib.loadCloud() : null]),
+)
 const { usage } = useAccountUsage()
 // Cloud retention warning (one quiet line): saves paused when full, else videos leaving the cloud soon.
 const { savesPausedMessage, expiringLine } = useCloudRetention()
