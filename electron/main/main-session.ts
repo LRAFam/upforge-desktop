@@ -4,6 +4,7 @@ import { canScanForOrphanRecordings, orphanRecordingMatchContext, resolveOrphanR
 import { dialog } from 'electron'
 import fs from 'fs'
 import { showAppNotification } from './app-notifications'
+import { localRecordingsToast, openMainWindowAt, type ToastRoute } from './toast-actions'
 import { pingDesktopOnboarding } from './onboarding-ping'
 import { hasProAccess } from './subscription'
 import { abortVodCompression } from './match-priority-guard'
@@ -78,6 +79,7 @@ export type MainSessionContext = Pick<MainRuntimeBindings,
 
 /** Keeps callbacks bound to the live application state rather than a startup snapshot. */
 export function createMainSession(mainProcess: MainSessionContext) {
+  const openFromToast = (route: ToastRoute) => openMainWindowAt({ focus: () => mainProcess.focusMainWindow(), window: () => mainProcess.mainWindow }, route)
   function syncPrimaryGameFromUser(): void {
     const user = mainProcess.authManager.getUser()
     const apiGame = user?.primary_game
@@ -269,12 +271,7 @@ export function createMainSession(mainProcess: MainSessionContext) {
       const body = expiryNotificationBody(maintenance.expiryWarnings.length, soonest)
       log.info(`[App] Local recording expiry warning: ${body}`)
       mainProcess.logActivity(body)
-      showAppNotification({
-        title: 'UpForge — Recordings expiring',
-        body,
-        deferWhileRecording: true,
-        onClick: () => mainProcess.focusMainWindow(),
-      })
+      showAppNotification(localRecordingsToast({ title: 'UpForge — Recordings expiring', body, deferWhileRecording: true }, openFromToast))
       mainProcess.notifyRecordingsUpdated()
     }
     if (maintenance.untrackedWarnings.length > 0) {
@@ -342,12 +339,7 @@ export function createMainSession(mainProcess: MainSessionContext) {
       const now = Date.now()
       if (result.removed === 0 && now - lastStorageCapNoticeAt < 12 * 60 * 60 * 1000) return
       lastStorageCapNoticeAt = now
-      showAppNotification({
-        title: notice.title,
-        body: notice.body,
-        deferWhileRecording: true,
-        onClick: () => mainProcess.focusMainWindow(),
-      })
+      showAppNotification(localRecordingsToast({ title: notice.title, body: notice.body, deferWhileRecording: true }, openFromToast))
     } catch (err) {
       log.warn('[App] Storage cap check failed:', err instanceof Error ? err.message : err)
     } finally {
