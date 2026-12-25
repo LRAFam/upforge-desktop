@@ -10,9 +10,10 @@
     :resending="resending"
     :resend-note="resendNote"
     :resend-error="resendError"
-    :return-note="showReturnNote ? returnNote : ''"
+    :return-note="showReturnNote && !browserCode ? returnNote : ''"
     :browser-code="browserCode"
     :browser-busy="browserBusy"
+    :browser-sign-up="browserSignUp"
     @submit="handleLogin"
     @browser-signin="startBrowserSignIn"
     @browser-cancel="cancelBrowserSignIn"
@@ -111,7 +112,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { resolvePostAuthRoute } from '../lib/onboarding-gate'
 import { getDesktopApi } from '../lib/desktop-api'
@@ -119,6 +120,7 @@ import { uiV3 } from '../lib/ui-v3'
 import LoginV3 from './v3/LoginV3.vue'
 import { useVerificationResend } from '../composables/useVerificationResend'
 import { useCreateAccountReturn } from '../composables/useCreateAccountReturn'
+import { useBrowserSignIn } from '../composables/useBrowserSignIn'
 
 const router = useRouter()
 const email = ref('')
@@ -127,7 +129,7 @@ const loading = ref(false)
 const error = ref('')
 const showPw = ref(false)
 const { needsVerification, resending, resendNote, resendError, noteLoginResult, resend } = useVerificationResend()
-const { showReturnNote, returnNote, openCreateAccount, clearPendingSignup } = useCreateAccountReturn(email)
+const { showReturnNote, returnNote, openCreateAccount, rememberSignup, clearPendingSignup } = useCreateAccountReturn(email)
 
 
 
@@ -145,41 +147,17 @@ async function goAfterSignIn() {
 }
 
 // "Sign in with your browser": no password here. The code shown in the app must match the one on upforge.gg.
-const browserCode = ref('')
-const browserBusy = ref(false)
-
-async function startBrowserSignIn() {
-  if (browserBusy.value || loading.value) return
-  browserBusy.value = true
-  error.value = ''
-  try {
-    const started = await window.api.auth.startBrowserLogin()
-    if (!started.ok || !started.userCode) {
-      error.value = started.error || 'Could not start browser sign-in.'
-      return
-    }
-    browserCode.value = started.userCode
-    const result = await window.api.auth.waitBrowserLogin()
-    if (result.ok) {
-      await goAfterSignIn()
-    } else if (result.reason !== 'cancelled') {
-      error.value = result.error || 'Browser sign-in failed.'
-    }
-  } catch (e) {
-    error.value = `Error: ${e instanceof Error ? e.message : String(e)}`
-  } finally {
-    browserCode.value = ''
-    browserBusy.value = false
-  }
-}
-
-function cancelBrowserSignIn() {
-  void window.api.auth.cancelBrowserLogin()
-}
-
-onBeforeUnmount(() => {
-  if (browserBusy.value) void window.api.auth.cancelBrowserLogin()
+// "Create account" uses the same flow through web sign-up, so a new player comes back signed in.
+const { browserCode, browserBusy, browserSignUp, start: startBrowser, cancel: cancelBrowserSignIn } = useBrowserSignIn({
+  onSignedIn: goAfterSignIn,
+  onError: (message) => { error.value = message },
+  onSignUpFallback: openCreateAccount,
 })
+
+function startBrowserSignIn() {
+  if (loading.value) return
+  void startBrowser()
+}
 
 async function handleLogin() {
   if (loading.value) return
@@ -206,7 +184,11 @@ function windowClose() { getDesktopApi()?.window?.close() }
 
 function openHelp() { window.open('https://upforge.gg/help', '_blank') }
 function openPrivacy() { window.open('https://upforge.gg/privacy', '_blank') }
-function openSignup() { void openCreateAccount() }
+function openSignup() {
+  if (loading.value || browserBusy.value) return
+  rememberSignup()
+  void startBrowser({ signUp: true })
+}
 function openForgot() { window.open('https://upforge.gg/forgot-password', '_blank') }
 </script>
 

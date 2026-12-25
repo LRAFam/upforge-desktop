@@ -5,7 +5,7 @@ import { app, safeStorage } from 'electron'
 import { readFileSync, writeFileSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import log from 'electron-log'
-import { BrowserLogin } from './browser-login'
+import { BrowserLogin, type BrowserLoginStartOptions } from './browser-login'
 import { openExternalSafe } from './shell-open'
 import { withRetry } from './utils/retry'
 import { normalizeToAcs } from './combat-score'
@@ -441,9 +441,9 @@ export class AuthManager {
   }
 
   /** "Sign in with your browser": opens the approval page and returns the code the player should see there. */
-  async startBrowserLogin(): Promise<{ ok: boolean; userCode?: string; error?: string }> {
-    log.info('[Auth] browser sign-in started')
-    const res = await this.browserLogin().start()
+  async startBrowserLogin(opts: BrowserLoginStartOptions = {}): Promise<{ ok: boolean; userCode?: string; error?: string }> {
+    log.info('[Auth] browser sign-in started', opts.signUp ? '(sign-up)' : '')
+    const res = await this.browserLogin().start({ signUp: opts.signUp === true })
     return res.ok ? { ok: true, userCode: res.userCode } : { ok: false, error: res.error }
   }
 
