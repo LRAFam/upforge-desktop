@@ -71,7 +71,7 @@ describe('useBrowserSignIn', () => {
 })
 
 describe('setup step 1 and the sign-in screen use it (UXQ1225-A01)', () => {
-  const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8')
+  const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   it('setup step 1 leads with "Sign in with your browser"; email + password stay below', () => {
     const ob = read('../views/OnboardingView.vue')
     const v3 = ob.slice(ob.indexOf('<template v-if="uiV3">'), ob.indexOf('<!-- 2 · Game -->'))

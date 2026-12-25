@@ -21,7 +21,7 @@ describe('no user-facing "unlimited" copy', () => {
     const hits: string[] = []
     for (const dir of ['src', 'electron']) {
       for (const file of files(join(root, dir))) {
-        readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+        readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, i) => {
           if (/^\s*(\/\/|\/?\*|<!--)/.test(line)) return
           const stripped = line
             .replace(/\/\/.*$|\/\*.*?\*\//g, '')

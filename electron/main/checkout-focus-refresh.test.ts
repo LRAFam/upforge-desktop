@@ -88,7 +88,7 @@ describe('createCheckoutFocusRefresh', () => {
 describe('checkout focus refresh wiring', () => {
   it('arms after billing:start-checkout and reaches the renderer', async () => {
     const { readFileSync } = await import('node:fs')
-    const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8')
+    const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
     const ipc = read('./ipc/app-ipc.ts')
     expect(ipc).toMatch(/browser-window-focus/)
     expect(ipc).toMatch(/checkoutRefresh\.checkoutStarted\(\)/)
@@ -111,7 +111,7 @@ describe('every browser payment trip arms the refresh (UXQ1225-C01)', () => {
 
   it('portal, report pack, coach credits and storage trips all arm it', async () => {
     const { readFileSync } = await import('node:fs')
-    const src = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8')
+    const src = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
     expect(src('./ipc/app-ipc.ts')).toMatch(/setBillingTripArm\(armCheckoutRefresh\)/)
     const portal = src('./ipc/auth-ipc.ts')
     expect(portal.slice(portal.indexOf("'billing:open-portal'"))).toMatch(/armBillingTripRefresh\(\)/)

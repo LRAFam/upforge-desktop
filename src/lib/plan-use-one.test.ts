@@ -36,7 +36,7 @@ describe('useOneTarget', () => {
 describe('sidebar wiring', () => {
   it('the plan line is a button only when a report can be used, and goes through useOneTarget', async () => {
     const { readFileSync } = await import('node:fs')
-    const src = readFileSync(new URL('../components/v3/SidebarV3.vue', import.meta.url), 'utf8')
+    const src = readFileSync(new URL('../components/v3/SidebarV3.vue', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
     expect(src).toMatch(/v-if="planLine && canUseOne"[^>]*@click="useOneNow"/)
     expect(src).toMatch(/useOneTarget\(res\?\.ok \? res\.reports : null\)/)
     expect(src).toMatch(/v-else-if="planLine" class="uf-side-plan"/)

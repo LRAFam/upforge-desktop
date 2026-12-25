@@ -97,7 +97,7 @@ describe('openReportFallback', () => {
     expect(openExternal).toHaveBeenCalledWith(fallback.url)
   })
   it('both fallback toasts are wired to it, never straight to the browser', () => {
-    const src = (f: string) => readFileSync(join(__dirname, f), 'utf8')
+    const src = (f: string) => readFileSync(join(__dirname, f), 'utf8').replace(/\r\n/g, '\n')
     for (const f of ['main-analysis-notifications.ts', 'main-startup.ts']) {
       expect(src(f)).toMatch(/openReportFallback\(/)
       expect(src(f)).not.toMatch(/shell\.openExternal\((payload\.)?fallback/)
@@ -106,7 +106,7 @@ describe('openReportFallback', () => {
 })
 
 describe('call sites use the action toasts', () => {
-  const src = (f: string) => readFileSync(join(__dirname, f), 'utf8')
+  const src = (f: string) => readFileSync(join(__dirname, f), 'utf8').replace(/\r\n/g, '\n')
   it('Match recorded, OBS and storage toasts are wired', () => {
     expect(src('main-match-detection.ts')).toMatch(/showAppNotification\(matchRecordedToast\(/)
     const index = src('index.ts')
