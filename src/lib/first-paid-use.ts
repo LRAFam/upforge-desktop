@@ -28,7 +28,8 @@ const MATCH_ID = /^[A-Za-z0-9_-]{1,64}$/
 /** Matches older than this are not "recent" enough to be the first thing to review. */
 export const HARDEST_MATCH_MAX_AGE_DAYS = 30
 
-export function hardestRecentMatch(rows: readonly FirstPaidUseRow[] | null | undefined, now: Date = new Date()): HardestMatch | null {
+/** `from` tags where the player came from on the report page (checkout, sidebar). */
+export function hardestRecentMatch(rows: readonly FirstPaidUseRow[] | null | undefined, now: Date = new Date(), from: 'checkout' | 'sidebar' = 'checkout'): HardestMatch | null {
   const cutoff = now.getTime() - HARDEST_MATCH_MAX_AGE_DAYS * 86_400_000
   let best: FirstPaidUseRow | null = null
   for (const r of rows ?? []) {
@@ -47,6 +48,6 @@ export function hardestRecentMatch(rows: readonly FirstPaidUseRow[] | null | und
   return {
     matchId: best.match_id,
     line: [best.map, best.agent, score, date].filter(Boolean).join(' · '),
-    to: `/report/${encodeURIComponent(best.match_id)}?from=checkout`,
+    to: `/report/${encodeURIComponent(best.match_id)}?from=${from}`,
   }
 }
