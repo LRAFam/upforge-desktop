@@ -6,6 +6,7 @@ import {
   drillsForGame,
   planForGame,
   pickNextDrill,
+  routeDrillToStart,
   practiceRouteFromReport,
   durationLabel,
   matchDrillRows,
@@ -399,5 +400,26 @@ describe('drill link and brief before launch (UX1124-22)', () => {
     const tile = readFileSync(join(__dirname, 'PracticeDrillTileV3.vue'), 'utf8')
     expect(tile).toContain(':title="drill.description"')
     expect(tile).toContain('-webkit-line-clamp: 2')
+  })
+})
+
+describe('Home "Start drill"', () => {
+  it('leads Practice with the drill Home sent, when the trainer has it', () => {
+    expect(pickNextDrill({ scenario: 'flick' }, [], ['flick'])).toMatchObject({ source: 'home_focus', scenario: 'flick' })
+    expect(pickNextDrill({ scenario: 'nope' }, [], ['flick'])).toBeNull()
+  })
+  it('starts once only for start=1 and a known drill', () => {
+    const known = (s: string) => s === 'flick'
+    expect(routeDrillToStart({ scenario: 'flick', start: '1' }, known)).toBe('flick')
+    expect(routeDrillToStart({ scenario: 'flick' }, known)).toBeNull()
+    expect(routeDrillToStart({ scenario: 'nope', start: '1' }, known)).toBeNull()
+    expect(routeDrillToStart({ scenario: ['flick'], start: ['1'] }, known)).toBe('flick')
+  })
+  it('Home links with start=1 and Practice drops it before launching', async () => {
+    const { readFileSync } = await import('node:fs')
+    const home = readFileSync(new URL('../home/FocusLoopV3.vue', import.meta.url), 'utf8')
+    expect(home).toContain("query: scenario.value ? { scenario: scenario.value, start: '1' } : {}")
+    const hub = readFileSync(new URL('../../../views/TrainingHubView.vue', import.meta.url), 'utf8')
+    expect(hub).toMatch(/delete query\.start\n\s+void router\.replace\([^)]*\)\.catch\(\(\) => \{\}\)\n\s+void launchDrill\(drillForScenario/)
   })
 })
