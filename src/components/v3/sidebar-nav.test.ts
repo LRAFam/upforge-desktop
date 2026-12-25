@@ -99,3 +99,11 @@ describe('SidebarV3 wiring', () => {
     expect(side.indexOf('nav.more')).toBeLessThan(side.indexOf("go('/help', $event)"))
   })
 })
+
+describe('SidebarV3 plan line refresh (UXQ1225-D02)', () => {
+  const side = readFileSync(new URL('./SidebarV3.vue', import.meta.url), 'utf8')
+  it('reads the profile again when the plan changes, without a restart', () => {
+    expect(side).toContain("'account:billing-refreshed', 'checkout:completed'")
+    expect(side).toContain('refreshPlan()')
+  })
+})
