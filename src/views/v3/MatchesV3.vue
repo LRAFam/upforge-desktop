@@ -17,7 +17,7 @@ import ReportRowV3 from '../../components/v3/matches/ReportRowV3.vue'
 import AnalysisRowV3 from '../../components/v3/matches/AnalysisRowV3.vue'
 import { analysisOnlyRows, analysisRowPlayedAt, showAnalysisRows, type AnalysisOnlyRow } from '../../components/v3/matches/analysis-rows'
 import { openGameAnalysis } from '../../lib/open-game-analysis'
-import { insightByMatchId, matchListCount, matchListGroups, mergeReportPages, notRecordedReason, oldestPlayedAt, reportOnlyRows, showReportRows, type MatchReportRow, type RecordingSettingsLike } from '../../components/v3/matches/report-rows'
+import { fallBackFromActionRequired, insightByMatchId, matchListCount, matchListGroups, mergeReportPages, notRecordedReason, oldestPlayedAt, reportOnlyRows, showReportRows, type MatchReportRow, type RecordingSettingsLike } from '../../components/v3/matches/report-rows'
 import { statusFilters, useFootageLibrary } from '../../components/v3/matches/useFootageLibrary'
 import UfButton from '../../components/v3/UfButton.vue'
 import UfIcon from '../../components/v3/UfIcon.vue'
@@ -147,6 +147,19 @@ function insightFor(rec: LibraryRecording): string | null {
 }
 /** Unrecorded matches exist at all (any filter): keeps the "Recorded or not" filter in place when a status is picked. */
 const hasUnrecorded = computed(() => reportOnlyRows(reports.value, recordings.value).length > 0)
+// Opened on Action required (e.g. a link) with nothing waiting: switch to All once, with one quiet line.
+const nothingWaitingNotice = ref(false)
+let checkOpenedOnWaiting = statusChip.value === 'action_required'
+watch([loading, () => chipFiltered.value.length, () => recordings.value.length, () => reports.value.length, statusChip], () => {
+  if (!checkOpenedOnWaiting) return
+  if (statusChip.value !== 'action_required') { checkOpenedOnWaiting = false; return }
+  if (fallBackFromActionRequired({ status: statusChip.value, loading: loading.value, waiting: chipFiltered.value.length, recordings: recordings.value.length, reportOnly: reportOnlyRows(reports.value, recordings.value).length })) {
+    checkOpenedOnWaiting = false
+    setStatus('all')
+    nothingWaitingNotice.value = true
+  }
+}, { immediate: true })
+watch(statusChip, (s) => { if (s !== 'all') nothingWaitingNotice.value = false })
 const reportRows = computed(() => showReportRows({ game: gameFilter.value, status: statusChip.value, account: accountFilter.value, selecting: selecting.value })
   ? reportOnlyRows(reports.value, recordings.value)
   : [])
@@ -326,6 +339,7 @@ const countLine = computed(() => {
       <div class="uf-body">
         <p v-if="cloudError" role="alert" class="uf-t4 uf-msg">{{ cloudError }} <button type="button" class="uf-link" @click="lib.loadCloud()">Retry cloud footage</button></p>
         <p v-if="message" class="uf-t4 uf-msg" role="status">{{ message }}</p>
+        <p v-if="nothingWaitingNotice && statusChip === 'all'" class="uf-t4 uf-msg" role="status">Nothing needs you — showing all matches</p>
         <p v-if="cloudNotice && !loading" class="uf-t4 uf-msg" role="status">{{ cloudNotice.text }} <button type="button" class="uf-link" @click="router.push({ path: '/cloud-storage', query: { keep: '1' } })">{{ cloudNotice.action }}</button></p>
 
         <div v-if="loading || (cloudLoading && !filtered.length)" class="uf-skel-rows" role="status" aria-label="Loading matches">

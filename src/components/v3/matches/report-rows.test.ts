@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { LibraryRecording } from '../../../lib/footage-library'
-import { insightByMatchId, matchListCount, matchListGroups, mergeReportPages, notRecordedReason, oldestPlayedAt, reportOnlyRows, reportPlayedAt, reportRowView, showReportRows, type MatchReportRow } from './report-rows'
+import { fallBackFromActionRequired, insightByMatchId, matchListCount, matchListGroups, mergeReportPages, notRecordedReason, oldestPlayedAt, reportOnlyRows, reportPlayedAt, reportRowView, showReportRows, type MatchReportRow } from './report-rows'
 
 // Monday 2 Nov 2026, 12:00 local time.
 const now = new Date(2026, 10, 2, 12, 0).getTime()
@@ -164,5 +164,29 @@ describe('older report pages (search history)', () => {
     const page = readFileSync(new URL('../../../views/v3/MatchesV3.vue', import.meta.url), 'utf8')
     expect(page).toMatch(/watch\(isSearching, \(on\) => \{ if \(on\) void loadSearchHistory\(\) \}/)
     expect(page).toMatch(/olderPages\.value < SEARCH_HISTORY_PAGES/)
+  })
+})
+
+describe('fallBackFromActionRequired', () => {
+  const base = { status: 'action_required', loading: false, waiting: 0, recordings: 0, reportOnly: 0 }
+  it('switches to All when nothing is waiting but other matches exist', () => {
+    expect(fallBackFromActionRequired({ ...base, reportOnly: 3 })).toBe(true)
+    expect(fallBackFromActionRequired({ ...base, recordings: 2 })).toBe(true)
+  })
+  it('stays put while loading, when something is waiting, with no matches at all, or on another filter', () => {
+    expect(fallBackFromActionRequired({ ...base, reportOnly: 3, loading: true })).toBe(false)
+    expect(fallBackFromActionRequired({ ...base, recordings: 2, waiting: 1 })).toBe(false)
+    expect(fallBackFromActionRequired(base)).toBe(false)
+    expect(fallBackFromActionRequired({ ...base, status: 'ready', recordings: 2 })).toBe(false)
+  })
+})
+
+describe('Home entry points', () => {
+  const home = readFileSync(new URL('../../../views/v3/HomeV3.vue', import.meta.url), 'utf8')
+  it('"All matches" opens Matches without forcing a status', () => {
+    expect(home).toContain(`@click="d.router.push('/recordings')">All matches`)
+  })
+  it('"recordings waiting" opens Action required', () => {
+    expect(home).toMatch(/home3-attention" @click="d\.router\.push\(\{ path: '\/recordings', query: \{ status: 'action_required' \} \}\)"/)
   })
 })
