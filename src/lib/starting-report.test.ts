@@ -22,6 +22,8 @@ describe('startingReportView', () => {
     expect(v.kind).toBe('ready')
     if (v.kind !== 'ready') return
     expect(v.record).toBe('5 matches · 2 wins · 3 losses')
+    const unknown = startingReportView({ ...ready, facts: { ...ready.facts, wins: 0, losses: 0, results: 0 } })
+    expect(unknown.kind === 'ready' && unknown.record).toBe('5 matches')
     expect(v.habits[0]).toContain('3 of 5 matches')
     expect(v.pool).toEqual(['Jett · 4 matches'])
     expect(v.stats).toContainEqual({ label: 'Opening deaths (share of rounds)', value: '18%', range: null, bar: null })
