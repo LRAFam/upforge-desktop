@@ -24,6 +24,7 @@ import { setupUpgradeSheetHandlers } from './ipc/upgrade-sheet-ipc'
 import { setupRoundReviewHandlers } from './ipc/round-review-ipc'
 import { readyRouteQuery } from './round-review-watch'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
+import { setupPersonalGuideHandlers } from './ipc/personal-guides-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
 import { setupReplayStatsHandlers } from './ipc/replay-stats-ipc'
 import { setupFocusMomentsHandlers } from './ipc/focus-moments-ipc'
@@ -645,6 +646,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     })
     // Progress v3: roadmap week + skill profile (read-only)
     setupProgressPlanHandlers(ipcMain, mainProcess.authManager)
+    setupPersonalGuideHandlers(ipcMain, mainProcess.authManager)
     // Your map (Valorant): per-map fights and facing from the player's own matches (read-only)
     setupMapInsightsHandlers(ipcMain, mainProcess.authManager)
     // Shooting, movement and utility (Valorant): numbers from the player's own parsed replays (read-only)
