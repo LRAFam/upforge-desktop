@@ -36,7 +36,8 @@ async function choose(tier: SheetTier): Promise<void> {
     const res = await window.api.app.startCheckout({ kind: 'plan', tier }, upgradeSheet.source, 'sheet')
     // Paid in the browser → the app comes back to this exact screen (App.vue, checkout-resume.ts).
     if (res?.ok && res.opened === 'stripe') rememberCheckoutSpot(route.fullPath, upgradeSheet.source)
-    if (res?.ok) { closeUpgradeSheet(); return }
+    // Plus → Pro in place: the app asked and answered in its own dialog either way.
+    if (res?.ok || res?.opened === 'step_up') { closeUpgradeSheet(); return }
     error.value = 'Checkout did not open. Try again, or see all plans.'
   } catch {
     error.value = 'Checkout did not open. Try again, or see all plans.'

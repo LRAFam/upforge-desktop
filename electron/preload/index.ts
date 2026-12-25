@@ -48,6 +48,8 @@ const api = {
     list: (jobId: string) => ipcRenderer.invoke('round-review:list', jobId),
     get: (jobId: string, round: number) => ipcRenderer.invoke('round-review:get', jobId, round),
     request: (jobId: string, round: number) => ipcRenderer.invoke('round-review:request', jobId, round),
+    watch: (jobId: string, round: number, open: { id: string } | { timelineId: string }) => ipcRenderer.invoke('round-review:watch', jobId, round, open),
+    seen: (jobId: string, round: number) => ipcRenderer.invoke('round-review:seen', jobId, round),
   },
   reviewNotebook: {
     remove: (id: string, revision: number) => ipcRenderer.invoke('review-notebook:remove', id, revision),
@@ -206,6 +208,8 @@ const api = {
   },
   billing: {
     openPortal: () => ipcRenderer.invoke('billing:open-portal') as Promise<{ ok: boolean; error?: string }>,
+    planStatus: () => ipcRenderer.invoke('billing:plan-status'),
+    keepPlan: () => ipcRenderer.invoke('billing:keep-plan'),
   },
   analyses: {
     get: (limit?: number, game?: 'valorant' | 'lol') => ipcRenderer.invoke('analyses:get', { limit, game }),
@@ -712,6 +716,7 @@ const api = {
       'app:activity-log',
       'app:activity-entry',
       'app:activity-toast',
+      'app:connection-restored',
       'updater:checking',
       'updater:available',
       'updater:progress',

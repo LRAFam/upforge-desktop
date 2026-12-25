@@ -49,6 +49,7 @@ import { openUpgrade } from '../../lib/upgrade'
 import { fetchPlanCatalogue, type PlanCatalogue } from '../../lib/plan-offer'
 import { claimNotesCapOfferSlot, fetchPlusDailyNotes, notesCapOffer } from '../../lib/notes-cap-offer'
 import { matchCheckLine, type FocusItem } from '../../lib/focuses'
+import DemoAttachPickerModal from '../../components/shared/DemoAttachPickerModal.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -198,6 +199,23 @@ async function load(quiet = false): Promise<boolean> {
 function canWaitForReport(): boolean {
   return state.value?.kind === 'not_found' && !(game.value === 'cs2' && !needsDemo.value)
 }
+
+/**
+ * CS2 "needs the demo": pick it right here (UXQ1225-B07). The report id is the recording id; the picker
+ * pre-selects the auto-found demo, and the report reloads in place once it's attached.
+ */
+const demoPickerOpen = ref(false)
+const demoRecording = ref<PendingRecording | null>(null)
+watch([needsDemo, matchId], async ([needs, id]) => {
+  if (!needs || game.value !== 'cs2') { demoRecording.value = null; return }
+  const rows = await window.api?.recordings?.listAll?.().catch(() => []) ?? []
+  if (id === matchId.value) demoRecording.value = rows.find(r => r.id === id) ?? null
+})
+function onDemoAttached(): void {
+  demoPickerOpen.value = false
+  void load()
+}
+
 const reportPoller = createReportPoller(REPORT_RETRY, () => load(true))
 const reportChecking = reportPoller.active
 function retry(): void { void load() }
@@ -335,7 +353,7 @@ onBeforeUnmount(() => { holdStarted(null); stopVideoWatch.forEach(stop => stop()
 watch(matchId, () => { videoError.value = null; holdStarted(null) })
 
 const notFoundText = computed(() => {
-  if (needsDemo.value) return 'This report is built from the match demo. Attach or wait for the demo on the match page, then come back.'
+  if (needsDemo.value) return 'We\'re looking for this match\'s demo. Pick it here if it\'s already downloaded.'
   switch (game.value) {
     case 'lol': return 'Reports are made from your Riot match data for Ranked Solo/Duo, Flex and Normal Draft games on your linked League accounts.'
     case 'deadlock': return 'Reports are made from the match data Deadlock publishes a few minutes after the match. Link your Steam account in Settings if you haven’t.'
@@ -467,9 +485,20 @@ function back(): void { if (window.history.length > 1) router.back(); else route
       <p class="uf-t2">{{ state.kind === 'not_found' ? notFoundText : 'Check your connection and try again.' }}</p>
       <p v-if="reportChecking" class="uf-t4" aria-live="polite">Checking again every 30 seconds.</p>
       <div class="mr3-actions">
-        <UfButton variant="primary" @click="retry">Try again</UfButton>
+        <UfButton v-if="needsDemo && demoRecording" variant="primary" @click="demoPickerOpen = true">Attach demo</UfButton>
+        <UfButton :variant="needsDemo && demoRecording ? 'secondary' : 'primary'" @click="retry">Try again</UfButton>
         <UfButton variant="secondary" @click="back">Back</UfButton>
       </div>
+      <DemoAttachPickerModal
+        v-if="needsDemo && demoRecording"
+        :show="demoPickerOpen"
+        :recording-id="demoRecording.id"
+        :game="demoRecording.game"
+        :map="demoRecording.map ?? null"
+        :recorded-at="demoRecording.recordedAt"
+        @close="demoPickerOpen = false"
+        @attached="onDemoAttached"
+      />
     </div>
 
     <template v-else-if="view">

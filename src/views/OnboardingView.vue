@@ -347,6 +347,7 @@
                   <button type="button" class="uf-btn-secondary" :disabled="obsConnecting || isPreview" @click="setupRecordingAutomatically">Check again</button>
                   <button type="button" class="uf-link" @click="openObsDownload">Get OBS from the official website</button>
                 </div>
+                <p v-if="obsError && obsWaitingForInstall" class="uf-t4" role="status">Waiting for OBS… we'll check again when you're back.</p>
               </div>
 
               <p v-if="selectedGame === 'cs2' && !isPreview" class="ob3-status uf-t4" role="note"><span class="ob3-dot is-warn" />{{ CS2_RESTART_ASK }}</p>
@@ -534,12 +535,13 @@
 
                 <p v-if="missionHasRiotStats" class="ob3-status uf-t4"><span class="ob3-dot is-ok" />Riot match data matched to this recording.</p>
 
+                <p v-if="missionStage === 'failed' && missionRetryMessage" class="ob3-status uf-t4" role="status">{{ missionRetryMessage }}</p>
                 <div class="ob3-inline">
                   <button v-if="missionStage === 'ready'" type="button" class="uf-btn-primary" @click="openBonusAnalysis">
                     <span>Open my Pro analysis</span>
                   </button>
-                  <button v-else-if="missionStage === 'failed'" type="button" class="uf-btn-primary" @click="skipBonusMission">
-                    <span>Open dashboard to retry</span>
+                  <button v-else-if="missionStage === 'failed'" type="button" class="uf-btn-primary" :disabled="missionRetrying" @click="retryMission">
+                    <span>{{ missionRetrying ? 'Trying again…' : missionRetryKind === 'open' ? 'Open this recording' : 'Try again' }}</span>
                   </button>
                   <button type="button" class="uf-link" @click="skipBonusMission">End free analysis setup</button>
                 </div>
@@ -1018,6 +1020,7 @@
                 <summary class="cursor-pointer py-2 text-gray-300">Already use OBS?</summary>
                 <p class="mt-1">UpForge adds its own scene and records with its own OBS profile, then switches back to yours after each match. Your scenes, canvas and recording folder stay as they are. If a recording, stream or replay buffer is active, finish it and check again.</p>
                 <button v-if="obsError" type="button" class="text-gray-200 underline mt-3" @click="openObsDownload">Get OBS from the official website</button>
+                <p v-if="obsError && obsWaitingForInstall" class="mt-2" role="status">Waiting for OBS… we'll check again when you're back.</p>
               </details>
               <p v-if="isPreview" class="text-xs text-gray-400 mt-3">This preview does not change OBS.</p>
               <p v-if="bonusEligible" class="text-xs text-gray-400 leading-relaxed mt-5">Your first Pro match review is included. Try it when you're ready to play; it isn't required to finish setup.</p>
@@ -1231,6 +1234,7 @@
                   Riot match data matched to this recording.
                 </p>
 
+                <p v-if="missionStage === 'failed' && missionRetryMessage" class="text-[12px] text-gray-400" role="status">{{ missionRetryMessage }}</p>
                 <button
                   v-if="missionStage === 'ready'"
                   type="button"
@@ -1243,9 +1247,10 @@
                   v-else-if="missionStage === 'failed'"
                   type="button"
                   class="btn-primary w-full"
-                  @click="skipBonusMission"
+                  :disabled="missionRetrying"
+                  @click="retryMission"
                 >
-                  Open dashboard to retry
+                  {{ missionRetrying ? 'Trying again…' : missionRetryKind === 'open' ? 'Open this recording' : 'Try again' }}
                 </button>
                 <button type="button" class="btn-ghost w-full" @click="skipBonusMission">
                   End free analysis setup
@@ -1309,10 +1314,14 @@ import {
   deriveOnboardingMissionProgress,
   deriveOnboardingMissionStage,
   hasUsableOnboardingRiotData,
+  missionRetryAction,
   type OnboardingMissionStage,
 } from '../lib/onboarding-match-mission'
+import { pendingMatchPrimaryAction } from '../lib/match-lifecycle'
+import { canWatchRawRecording } from '../lib/recording-demo-status'
 import { deriveCaptureReadiness } from '../lib/capture-readiness'
 import { hasVerifiedOnboardingRecording } from '../lib/onboarding-recording-readiness'
+import { shouldRecheckObsOnReturn } from '../lib/obs-recheck-on-return'
 import StartingReportCardV3 from '../components/v3/starting/StartingReportCardV3.vue'
 import {
   findLatestOnboardingRecording,
@@ -1629,7 +1638,7 @@ const missionCopy = computed(() => {
     },
     failed: {
       title: 'This match needs attention',
-      body: missionRecording.value?.lastAnalysisError || 'Open the dashboard to retry this recording.',
+      body: missionRecording.value?.lastAnalysisError || 'This match could not be analysed yet.',
     },
     ready: {
       title: 'Your free Pro analysis is ready',
@@ -1901,10 +1910,12 @@ onMounted(async () => {
     initializing.value = false
   }
   const handleVisibilityChange = () => {
-    if (!document.hidden) void refreshMissionState()
+    if (!document.hidden) { void refreshMissionState(); recheckObsOnReturn() }
   }
   document.addEventListener('visibilitychange', handleVisibilityChange)
   missionEventCleanups.push(() => document.removeEventListener('visibilitychange', handleVisibilityChange))
+  window.addEventListener('focus', recheckObsOnReturn)
+  missionEventCleanups.push(() => window.removeEventListener('focus', recheckObsOnReturn))
   missionPollTimer = setInterval(() => {
     if (!document.hidden) void refreshMissionState()
   }, 5_000)
@@ -2262,6 +2273,43 @@ async function restoreMissionSettings() {
 async function skipBonusMission() {
   if (missionActive.value) await restoreMissionSettings()
   await handleComplete()
+}
+
+// "Try again" on a failed first match: retry in place (stats sync or analysis, capped per recording);
+// a match that can't be retried opens that recording, never the general dashboard.
+const missionRetrying = ref(false)
+const missionRetryMessage = ref<string | null>(null)
+const missionRetries = ref<Record<string, number>>({})
+const missionRetryKind = computed(() => {
+  const rec = missionRecording.value
+  if (!rec) return 'open' as const
+  return missionRetryAction(pendingMatchPrimaryAction(rec), { fileAvailable: canWatchRawRecording(rec), attempts: missionRetries.value[rec.id] ?? 0 })
+})
+watch(() => missionRecording.value?.id, () => { missionRetryMessage.value = null })
+
+async function retryMission() {
+  const rec = missionRecording.value
+  if (!rec || missionRetrying.value) return
+  const kind = missionRetryKind.value
+  if (kind === 'open') {
+    await restoreMissionSettings()
+    await handleComplete({ destination: 'analysis', recordingId: rec.id })
+    return
+  }
+  missionRetries.value = { ...missionRetries.value, [rec.id]: (missionRetries.value[rec.id] ?? 0) + 1 }
+  missionRetrying.value = true
+  missionRetryMessage.value = null
+  try {
+    const result = kind === 'retry_stats'
+      ? await window.api.recordings.retryMatchStats(rec.id)
+      : await window.api.recordings.analyse(rec.id) as { ok?: boolean; error?: string }
+    if (result?.error) missionRetryMessage.value = result.error
+  } catch {
+    missionRetryMessage.value = 'Could not retry this match. Check your connection and try again.'
+  } finally {
+    missionRetrying.value = false
+  }
+  await refreshMissionState()
 }
 
 async function openBonusAnalysis() {
@@ -2623,7 +2671,30 @@ async function linkLol() {
 
 function openObsDownload() {
   window.open(OBS_DOWNLOAD_URL, '_blank')
+  obsWaitingForInstall.value = true
 }
+
+// Step 4 with an OBS error: coming back to the app (e.g. after installing OBS) re-runs the check
+// by itself, at most once every 30 s and 10 times per visit.
+const obsWaitingForInstall = ref(false)
+let obsReturnRechecks = 0
+let obsReturnRecheckAt = 0
+function recheckObsOnReturn() {
+  const now = Date.now()
+  if (!shouldRecheckObsOnReturn({
+    onRecordingStep: step.value === 4,
+    hasError: Boolean(obsError.value),
+    checking: obsConnecting.value,
+    preview: isPreview.value,
+    tries: obsReturnRechecks,
+    lastAt: obsReturnRecheckAt,
+    now,
+  })) return
+  obsReturnRechecks += 1
+  obsReturnRecheckAt = now
+  void setupRecordingAutomatically()
+}
+watch(obsError, (err) => { if (!err) obsWaitingForInstall.value = false })
 
 async function setupRecordingAutomatically() {
   if (obsConnecting.value || isPreview.value) return

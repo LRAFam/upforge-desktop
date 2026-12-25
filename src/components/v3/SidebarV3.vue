@@ -8,6 +8,7 @@
  * merge them. The nav doesn't change with the game: Practice, Progress and Squad stay for every
  * game (see v3AllowedRoutes).
  */
+import { endingPlanName, planEnding, refreshPlanEnding } from '../../lib/plan-ending'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePrimaryGame } from '../../composables/usePrimaryGame'
@@ -73,13 +74,21 @@ const planLine = computed(() => {
   if (!u) return ''
   const tier = (u?.tier ?? 'free').toString()
   const name = tier === 'premium' ? 'Plus' : tier.charAt(0).toUpperCase() + tier.slice(1)
-  return `${name} · ${analysesLeftSidebarLabel(u?.analysis_stats?.total, u?.analysis_stats?.limit)}`
+  // Set to end (scheduled cancel): "Plus until 3 Jan · 4 analyses left" (UXQ1225-D08).
+  const shown = endingPlanName(tier, planEnding.ending) ?? name
+  return `${shown} · ${analysesLeftSidebarLabel(u?.analysis_stats?.total, u?.analysis_stats?.limit)}`
 })
 
 function go(to: string, ev?: MouseEvent) {
   // Drop mouse focus so the clicked item doesn't keep a second "selected" ring after navigating.
   if (ev?.detail) (ev.currentTarget as HTMLElement | null)?.blur()
   router.push(to).catch(() => {})
+}
+
+/** Plan changed (checkout paid, Plus → Pro, billing refresh): read the profile again, no restart. */
+async function refreshPlan(): Promise<void> {
+  const p = await window.api?.profile?.get().catch(() => null)
+  if (p?.user) { profileUser.value = p.user; writeCache('sidebar:user', p.user) }
 }
 
 onMounted(async () => {
@@ -92,6 +101,7 @@ onMounted(async () => {
   if (squad !== undefined) { squadMember.value = !!squad?.team; writeCache('sidebar:squad-member', squadMember.value) }
   // A failed refresh keeps the last known plan instead of falling back to "Free · Usage unavailable".
   if (p?.user) { profileUser.value = p.user; writeCache('sidebar:user', p.user) }
+  void refreshPlanEnding(profileUser.value?.tier)
   devMode.value = !!(s as { devModeEnabled?: boolean } | null)?.devModeEnabled
 })
 
@@ -100,7 +110,17 @@ const stopSettingsWatch = window.api?.on?.('settings:changed', (...args: unknown
   const s = args[0] as { devModeEnabled?: boolean } | undefined
   if (typeof s?.devModeEnabled === 'boolean') devMode.value = s.devModeEnabled
 })
-onUnmounted(() => { if (typeof stopSettingsWatch === 'function') stopSettingsWatch() })
+const stopPlanWatch = ['account:billing-refreshed', 'checkout:completed'].map(event => window.api?.on?.(event, () => { void refreshPlan() }))
+// Billing changed (kept, cancelled in the portal, new plan): check the end date again.
+const stopEndingWatch = window.api?.on?.('account:billing-refreshed', (...args: unknown[]) => {
+  const u = args[0] as { tier?: string } | null | undefined
+  void refreshPlanEnding(u?.tier ?? profileUser.value?.tier, { force: true })
+})
+onUnmounted(() => {
+  if (typeof stopSettingsWatch === 'function') stopSettingsWatch()
+  stopPlanWatch.forEach(stop => { if (typeof stop === 'function') stop() })
+  if (typeof stopEndingWatch === 'function') stopEndingWatch()
+})
 </script>
 
 <template>

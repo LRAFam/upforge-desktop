@@ -17,6 +17,7 @@ import { getApiBaseUrl, getFrontendBaseUrl } from '../api-base'
 import { GameDetector } from '../game-detector'
 import { SettingsManager } from '../settings-manager'
 import { openExternalSafe, openPathSafe } from '../shell-open'
+import { openUpforgeLink } from '../signed-in-web'
 import { PerformanceManager } from '../performance-manager'
 import { TrainerBridge, trainerLaunchErrorMessage } from '../trainer-bridge'
 import { buildTrainingSessionPayload, correlationInsightsFrom, drillConfigFromRequest, drillReadConfig } from '../trainer-payload'
@@ -527,14 +528,14 @@ export function setupGamingHandlers(
   })
 
   ipcMain.handle('deadlock:open-analyze', () => {
-    return openExternalSafe(`${getFrontendBaseUrl()}/deadlock/analyze`)
+    return openUpforgeLink(`${getFrontendBaseUrl()}/deadlock/analyze`, getFrontendBaseUrl())
   })
 
   ipcMain.handle('deadlock:open-results', (_event, jobId: unknown) => {
     if (typeof jobId !== 'string' || jobId === 'undefined' || !/^[A-Za-z0-9-]{8,64}$/.test(jobId)) {
       return { ok: false }
     }
-    return openExternalSafe(`${getFrontendBaseUrl()}/deadlock/results/${jobId}`)
+    return openUpforgeLink(`${getFrontendBaseUrl()}/deadlock/results/${jobId}`, getFrontendBaseUrl())
   })
 
   ipcMain.handle('deadlock:open-dashboard', () => {
@@ -542,7 +543,7 @@ export function setupGamingHandlers(
   })
 
   ipcMain.handle('deadlock:open-connect-steam', () => {
-    return openExternalSafe(`${getFrontendBaseUrl()}/profile?tab=games`)
+    return openUpforgeLink(`${getFrontendBaseUrl()}/profile?tab=games`, getFrontendBaseUrl())
   })
 
   ipcMain.handle('deadlock:get-analyses', async (_event, limit = 10) => {
@@ -663,7 +664,7 @@ export function setupGamingHandlers(
   })
 
   ipcMain.handle('cs2:open-analyze', () => {
-    return openExternalSafe(`${getFrontendBaseUrl()}/cs2/analyze`)
+    return openUpforgeLink(`${getFrontendBaseUrl()}/cs2/analyze`, getFrontendBaseUrl())
   })
 
   ipcMain.handle('cs2:open-dashboard', () => {
@@ -671,7 +672,7 @@ export function setupGamingHandlers(
   })
 
   ipcMain.handle('cs2:open-connect-faceit', () => {
-    return openExternalSafe(`${getFrontendBaseUrl()}/profile?tab=games`)
+    return openUpforgeLink(`${getFrontendBaseUrl()}/profile?tab=games`, getFrontendBaseUrl())
   })
 
   ipcMain.handle('cs2:connect-faceit', async (_event, nickname: string) => {
@@ -764,20 +765,20 @@ export function setupGamingHandlers(
     return auth.analyzeLolMatch(String(matchId))
   })
   ipcMain.handle('lol:open-analyze', () => {
-    return openExternalSafe(`${getFrontendBaseUrl()}/lol/analyze`)
+    return openUpforgeLink(`${getFrontendBaseUrl()}/lol/analyze`, getFrontendBaseUrl())
   })
 
   ipcMain.handle('lol:open-history', () => {
-    return openExternalSafe(`${getFrontendBaseUrl()}/lol/history`)
+    return openUpforgeLink(`${getFrontendBaseUrl()}/lol/history`, getFrontendBaseUrl())
   })
 
   ipcMain.handle('lol:open-results', (_event, analysisId: number | string) => {
     // Desktop LoL coaching rows live in analysis_logs, not lol_analyses.
-    return openExternalSafe(`${getFrontendBaseUrl()}/lol/results/${analysisId}`)
+    return openUpforgeLink(`${getFrontendBaseUrl()}/lol/results/${analysisId}`, getFrontendBaseUrl())
   })
 
   ipcMain.handle('lol:open-connect-riot', () => {
-    return openExternalSafe(`${getFrontendBaseUrl()}/profile?tab=games`)
+    return openUpforgeLink(`${getFrontendBaseUrl()}/profile?tab=games`, getFrontendBaseUrl())
   })
 
   // ── ForgeRank ─────────────────────────────────────────────────────────────

@@ -113,9 +113,14 @@
     <!-- v3: one hairline row, status dot, link action (agent-shell) -->
     <div v-if="checkoutResume.notice && route.path !== '/splash'" class="uf-banner" role="status">
       <span class="uf-banner-dot" aria-hidden="true" />
-      <p class="uf-banner-text" style="margin: 0"><span class="uf-banner-main">{{ checkoutResume.notice }}</span></p>
+      <p class="uf-banner-text" style="margin: 0">
+        <span class="uf-banner-main">{{ checkoutResume.notice }}</span>
+        <template v-if="checkoutResume.firstUse?.match"> Start with your hardest recent match<span v-if="checkoutResume.firstUse.match.line">: {{ checkoutResume.firstUse.match.line }}</span>.</template>
+        <template v-else-if="checkoutResume.firstUse"> {{ NO_MATCH_YET }}</template>
+      </p>
       <div class="uf-banner-actions">
-        <button type="button" class="uf-banner-link" @click="checkoutResume.notice = ''">Got it</button>
+        <button v-if="checkoutResume.firstUse?.match" type="button" class="uf-banner-link" @click="openFirstUseMatch">Review it</button>
+        <button type="button" class="uf-banner-link" @click="dismissCheckoutNotice">Got it</button>
       </div>
     </div>
     <div v-if="uiV3 && route.path !== '/splash' && updateLine" class="uf-banner" role="status">
@@ -326,7 +331,7 @@ import { uiV3 } from './lib/ui-v3'
 import { useWindowAttention } from './lib/window-attention'
 import { openWebFeature } from './lib/web-explore-links'
 import { deepLinkRoute } from './lib/deep-link-route'
-import { CHECKOUT_NOTICE_MS, checkoutResume, checkoutReturnPath, finishCheckout } from './lib/checkout-resume'
+import { NO_MATCH_YET, checkoutResume, checkoutReturnPath, dismissCheckoutNotice, finishCheckout, setFirstUse } from './lib/checkout-resume'
 import { openAnalysisInApp, openDeepLinkAnalysis } from './lib/open-analysis-in-app'
 import { setCacheScope } from './lib/stale-cache'
 import { titleBarAccountLabel, titleBarObsConnected, updateBannerLine, v3AllowedRoutes } from './lib/shell-v3'
@@ -670,12 +675,17 @@ async function returnToCheckoutSpot(): Promise<void> {
   const path = checkoutReturnPath(route.fullPath)
   if (path) await router.push(path).catch(() => {})
 }
-let checkoutNoticeTimer: ReturnType<typeof setTimeout> | undefined
+/** Plan landed: back to the screen, the line stays until closed, plus one real match to use it on. */
 async function onCheckoutCompleted(plan: unknown): Promise<void> {
   await returnToCheckoutSpot()
-  finishCheckout(plan)
-  clearTimeout(checkoutNoticeTimer)
-  checkoutNoticeTimer = setTimeout(() => { checkoutResume.notice = '' }, CHECKOUT_NOTICE_MS)
+  const notice = finishCheckout(plan)
+  const res = await window.api?.app?.listMatchReports?.(20).catch(() => null)
+  setFirstUse(notice, res?.ok ? res.reports : null)
+}
+async function openFirstUseMatch(): Promise<void> {
+  const to = checkoutResume.firstUse?.match?.to
+  dismissCheckoutNotice()
+  if (to) await router.push(to).catch(() => {})
 }
 
 async function applySessionUser(userId: number | null) {
@@ -958,7 +968,6 @@ onUnmounted(() => {
   delete (window as Window & { _settingsCleanup?: () => void })._settingsCleanup
   ;(window as Window & { _checkoutCleanup?: () => void })._checkoutCleanup?.()
   delete (window as Window & { _checkoutCleanup?: () => void })._checkoutCleanup
-  clearTimeout(checkoutNoticeTimer)
   const clipsCleanup = (window as Window & { _clipsCleanup?: () => void })._clipsCleanup
   clipsCleanup?.()
   delete (window as Window & { _clipsCleanup?: () => void })._clipsCleanup

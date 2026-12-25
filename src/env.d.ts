@@ -981,6 +981,10 @@ declare global {
         list: (jobId: string) => Promise<{ ok: true; reviews: import('./lib/round-review').RoundReview[]; allowance: import('./lib/round-review').RoundReviewAllowance; available?: boolean } | { ok: false; error: string; status?: number }>
         get: (jobId: string, round: number) => Promise<{ ok: true; review: import('./lib/round-review').RoundReview } | { ok: false; error: string; status?: number }>
         request: (jobId: string, round: number) => Promise<{ ok: true; review: import('./lib/round-review').RoundReview; charged: boolean; allowance: import('./lib/round-review').RoundReviewAllowance } | { ok: false; error: string; status?: number; allowance?: import('./lib/round-review').RoundReviewAllowance }>
+        /** Follow a pending review from main: "Round N review ready" toast that reopens this match (max 3 at once). */
+        watch?: (jobId: string, round: number, open: { id: string } | { timelineId: string }) => Promise<{ ok: boolean; error?: string }>
+        /** The finished review was seen on the match page: skip its toast. */
+        seen?: (jobId: string, round: number) => Promise<{ ok: boolean; error?: string }>
       }
       reviewNotebook: {
         remove: (id: string, revision: number) => Promise<import('./lib/review-notebook').NotebookResult<{ id: string; deleted: true }>>
@@ -1106,7 +1110,7 @@ declare global {
           source: string,
           /** 'sheet' = chosen on the in-app upgrade sheet (counted as upgrade_plan_selected, not a second click). */
           via?: 'sheet',
-        ) => Promise<{ ok: boolean; opened: 'stripe' | 'pricing' | 'billing'; reason?: string }>
+        ) => Promise<{ ok: boolean; opened: 'stripe' | 'pricing' | 'billing' | 'step_up'; reason?: string }>
         /** Check the plan now while a checkout is being watched (no-op otherwise). */
         checkoutCheckNow?: () => Promise<{ ok: boolean }>
         getFocus: () => Promise<import('./lib/focus').FocusResponse | null>
@@ -1147,6 +1151,10 @@ declare global {
       }
       billing: {
         openPortal: () => Promise<{ ok: boolean; error?: string }>
+        /** Own plan set to end (scheduled cancel), from GET /api/payment/subscription. */
+        planStatus: () => Promise<{ ok: true; cancelScheduled: boolean; endsAt: string | null } | { ok: false }>
+        /** Undo a scheduled cancel (POST /api/subscription/keep). fallback = open the web plan page. */
+        keepPlan: () => Promise<{ ok: true; renewsAt: string | null } | { ok: false; fallback: true } | { ok: false; fallback: false; message: string }>
       }
       analyses: {
         get: (limit?: number, game?: 'valorant' | 'lol') => Promise<AnalysisItem[]>

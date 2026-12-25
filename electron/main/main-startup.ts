@@ -22,6 +22,7 @@ import { setupReviewNotebookHandlers } from './ipc/review-notebook-ipc'
 import { setupReviewAskHandlers } from './ipc/review-ask-ipc'
 import { setupUpgradeSheetHandlers } from './ipc/upgrade-sheet-ipc'
 import { setupRoundReviewHandlers } from './ipc/round-review-ipc'
+import { readyRouteQuery } from './round-review-watch'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
 import { setupReplayStatsHandlers } from './ipc/replay-stats-ipc'
@@ -33,7 +34,7 @@ import { setupOverstepIntegration } from './overstep-integration'
 import { initProductActivity, trackProductActivity } from './product-activity'
 import { backgroundWork } from './background-work'
 import { matchPollPause } from './poll-pause'
-import { app, BrowserWindow, ipcMain, shell, globalShortcut, powerMonitor } from 'electron'
+import { app, BrowserWindow, ipcMain, shell, globalShortcut, powerMonitor, net } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -76,6 +77,7 @@ import { RecordingsStore, riotAccountRole, type PendingRecording } from './recor
 import { rowTimelineSummary } from './recordings-store-files'
 import { requestOverlayToggle, sendOverlayData, isOverlayVisible } from './overlay-window'
 import { deliverInGameFeedback } from './in-game-feedback'
+import { clipHotkeyNotRecording, RECORDING_SETUP_ROUTE } from './clip-hotkey-feedback'
 import { liveReplayTrigger } from './live-replay-trigger'
 import { sanitizeHotkeyBindings } from './hotkey-manager'
 import { captureAndSaveScreenshot } from './screenshot-capture'
@@ -123,6 +125,10 @@ import { isTrustedRendererUrl } from './renderer-trust'
 import { initValorantContentFallback } from './valorant-content-fallback'
 import type { MainRuntimeBindings } from './main-runtime-context'
 
+/** After wake, look for the connection every 5 s for up to 2 min before telling screens to reload. */
+const CONNECTION_RESTORED_CHECK_MS = 5_000
+const CONNECTION_RESTORED_MAX_CHECKS = 24
+
 export type MainStartupContext = Pick<MainRuntimeBindings,
   | 'abortInFlightAnalysisForRecording'
   | 'acceptDeepLink'
@@ -161,6 +167,7 @@ export type MainStartupContext = Pick<MainRuntimeBindings,
   | 'extractMatchClips'
   | 'ffmpegOk'
   | 'focusMainWindow'
+  | 'postMatchWorker'
   | 'gameDetector'
   | 'getRecordingBackendForStatus'
   | 'guestClaimDeclinedFor'
@@ -419,7 +426,32 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     } catch (err) {
       log.warn('[App] Failed to restore auth token — starting unauthenticated:', err)
     }
-    const recheckSession = () => { void mainProcess.authManager.refreshUserNow().catch(() => false) }
+    // Wake / unlock: screens showing "Couldn't refresh" reload by themselves once the connection is up (UXQ1225-B05).
+    let restoredTimer: ReturnType<typeof setInterval> | null = null
+    const announceConnectionWhenOnline = () => {
+      if (restoredTimer) clearInterval(restoredTimer)
+      restoredTimer = null
+      const send = () => {
+        const win = mainProcess.mainWindow
+        if (win && !win.isDestroyed()) win.webContents.send('app:connection-restored')
+      }
+      if (net.isOnline()) { send(); return }
+      let checks = 0
+      restoredTimer = setInterval(() => {
+        checks++
+        if (net.isOnline()) send()
+        if (net.isOnline() || checks >= CONNECTION_RESTORED_MAX_CHECKS) {
+          if (restoredTimer) clearInterval(restoredTimer)
+          restoredTimer = null
+        }
+      }, CONNECTION_RESTORED_CHECK_MS)
+    }
+    const recheckSession = () => {
+      void mainProcess.authManager.refreshUserNow().catch(() => false)
+      // A failed upload waiting to retry by itself is checked again on wake (UXQ1225-B01).
+      mainProcess.postMatchWorker?.kick()
+      announceConnectionWhenOnline()
+    }
     powerMonitor.on('resume', recheckSession)
     powerMonitor.on('unlock-screen', recheckSession)
     mainProcess.enforceRecordingPresetAccess()
@@ -592,7 +624,25 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         return !!url && isTrustedRendererUrl(url)
       })
     }
-    setupRoundReviewHandlers(ipcMain, mainProcess.authManager)
+    setupRoundReviewHandlers(ipcMain, mainProcess.authManager, {
+      // UXQ1225-B06: a finished round review the player isn't looking at gets a toast that reopens it.
+      onReady: (w) => {
+        // Already looking at that match: the page shows the review itself.
+        const win = mainProcess.mainWindow
+        const key = 'id' in w.open ? `id=${encodeURIComponent(w.open.id)}` : `timelineId=${encodeURIComponent(w.open.timelineId)}`
+        if (win && !win.isDestroyed() && win.isFocused() && win.webContents.getURL().includes('/vod-review') && win.webContents.getURL().includes(key)) return
+        showAppNotification({
+        title: `Round ${w.round} review ready`,
+        body: 'Your AI round review is done. Click to open it.',
+        silent: mainProcess.notifySilent(),
+        deferWhileRecording: true,
+        onClick: () => {
+          mainProcess.focusMainWindow()
+          mainProcess.mainWindow?.webContents.send('app:navigate', { path: '/vod-review', query: readyRouteQuery(w) })
+        },
+        })
+      },
+    })
     // Progress v3: roadmap week + skill profile (read-only)
     setupProgressPlanHandlers(ipcMain, mainProcess.authManager)
     // Your map (Valorant): per-map fights and facing from the player's own matches (read-only)
@@ -1069,12 +1119,25 @@ export function createMainStartup(mainProcess: MainStartupContext) {
           mainProcess.obsRecorder.isRecording(), mainProcess.currentRecordingStartTime)
         const currentGame = mainProcess.gameDetector.currentGame()
         const gameLbl = currentGame ? gameLabel(currentGame) : 'a'
-        mainProcess.logActivity(`F9 pressed — not recording (start a ${gameLbl} match first)`)
+        const feedback = clipHotkeyNotRecording(mainProcess.obsRecorder.isConnected(), gameLbl)
+        mainProcess.logActivity(feedback.setUp
+          ? 'F9 pressed — recording isn\'t set up (OBS not connected)'
+          : `F9 pressed — not recording (start a ${gameLbl} match first)`)
         deliverInGameFeedback(mainProcess.inGameFeedbackDeps(), {
           kind: 'not-recording',
-          title: 'Not recording',
-          body: `Start a ${gameLbl} match first — F9 saves clip moments during recording`,
+          title: feedback.title,
+          body: feedback.body,
           overlayChannel: 'overlay:clip-not-recording',
+          ...(feedback.setUp
+            ? {
+                overlayData: { reason: 'not_set_up' },
+                onClick: () => {
+                  mainProcess.focusMainWindow()
+                  const win = mainProcess.mainWindow
+                  if (win && !win.isDestroyed()) win.webContents.send('app:navigate', RECORDING_SETUP_ROUTE)
+                },
+              }
+            : {}),
           beep: 'warning',
         })
       }
