@@ -1684,6 +1684,8 @@ function createDashboard(opts: DashboardOptions = {}) {
       await loadSkillProfileFromSettings()
       await loadAnalyses()
     }))
+    // Back from a browser payment trip (portal, packs, plan): clear the past-due banner, show new allowance.
+    life.own(window.api.on('account:billing-refreshed', () => { void refreshProfile() }))
     life.own(window.api.on('dashboard:last-insight', (...args: unknown[]) => {
       savedLastInsight.value = normalizeLastInsight(args[0])
     }))
