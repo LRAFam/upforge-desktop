@@ -54,7 +54,7 @@ export type FunnelEventName =
   | 'first_match_synced'
   // A free match report sync that did not finish (known reason codes only; once per reason per session)
   | 'match_sync_failed'
-  // An unfixable failure offered the web starting report instead (see report-fallback.ts)
+  // An unfixable failure offered the starting report instead (see report-fallback.ts)
   | 'report_fallback_shown'
   | 'recording_enabled'
   // Free match report → video (kept apart from `report_opened`, which means the video coaching report)

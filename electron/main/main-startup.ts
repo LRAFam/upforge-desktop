@@ -72,6 +72,7 @@ import { SettingsManager } from './settings-manager'
 import { setupIpcHandlers, setupClipHandlers } from './ipc-handlers'
 import { initFunnelEvents, trackAppOpened, trackLogin, trackFirstMatchSynced, trackCs2DemoImport, trackMatchSyncFailed, trackReportFallbackShown } from './funnel-events'
 import { matchSyncFailureLine, matchSyncFallback, reportFallbackEnabled } from '../../src/lib/report-fallback'
+import { openReportFallback } from './toast-actions'
 import { UpgradeRequiredError } from './errors'
 import { RecordingsStore, riotAccountRole, type PendingRecording } from './recordings-store'
 import { rowTimelineSummary } from './recordings-store-files'
@@ -1593,7 +1594,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         const res = await runFocusSync(i === 0 ? 'match_end' : 'match_end_retry', 5)
         const willRetry = i + 1 < delays.length && shouldRetryFocusSync(res)
         if (willRetry) { attempt(i + 1); return }
-        // The app stopped trying for this match: say so plainly and offer the web report (switch, off by default).
+        // The app stopped trying for this match: say so plainly and offer the starting report (switch, off by default).
         const fallback = res && !res.ok ? matchSyncFallback({
           enabled: reportFallbackEnabled(mainProcess.authManager.getUser()),
           reason: res.reason,
@@ -1607,7 +1608,11 @@ export function createMainStartup(mainProcess: MainStartupContext) {
           body: `${matchSyncFailureLine(res?.reason)} ${fallback.line}`,
           silent: mainProcess.notifySilent(),
           deferWhileRecording: true,
-          onClick: () => { void shell.openExternal(fallback.url) },
+          onClick: () => openReportFallback({
+            focus: () => mainProcess.focusMainWindow(),
+            window: () => mainProcess.mainWindow ?? null,
+            openExternal: (url) => { void shell.openExternal(url) },
+          }, fallback),
         })
       }, delays[i] - (i > 0 ? delays[i - 1] : 0))
       attempt(0)
