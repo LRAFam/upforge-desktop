@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.68",
+    "date": "2026-12-25",
+    "kind": "minor",
+    "summary": "After you upgrade in your browser, the app brings you straight back to where you were with your new plan ready."
+  },
+  {
     "version": "3.4.67",
     "date": "2026-12-21",
     "kind": "minor",
