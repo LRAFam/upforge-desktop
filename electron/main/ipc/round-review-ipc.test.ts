@@ -51,3 +51,21 @@ describe('round review IPC', () => {
     expect(await f.call('round-review:list')).toEqual({ ok: true, reviews: [], allowance: { remaining: 2 }, available: false })
   })
 })
+
+describe('round review ready watch (UXQ1225-B06)', () => {
+  it('refuses untrusted or signed-out watch calls and accepts trusted ones', async () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>()
+    let signedIn = true
+    const auth = { isAuthenticated: () => signedIn, getUser: () => ({ id: 7 }), getApi: vi.fn(() => ({ get: vi.fn(), post: vi.fn() })) }
+    const watcher = setupRoundReviewHandlers({ handle: (name: string, fn: (...args: unknown[]) => unknown) => handlers.set(name, fn) } as unknown as IpcMain, auth as unknown as AuthManager, { onReady: vi.fn() })
+    const watch = handlers.get('round-review:watch')!
+    expect(await watch({ senderFrame: { url: 'https://evil.example' } }, 'job1', 3, { id: 'r' })).toEqual({ ok: false, error: 'Untrusted request' })
+    expect(await watch({ senderFrame: { url: 'app://trusted' } }, 'job1', 3, { id: 'r' })).toEqual({ ok: true })
+    expect(watcher.pendingCount()).toBe(1)
+    expect(await handlers.get('round-review:seen')!({ senderFrame: { url: 'app://trusted' } }, 'job1', 3)).toEqual({ ok: true })
+    expect(watcher.pendingCount()).toBe(0)
+    signedIn = false
+    expect(await watch({ senderFrame: { url: 'app://trusted' } }, 'job1', 3, { id: 'r' })).toEqual({ ok: false, error: 'Not signed in' })
+    watcher.clear()
+  })
+})

@@ -22,6 +22,7 @@ import { setupReviewNotebookHandlers } from './ipc/review-notebook-ipc'
 import { setupReviewAskHandlers } from './ipc/review-ask-ipc'
 import { setupUpgradeSheetHandlers } from './ipc/upgrade-sheet-ipc'
 import { setupRoundReviewHandlers } from './ipc/round-review-ipc'
+import { readyRouteQuery } from './round-review-watch'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
 import { setupReplayStatsHandlers } from './ipc/replay-stats-ipc'
@@ -592,7 +593,25 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         return !!url && isTrustedRendererUrl(url)
       })
     }
-    setupRoundReviewHandlers(ipcMain, mainProcess.authManager)
+    setupRoundReviewHandlers(ipcMain, mainProcess.authManager, {
+      // UXQ1225-B06: a finished round review the player isn't looking at gets a toast that reopens it.
+      onReady: (w) => {
+        // Already looking at that match: the page shows the review itself.
+        const win = mainProcess.mainWindow
+        const key = 'id' in w.open ? `id=${encodeURIComponent(w.open.id)}` : `timelineId=${encodeURIComponent(w.open.timelineId)}`
+        if (win && !win.isDestroyed() && win.isFocused() && win.webContents.getURL().includes('/vod-review') && win.webContents.getURL().includes(key)) return
+        showAppNotification({
+        title: `Round ${w.round} review ready`,
+        body: 'Your AI round review is done. Click to open it.',
+        silent: mainProcess.notifySilent(),
+        deferWhileRecording: true,
+        onClick: () => {
+          mainProcess.focusMainWindow()
+          mainProcess.mainWindow?.webContents.send('app:navigate', { path: '/vod-review', query: readyRouteQuery(w) })
+        },
+        })
+      },
+    })
     // Progress v3: roadmap week + skill profile (read-only)
     setupProgressPlanHandlers(ipcMain, mainProcess.authManager)
     // Your map (Valorant): per-map fights and facing from the player's own matches (read-only)
