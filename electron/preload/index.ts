@@ -503,6 +503,11 @@ const api = {
     roadmapBuild: () => ipcRenderer.invoke('progress:roadmap-build'),
     roadmapBuildStatus: (jobId: string) => ipcRenderer.invoke('progress:roadmap-build-status', jobId),
   },
+  guides: {
+    usage: () => ipcRenderer.invoke('guides:usage'),
+    make: (input: { focusArea: string; guideType: 'mechanics' | 'game_sense' }) => ipcRenderer.invoke('guides:make', input),
+    status: (id: number) => ipcRenderer.invoke('guides:status', id),
+  },
   insights: {
     /** Your map (Valorant): one map's fights, zones and facing; `matchId` = one match only. */
     map: (q: { map: string; side?: 'all' | 'attack' | 'defense'; days?: number; matchId?: string }) => ipcRenderer.invoke('insights:map', q),

@@ -7,10 +7,15 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { usePrimaryGame } from '../../../composables/usePrimaryGame'
 import { openWebFeature, webMoreLinks } from '../../../lib/web-explore-links'
+import { canMakeGuides } from '../guides/make-guide'
+import { readCache } from '../../../lib/stale-cache'
 import UfIcon from '../UfIcon.vue'
 
 const { primaryGame } = usePrimaryGame()
-const links = computed(() => webMoreLinks(primaryGame.value))
+// Plan from the sidebar's cached profile, read again each time the menu opens (UXQ1225-D05: My guides).
+const tier = ref(readTier())
+function readTier(): string | null { return readCache<{ tier?: string }>('sidebar:user')?.value?.tier ?? null }
+const links = computed(() => webMoreLinks(primaryGame.value, { paid: canMakeGuides(tier.value) }))
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 
@@ -23,6 +28,7 @@ function close(): void {
 }
 function toggle(): void {
   if (open.value) { close(); return }
+  tier.value = readTier()
   open.value = true
   window.addEventListener('keydown', onKey)
   window.addEventListener('mousedown', onDown, true)

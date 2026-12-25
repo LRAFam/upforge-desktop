@@ -1826,6 +1826,12 @@ declare global {
         /** What the other team kept doing in one match (Riot match id); `peeks: null` = nothing to show. */
         enemyHabits?: (matchId: string) => Promise<import('../electron/main/ipc/enemy-peeks-ipc').EnemyPeeksResult>
       }
+      /** Personal guides (Plus/Pro monthly allowance); optional on older preloads. */
+      guides?: {
+        usage: () => Promise<import('../electron/main/ipc/personal-guides-ipc').GuideUsageResult>
+        make: (input: { focusArea: string; guideType: import('../electron/main/ipc/personal-guides-ipc').GuideType }) => Promise<import('../electron/main/ipc/personal-guides-ipc').MakeGuideResult>
+        status: (id: number) => Promise<import('../electron/main/ipc/personal-guides-ipc').GuideStatusResult>
+      }
       progress: {
         /** Most recurring habits from the knowledge bank; null when unavailable. */
         recurring: (limit?: number) => Promise<import('../electron/main/auth-manager').RecurringInsight[] | null>
