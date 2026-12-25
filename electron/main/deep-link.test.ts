@@ -153,12 +153,12 @@ describe('parseUpforgeDeepLink · checkout complete', () => {
 
 describe('parseUpforgeDeepLink · open home', () => {
   it('accepts a bare upforge:// and upforge://home', () => {
-    for (const ok of ['upforge://', 'upforge:///', 'upforge://home', 'UPFORGE://Home/']) {
+    for (const ok of ['upforge://', 'upforge:///', 'upforge://home', 'UPFORGE://Home/', 'upforge://open', 'upforge://open/']) {
       expect(parseUpforgeDeepLink(ok), ok).toEqual({ kind: 'open-home' })
     }
   })
   it('rejects anything added to it', () => {
-    for (const bad of ['upforge://?x=1', 'upforge://home?next=https://evil.example', 'upforge://home/settings', 'upforge://home#x', 'upforge:home', 'upforge:/home']) {
+    for (const bad of ['upforge://?x=1', 'upforge://home?next=https://evil.example', 'upforge://home/settings', 'upforge://open/x', 'upforge://open?next=x', 'upforge://home#x', 'upforge:home', 'upforge:/home']) {
       expect(parseUpforgeDeepLink(bad), bad).toBeNull()
     }
   })

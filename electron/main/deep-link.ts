@@ -17,7 +17,7 @@
  *   upforge://checkout/complete
  *
  * Accepted (email buttons and the web /open hop page → just open the app on Home):
- *   upforge://  ·  upforge://home
+ *   upforge://  ·  upforge://home  ·  upforge://open   (open: the web /desktop-auth "Open the app" button)
  *
  * Accepted (the web match report's "Watch in the app" → that match report, optionally at one round):
  *   upforge://report/<game>/<matchId>[?round=N]
@@ -105,7 +105,8 @@ export function parseUpforgeDeepLink(raw: unknown): DeepLinkAction | null {
     return path === '/complete' && !url.search ? { kind: 'checkout-complete' } : null
   }
 
-  if (host === '' || host === 'home') {
+  // `upforge://open` is what the web /desktop-auth "Open the app" button sends.
+  if (host === '' || host === 'home' || host === 'open') {
     return path === '' && !url.search ? { kind: 'open-home' } : null
   }
 
