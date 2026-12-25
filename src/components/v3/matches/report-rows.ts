@@ -56,6 +56,14 @@ export function showReportRows(view: { game: string; status: string; account: st
   return !view.selecting && view.status === 'all' && view.account !== 'alt' && (view.game === 'all' || view.game === 'valorant')
 }
 
+/**
+ * Matches opened on "Action required" with nothing waiting, while the player does have other matches
+ * (recordings or report-only rows): show All instead of an empty list.
+ */
+export function fallBackFromActionRequired(view: { status: string; loading: boolean; waiting: number; recordings: number; reportOnly: number }): boolean {
+  return view.status === 'action_required' && !view.loading && view.waiting === 0 && (view.recordings > 0 || view.reportOnly > 0)
+}
+
 export function reportPlayedAt(report: Pick<MatchReportRow, 'played_at'>): number {
   const ms = report.played_at ? Date.parse(report.played_at) : NaN
   return Number.isFinite(ms) ? ms : 0

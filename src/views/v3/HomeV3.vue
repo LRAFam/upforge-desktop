@@ -327,12 +327,12 @@ async function runPrimary() {
             :disabled="checking" @click="runPrimary">{{ checking ? 'Checking…' : PRIMARY_LABEL[primary] }}</UfButton>
           <UfButton v-if="recordingSecondary" variant="secondary" icon="settings" title="Recording is only needed for video review"
             @click="d.router.push('/settings?tab=recording')">Set up recording for video review</UfButton>
-          <UfButton variant="secondary" icon="matches" @click="d.router.push({ path: '/recordings', query: { status: 'action_required' } })">All matches</UfButton>
+          <UfButton variant="secondary" icon="matches" @click="d.router.push('/recordings')">All matches</UfButton>
         </div>
 
         <p v-if="checkMessage && primary === 'check_matches'" class="uf-t3 home3-check-msg" role="status">{{ checkMessage }}</p>
 
-        <button v-if="needsAction" type="button" class="home3-attention" @click="d.router.push('/recordings')">
+        <button v-if="needsAction" type="button" class="home3-attention" @click="d.router.push({ path: '/recordings', query: { status: 'action_required' } })">
           <span class="home3-dot" />
           <span class="uf-t3">{{ needsAction }} recording{{ needsAction === 1 ? '' : 's' }} waiting for you</span>
           <span class="uf-t4">Upload or analyse in Matches →</span>
