@@ -52,7 +52,8 @@ export function readPendingSignup(storage: KeyValueStorage | null, now: number):
 /**
  * Sign-in screens: "Create account" opens web sign-up in the system browser and remembers the typed
  * email on this device. When the app regains focus (or reopens) it shows "Verify your email, then sign
- * in here" with that email pre-filled. Deep-link handoff back to a signed-in app is a later step.
+ * in here" with that email pre-filled. The sign-in screens first try the browser sign-up handoff
+ * (useBrowserSignIn, signs the app in by itself after verification); this note is the fallback.
  */
 export function useCreateAccountReturn(email: Ref<string>, deps: CreateAccountReturnDeps = {}) {
   const storage = deps.storage === undefined ? defaultStorage() : deps.storage
@@ -70,9 +71,14 @@ export function useCreateAccountReturn(email: Ref<string>, deps: CreateAccountRe
     showReturnNote.value = true
   }
 
-  async function openCreateAccount() {
+  /** Remember on this device that a sign-up was started from the app (for the return note). */
+  function rememberSignup() {
     const record: PendingSignup = { email: email.value.trim(), at: now() }
     try { storage?.setItem(CREATE_ACCOUNT_STORAGE_KEY, JSON.stringify(record)) } catch { /* storage blocked: still open */ }
+  }
+
+  async function openCreateAccount() {
+    rememberSignup()
     await openUrl(REGISTER_URL)
   }
 
@@ -95,5 +101,5 @@ export function useCreateAccountReturn(email: Ref<string>, deps: CreateAccountRe
     onBeforeUnmount(stop)
   }
 
-  return { showReturnNote, returnNote: CREATE_ACCOUNT_RETURN_NOTE, openCreateAccount, clearPendingSignup, checkReturn, start, stop }
+  return { showReturnNote, returnNote: CREATE_ACCOUNT_RETURN_NOTE, openCreateAccount, rememberSignup, clearPendingSignup, checkReturn, start, stop }
 }

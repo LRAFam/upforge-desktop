@@ -669,6 +669,8 @@ export interface ProfileData {
       total: number
       limit: number | null
       subscription_ends_at?: string | null
+      /** When the monthly allowance refills (ISO). */
+      reset_at?: string | null
     }
     archive_stats?: {
       count?: number
@@ -1023,8 +1025,11 @@ declare global {
         login: (email: string, password: string) => Promise<{ ok: boolean; user?: unknown; error?: string; code?: string }>
         logout: () => Promise<void>
         resendVerificationEmail: (email: string) => Promise<{ ok: boolean; message?: string; error?: string }>
-        /** "Sign in with your browser": opens upforge.gg to approve; returns the code shown there. */
-        startBrowserLogin: () => Promise<{ ok: boolean; userCode?: string; error?: string }>
+        /**
+         * "Sign in with your browser": opens upforge.gg to approve; returns the code shown there.
+         * `signUp`: "Create account" opens web sign-up first; approval follows after verification.
+         */
+        startBrowserLogin: (opts?: { signUp?: boolean }) => Promise<{ ok: boolean; userCode?: string; error?: string }>
         /** Resolves once the web approves (signed in), or it expires / is cancelled. */
         waitBrowserLogin: () => Promise<{ ok: boolean; error?: string; reason?: string }>
         cancelBrowserLogin: () => Promise<{ ok: boolean }>
@@ -1826,6 +1831,12 @@ declare global {
         /** What the other team kept doing in one match (Riot match id); `peeks: null` = nothing to show. */
         enemyHabits?: (matchId: string) => Promise<import('../electron/main/ipc/enemy-peeks-ipc').EnemyPeeksResult>
       }
+      /** Personal guides (Plus/Pro monthly allowance); optional on older preloads. */
+      guides?: {
+        usage: () => Promise<import('../electron/main/ipc/personal-guides-ipc').GuideUsageResult>
+        make: (input: { focusArea: string; guideType: import('../electron/main/ipc/personal-guides-ipc').GuideType }) => Promise<import('../electron/main/ipc/personal-guides-ipc').MakeGuideResult>
+        status: (id: number) => Promise<import('../electron/main/ipc/personal-guides-ipc').GuideStatusResult>
+      }
       progress: {
         /** Most recurring habits from the knowledge bank; null when unavailable. */
         recurring: (limit?: number) => Promise<import('../electron/main/auth-manager').RecurringInsight[] | null>
@@ -1835,6 +1846,11 @@ declare global {
         weeklyPlan: () => Promise<import('../electron/main/ipc/progress-plan-ipc').WeeklyPlanResult>
         /** Category scores from coached matches (locked = not on this plan). */
         skillProfile: () => Promise<import('../electron/main/ipc/progress-plan-ipc').SkillProfileResult>
+        /** The 10-week plan the player's plan already includes (offer null = running or nothing included). */
+        roadmapOffer?: () => Promise<import('../electron/main/ipc/progress-plan-ipc').RoadmapOfferResult>
+        /** One-tap build from match data (queued on the API). */
+        roadmapBuild?: () => Promise<import('../electron/main/ipc/progress-plan-ipc').RoadmapBuildResult>
+        roadmapBuildStatus?: (jobId: string) => Promise<import('../electron/main/ipc/progress-plan-ipc').RoadmapBuildStatus>
         playstyleProfile: () => Promise<{
           matches_tracked: number
           vods_analyzed?: number

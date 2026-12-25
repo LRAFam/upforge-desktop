@@ -1,7 +1,8 @@
 /**
  * When a match can't become a report and the player can't fix it, offer the free starting report
- * on upforge.gg instead (built from their recent matches by Riot ID / account, no recording needed),
- * so a failed match still ends with something to read.
+ * instead (built from their recent matches by Riot ID / account, no recording needed), so a failed
+ * match still ends with something to read. It opens in the app (`/starting-report/:game`, already
+ * signed in); the web page is only a backup when the main window can't be reached.
  *
  * Server switch: `user.features.report_fallback` (absent = off).
  */
@@ -12,10 +13,13 @@ export interface ReportFallback {
   label: string
   /** One plain line under the error. */
   line: string
+  /** In-app screen to open (main window). */
+  route: { path: string; query: Record<string, string> }
+  /** Web page, only used when the in-app screen can't be opened. */
   url: string
 }
 
-/** Games with a web starting report (/starting-report/{game}). */
+/** Games with a starting report (/starting-report/{game} in the app and on the web). */
 const STARTING_REPORT_GAMES = new Set(['valorant', 'lol', 'cs2', 'deadlock'])
 
 /**
@@ -54,11 +58,17 @@ export function startingReportUrl(game: string): string {
   return `${WEB_BASE}/starting-report/${game}?from=desktop_fallback`
 }
 
+/** In-app starting report for a game (main window router). */
+export function startingReportRoute(game: string): ReportFallback['route'] {
+  return { path: `/starting-report/${game}`, query: { from: 'desktop_fallback' } }
+}
+
 function build(game: string): ReportFallback | null {
   if (!STARTING_REPORT_GAMES.has(game)) return null
   return {
-    label: 'Get your free report on upforge.gg',
-    line: `You can still get a free starting report on upforge.gg. ${sourceLine(game)}`,
+    label: 'Get your free starting report',
+    line: `You can still get a free starting report. ${sourceLine(game)}`,
+    route: startingReportRoute(game),
     url: startingReportUrl(game),
   }
 }

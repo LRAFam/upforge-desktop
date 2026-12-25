@@ -238,7 +238,7 @@ describe('failures the player cannot fix', () => {
     expect(payload.fallback?.url).toBe('https://upforge.gg/starting-report/valorant?from=desktop_fallback')
     expect(d.fallbackShown).toHaveBeenCalledWith('valorant', 'video', 'recording_file_missing')
     const body = d.notify.mock.calls[0]?.[0]?.body as string
-    expect(body).toMatch(/free starting report on upforge\.gg/)
+    expect(body).toMatch(/free starting report\./)
     expect(typeof d.notify.mock.calls[0]?.[0]?.onClick).toBe('function')
   })
 

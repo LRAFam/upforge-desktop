@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { localRecordingsToast, matchRecordedToast, obsToast, openMainWindowAt, RECORDING_SETTINGS_ROUTE } from './toast-actions'
+import { localRecordingsToast, matchRecordedToast, obsToast, openMainWindowAt, openReportFallback, RECORDING_SETTINGS_ROUTE } from './toast-actions'
 
 const base = { title: 'T', body: 'B' }
 
@@ -79,8 +79,34 @@ describe('openMainWindowAt', () => {
   })
 })
 
+describe('openReportFallback', () => {
+  const fallback = { route: { path: '/starting-report/cs2', query: { from: 'desktop_fallback' } }, url: 'https://upforge.gg/starting-report/cs2?from=desktop_fallback' }
+  it('opens the in-app starting report, not the browser', () => {
+    const send = vi.fn()
+    const openExternal = vi.fn()
+    const focus = vi.fn()
+    const w = { isDestroyed: () => false, webContents: { isLoading: () => false, send, once: vi.fn() } }
+    openReportFallback({ focus, window: () => w as never, openExternal }, fallback)
+    expect(focus).toHaveBeenCalled()
+    expect(send).toHaveBeenCalledWith('app:navigate', fallback.route)
+    expect(openExternal).not.toHaveBeenCalled()
+  })
+  it('uses the web page only when there is no main window', () => {
+    const openExternal = vi.fn()
+    openReportFallback({ focus: vi.fn(), window: () => null, openExternal }, fallback)
+    expect(openExternal).toHaveBeenCalledWith(fallback.url)
+  })
+  it('both fallback toasts are wired to it, never straight to the browser', () => {
+    const src = (f: string) => readFileSync(join(__dirname, f), 'utf8').replace(/\r\n/g, '\n')
+    for (const f of ['main-analysis-notifications.ts', 'main-startup.ts']) {
+      expect(src(f)).toMatch(/openReportFallback\(/)
+      expect(src(f)).not.toMatch(/shell\.openExternal\((payload\.)?fallback/)
+    }
+  })
+})
+
 describe('call sites use the action toasts', () => {
-  const src = (f: string) => readFileSync(join(__dirname, f), 'utf8')
+  const src = (f: string) => readFileSync(join(__dirname, f), 'utf8').replace(/\r\n/g, '\n')
   it('Match recorded, OBS and storage toasts are wired', () => {
     expect(src('main-match-detection.ts')).toMatch(/showAppNotification\(matchRecordedToast\(/)
     const index = src('index.ts')

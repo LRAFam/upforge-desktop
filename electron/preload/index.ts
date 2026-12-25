@@ -89,8 +89,8 @@ const api = {
     logout: () => ipcRenderer.invoke('auth:logout'),
     resendVerificationEmail: (email: string) =>
       ipcRenderer.invoke('auth:resend-verification-email', email) as Promise<{ ok: boolean; message?: string; error?: string }>,
-    startBrowserLogin: () =>
-      ipcRenderer.invoke('auth:browser-login-start') as Promise<{ ok: boolean; userCode?: string; error?: string }>,
+    startBrowserLogin: (opts?: { signUp?: boolean }) =>
+      ipcRenderer.invoke('auth:browser-login-start', opts ?? {}) as Promise<{ ok: boolean; userCode?: string; error?: string }>,
     waitBrowserLogin: () =>
       ipcRenderer.invoke('auth:browser-login-wait') as Promise<{ ok: boolean; error?: string; reason?: string }>,
     cancelBrowserLogin: () => ipcRenderer.invoke('auth:browser-login-cancel') as Promise<{ ok: boolean }>,
@@ -499,6 +499,14 @@ const api = {
     setHabitStatus: (id: number, status: 'active' | 'improving' | 'resolved') => ipcRenderer.invoke('progress:set-habit-status', id, status),
     weeklyPlan: () => ipcRenderer.invoke('progress:weekly-plan'),
     skillProfile: () => ipcRenderer.invoke('progress:skill-profile'),
+    roadmapOffer: () => ipcRenderer.invoke('progress:roadmap-offer'),
+    roadmapBuild: () => ipcRenderer.invoke('progress:roadmap-build'),
+    roadmapBuildStatus: (jobId: string) => ipcRenderer.invoke('progress:roadmap-build-status', jobId),
+  },
+  guides: {
+    usage: () => ipcRenderer.invoke('guides:usage'),
+    make: (input: { focusArea: string; guideType: 'mechanics' | 'game_sense' }) => ipcRenderer.invoke('guides:make', input),
+    status: (id: number) => ipcRenderer.invoke('guides:status', id),
   },
   insights: {
     /** Your map (Valorant): one map's fights, zones and facing; `matchId` = one match only. */

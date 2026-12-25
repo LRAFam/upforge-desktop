@@ -19,6 +19,20 @@ export function openMainWindowAt(deps: { focus: () => void; window: () => Browse
   else send()
 }
 
+/**
+ * "No report for that match" toasts: open the app's own starting report (already signed in). The web
+ * page opens only when there is no main window to show it in.
+ */
+export function openReportFallback(
+  deps: { focus: () => void; window: () => BrowserWindow | null; openExternal: (url: string) => void },
+  fallback: { route: ToastRoute; url: string },
+): void {
+  deps.focus()
+  const win = deps.window()
+  if (!win || win.isDestroyed()) { deps.openExternal(fallback.url); return }
+  openMainWindowAt({ focus: () => {}, window: () => win }, fallback.route)
+}
+
 type ToastBase = Pick<AppNotificationOptions, 'title' | 'body' | 'silent' | 'deferWhileRecording'>
 
 /**

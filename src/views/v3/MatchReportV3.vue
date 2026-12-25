@@ -50,6 +50,8 @@ import { fetchPlanCatalogue, type PlanCatalogue } from '../../lib/plan-offer'
 import { claimNotesCapOfferSlot, fetchPlusDailyNotes, notesCapOffer } from '../../lib/notes-cap-offer'
 import { matchCheckLine, type FocusItem } from '../../lib/focuses'
 import DemoAttachPickerModal from '../../components/shared/DemoAttachPickerModal.vue'
+import MakeGuideV3 from '../../components/v3/guides/MakeGuideV3.vue'
+import { guideFocus } from '../../components/v3/guides/make-guide'
 
 const route = useRoute()
 const router = useRouter()
@@ -287,6 +289,14 @@ const numbers = computed(() => (cells.value.length ? numbersView(localTimeline.v
 
 // Video coaching for this match (Valorant): the step up from the free report, started by the player.
 const profileUser = ref<ProfileData['user'] | null>(readCache<ProfileData['user']>('sidebar:user')?.value ?? null)
+// UXQ1225-D05: personal guides are written from Valorant stats, so the offer shows on Valorant reports only.
+const guideTarget = computed<{ label: string; metric?: string } | null>(() => {
+  if (game.value !== 'valorant') return null
+  const v = view.value
+  if (!v) return null
+  if (v.focusChecks?.length) return guideFocus(v.focusChecks)
+  return v.focusCheck ? { label: v.focusCheck.label } : null
+})
 const videoBusy = ref(false)
 const videoError = ref<string | null>(null)
 /** Recording the player just sent from here: holds "sending" until its row reports the upload. */
@@ -599,6 +609,7 @@ function back(): void { if (window.history.length > 1) router.back(); else route
                   <span class="uf-t4" :style="{ color: c.hit ? 'var(--uf-win)' : 'var(--uf-loss)' }">{{ c.hit ? 'On target this match' : 'Missed this match' }}</span>
                 </li>
               </ul>
+              <MakeGuideV3 v-if="guideTarget" :focus-area="guideTarget.label" :metric="guideTarget.metric" :tier="profileUser?.tier" />
             </div>
             <div v-else-if="view.focusCheck" class="mr3-focus">
               <span class="uf-label">Your focus</span>
@@ -606,6 +617,7 @@ function back(): void { if (window.history.length > 1) router.back(); else route
               <p class="uf-t4" :style="{ color: view.focusCheck.hit ? 'var(--uf-win)' : 'var(--uf-loss)' }">
                 {{ view.focusCheck.hit ? 'On target this match' : 'Missed this match' }}
               </p>
+              <MakeGuideV3 v-if="guideTarget" :focus-area="guideTarget.label" :tier="profileUser?.tier" />
             </div>
             <div v-if="view.positive" class="mr3-focus">
               <span class="uf-label">What went well</span>

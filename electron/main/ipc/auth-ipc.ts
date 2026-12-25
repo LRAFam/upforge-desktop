@@ -5,6 +5,7 @@
 
 import { IpcMain, BrowserWindow, shell } from 'electron'
 import { openExternalSafe } from '../shell-open'
+import { armBillingTripRefresh } from '../checkout-focus-refresh'
 import log from 'electron-log'
 import { enrichAnalysisDetail } from '../../../src/lib/analysis-enrichment'
 import { AuthManager, type RecurringStatus } from '../auth-manager'
@@ -63,15 +64,23 @@ export function setupAuthHandlers(
   })
 
   // "Sign in with your browser": start opens the approval page; wait resolves once the web approves.
-  ipcMain.handle('auth:browser-login-start', async () => auth.startBrowserLogin())
+  // { signUp: true } ("Create account") opens web sign-up first; approval follows after verification.
+  ipcMain.handle('auth:browser-login-start', async (_e, opts?: unknown) => {
+    const signUp = typeof opts === 'object' && opts !== null && (opts as { signUp?: unknown }).signUp === true
+    return auth.startBrowserLogin({ signUp })
+  })
 
   ipcMain.handle('auth:browser-login-wait', async (_e) => {
     const result = await auth.waitBrowserLogin()
     if (result.ok) {
       onLoginSuccess?.()
       const win = BrowserWindow.fromWebContents(_e.sender)
-      if (win) {
+      if (win && !win.isDestroyed()) {
         applyLayoutForRoute(win, '/dashboard', { maximize: true })
+        // The player approved in the browser: bring the app back in front of it.
+        if (win.isMinimized()) win.restore()
+        win.show()
+        win.focus()
       }
     }
     return result
@@ -247,6 +256,7 @@ export function setupAuthHandlers(
     const result = await auth.createBillingPortalSession()
     if (!result.ok) return result
     const opened = await openExternalSafe(result.url)
+    if (opened.ok) armBillingTripRefresh() // back from Stripe: past-due banner and plan update on focus
     return opened.ok ? { ok: true as const } : { ok: false as const, error: opened.error ?? 'Could not open your browser.' }
   })
 

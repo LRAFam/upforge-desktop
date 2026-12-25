@@ -72,6 +72,7 @@ import { buildFocusHeroCopy } from '../lib/skill-profile'
 import type { MatchSpatialSummary } from '../lib/spatial-types'
 import type { SkillProfileSnapshot } from '../lib/skill-profile'
 import type { MatchHighlight } from '../lib/match-highlights'
+import type { ReportFallback } from '../lib/report-fallback'
 import { filterSessionClips } from '../lib/session-clips'
 import type { ClipRecord } from '../env.d.ts'
 import type { CategoryPercentileEntry } from '../components/CategoryPercentilesStrip.vue'
@@ -1115,10 +1116,21 @@ function handleCompactSecondary(): void {
     return
   }
   if (reportFallback.value) {
-    void window.api.app.openUrl(reportFallback.value.url)
+    void openReportFallback(reportFallback.value)
     return
   }
   viewFullAnalysis()
+}
+
+/** Starting report in the main window (already signed in); the web page only if that fails. */
+async function openReportFallback(fallback: ReportFallback): Promise<void> {
+  try {
+    await window.api.app.focusAndNavigate(fallback.route)
+  } catch {
+    void window.api.app.openUrl(fallback.url)
+  } finally {
+    window.close()
+  }
 }
 
 async function openMatchReport(): Promise<void> {

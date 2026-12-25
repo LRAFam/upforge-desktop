@@ -1,6 +1,7 @@
 import { insightForGame, insightText, normalizeLastInsight, type LastInsight } from '../lib/last-insight'
 import { openUpgrade as startUpgrade } from '../lib/upgrade'
 import { singleFlight } from '../lib/single-flight'
+import { quotaBannerLine } from '../lib/quota-banner'
 import { ref, computed, inject, provide, watch, onMounted, onUnmounted, type InjectionKey } from 'vue'
 import { readCache, writeCache } from '../lib/stale-cache'
 import { newestTrainingRun } from '../lib/training-result-metrics'
@@ -581,16 +582,13 @@ function createDashboard(opts: DashboardOptions = {}) {
     return Math.max(0, stats.limit - stats.total) + (stats.purchased ?? 0)
   })
 
-  const quotaLowWarning = computed(() => {
-    if (quotaRemaining.value == null) return null
-    if (quotaPercent.value >= 80 && quotaRemaining.value > 0) {
-      return `${quotaRemaining.value} coaching ${quotaRemaining.value === 1 ? 'credit' : 'credits'} left this month`
-    }
-    if (quotaRemaining.value === 0) {
-      return 'No coaching credits left this month'
-    }
-    return null
-  })
+  // "AI reports" with the refill date; at zero, says match reports keep working (UXQ1225-D07).
+  const quotaLowWarning = computed(() => quotaBannerLine({
+    remaining: quotaRemaining.value,
+    limit: profile.value?.user?.analysis_stats?.limit,
+    percent: quotaPercent.value,
+    resetAt: profile.value?.user?.analysis_stats?.reset_at,
+  }))
 
   const groupedAnalyses = computed(() => {
     const now = new Date()
@@ -1684,6 +1682,8 @@ function createDashboard(opts: DashboardOptions = {}) {
       await loadSkillProfileFromSettings()
       await loadAnalyses()
     }))
+    // Back from a browser payment trip (portal, packs, plan): clear the past-due banner, show new allowance.
+    life.own(window.api.on('account:billing-refreshed', () => { void refreshProfile() }))
     life.own(window.api.on('dashboard:last-insight', (...args: unknown[]) => {
       savedLastInsight.value = normalizeLastInsight(args[0])
     }))
