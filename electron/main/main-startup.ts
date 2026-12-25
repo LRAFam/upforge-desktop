@@ -76,6 +76,7 @@ import { RecordingsStore, riotAccountRole, type PendingRecording } from './recor
 import { rowTimelineSummary } from './recordings-store-files'
 import { requestOverlayToggle, sendOverlayData, isOverlayVisible } from './overlay-window'
 import { deliverInGameFeedback } from './in-game-feedback'
+import { clipHotkeyNotRecording, RECORDING_SETUP_ROUTE } from './clip-hotkey-feedback'
 import { liveReplayTrigger } from './live-replay-trigger'
 import { sanitizeHotkeyBindings } from './hotkey-manager'
 import { captureAndSaveScreenshot } from './screenshot-capture'
@@ -1069,12 +1070,25 @@ export function createMainStartup(mainProcess: MainStartupContext) {
           mainProcess.obsRecorder.isRecording(), mainProcess.currentRecordingStartTime)
         const currentGame = mainProcess.gameDetector.currentGame()
         const gameLbl = currentGame ? gameLabel(currentGame) : 'a'
-        mainProcess.logActivity(`F9 pressed — not recording (start a ${gameLbl} match first)`)
+        const feedback = clipHotkeyNotRecording(mainProcess.obsRecorder.isConnected(), gameLbl)
+        mainProcess.logActivity(feedback.setUp
+          ? 'F9 pressed — recording isn\'t set up (OBS not connected)'
+          : `F9 pressed — not recording (start a ${gameLbl} match first)`)
         deliverInGameFeedback(mainProcess.inGameFeedbackDeps(), {
           kind: 'not-recording',
-          title: 'Not recording',
-          body: `Start a ${gameLbl} match first — F9 saves clip moments during recording`,
+          title: feedback.title,
+          body: feedback.body,
           overlayChannel: 'overlay:clip-not-recording',
+          ...(feedback.setUp
+            ? {
+                overlayData: { reason: 'not_set_up' },
+                onClick: () => {
+                  mainProcess.focusMainWindow()
+                  const win = mainProcess.mainWindow
+                  if (win && !win.isDestroyed()) win.webContents.send('app:navigate', RECORDING_SETUP_ROUTE)
+                },
+              }
+            : {}),
           beep: 'warning',
         })
       }

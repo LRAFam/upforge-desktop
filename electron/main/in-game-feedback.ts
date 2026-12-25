@@ -25,6 +25,8 @@ export interface InGameFeedbackOptions {
   /** Flash the overlay window briefly (0 = skip flash) */
   flashOverlayMs?: number
   beep?: 'success' | 'warning' | 'none'
+  /** Clicking the toast (notification mode). */
+  onClick?: () => void
 }
 
 export interface InGameFeedbackDeps {
@@ -78,6 +80,7 @@ export function deliverInGameFeedback(deps: InGameFeedbackDeps, opts: InGameFeed
       title: opts.title,
       body: opts.body,
       silent: true,
+      ...(opts.onClick ? { onClick: opts.onClick } : {}),
       allowDuringRecording:
         opts.kind === 'recording-started'
         || opts.kind === 'clip-saved'
