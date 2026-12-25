@@ -150,3 +150,77 @@ describe('parseUpforgeDeepLink · checkout complete', () => {
     ]) expect(parseUpforgeDeepLink(bad), bad).toBeNull()
   })
 })
+
+describe('parseUpforgeDeepLink · open home', () => {
+  it('accepts a bare upforge:// and upforge://home', () => {
+    for (const ok of ['upforge://', 'upforge:///', 'upforge://home', 'UPFORGE://Home/']) {
+      expect(parseUpforgeDeepLink(ok), ok).toEqual({ kind: 'open-home' })
+    }
+  })
+  it('rejects anything added to it', () => {
+    for (const bad of ['upforge://?x=1', 'upforge://home?next=https://evil.example', 'upforge://home/settings', 'upforge://home#x', 'upforge:home', 'upforge:/home']) {
+      expect(parseUpforgeDeepLink(bad), bad).toBeNull()
+    }
+  })
+  it('is held until signed in', () => {
+    const p = new PendingDeepLink(() => 0)
+    p.offer('upforge://home')
+    expect(p.take(false)).toBeNull()
+    expect(p.take(true)).toEqual({ kind: 'open-home' })
+  })
+})
+
+describe('parseUpforgeDeepLink · match report', () => {
+  const uuid = '0b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
+  it('accepts a report link with or without a round', () => {
+    expect(parseUpforgeDeepLink(`upforge://report/valorant/${uuid}?round=11`)).toEqual({ kind: 'open-report', game: 'valorant', matchId: uuid, round: 11 })
+    expect(parseUpforgeDeepLink(`upforge://report/valorant/${uuid}`)).toEqual({ kind: 'open-report', game: 'valorant', matchId: uuid, round: null })
+    expect(parseUpforgeDeepLink('upforge://report/deadlock/123456789?round=1')).toEqual({ kind: 'open-report', game: 'deadlock', matchId: '123456789', round: 1 })
+    expect(parseUpforgeDeepLink(`UPFORGE://Report/CS2/${uuid}/?round=99`)).toEqual({ kind: 'open-report', game: 'cs2', matchId: uuid, round: 99 })
+  })
+  it('rejects unknown games and bad match ids', () => {
+    for (const bad of [
+      `upforge://report/lol/${uuid}`, `upforge://report/dota/${uuid}`, 'upforge://report/valorant',
+      'upforge://report/valorant/0', 'upforge://report/valorant/01', 'upforge://report/valorant/abc',
+      'upforge://report/valorant/123456789012345678901', `upforge://report/valorant/${uuid}x`,
+      `upforge://report/valorant/${uuid.replace(/-/g, '')}`, 'upforge://report/valorant/zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz',
+      `upforge://report/valorant/${uuid}/extra`, `upforge://report/valorant/../${uuid}`,
+    ]) expect(parseUpforgeDeepLink(bad), bad).toBeNull()
+  })
+  it('rejects bad rounds and any other query key', () => {
+    for (const q of ['round=0', 'round=01', 'round=100', 'round=-1', 'round=1.5', 'round=', 'round=a', 'round=1&round=2', 'round=1&next=x', 'next=x', '&', 'round=1e1']) {
+      expect(parseUpforgeDeepLink(`upforge://report/valorant/${uuid}?${q}`), q).toBeNull()
+    }
+  })
+  it('caps the length', () => {
+    expect(parseUpforgeDeepLink(`upforge://report/valorant/${uuid}?round=1${'0'.repeat(300)}`)).toBeNull()
+  })
+  it('is held until signed in', () => {
+    const p = new PendingDeepLink(() => 0)
+    p.offer('upforge://report/deadlock/5?round=3')
+    expect(p.take(false)).toBeNull()
+    expect(p.take(true)).toEqual({ kind: 'open-report', game: 'deadlock', matchId: '5', round: 3 })
+  })
+})
+
+describe('parseUpforgeDeepLink · practice', () => {
+  it('accepts a saved drill id or the drill library', () => {
+    expect(parseUpforgeDeepLink('upforge://practice/8')).toEqual({ kind: 'open-practice', drillId: 8 })
+    expect(parseUpforgeDeepLink('upforge://practice/999999999/')).toEqual({ kind: 'open-practice', drillId: 999999999 })
+    expect(parseUpforgeDeepLink('upforge://practice')).toEqual({ kind: 'open-practice', drillId: null })
+    expect(parseUpforgeDeepLink('upforge://practice/')).toEqual({ kind: 'open-practice', drillId: null })
+  })
+  it('rejects bad ids and extras', () => {
+    for (const bad of [
+      'upforge://practice/0', 'upforge://practice/01', 'upforge://practice/1234567890', 'upforge://practice/abc',
+      'upforge://practice/1/2', 'upforge://practice/1?game=cs2', 'upforge://practice?x=1', 'upforge://practice/1#x',
+      `upforge://practice/${'9'.repeat(300)}`,
+    ]) expect(parseUpforgeDeepLink(bad), bad).toBeNull()
+  })
+  it('is held until signed in', () => {
+    const p = new PendingDeepLink(() => 0)
+    p.offer('upforge://practice/4')
+    expect(p.take(false)).toBeNull()
+    expect(p.take(true)).toEqual({ kind: 'open-practice', drillId: 4 })
+  })
+})

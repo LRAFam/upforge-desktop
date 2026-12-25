@@ -16,6 +16,18 @@
  * Accepted (the website's checkout return page after paying → back to the screen the player paid from):
  *   upforge://checkout/complete
  *
+ * Accepted (email buttons and the web /open hop page → just open the app on Home):
+ *   upforge://  ·  upforge://home
+ *
+ * Accepted (the web match report's "Watch in the app" → that match report, optionally at one round):
+ *   upforge://report/<game>/<matchId>[?round=N]
+ *                                         game: valorant | cs2 | deadlock · matchId: UUID or 1–20 digits
+ *                                         round: 1–99, no leading 0 · no other query keys
+ *
+ * Accepted (web Practice → the trainer on that saved practice drill, or the drill library):
+ *   upforge://practice/<drillId>          drillId: 1–9 digits, no leading 0
+ *   upforge://practice
+ *
  * Never navigates to, opens or forwards the raw URL. The action is held in the main process until a
  * signed-in renderer takes it (so a link clicked before sign-in still lands after signing in).
  */
@@ -26,6 +38,11 @@ const COACH_ID = /^[1-9]\d{0,8}$/
 const ANALYSIS_ID = /^[1-9]\d{0,9}$/
 const ANALYSIS_GAMES = ['valorant', 'cs2', 'deadlock', 'lol'] as const
 export type DeepLinkGame = typeof ANALYSIS_GAMES[number]
+const REPORT_GAMES = ['valorant', 'cs2', 'deadlock'] as const
+export type DeepLinkReportGame = typeof REPORT_GAMES[number]
+const MATCH_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[1-9]\d{0,19})$/i
+const ROUND = /^[1-9]\d?$/
+const DRILL_ID = /^[1-9]\d{0,8}$/
 /** A pending link older than this is dropped (the user has moved on). */
 export const PENDING_TTL_MS = 30 * 60 * 1000
 
@@ -34,6 +51,9 @@ export type DeepLinkAction =
   | { kind: 'open-analysis'; game: DeepLinkGame; analysisId: number }
   | { kind: 'open-cloud-storage' }
   | { kind: 'checkout-complete' }
+  | { kind: 'open-home' }
+  | { kind: 'open-report'; game: DeepLinkReportGame; matchId: string; round: number | null }
+  | { kind: 'open-practice'; drillId: number | null }
 
 function coachIdFrom(value: string | null | undefined): number | null {
   if (!value || !COACH_ID.test(value)) return null
@@ -83,6 +103,37 @@ export function parseUpforgeDeepLink(raw: unknown): DeepLinkAction | null {
 
   if (host === 'checkout') {
     return path === '/complete' && !url.search ? { kind: 'checkout-complete' } : null
+  }
+
+  if (host === '' || host === 'home') {
+    return path === '' && !url.search ? { kind: 'open-home' } : null
+  }
+
+  if (host === 'report') {
+    const m = /^\/([a-z0-9]{2,8})\/([^/]+)$/i.exec(path)
+    if (!m) return null
+    const name = m[1].toLowerCase()
+    const game = (REPORT_GAMES as readonly string[]).includes(name) ? name as DeepLinkReportGame : null
+    if (!game || !MATCH_ID.test(m[2])) return null
+    const keys = [...url.searchParams.keys()]
+    if (keys.some(k => k !== 'round') || keys.length > 1) return null
+    // A bare "?" or "?round=" is not a round; refuse rather than guess.
+    if (url.search && keys.length === 0) return null
+    let round: number | null = null
+    if (keys.length === 1) {
+      const value = url.searchParams.get('round') ?? ''
+      if (!ROUND.test(value)) return null
+      round = Number(value)
+    }
+    return { kind: 'open-report', game, matchId: m[2], round }
+  }
+
+  if (host === 'practice') {
+    if (url.search) return null
+    if (path === '') return { kind: 'open-practice', drillId: null }
+    const m = /^\/([^/]+)$/.exec(path)
+    if (!m || !DRILL_ID.test(m[1])) return null
+    return { kind: 'open-practice', drillId: Number(m[1]) }
   }
 
   if (host === 'analysis') {
