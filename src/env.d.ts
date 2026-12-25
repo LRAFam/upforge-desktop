@@ -1151,6 +1151,10 @@ declare global {
       }
       billing: {
         openPortal: () => Promise<{ ok: boolean; error?: string }>
+        /** Own plan set to end (scheduled cancel), from GET /api/payment/subscription. */
+        planStatus: () => Promise<{ ok: true; cancelScheduled: boolean; endsAt: string | null } | { ok: false }>
+        /** Undo a scheduled cancel (POST /api/subscription/keep). fallback = open the web plan page. */
+        keepPlan: () => Promise<{ ok: true; renewsAt: string | null } | { ok: false; fallback: true } | { ok: false; fallback: false; message: string }>
       }
       analyses: {
         get: (limit?: number, game?: 'valorant' | 'lol') => Promise<AnalysisItem[]>

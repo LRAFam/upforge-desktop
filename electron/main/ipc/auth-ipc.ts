@@ -28,6 +28,7 @@ import { applyLayoutForRoute } from '../window-layouts'
 import { parseDesktopOnboardingCampaignState } from '../../../src/lib/desktop-onboarding-campaign'
 import { analysisMatchMs } from '../../../src/lib/analysis-match-date'
 import { getLatestNotifications, markNotificationReadById, markAllNotificationsRead } from '../coach-notification-poller'
+import { parseKeepPlan, parsePlanStatus } from '../plan-ending'
 
 export function setupAuthHandlers(
   ipcMain: IpcMain,
@@ -222,6 +223,25 @@ export function setupAuthHandlers(
     return markNotificationReadById(auth, id)
   })
   ipcMain.handle('notifications:mark-all-read', async () => (auth.isAuthenticated() ? markAllNotificationsRead(auth) : { ok: false }))
+
+  // Scheduled cancel (UXQ1225-D08): is the player's own plan set to end, and undo it in the app.
+  ipcMain.handle('billing:plan-status', async () => {
+    if (!auth.isAuthenticated()) return { ok: false }
+    const res = await auth.getApi().get('/api/payment/subscription', { validateStatus: () => true }).catch(() => null)
+    return parsePlanStatus(res ? { status: res.status, data: res.data } : null)
+  })
+  ipcMain.handle('billing:keep-plan', async () => {
+    if (!auth.isAuthenticated()) return { ok: false, fallback: true }
+    const res = await auth.getApi().post('/api/subscription/keep', {}, { validateStatus: () => true }).catch(() => null)
+    const reply = parseKeepPlan(res ? { status: res.status, data: res.data } : null)
+    if (reply.ok) {
+      const user = await auth.fetchUser().catch(() => null)
+      BrowserWindow.getAllWindows().forEach(w => {
+        if (!w.isDestroyed()) w.webContents.send('account:billing-refreshed', user ?? auth.getUser())
+      })
+    }
+    return reply
+  })
 
   ipcMain.handle('billing:open-portal', async () => {
     const result = await auth.createBillingPortalSession()

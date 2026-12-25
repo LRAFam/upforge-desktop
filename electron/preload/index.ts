@@ -208,6 +208,8 @@ const api = {
   },
   billing: {
     openPortal: () => ipcRenderer.invoke('billing:open-portal') as Promise<{ ok: boolean; error?: string }>,
+    planStatus: () => ipcRenderer.invoke('billing:plan-status'),
+    keepPlan: () => ipcRenderer.invoke('billing:keep-plan'),
   },
   analyses: {
     get: (limit?: number, game?: 'valorant' | 'lol') => ipcRenderer.invoke('analyses:get', { limit, game }),
