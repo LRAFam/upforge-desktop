@@ -256,7 +256,7 @@ export interface ProfileData {
     lol_riot_tag?: string | null
     lol_platform?: string | null
     discord_username: string | null
-    analysis_stats: { purchased?: number; total: number; limit: number | null; subscription_ends_at?: string | null }
+    analysis_stats: { purchased?: number; total: number; limit: number | null; subscription_ends_at?: string | null; reset_at?: string | null }
     archive_stats?: NormalizedArchiveStats
   }
   latest_stats: ValorantStats | null
@@ -667,6 +667,8 @@ export class AuthManager {
             purchased: stats.purchased_reports_remaining,
             limit: stats.monthly_free_analyses,
             subscription_ends_at: stats.subscription_ends_at ?? null,
+            // When the monthly allowance refills (ISO date), for the Home banner (UXQ1225-D07).
+            reset_at: typeof stats.reset_at === 'string' ? stats.reset_at : null,
           },
           archive_stats: normalizeArchiveStats(archiveRaw),
           forge_rank: p.forge_rank ?? null,
