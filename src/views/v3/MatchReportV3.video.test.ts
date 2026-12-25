@@ -218,3 +218,40 @@ describe('local CS2 result-view activation', () => {
     expect(page.trackMatchReport).not.toHaveBeenCalled()
   })
 })
+
+describe('CS2 report that needs the demo (UXQ1225-B07)', () => {
+  type Node = { props: Record<string, unknown>; children: Node[] }
+  const find = (n: Node, ok: (n: Node) => boolean): Node | undefined => ok(n) ? n : n.children.map(c => find(c, ok)).find(Boolean)
+
+  it('offers Attach demo right there and reloads the report in place once attached', async () => {
+    const timeline: Record<string, unknown> = { map: 'de_mirage', match_stats: null }
+    const rows = [{ id: 'local-cs2-demo', game: 'cs2', map: 'de_mirage', recordedAt: 1_700_000_000_000 }]
+    const page = await mountReport({ matchId: 'local-cs2-demo', game: 'cs2', timeline, recordings: rows })
+    await settle()
+    expect(page.text()).toContain('This report needs the demo')
+    expect(page.text()).toContain("We're looking for this match's demo. Pick it here if it's already downloaded.")
+    expect(page.text()).not.toContain('on the match page')
+
+    const picker = () => find(page.root as unknown as Node, n => n.props['recording-id'] === 'local-cs2-demo')
+    expect(picker()?.props.show).toBe(false)
+    ;(pressable(page.root, 'Attach demo')!.props.onClick as () => void)()
+    await settle()
+    expect(picker()?.props).toMatchObject({ show: true, game: 'cs2', map: 'de_mirage', 'recorded-at': 1_700_000_000_000 })
+
+    // The picker attached the demo: the parsed timeline now has stats, and the report draws here.
+    timeline.match_stats = { schema_version: 1, rounds: 22, score: '9-13',
+      player_stats: { kills: 14, deaths: 17, assists: 3 }, round_stats: {}, utility_stats: {}, economy_stats: {} }
+    ;(picker()!.props.onAttached as () => void)()
+    await settle()
+    expect(page.text()).not.toContain('This report needs the demo')
+    expect(page.trackMatchReport).toHaveBeenCalledWith('opened', { game: 'cs2', video: 'none', result_id: 'local-cs2-demo' })
+  })
+
+  it('keeps only Try again when this PC has no such recording row', async () => {
+    const page = await mountReport({ matchId: 'local-cs2-norow', game: 'cs2', timeline: { map: 'de_mirage', match_stats: null } })
+    await settle()
+    expect(page.text()).toContain('This report needs the demo')
+    expect(pressable(page.root, 'Attach demo')).toBeUndefined()
+    expect(pressable(page.root, 'Try again')).toBeDefined()
+  })
+})
