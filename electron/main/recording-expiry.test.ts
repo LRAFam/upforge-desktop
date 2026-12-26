@@ -16,7 +16,9 @@ vi.mock('./vod-compressor', () => ({
 import { prunePendingRecordingsByAge } from './storage-cleanup'
 import { RecordingsStore, type NewRecording } from './recordings-store'
 import { expiryNotificationBody, localExpiryDeleteAt, planRecordingExpiry } from './recording-expiry'
-import { localExpiryLine } from '../../src/components/v3/matches/match-row'
+import { resetTimelineSyncLoads, timelineSyncLoads } from './recordings-store-files'
+import { withAnalysisReadiness } from './analysis-readiness'
+import { footageExpiredLine, localExpiryLine, rowStateLine } from '../../src/components/v3/matches/match-row'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2026, 10, 8, 12)
@@ -63,7 +65,33 @@ describe('prunePendingRecordingsByAge — nothing deleted silently', () => {
     const later = prunePendingRecordingsByAge(store, 14, null, NOW + DAY + 1)
     expect(later.removed).toBe(1)
     expect(fs.existsSync(match.path)).toBe(false)
-    expect(store.getById(match.id)).toBeUndefined()
+    expect(store.getById(match.id)).toMatchObject({ path: '', matchId: 'm1', footageExpiredAt: NOW + DAY + 1 })
+  })
+
+  it('keeps the expired match listed with its id and timeline, also after a restart, but never offers analysis', async () => {
+    const store = new RecordingsStore()
+    store.setUserScope(7)
+    const match = store.add(rec(), NOW - 30 * DAY)
+    prunePendingRecordingsByAge(store, 14, null, NOW)
+    prunePendingRecordingsByAge(store, 14, null, NOW + DAY + 1)
+    await store.flush()
+
+    const reopened = new RecordingsStore()
+    reopened.setUserScope(7)
+    await reopened.timelinesReady()
+    resetTimelineSyncLoads()
+    const row = reopened.getAll()[0]!
+    expect(row).toMatchObject({ id: match.id, matchId: 'm1', footageExpiredAt: NOW + DAY + 1 })
+    expect(reopened.getPending()).toEqual([])
+    const listed = withAnalysisReadiness(row)
+    expect(listed.analysisReadiness).toMatchObject({ ready: false, state: 'file_missing' })
+    expect(listed.timeline?.matchId).toBe('m1')
+    expect(timelineSyncLoads).toBe(0)
+    expect(row.timeline?.playerKills?.[0]?.videoOffsetMs).toBe(1000)
+
+    // Nothing left to expire: no more warnings, no removal.
+    expect(prunePendingRecordingsByAge(reopened, 14, null, NOW + 90 * DAY)).toEqual({ removed: 0, freedBytes: 0, warnings: [] })
+    expect(reopened.getById(match.id)).toBeDefined()
   })
 
   it('sends a final warning about a day before deletion', () => {
@@ -130,6 +158,14 @@ describe('planRecordingExpiry', () => {
 })
 
 describe('expiry copy', () => {
+  it('an expired match says when its video went, instead of vanishing', () => {
+    const line = footageExpiredLine(NOW)!
+    expect(line).toMatch(/^Footage expired on .*8/)
+    expect(rowStateLine('Local', false, false, NOW)).toBe(`${line} · Not analysed`)
+    expect(rowStateLine('Local', true, false, NOW)).toBe('Video on this PC · Not analysed')
+    expect(footageExpiredLine(undefined)).toBeNull()
+  })
+
   it('row line and notification say when', () => {
     expect(localExpiryLine(NOW + 3 * DAY, NOW)).toBe('Deletes from this PC in 3 days')
     expect(localExpiryLine(NOW + 5 * 60 * 60 * 1000, NOW)).toBe('Deletes from this PC within a day')

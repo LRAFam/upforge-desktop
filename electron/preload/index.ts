@@ -386,6 +386,8 @@ const api = {
   },
   clips: {
     get: (opts?: { game?: string; allGames?: boolean }) => ipcRenderer.invoke('clips:get', opts ?? {}),
+    /** Clips whose file was removed automatically (clip limit or age): moment data only, optionally for one match. */
+    getExpired: (matchId?: string | null) => ipcRenderer.invoke('clips:get-expired', { matchId: matchId ?? null }),
     getThumbnail: (id: string) => ipcRenderer.invoke('clips:get-thumbnail', { id }),
     saveCover: (id: string) => ipcRenderer.invoke('clips:save-cover', { id }),
     saveFile: (id: string) => ipcRenderer.invoke('clips:save-file', { id }),

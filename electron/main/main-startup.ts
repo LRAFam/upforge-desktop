@@ -1789,7 +1789,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         const fixture = mainProcess.productionVodFixtures.getActive()
         if (fixture) all.unshift(fixture)
         for (const rec of all) {
-          if (rec.orphanedImport && rec.timeline && !hasRichMatchData(rec.timeline)) {
+          if (rec.orphanedImport && rec.footageExpiredAt == null && rec.timeline && !hasRichMatchData(rec.timeline)) {
             mainProcess.scheduleAnalysisReadinessRefresh(rec.id, rec.game)
           }
         }

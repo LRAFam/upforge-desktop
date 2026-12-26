@@ -6,6 +6,7 @@ import { recordingPathVariants, sourcePathForCompressed } from './vod-compressor
 import { recordingMatchesLinkedRiot, localMediaRoot, type LinkedRiotId } from './user-data-paths'
 import { healRecordingPath } from './heal-recording-paths'
 import { DEADLOCK_RECORDING_MODES } from './deadlock-recording-hero'
+import { hasCloudRecording, isFootageExpired } from './footage-state'
 import { isCs2DemoJobId } from './cs2-focus-check'
 import {
   catalogueWriter,
@@ -96,6 +97,11 @@ export interface PendingRecording {
   expiryWarnedAt?: number
   /** Last-day "will be deleted" warning. */
   expiryFinalWarnedAt?: number
+  /**
+   * When the warned expiry deleted this recording's only video. The row stays (match id, timing,
+   * timeline) so the match, its report, clips and replay can still find each other.
+   */
+  footageExpiredAt?: number
   /** Upload queued but paused while OBS is recording. */
   pipelineDeferReason?: PipelineDeferReason | null
   /** True when an in-flight upload is archive-only (no analysis quota). */
@@ -140,19 +146,6 @@ export type NewRecording = Omit<PendingRecording, 'id' | 'recordedAt' | 'analyse
 function isLocalOnlyRecording(rec: PendingRecording): boolean {
   if (rec.clipsOnly) return false
   return !hasCloudRecording(rec)
-}
-
-/** True when a full-match VOD exists on S3 (analysis upload, archive, or completed analysis). */
-function hasCloudRecording(rec: Pick<
-  PendingRecording,
-  'jobId' | 'analysisId' | 'cloudArchived' | 'archiveId' | 'clipsOnly'
->): boolean {
-  if (rec.clipsOnly) return false
-  return Boolean(
-    rec.jobId
-    || rec.analysisId != null
-    || (rec.cloudArchived && rec.archiveId != null),
-  )
 }
 
 /** Soft cap for signed-in catalogues. It never deletes a file: see canDropPastCap. */
@@ -338,6 +331,7 @@ export class RecordingsStore {
         if (r.clipsOnly) return true
         if (r.path && fs.existsSync(r.path)) return true
         if (hasCloudRecording(r)) return true
+        if (isFootageExpired(r)) return true
         if (r.analysed && r.pipelineStatus === 'analysing' && r.analysisId == null) return true
         return false
       })
@@ -346,7 +340,8 @@ export class RecordingsStore {
       if (deduped.length !== all.length || healedAny || legacyInline) {
         writer.schedule(() => this.libraries.get(userId) ?? [])
       }
-      this.timelineLoads.set(userId, loadTimelinesInBackground(deduped))
+      // Expired matches keep their timeline on disk; it is read only when one is opened.
+      this.timelineLoads.set(userId, loadTimelinesInBackground(deduped.filter(r => !isFootageExpired(r))))
       return deduped
     } catch {
       return []
@@ -882,7 +877,7 @@ export class RecordingsStore {
       .filter(r => !r.clipsOnly && (r.game !== 'valorant' || linked.some(l => matchesLinkedAccount(r, l))))
       .filter(r => {
         const hasLocal = r.path ? fs.existsSync(r.path) : false
-        return hasLocal || hasCloudRecording(r) || r.analysisId != null || Boolean(r.jobId)
+        return hasLocal || hasCloudRecording(r) || r.analysisId != null || Boolean(r.jobId) || isFootageExpired(r)
       })
       .slice()
       .sort((a, b) => (b.recordedAt ?? 0) - (a.recordedAt ?? 0))
@@ -893,7 +888,7 @@ export class RecordingsStore {
       .filter(r => !r.clipsOnly && matchesLinkedAccount(r, linkedRiot))
       .filter(r => {
         const hasLocal = r.path ? fs.existsSync(r.path) : false
-        return hasLocal || hasCloudRecording(r) || r.analysisId != null || Boolean(r.jobId)
+        return hasLocal || hasCloudRecording(r) || r.analysisId != null || Boolean(r.jobId) || isFootageExpired(r)
       })
       .slice()
       .sort((a, b) => (b.recordedAt ?? 0) - (a.recordedAt ?? 0))
@@ -955,6 +950,21 @@ export class RecordingsStore {
     return true
   }
 
+  /** The video was deleted by the warned expiry: keep the match row, its id, timing and timeline. */
+  expireFootage(id: string, at = Date.now()): boolean {
+    const rec = this.recordings.find(r => r.id === id)
+    if (!rec) return false
+    rec.path = ''
+    delete rec.fileSizeBytes
+    delete rec.expiryWarnedAt
+    delete rec.expiryFinalWarnedAt
+    rec.pipelineStatus = undefined
+    rec.matchId ??= rowTimelineSummary(rec)?.matchId ?? null
+    rec.footageExpiredAt = at
+    this.persist()
+    return true
+  }
+
   setMatchStatsSyncPaused(id: string, paused: boolean): boolean {
     const rec = this.recordings.find(r => r.id === id)
     if (!rec) return false
@@ -992,4 +1002,4 @@ export class RecordingsStore {
   }
 }
 
-export { isLocalOnlyRecording, hasCloudRecording }
+export { isLocalOnlyRecording, hasCloudRecording, isFootageExpired }
