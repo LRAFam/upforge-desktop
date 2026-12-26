@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.73",
+    "date": "2026-12-26",
+    "kind": "minor",
+    "summary": "Match uploads no longer fail over a clip timing detail, and copying a clip link works even when the app window isn't focused."
+  },
+  {
     "version": "3.4.72",
     "date": "2026-12-26",
     "kind": "minor",
