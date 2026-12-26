@@ -1,6 +1,7 @@
 /**
  * Build rich coaching payloads for clip upload / analyse.
  */
+import { clipMomentFields } from './clip-moment'
 import type { ClipRecord } from './clip-store'
 import type { MatchData } from './riot-types'
 import {
@@ -17,8 +18,8 @@ export function buildClipUploadPayload(
   clip: ClipRecord,
   timeline: MatchData | null,
   coachingExtras?: CoachingSubmissionExtras,
-  /** The recording this clip was cut from. */
-  recordingUid?: string | null,
+  /** The recording this clip was cut from, and its cloud copy when saved. */
+  recording?: { id: string; archiveId?: string } | null,
 ): Record<string, unknown> {
   const { allyAgents, enemyAgents } = timeline ? buildTeamComp(timeline) : { allyAgents: [], enemyAgents: [] }
   const roundContext = roundSummaryForClip(timeline, clip.round)
@@ -34,7 +35,8 @@ export function buildClipUploadPayload(
     round: clip.round ?? undefined,
     analysis_id: clip.analysisJobId ?? undefined,
     job_id: clip.analysisJobId ?? undefined,
-    ...matchLinkFields({ recordingUid }),
+    ...matchLinkFields({ recordingUid: clip.recordingUid ?? recording?.id }),
+    ...clipMomentFields(clip, recording?.archiveId),
     match_id: clip.matchId ?? timeline?.matchId ?? undefined,
     kill_count: clip.killCount ?? undefined,
     weapon: clip.weapon ?? undefined,

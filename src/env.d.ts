@@ -701,6 +701,7 @@ export interface ProfileData {
 export type ExpiredClip = Pick<ClipRecord,
   | 'id' | 'trigger' | 'game' | 'gameMode' | 'map' | 'agent' | 'matchId' | 'round' | 'momentOffsetMs' | 'clipStartMs'
   | 'durationSeconds' | 'killCount' | 'weapon' | 'title' | 'savedAt' | 'analysisJobId' | 'apiClipId'
+  | 'recordingUid' | 'gameTimeMs' | 'roundTimeMs' | 'eventKind' | 'eventRef'
 > & { expiredAt: number }
 
 export interface ClipRecord {
@@ -743,6 +744,14 @@ export interface ClipRecord {
   published: boolean
   /** Whether the user has starred/favourited this clip */
   favorited: boolean
+  /** Row id of the recording it was cut from (absent on older clips). */
+  recordingUid?: string | null
+  /** The moment in ms since the match started / since its round started; null when not measured. */
+  gameTimeMs?: number | null
+  roundTimeMs?: number | null
+  /** What the clip shows, and the id of that event in the match data (e.g. `kill:12`). */
+  eventKind?: 'kill' | 'death' | 'plant' | 'defuse' | 'objective' | 'other' | null
+  eventRef?: string | null
 }
 
 export interface AnalysisItem {

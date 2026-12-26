@@ -5,6 +5,7 @@ import { randomUUID } from 'crypto'
 import { localMediaRoot } from './user-data-paths'
 import type { ClipGame } from './clip-game'
 import { clipMatchesGame } from './clip-game'
+import type { ClipEventKind } from './clip-moment'
 import { clipRetentionScore } from '../../src/lib/clip-priority'
 
 export const MAX_CLIPS = 200
@@ -89,6 +90,14 @@ export interface ClipRecord {
   watermarked?: boolean
   /** Vertical 1080x1920 cover JPG next to the clip (shareable clips only; absent on older clips). */
   coverPath?: string | null
+  /** Row id of the recording it was cut from (absent on older clips). */
+  recordingUid?: string | null
+  /** The moment in ms since the match started / since its round started; null when not measured. */
+  gameTimeMs?: number | null
+  roundTimeMs?: number | null
+  /** What the clip shows, and the id of that event in the match data (e.g. `kill:12`). */
+  eventKind?: ClipEventKind | null
+  eventRef?: string | null
   /** True once `thumbPath` has been sent to the API as the clip's preview image. */
   thumbnailUploaded?: boolean
 }
@@ -100,6 +109,7 @@ export interface ClipRecord {
 export type ExpiredClip = Pick<ClipRecord,
   | 'id' | 'trigger' | 'game' | 'gameMode' | 'map' | 'agent' | 'matchId' | 'round' | 'momentOffsetMs' | 'clipStartMs'
   | 'durationSeconds' | 'killCount' | 'weapon' | 'title' | 'savedAt' | 'analysisJobId' | 'apiClipId'
+  | 'recordingUid' | 'gameTimeMs' | 'roundTimeMs' | 'eventKind' | 'eventRef'
 > & { expiredAt: number }
 
 function expiredStub(clip: ClipRecord, expiredAt: number): ExpiredClip {
@@ -108,6 +118,8 @@ function expiredStub(clip: ClipRecord, expiredAt: number): ExpiredClip {
     matchId: clip.matchId, round: clip.round, momentOffsetMs: clip.momentOffsetMs, clipStartMs: clip.clipStartMs,
     durationSeconds: clip.durationSeconds, killCount: clip.killCount, weapon: clip.weapon, title: clip.title,
     savedAt: clip.savedAt, analysisJobId: clip.analysisJobId, apiClipId: clip.apiClipId, expiredAt,
+    recordingUid: clip.recordingUid, gameTimeMs: clip.gameTimeMs, roundTimeMs: clip.roundTimeMs,
+    eventKind: clip.eventKind, eventRef: clip.eventRef,
   }
 }
 
@@ -126,6 +138,11 @@ export type NewClip = Pick<ClipRecord,
   | 'game'
   | 'weapon'
   | 'abilitySlot'
+  | 'recordingUid'
+  | 'gameTimeMs'
+  | 'roundTimeMs'
+  | 'eventKind'
+  | 'eventRef'
 > & {
   momentOffsetMs?: number | null
   clipStartMs?: number | null
@@ -247,6 +264,11 @@ export class ClipStore {
       game: data.game ?? null,
       weapon: data.weapon ?? null,
       abilitySlot: data.abilitySlot ?? null,
+      recordingUid: data.recordingUid ?? null,
+      gameTimeMs: data.gameTimeMs ?? null,
+      roundTimeMs: data.roundTimeMs ?? null,
+      eventKind: data.eventKind ?? null,
+      eventRef: data.eventRef ?? null,
       uploadStatus: 'local',
       apiClipId: null,
       analysisStatus: 'none',

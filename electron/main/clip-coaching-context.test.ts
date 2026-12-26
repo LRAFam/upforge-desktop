@@ -49,6 +49,19 @@ describe('buildClipUploadPayload game', () => {
 
 it('sends the recording the clip was cut from, and nothing when unknown', () => {
   const clip = { trigger: 'kill', matchId: 'm', round: 0, game: 'valorant', durationSeconds: 14 } as ClipRecord
-  expect(buildClipUploadPayload(clip, null, undefined, 'rec-1')).toMatchObject({ recording_uid: 'rec-1', match_id: 'm', round: 0 })
+  expect(buildClipUploadPayload(clip, null, undefined, { id: 'rec-1' })).toMatchObject({ recording_uid: 'rec-1', match_id: 'm', round: 0 })
   expect(buildClipUploadPayload(clip, null)).not.toHaveProperty('recording_uid')
+})
+
+it('sends the moment of the clip with its round 0-based, and prefers the recording stored on it', () => {
+  const archiveId = '33333333-3333-4333-8333-333333333333'
+  const clip = {
+    trigger: 'death', round: 4, durationSeconds: 14, recordingUid: 'rec-own',
+    gameTimeMs: 300_000, roundTimeMs: 0, eventKind: 'death', eventRef: 'death:7',
+  } as ClipRecord
+  expect(buildClipUploadPayload(clip, null, undefined, { id: 'rec-other', archiveId })).toMatchObject({
+    recording_uid: 'rec-own', source_archive_id: archiveId, round: 4,
+    game_t_ms: 300_000, round_t_ms: 0, event_kind: 'death', event_ref: 'death:7',
+  })
+  expect(buildClipUploadPayload(clip, null, undefined, { id: 'rec', archiveId: '12' })).not.toHaveProperty('source_archive_id')
 })
