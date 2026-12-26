@@ -45,6 +45,13 @@ export function replayKillMoment(matchId: string, c: CompactReplay, r: ReplayRou
   }
 }
 
+/**
+ * The video's time is only a guess (the round timer could not be read), so it can open several seconds away
+ * from the moment. The 2D replay is always exact and goes first; the video stays one tab away.
+ */
+export const replayFirst = (f: MomentFootage | undefined): boolean => f?.confidence === 'approx' && !f.syncedByHand
+export const REPLAY_FIRST_LINE = 'The video of this match could not be lined up exactly, so the 2D replay opens first. The Video tab starts close to this moment.'
+
 export function footageLine(f: MomentFootage): string {
   const what = f.type === 'clip' ? 'Your clip' : 'Your recording'
   const where = f.place === 'pc' ? 'on this PC' : 'from the cloud'

@@ -36,6 +36,16 @@ describe('MomentPlayerV3', () => {
   it('says "about here" when the time is not exact', async () => {
     expect((await open({ footage: [{ ...local, confidence: 'approx' }] })).text()).toContain('about here')
   })
+  it('opens the 2D replay first when the video time is a guess, with the video one tab away', async () => {
+    const page = await open({ footage: [{ ...local, confidence: 'approx' }], replay: { round: 7, tMs: 272_000, me: 'me' } })
+    expect(page.text()).toContain('could not be lined up exactly, so the 2D replay opens first')
+    expect(page.text()).not.toContain('Your recording')
+  })
+  it('keeps the video first when its time is proven or the player lined it up', async () => {
+    const replay = { round: 7, tMs: 272_000, me: 'me' }
+    expect((await open({ footage: [local], replay })).text()).toContain('Your recording, on this PC.')
+    expect((await open({ footage: [{ ...local, confidence: 'approx', syncedByHand: true }], replay })).text()).toContain('Your recording, on this PC.')
+  })
   it('opens the 2D replay when there is no footage', async () => {
     const page = await open({ replay: { round: 7, tMs: 272_000, me: 'me' } })
     expect(page.text()).toContain('Pause')

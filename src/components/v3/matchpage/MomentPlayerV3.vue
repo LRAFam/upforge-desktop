@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /**
  * "Watch this moment": one moment of a match in a pop-out. Plays the recording or clip on this PC, then the
- * cloud copy; the 2D replay is one tab away, and is what opens when there is no footage.
+ * cloud copy; the 2D replay is one tab away, and is what opens when there is no footage or when the
+ * video's time is only a guess.
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { MomentFootage, MomentReplay } from '../../../../electron/main/match-moment'
 import { roundClock, roundWindow, type CompactReplay } from '../../../lib/replay-viewer'
 import { reviewVideoUrl } from '../../../lib/review-media'
-import { NOTHING_TO_WATCH, findFootage, footageLine, momentRequest, type WatchMoment } from '../../../lib/watch-moment'
+import { NOTHING_TO_WATCH, REPLAY_FIRST_LINE, findFootage, footageLine, momentRequest, replayFirst, type WatchMoment } from '../../../lib/watch-moment'
 import UfDialog from '../UfDialog.vue'
 import UfTabs from '../UfTabs.vue'
 import ReplayCanvasV3 from './ReplayCanvasV3.vue'
@@ -40,10 +41,11 @@ watch(() => props.moment, async (moment) => {
   const replay = findReplay(moment, mine)
   const found = await findFootage(moment)
   if (mine !== seq) return
+  // Video with a proven time never waits for the replay download; a guessed one gives way to the replay.
+  if (!found.length || replayFirst(found[0])) await replay
+  if (mine !== seq) return
   footage.value = found
-  // Video on this PC never waits for the replay download.
-  if (!found.length) await replay
-  if (mine === seq) searching.value = false
+  searching.value = false
 }, { immediate: true })
 
 async function findReplay(moment: WatchMoment, mine: number): Promise<void> {
@@ -59,8 +61,8 @@ async function findReplay(moment: WatchMoment, mine: number): Promise<void> {
 const video = computed(() => footage.value[0] ?? null)
 const round = computed(() => compact.value?.rounds.find(r => r.n === spot.value?.round) ?? null)
 const view = computed(() => {
-  if (video.value && (picked.value !== 'replay' || !round.value)) return 'video'
-  return round.value ? 'replay' : null
+  if (!video.value || !round.value) return video.value ? 'video' : round.value && !searching.value ? 'replay' : null
+  return picked.value ?? (replayFirst(video.value) ? 'replay' : 'video')
 })
 const tabs = computed(() => (video.value && round.value ? [{ key: 'video', label: 'Video' }, { key: 'replay', label: '2D replay' }] : []))
 
@@ -117,6 +119,7 @@ function openFullMatch(): void {
         <input type="range" class="uf-range mp3-scrub" :min="range.from" :max="range.to" :value="t" aria-label="Round time" @input="scrub">
         <span class="uf-t4 uf-num">{{ clock }}</span>
       </div>
+      <p v-if="replayFirst(video ?? undefined)" class="uf-t4 mp3-line">{{ REPLAY_FIRST_LINE }}</p>
     </template>
     <p v-else class="uf-t3 mp3-line" role="status">{{ searching ? 'Finding this moment…' : NOTHING_TO_WATCH }}</p>
     <template v-if="fullMatch" #actions>
