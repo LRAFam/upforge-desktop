@@ -26,6 +26,7 @@ import { readyRouteQuery } from './round-review-watch'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupPersonalGuideHandlers } from './ipc/personal-guides-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
+import { createCloudTimingSync } from './cloud-timing-sync'
 import { linkRecordingClips } from './cs2-match-key'
 import { setupMatchMomentHandlers } from './ipc/match-moment-ipc'
 import { setupReplayStatsHandlers } from './ipc/replay-stats-ipc'
@@ -302,7 +303,17 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       post: async (path, body) => (await mainProcess.authManager.getApi().post(path, body, { validateStatus: () => true, timeout: 30000 }).catch(() => null))?.status ?? null,
       log,
     })
+    const cloudTiming = createCloudTimingSync({
+      recording: (id) => mainProcess.recordingsStore.getById(id),
+      clips: () => mainProcess.clipStore.getAll(),
+      updateClip: (id, patch) => mainProcess.clipStore.update(id, patch),
+      put: async (path, body) => (await mainProcess.authManager.getApi().put(path, body, { validateStatus: () => true, timeout: 30000 }).catch(() => null))?.status ?? null,
+      markSent: (id, ms) => mainProcess.recordingsStore.setCloudGameZero(id, ms),
+      isAuthenticated: () => mainProcess.authManager.isAuthenticated(),
+      log,
+    })
     mainProcess.recordingsStore.timelineListener = (rec) => {
+      cloudTiming.changed(rec.id)
       if (rec.game === 'cs2') linkRecordingClips(mainProcess.clipStore, rec.id, rec.matchId)
       void cs2FocusChecker.check(rec)
     }
@@ -2335,6 +2346,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       extractMatchClips: mainProcess.extractMatchClips,
       enrichTimelineSpatial: mainProcess.enrichTimelineSpatial,
       productionVodFixtures: mainProcess.productionVodFixtures,
+      onSyncMoved: (id) => cloudTiming.changed(id, 'manual'),
     })
 
     // Register global shortcut to show/focus window

@@ -132,6 +132,8 @@ export interface PendingRecording {
   cs2DemoJobId?: string
   /** Set once the API counted this CS2 match: the demo job it was counted under ('' = this recording's id). */
   cs2FocusKeyJob?: string
+  /** Where match clock 0 is in the video, as last told to the cloud copies (cloud-timing-sync.ts). */
+  cloudGameZeroMs?: number
   /** User deleted the local footage, so automatic Riot stats polling stays paused until Retry sync. */
   matchStatsSyncPaused?: boolean
   /** Session-only, read-only archive mounted from the production API for developer testing. */
@@ -601,6 +603,13 @@ export class RecordingsStore {
     rec.cs2DemoJobId = jobId
     this.persist()
     return true
+  }
+
+  setCloudGameZero(id: string, ms: number): void {
+    const rec = this.recordings.find(r => r.id === id)
+    if (!rec || rec.cloudGameZeroMs === ms) return
+    rec.cloudGameZeroMs = ms
+    this.persist()
   }
 
   /** CS2 only: remember which key the API counted this match under (first call wins). */
