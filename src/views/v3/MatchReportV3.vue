@@ -490,7 +490,7 @@ function back(): void { if (window.history.length > 1) router.back(); else route
     </template>
 
     <div v-else-if="state.kind !== 'ready'" class="mr3-empty uf-rise">
-      <span class="uf-label">Match report</span>
+      <span class="uf-label">Match review</span>
       <h1 class="uf-d3">{{ needsDemo ? 'This report needs the demo' : state.kind === 'not_found' ? 'No report for this match yet' : 'Couldn’t load this report' }}</h1>
       <p class="uf-t2">{{ state.kind === 'not_found' ? notFoundText : 'Check your connection and try again.' }}</p>
       <p v-if="reportChecking" class="uf-t4" aria-live="polite">Checking again every 30 seconds.</p>

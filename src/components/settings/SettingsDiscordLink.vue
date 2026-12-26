@@ -58,7 +58,7 @@ onBeforeUnmount(() => { window.removeEventListener('focus', onFocus); stopWaitin
   <SettingsSection id="discord-link" title="Discord" :highlight-id="highlightSection">
     <SettingsRow
       :label="name ? `Linked as ${name}` : 'Discord not linked'"
-      :hint="name ? 'Pre-game briefs and post-game debriefs can reach you in Discord DMs.' : 'Link Discord to get pre-game briefs and post-game debriefs as DMs.'"
+      :hint="name ? 'Pre-game briefs and post-game briefs can reach you in Discord DMs.' : 'Link Discord to get pre-game briefs and post-game briefs as DMs.'"
     >
       <button v-if="name" type="button" class="uf-link" @click="openWebFeature('/profile')">Change on upforge.gg →</button>
       <button v-else type="button" class="uf-btn-secondary uf-set-btn" :disabled="busy" @click="link">{{ busy ? 'Opening…' : 'Link Discord' }}</button>

@@ -120,7 +120,7 @@ const workspaceOn = computed(() => props.workspace)
     <div class="uf-mp-bar">
       <button type="button" class="uf-link uf-mp-back" @click="back">← Back</button>
       <UfTabs :items="tabs" :model-value="tab" label="Match sections" @update:model-value="onTab" />
-      <button v-if="reportPath" type="button" class="uf-link" title="Free data report for this match" @click="router.push(reportPath)">Match report</button>
+      <button v-if="reportPath" type="button" class="uf-link" title="Free match review for this match" @click="router.push(reportPath)">Match review</button>
       <div class="uf-mp-spacer" />
       <!-- View: how the review is laid out. Icon + text so each tool says what it does. Playback lives
            under the video; analysis actions (trim, compare, first death) sit to the right. -->

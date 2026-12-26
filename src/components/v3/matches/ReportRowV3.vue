@@ -46,7 +46,7 @@ const logo = gameLogo('valorant')
       <button v-if="reason" type="button" class="uf-link uf-t4 uf-trunc uf-fix" @click="emit('fix', reason.fix.path)">{{ reason.fix.label }}</button>
     </div>
     <div class="uf-actions">
-      <button type="button" class="uf-btn-secondary uf-open" :aria-label="`Open the match report: ${view.mapLabel}${view.score ? `, ${view.score}` : ''}`" title="Free stats report for this match (no video)" @click="emit('open')">Stats report</button>
+      <button type="button" class="uf-btn-secondary uf-open" :aria-label="`Open the match review: ${view.mapLabel}${view.score ? `, ${view.score}` : ''}`" title="Free match review for this match (no video)" @click="emit('open')">Match review</button>
     </div>
   </div>
 </template>

@@ -15,7 +15,7 @@ export const HELP_STEPS: readonly HelpStep[] = [
     action: { label: 'Recording settings', to: '/settings?tab=recording' },
   },
   {
-    title: 'Read your match report',
+    title: 'Read your match review',
     text: 'A couple of minutes after each match, the free report shows one headline, your focus check and the rounds worth rewatching.',
     action: { label: 'Open Matches', to: '/recordings' },
   },
