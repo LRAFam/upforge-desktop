@@ -77,6 +77,12 @@ describe('findMomentFootage', () => {
   it('starts earlier and says approximate when the video offset is not proven', async () => {
     const [first] = await findMomentFootage(req(), deps({ recording: () => row({ timeline: timeline(false) }) }))
     expect(first).toMatchObject({ confidence: 'approx', startMs: 574_000 })
+    expect(first).not.toHaveProperty('syncedByHand')
+  })
+  it('says when the player lined the video up by hand', async () => {
+    const nudged = { ...timeline(), videoSyncOffsetMs: -6_500 } as NonNullable<PendingRecording['timeline']>
+    const [first] = await findMomentFootage(req(), deps({ recording: () => row({ timeline: nudged }) }))
+    expect(first).toMatchObject({ confidence: 'approx', syncedByHand: true })
   })
   it('does not change the stored match data', async () => {
     const rec = row()

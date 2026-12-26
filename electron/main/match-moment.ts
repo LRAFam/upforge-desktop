@@ -30,6 +30,8 @@ export interface MomentFootage {
   src: string
   startMs: number
   momentMs: number
+  /** The player lined the video up by hand: not proven, but better than a guess. */
+  syncedByHand?: boolean
   /** Set for the recording on this PC, to open its full match page. */
   recordingId?: string
 }
@@ -98,6 +100,10 @@ export function footageConfidence(timeline: MatchData | null | undefined): 'exac
 }
 
 type ClipTimes = Pick<ClipRecord, 'round' | 'clipStartMs' | 'momentOffsetMs' | 'durationSeconds' | 'roundTimeMs' | 'eventKind'>
+
+/** The player moved the video sync of this match themselves. */
+const syncedByHand = (timeline: MatchData | null): { syncedByHand?: true } =>
+  (timeline && videoOffsetProvenance(timeline).manualAdjustmentMs !== 0 ? { syncedByHand: true } : {})
 
 /** The moment inside a clip's file (ms), or null when the clip does not show it. */
 export function momentInClip(clip: ClipTimes, req: MomentRequest, videoMs: number | null): number | null {
@@ -188,7 +194,7 @@ export async function findMomentFootage(req: MomentRequest, deps: MomentDeps): P
   if (rec && file && at) {
     found.push({
       type: 'recording', place: 'pc', confidence, src: file, momentMs: at.videoMs,
-      startMs: momentStart(at.videoMs, confidence, req.kind), recordingId: rec.id,
+      startMs: momentStart(at.videoMs, confidence, req.kind), recordingId: rec.id, ...syncedByHand(timeline),
     })
   }
   const id = req.matchId.toLowerCase()
@@ -197,7 +203,7 @@ export async function findMomentFootage(req: MomentRequest, deps: MomentDeps): P
     const inside = mine ? momentInClip(clip, req, at?.videoMs ?? null) : null
     const path = inside == null ? null : deps.localFile(clip.path)
     if (inside == null || !path) continue
-    found.push({ type: 'clip', place: 'pc', confidence, src: path, momentMs: inside, startMs: momentStart(inside, confidence, req.kind) })
+    found.push({ type: 'clip', place: 'pc', confidence, src: path, momentMs: inside, startMs: momentStart(inside, confidence, req.kind), ...syncedByHand(timeline) })
     break
   }
   if (found.length || !deps.get) return found
