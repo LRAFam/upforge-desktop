@@ -49,6 +49,9 @@ import { openUpgrade } from '../../lib/upgrade'
 import { fetchPlanCatalogue, type PlanCatalogue } from '../../lib/plan-offer'
 import { claimNotesCapOfferSlot, fetchPlusDailyNotes, notesCapOffer } from '../../lib/notes-cap-offer'
 import { matchCheckLine, type FocusItem } from '../../lib/focuses'
+import DemoAttachPickerModal from '../../components/shared/DemoAttachPickerModal.vue'
+import MakeGuideV3 from '../../components/v3/guides/MakeGuideV3.vue'
+import { guideFocus } from '../../components/v3/guides/make-guide'
 
 const route = useRoute()
 const router = useRouter()
@@ -198,6 +201,23 @@ async function load(quiet = false): Promise<boolean> {
 function canWaitForReport(): boolean {
   return state.value?.kind === 'not_found' && !(game.value === 'cs2' && !needsDemo.value)
 }
+
+/**
+ * CS2 "needs the demo": pick it right here (UXQ1225-B07). The report id is the recording id; the picker
+ * pre-selects the auto-found demo, and the report reloads in place once it's attached.
+ */
+const demoPickerOpen = ref(false)
+const demoRecording = ref<PendingRecording | null>(null)
+watch([needsDemo, matchId], async ([needs, id]) => {
+  if (!needs || game.value !== 'cs2') { demoRecording.value = null; return }
+  const rows = await window.api?.recordings?.listAll?.().catch(() => []) ?? []
+  if (id === matchId.value) demoRecording.value = rows.find(r => r.id === id) ?? null
+})
+function onDemoAttached(): void {
+  demoPickerOpen.value = false
+  void load()
+}
+
 const reportPoller = createReportPoller(REPORT_RETRY, () => load(true))
 const reportChecking = reportPoller.active
 function retry(): void { void load() }
@@ -269,6 +289,14 @@ const numbers = computed(() => (cells.value.length ? numbersView(localTimeline.v
 
 // Video coaching for this match (Valorant): the step up from the free report, started by the player.
 const profileUser = ref<ProfileData['user'] | null>(readCache<ProfileData['user']>('sidebar:user')?.value ?? null)
+// UXQ1225-D05: personal guides are written from Valorant stats, so the offer shows on Valorant reports only.
+const guideTarget = computed<{ label: string; metric?: string } | null>(() => {
+  if (game.value !== 'valorant') return null
+  const v = view.value
+  if (!v) return null
+  if (v.focusChecks?.length) return guideFocus(v.focusChecks)
+  return v.focusCheck ? { label: v.focusCheck.label } : null
+})
 const videoBusy = ref(false)
 const videoError = ref<string | null>(null)
 /** Recording the player just sent from here: holds "sending" until its row reports the upload. */
@@ -335,7 +363,7 @@ onBeforeUnmount(() => { holdStarted(null); stopVideoWatch.forEach(stop => stop()
 watch(matchId, () => { videoError.value = null; holdStarted(null) })
 
 const notFoundText = computed(() => {
-  if (needsDemo.value) return 'This report is built from the match demo. Attach or wait for the demo on the match page, then come back.'
+  if (needsDemo.value) return 'We\'re looking for this match\'s demo. Pick it here if it\'s already downloaded.'
   switch (game.value) {
     case 'lol': return 'Reports are made from your Riot match data for Ranked Solo/Duo, Flex and Normal Draft games on your linked League accounts.'
     case 'deadlock': return 'Reports are made from the match data Deadlock publishes a few minutes after the match. Link your Steam account in Settings if you haven’t.'
@@ -467,9 +495,20 @@ function back(): void { if (window.history.length > 1) router.back(); else route
       <p class="uf-t2">{{ state.kind === 'not_found' ? notFoundText : 'Check your connection and try again.' }}</p>
       <p v-if="reportChecking" class="uf-t4" aria-live="polite">Checking again every 30 seconds.</p>
       <div class="mr3-actions">
-        <UfButton variant="primary" @click="retry">Try again</UfButton>
+        <UfButton v-if="needsDemo && demoRecording" variant="primary" @click="demoPickerOpen = true">Attach demo</UfButton>
+        <UfButton :variant="needsDemo && demoRecording ? 'secondary' : 'primary'" @click="retry">Try again</UfButton>
         <UfButton variant="secondary" @click="back">Back</UfButton>
       </div>
+      <DemoAttachPickerModal
+        v-if="needsDemo && demoRecording"
+        :show="demoPickerOpen"
+        :recording-id="demoRecording.id"
+        :game="demoRecording.game"
+        :map="demoRecording.map ?? null"
+        :recorded-at="demoRecording.recordedAt"
+        @close="demoPickerOpen = false"
+        @attached="onDemoAttached"
+      />
     </div>
 
     <template v-else-if="view">
@@ -570,6 +609,7 @@ function back(): void { if (window.history.length > 1) router.back(); else route
                   <span class="uf-t4" :style="{ color: c.hit ? 'var(--uf-win)' : 'var(--uf-loss)' }">{{ c.hit ? 'On target this match' : 'Missed this match' }}</span>
                 </li>
               </ul>
+              <MakeGuideV3 v-if="guideTarget" :focus-area="guideTarget.label" :metric="guideTarget.metric" :tier="profileUser?.tier" />
             </div>
             <div v-else-if="view.focusCheck" class="mr3-focus">
               <span class="uf-label">Your focus</span>
@@ -577,6 +617,7 @@ function back(): void { if (window.history.length > 1) router.back(); else route
               <p class="uf-t4" :style="{ color: view.focusCheck.hit ? 'var(--uf-win)' : 'var(--uf-loss)' }">
                 {{ view.focusCheck.hit ? 'On target this match' : 'Missed this match' }}
               </p>
+              <MakeGuideV3 v-if="guideTarget" :focus-area="guideTarget.label" :tier="profileUser?.tier" />
             </div>
             <div v-if="view.positive" class="mr3-focus">
               <span class="uf-label">What went well</span>

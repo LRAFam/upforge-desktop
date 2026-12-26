@@ -6,7 +6,10 @@ import type { IpcMain, IpcMainInvokeEvent } from 'electron'
 import type { AuthManager } from '../auth-manager'
 import { isTrustedRendererUrl } from '../renderer-trust'
 
-type Api = { get: (url: string) => Promise<{ data?: unknown }> }
+type Api = {
+  get: (url: string) => Promise<{ data?: unknown }>
+  post?: (url: string, body?: unknown) => Promise<{ data?: unknown }>
+}
 type Refusal = { ok: false; error: string }
 
 export interface WeeklyPlan {
@@ -28,7 +31,31 @@ export interface SkillProfileSummary {
 /** `locked: true` = the plan doesn't include the skill profile (API 403). */
 export type SkillProfileResult = { ok: true; locked: boolean; profile: SkillProfileSummary | null } | Refusal
 
+/**
+ * UXQ1225-D03: the 10-week plan the player's plan already includes (never an upsell).
+ * `null` = a roadmap is running, or nothing is included (used up / Free with no purchase).
+ */
+export interface RoadmapOffer {
+  /** What pays for it: the Pro quarterly plan, the Plus yearly plan, or a bought plan not built yet. */
+  source: 'pro' | 'plus' | 'purchase'
+  /** The API can build it now (enough Valorant data). */
+  canGenerate: boolean
+  /** Answers can be taken from the player's matches (one tap, no form). */
+  quickReady: boolean
+  /** Synced Valorant matches the answers come from (capped at the 50 the API reads). */
+  matchCount: number
+  /** The one step left when it can't be built yet. */
+  missing: 'riot' | 'matches' | null
+  /** Matches still needed when `missing` is 'matches'. */
+  matchesNeeded: number
+}
+export type RoadmapOfferResult = { ok: true; offer: RoadmapOffer | null } | Refusal
+export type RoadmapBuildResult = { ok: true; jobId: string } | { ok: false; error: string; needsAnswers?: boolean }
+export type RoadmapBuildStatus = { ok: true; status: 'queued' | 'processing' | 'completed' | 'failed' } | Refusal
+
 const ROADMAP_WEEKS = 10
+const QUICK_MATCHES_READ = 50
+const MIN_MATCHES = 10
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {})
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -97,6 +124,68 @@ export function parseSkillProfile(body: unknown): SkillProfileSummary | null {
   return { matches, categories }
 }
 
+export function parseRoadmapOffer(body: unknown): RoadmapOffer | null {
+  const b = rec(body)
+  if (b.has_roadmap !== false) return null
+  const access = rec(b.access)
+  const readiness = rec(b.readiness)
+  const pro = (num(access.pro_included_remaining) ?? 0) > 0
+  const plus = (num(access.plus_included_remaining) ?? 0) > 0
+  const source: RoadmapOffer['source'] | null = b.has_pending_purchase === true ? 'purchase' : pro ? 'pro' : plus ? 'plus' : null
+  if (!source) return null
+  const canGenerate = readiness.can_generate === true
+  const matches = Math.max(0, Math.round(num(readiness.match_count) ?? 0))
+  const missing: RoadmapOffer['missing'] = canGenerate ? null : readiness.riot_linked === true ? 'matches' : 'riot'
+  return {
+    source,
+    canGenerate,
+    quickReady: canGenerate && b.quick_answers != null && typeof b.quick_answers === 'object',
+    matchCount: Math.min(matches, QUICK_MATCHES_READ),
+    missing,
+    matchesNeeded: missing === 'matches' ? Math.max(1, MIN_MATCHES - matches) : 0,
+  }
+}
+
+export async function fetchRoadmapOffer(api: Api): Promise<RoadmapOfferResult> {
+  try {
+    const res = await api.get('/api/roadmap/current')
+    return { ok: true, offer: parseRoadmapOffer(res.data) }
+  } catch {
+    return { ok: false, error: 'Could not load your plan.' }
+  }
+}
+
+/** One-tap build: the API picks the answers from the player's matches and queues the job. */
+export async function startRoadmapBuild(api: Api): Promise<RoadmapBuildResult> {
+  if (!api.post) return { ok: false, error: 'Could not start your plan.' }
+  try {
+    const res = await api.post('/api/roadmap/generate', { quick: true })
+    const jobId = str(rec(res.data).job_id)
+    return jobId ? { ok: true, jobId } : { ok: false, error: 'Could not start your plan.' }
+  } catch (e) {
+    const r = (e as { response?: { status?: number; data?: unknown } })?.response
+    const data = rec(r?.data)
+    // Already building (double tap, or started earlier): follow that job.
+    const running = str(data.job_id)
+    if (r?.status === 409 && running) return { ok: true, jobId: running }
+    if (r?.status === 422 && data.needs_answers === true) return { ok: false, error: 'needs_answers', needsAnswers: true }
+    return { ok: false, error: str(data.message) ?? 'Could not start your plan.' }
+  }
+}
+
+export async function fetchRoadmapBuildStatus(api: Api, jobId: unknown): Promise<RoadmapBuildStatus> {
+  if (typeof jobId !== 'string' || !/^[A-Za-z0-9-]{1,64}$/.test(jobId)) return { ok: false, error: 'Bad job' }
+  try {
+    const res = await api.get(`/api/roadmap/generate/status/${jobId}`)
+    const status = rec(res.data).status
+    return status === 'completed' || status === 'failed' || status === 'processing'
+      ? { ok: true, status }
+      : { ok: true, status: 'queued' }
+  } catch {
+    return { ok: false, error: 'Could not check your plan.' }
+  }
+}
+
 export async function fetchWeeklyPlan(api: Api): Promise<WeeklyPlanResult> {
   try {
     const res = await api.get('/api/goals/current')
@@ -124,4 +213,7 @@ export function setupProgressPlanHandlers(ipcMain: IpcMain, auth: AuthManager): 
   }
   ipcMain.handle('progress:weekly-plan', event => refusal(event) ?? fetchWeeklyPlan(auth.getApi()))
   ipcMain.handle('progress:skill-profile', event => refusal(event) ?? fetchSkillProfile(auth.getApi()))
+  ipcMain.handle('progress:roadmap-offer', event => refusal(event) ?? fetchRoadmapOffer(auth.getApi()))
+  ipcMain.handle('progress:roadmap-build', event => refusal(event) ?? startRoadmapBuild(auth.getApi()))
+  ipcMain.handle('progress:roadmap-build-status', (event, jobId: unknown) => refusal(event) ?? fetchRoadmapBuildStatus(auth.getApi(), jobId))
 }

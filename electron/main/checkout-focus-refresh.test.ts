@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   CHECKOUT_FOCUS_DEBOUNCE_MS,
   CHECKOUT_FOCUS_WINDOW_MS,
+  armBillingTripRefresh,
   createCheckoutFocusRefresh,
+  setBillingTripArm,
 } from './checkout-focus-refresh'
 
 describe('createCheckoutFocusRefresh', () => {
@@ -86,12 +88,37 @@ describe('createCheckoutFocusRefresh', () => {
 describe('checkout focus refresh wiring', () => {
   it('arms after billing:start-checkout and reaches the renderer', async () => {
     const { readFileSync } = await import('node:fs')
-    const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8')
+    const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
     const ipc = read('./ipc/app-ipc.ts')
     expect(ipc).toMatch(/browser-window-focus/)
     expect(ipc).toMatch(/checkoutRefresh\.checkoutStarted\(\)/)
     expect(ipc).toMatch(/fetchUser\(\)/)
     expect(read('../preload/index.ts')).toMatch(/'account:billing-refreshed'/)
     expect(read('../../src/composables/useAccountUsage.ts')).toMatch(/'account:billing-refreshed'/)
+  })
+})
+
+describe('every browser payment trip arms the refresh (UXQ1225-C01)', () => {
+  afterEach(() => { setBillingTripArm(null) })
+
+  it('calls the registered arm, and is a no-op before app-ipc registers one', () => {
+    expect(() => armBillingTripRefresh()).not.toThrow()
+    const arm = vi.fn()
+    setBillingTripArm(arm)
+    armBillingTripRefresh()
+    expect(arm).toHaveBeenCalledTimes(1)
+  })
+
+  it('portal, report pack, coach credits and storage trips all arm it', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+    expect(src('./ipc/app-ipc.ts')).toMatch(/setBillingTripArm\(armCheckoutRefresh\)/)
+    const portal = src('./ipc/auth-ipc.ts')
+    expect(portal.slice(portal.indexOf("'billing:open-portal'"))).toMatch(/armBillingTripRefresh\(\)/)
+    const notebook = src('./ipc/review-notebook-ipc.ts')
+    expect(notebook.slice(notebook.indexOf("'account:report-checkout'"), notebook.indexOf("'workspace-coach:credits'"))).toMatch(/armBillingTripRefresh\(\)/)
+    expect(notebook.slice(notebook.indexOf("'workspace-coach:credits'"))).toMatch(/armBillingTripRefresh\(\)/)
+    expect(src('./ipc/cloud-storage-ipc.ts')).toMatch(/shell\.openExternal\(url\)\s*\n\s*armBillingTripRefresh\(\)/)
+    expect(src('../../src/composables/useDashboard.ts')).toMatch(/'account:billing-refreshed', \(\) => \{ void refreshProfile\(\) \}/)
   })
 })

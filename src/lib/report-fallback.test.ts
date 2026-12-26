@@ -3,6 +3,7 @@ import {
   matchSyncFailureLine,
   matchSyncFallback,
   reportFallbackEnabled,
+  startingReportRoute,
   startingReportUrl,
   videoReportFallback,
 } from './report-fallback'
@@ -24,6 +25,16 @@ describe('videoReportFallback', () => {
       expect(f?.url).toBe('https://upforge.gg/starting-report/valorant?from=desktop_fallback')
       expect(f?.line).toMatch(/Riot ID/)
     }
+  })
+
+  it('opens the in-app starting report first, with the web page kept as a backup', () => {
+    const f = videoReportFallback({ enabled: true, failureCode: 'recording_file_missing', game: 'deadlock' })
+    expect(f?.route).toEqual({ path: '/starting-report/deadlock', query: { from: 'desktop_fallback' } })
+    expect(f?.route).toEqual(startingReportRoute('deadlock'))
+    expect(f?.label).toBe('Get your free starting report')
+    expect(f?.label).not.toMatch(/upforge\.gg/)
+    expect(f?.line).not.toMatch(/upforge\.gg/)
+    expect(f?.url).toBe(startingReportUrl('deadlock'))
   })
 
   it('stays quiet for failures the player can fix, quota walls and work still running', () => {

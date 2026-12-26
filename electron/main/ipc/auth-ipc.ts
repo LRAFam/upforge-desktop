@@ -5,6 +5,7 @@
 
 import { IpcMain, BrowserWindow, shell } from 'electron'
 import { openExternalSafe } from '../shell-open'
+import { armBillingTripRefresh } from '../checkout-focus-refresh'
 import log from 'electron-log'
 import { enrichAnalysisDetail } from '../../../src/lib/analysis-enrichment'
 import { AuthManager, type RecurringStatus } from '../auth-manager'
@@ -28,6 +29,7 @@ import { applyLayoutForRoute } from '../window-layouts'
 import { parseDesktopOnboardingCampaignState } from '../../../src/lib/desktop-onboarding-campaign'
 import { analysisMatchMs } from '../../../src/lib/analysis-match-date'
 import { getLatestNotifications, markNotificationReadById, markAllNotificationsRead } from '../coach-notification-poller'
+import { parseKeepPlan, parsePlanStatus } from '../plan-ending'
 
 export function setupAuthHandlers(
   ipcMain: IpcMain,
@@ -62,15 +64,23 @@ export function setupAuthHandlers(
   })
 
   // "Sign in with your browser": start opens the approval page; wait resolves once the web approves.
-  ipcMain.handle('auth:browser-login-start', async () => auth.startBrowserLogin())
+  // { signUp: true } ("Create account") opens web sign-up first; approval follows after verification.
+  ipcMain.handle('auth:browser-login-start', async (_e, opts?: unknown) => {
+    const signUp = typeof opts === 'object' && opts !== null && (opts as { signUp?: unknown }).signUp === true
+    return auth.startBrowserLogin({ signUp })
+  })
 
   ipcMain.handle('auth:browser-login-wait', async (_e) => {
     const result = await auth.waitBrowserLogin()
     if (result.ok) {
       onLoginSuccess?.()
       const win = BrowserWindow.fromWebContents(_e.sender)
-      if (win) {
+      if (win && !win.isDestroyed()) {
         applyLayoutForRoute(win, '/dashboard', { maximize: true })
+        // The player approved in the browser: bring the app back in front of it.
+        if (win.isMinimized()) win.restore()
+        win.show()
+        win.focus()
       }
     }
     return result
@@ -223,10 +233,30 @@ export function setupAuthHandlers(
   })
   ipcMain.handle('notifications:mark-all-read', async () => (auth.isAuthenticated() ? markAllNotificationsRead(auth) : { ok: false }))
 
+  // Scheduled cancel (UXQ1225-D08): is the player's own plan set to end, and undo it in the app.
+  ipcMain.handle('billing:plan-status', async () => {
+    if (!auth.isAuthenticated()) return { ok: false }
+    const res = await auth.getApi().get('/api/payment/subscription', { validateStatus: () => true }).catch(() => null)
+    return parsePlanStatus(res ? { status: res.status, data: res.data } : null)
+  })
+  ipcMain.handle('billing:keep-plan', async () => {
+    if (!auth.isAuthenticated()) return { ok: false, fallback: true }
+    const res = await auth.getApi().post('/api/subscription/keep', {}, { validateStatus: () => true }).catch(() => null)
+    const reply = parseKeepPlan(res ? { status: res.status, data: res.data } : null)
+    if (reply.ok) {
+      const user = await auth.fetchUser().catch(() => null)
+      BrowserWindow.getAllWindows().forEach(w => {
+        if (!w.isDestroyed()) w.webContents.send('account:billing-refreshed', user ?? auth.getUser())
+      })
+    }
+    return reply
+  })
+
   ipcMain.handle('billing:open-portal', async () => {
     const result = await auth.createBillingPortalSession()
     if (!result.ok) return result
     const opened = await openExternalSafe(result.url)
+    if (opened.ok) armBillingTripRefresh() // back from Stripe: past-due banner and plan update on focus
     return opened.ok ? { ok: true as const } : { ok: false as const, error: opened.error ?? 'Could not open your browser.' }
   })
 

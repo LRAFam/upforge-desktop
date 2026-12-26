@@ -21,7 +21,7 @@ export interface StartingReportResponse {
   matches_used?: number | null
   report?: StartingReportBody | null
   report_source?: string | null
-  facts?: { matches?: number; wins?: number; losses?: number; rank?: string | null;
+  facts?: { matches?: number; wins?: number; losses?: number; results?: number; rank?: string | null;
     pool?: Array<{ name: string; matches: number; wins: number }>; metrics?: Record<string, MetricFact> } | null
   focus_suggestion?: { metric?: string; label?: string; better?: 'lower' | 'higher'; current?: number; target?: number; games?: number } | null
   dismissed?: boolean
@@ -155,7 +155,10 @@ export function startingReportView(res: StartingReportResponse | null | undefine
   return {
     kind: 'ready',
     title: `How you play right now`,
-    record: `${plural(n, 'match', 'matches')} · ${plural(f.wins ?? 0, 'win', 'wins')} · ${plural(f.losses ?? 0, 'loss', 'losses')}`,
+    // No result recorded for any match (imported demos): never show "0 wins · 0 losses".
+    record: f.results === 0
+      ? plural(n, 'match', 'matches')
+      : `${plural(n, 'match', 'matches')} · ${plural(f.wins ?? 0, 'win', 'wins')} · ${plural(f.losses ?? 0, 'loss', 'losses')}`,
     summary: said(res.report.summary),
     strengths: said(res.report.strengths).slice(0, 2),
     habits: said(res.report.habits).slice(0, 2),

@@ -1367,6 +1367,16 @@ function createSettings() {
         }
       }
       devModeActive.value = savedSettings.devModeEnabled ?? false
+      // Clips "Turn on recording" / F9 toast (?setup=obs): start OBS launch + connect once, then drop it
+      // from the URL so back / refresh doesn't repeat it.
+      if (route.query.setup === 'obs') {
+        const query = { ...route.query }
+        delete query.setup
+        void router.replace({ path: route.path, query }).catch(() => {})
+        void window.api.obs.getStatus()
+          .then((st) => { if (!st.connected && !ipcScope.disposed) void obsLaunchAndConnect() })
+          .catch(() => {})
+      }
       // Use getStatus user as base
       if (s.user) user.value = { ...(s.user as UserWithUsage) }
       if (uiV3.value) {

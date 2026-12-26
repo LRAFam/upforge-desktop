@@ -6,7 +6,7 @@
  * Under Analysed, AI-analysed matches with no video on this PC are listed too (they open the review).
  * The Coaching reviews tab renders CoachingHistoryView embedded under the same header.
  */
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import type { AnalysisItem } from '../../env.d.ts'
 import { loadGameAnalyses } from '../../lib/game-modules'
 import type { PrimaryGame } from '../../lib/games'
@@ -17,7 +17,7 @@ import ReportRowV3 from '../../components/v3/matches/ReportRowV3.vue'
 import AnalysisRowV3 from '../../components/v3/matches/AnalysisRowV3.vue'
 import { analysisOnlyRows, analysisRowPlayedAt, showAnalysisRows, type AnalysisOnlyRow } from '../../components/v3/matches/analysis-rows'
 import { openGameAnalysis } from '../../lib/open-game-analysis'
-import { insightByMatchId, matchListCount, matchListGroups, mergeReportPages, notRecordedReason, oldestPlayedAt, reportOnlyRows, showReportRows, type MatchReportRow, type RecordingSettingsLike } from '../../components/v3/matches/report-rows'
+import { fallBackFromActionRequired, insightByMatchId, matchListCount, matchListGroups, mergeReportPages, notRecordedReason, oldestPlayedAt, reportOnlyRows, showReportRows, type MatchReportRow, type RecordingSettingsLike } from '../../components/v3/matches/report-rows'
 import { statusFilters, useFootageLibrary } from '../../components/v3/matches/useFootageLibrary'
 import UfButton from '../../components/v3/UfButton.vue'
 import UfIcon from '../../components/v3/UfIcon.vue'
@@ -30,6 +30,7 @@ import { recordingGameTitle } from '../../lib/recording-display'
 import { formatRecordingBytes } from '../../lib/recording-library'
 import { cloudBytes } from '../../lib/cloud-storage'
 import { useAccountUsage } from '../../composables/useAccountUsage'
+import { useReloadWhenBackOnline } from '../../composables/useReloadWhenBackOnline'
 import { useCloudRetention } from '../../composables/useCloudRetention'
 import { matchDateMs } from '../../components/v3/matches/match-meta'
 
@@ -65,6 +66,12 @@ const {
   recordings, filtered, chipFiltered, gamesPresent, gameFilter, statusChip, accountFilter, hasAltRows, loading, cloudLoading, libraryError, cloudError,
   message, busyId, obsConnected, recordingsBytes, selecting, selectedIds, pendingDelete,
 } = lib
+// Footage / cloud load errors clear by themselves when the connection comes back (UXQ1225-B05).
+const SIGNED_OUT_CLOUD = 'Sign in to load cloud footage.'
+useReloadWhenBackOnline(
+  () => Boolean(libraryError.value) || (Boolean(cloudError.value) && cloudError.value !== SIGNED_OUT_CLOUD),
+  () => Promise.allSettled([libraryError.value ? lib.load() : null, cloudError.value ? lib.loadCloud() : null]),
+)
 const { usage } = useAccountUsage()
 // Cloud retention warning (one quiet line): saves paused when full, else videos leaving the cloud soon.
 const { savesPausedMessage, expiringLine } = useCloudRetention()
@@ -147,6 +154,19 @@ function insightFor(rec: LibraryRecording): string | null {
 }
 /** Unrecorded matches exist at all (any filter): keeps the "Recorded or not" filter in place when a status is picked. */
 const hasUnrecorded = computed(() => reportOnlyRows(reports.value, recordings.value).length > 0)
+// Opened on Action required (e.g. a link) with nothing waiting: switch to All once, with one quiet line.
+const nothingWaitingNotice = ref(false)
+let checkOpenedOnWaiting = statusChip.value === 'action_required'
+watch([loading, () => chipFiltered.value.length, () => recordings.value.length, () => reports.value.length, statusChip], () => {
+  if (!checkOpenedOnWaiting) return
+  if (statusChip.value !== 'action_required') { checkOpenedOnWaiting = false; return }
+  if (fallBackFromActionRequired({ status: statusChip.value, loading: loading.value, waiting: chipFiltered.value.length, recordings: recordings.value.length, reportOnly: reportOnlyRows(reports.value, recordings.value).length })) {
+    checkOpenedOnWaiting = false
+    setStatus('all')
+    nothingWaitingNotice.value = true
+  }
+}, { immediate: true })
+watch(statusChip, (s) => { if (s !== 'all') nothingWaitingNotice.value = false })
 const reportRows = computed(() => showReportRows({ game: gameFilter.value, status: statusChip.value, account: accountFilter.value, selecting: selecting.value })
   ? reportOnlyRows(reports.value, recordings.value)
   : [])
@@ -235,6 +255,30 @@ watch(() => search.value.recorded, (recorded) => { if (recorded === 'not_recorde
 
 const hasRows = computed(() => searchedRecordings.value.length > 0 || searchedReports.value.length > 0 || searchedAnalyses.value.length > 0)
 const dateGroups = computed(() => matchListGroups(searchedRecordings.value, searchedReports.value, playedAt, Date.now(), searchedAnalyses.value))
+
+// A failed-upload toast opens Matches with ?focus=<recording id>: show that row (filters cleared once) and scroll to it.
+const focusId = computed(() => typeof route.query.focus === 'string' ? route.query.focus : '')
+const focusedId = ref('')
+let focusFiltersCleared = ''
+watch([focusId, dateGroups], async ([id]) => {
+  if (!id || focusedId.value === id) return
+  const group = dateGroups.value.find(g => g.items.some(i => i.kind === 'recording' && i.rec.id === id))
+  if (!group) {
+    if (focusFiltersCleared !== id && recordings.value.some(r => r.id === id)) {
+      focusFiltersCleared = id
+      setStatus('all')
+      gameFilter.value = 'all'
+      accountFilter.value = 'all'
+      clearSearch()
+    }
+    return
+  }
+  focusedId.value = id
+  if (!lib.isGroupExpanded(group.label)) lib.toggleGroup(group.label)
+  lib.showMoreInGroup(group.label)
+  await nextTick()
+  document.querySelector(`[data-recording-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}, { immediate: true })
 
 // Coaching reviews (same header) dates each review by its match too: analysis id → archive upload time.
 provide(ARCHIVE_DATES_KEY, computed(() => {
@@ -326,6 +370,7 @@ const countLine = computed(() => {
       <div class="uf-body">
         <p v-if="cloudError" role="alert" class="uf-t4 uf-msg">{{ cloudError }} <button type="button" class="uf-link" @click="lib.loadCloud()">Retry cloud footage</button></p>
         <p v-if="message" class="uf-t4 uf-msg" role="status">{{ message }}</p>
+        <p v-if="nothingWaitingNotice && statusChip === 'all'" class="uf-t4 uf-msg" role="status">Nothing needs you — showing all matches</p>
         <p v-if="cloudNotice && !loading" class="uf-t4 uf-msg" role="status">{{ cloudNotice.text }} <button type="button" class="uf-link" @click="router.push({ path: '/cloud-storage', query: { keep: '1' } })">{{ cloudNotice.action }}</button></p>
 
         <div v-if="loading || (cloudLoading && !filtered.length)" class="uf-skel-rows" role="status" aria-label="Loading matches">
@@ -378,6 +423,8 @@ const countLine = computed(() => {
                 <MatchRowV3
                   v-else
                   :rec="item.rec"
+                  :data-recording-id="item.rec.id"
+                  :class="{ 'uf-row-focus': focusedId === item.rec.id }"
                   :busy="busyId === item.rec.id"
                   :selecting="selecting"
                   :selected="selectedIds.has(item.rec.id)"
@@ -452,6 +499,8 @@ const countLine = computed(() => {
 .uf-note { margin: 12px 40px 0; padding: 12px 0; border-top: 1px solid var(--uf-line); border-bottom: 1px solid var(--uf-line); }
 .uf-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 40px 32px; }
 .uf-msg { margin: 10px 0; color: var(--uf-gold); }
+/* The row a failure toast opened: a quiet marker on its left edge. */
+.uf-row-focus { box-shadow: inset 3px 0 0 var(--uf-red); background: var(--uf-hover); }
 .uf-state { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 40px 0; }
 .uf-groups { display: flex; flex-direction: column; gap: 26px; padding-top: 12px; }
 .uf-group-head { width: 100%; display: flex; justify-content: space-between; align-items: baseline; background: none; border: 0; padding: 0 0 10px; cursor: pointer; }

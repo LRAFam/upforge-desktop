@@ -36,7 +36,7 @@ import {
   type AnalysisDetailEnriched,
 } from '../lib/analysis-enrichment'
 import { pendingMatchPrimaryAction } from '../lib/match-lifecycle'
-import { requestedRecordingToOpen } from '../components/v3/reviews/reviews-v3'
+import { analyseFromLink, requestedRecordingToOpen } from '../components/v3/reviews/reviews-v3'
 
 export const COACHING_HISTORY_KEY: InjectionKey<ReturnType<typeof createCoachingHistory>> = Symbol('coachingHistory')
 
@@ -214,6 +214,14 @@ function createCoachingHistory() {
       if (requested) {
         handledRecordingQuery = requested.id
         selectPendingRecording(requested)
+        // Toast "Analyse now": drop `analyse` from the link first so back / refresh never repeats it.
+        if (route.query.analyse != null) {
+          const runIt = analyseFromLink(route.query.analyse, pendingMatchPrimaryAction(requested))
+          const query = { ...route.query }
+          delete query.analyse
+          void router.replace({ path: route.path, query }).catch(() => {})
+          if (runIt) void runPendingPrimaryAction(requested)
+        }
       }
     } finally {
       pendingLoading.value = false

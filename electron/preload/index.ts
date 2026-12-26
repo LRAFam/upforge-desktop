@@ -48,6 +48,8 @@ const api = {
     list: (jobId: string) => ipcRenderer.invoke('round-review:list', jobId),
     get: (jobId: string, round: number) => ipcRenderer.invoke('round-review:get', jobId, round),
     request: (jobId: string, round: number) => ipcRenderer.invoke('round-review:request', jobId, round),
+    watch: (jobId: string, round: number, open: { id: string } | { timelineId: string }) => ipcRenderer.invoke('round-review:watch', jobId, round, open),
+    seen: (jobId: string, round: number) => ipcRenderer.invoke('round-review:seen', jobId, round),
   },
   reviewNotebook: {
     remove: (id: string, revision: number) => ipcRenderer.invoke('review-notebook:remove', id, revision),
@@ -87,8 +89,8 @@ const api = {
     logout: () => ipcRenderer.invoke('auth:logout'),
     resendVerificationEmail: (email: string) =>
       ipcRenderer.invoke('auth:resend-verification-email', email) as Promise<{ ok: boolean; message?: string; error?: string }>,
-    startBrowserLogin: () =>
-      ipcRenderer.invoke('auth:browser-login-start') as Promise<{ ok: boolean; userCode?: string; error?: string }>,
+    startBrowserLogin: (opts?: { signUp?: boolean }) =>
+      ipcRenderer.invoke('auth:browser-login-start', opts ?? {}) as Promise<{ ok: boolean; userCode?: string; error?: string }>,
     waitBrowserLogin: () =>
       ipcRenderer.invoke('auth:browser-login-wait') as Promise<{ ok: boolean; error?: string; reason?: string }>,
     cancelBrowserLogin: () => ipcRenderer.invoke('auth:browser-login-cancel') as Promise<{ ok: boolean }>,
@@ -157,6 +159,8 @@ const api = {
       source: string,
       via?: 'sheet',
     ) => ipcRenderer.invoke('billing:start-checkout', { intent, source, via }),
+    /** Back from the website's checkout page: check the plan now instead of on the next 5 s tick. */
+    checkoutCheckNow: () => ipcRenderer.invoke('billing:checkout-check-now'),
     getFocus: () => ipcRenderer.invoke('focus:get'),
     /** Several focuses per game: list, add one of the measured habits (optional own target), drop one. */
     listFocuses: (game: string) => ipcRenderer.invoke('focuses:list', game),
@@ -204,6 +208,8 @@ const api = {
   },
   billing: {
     openPortal: () => ipcRenderer.invoke('billing:open-portal') as Promise<{ ok: boolean; error?: string }>,
+    planStatus: () => ipcRenderer.invoke('billing:plan-status'),
+    keepPlan: () => ipcRenderer.invoke('billing:keep-plan'),
   },
   analyses: {
     get: (limit?: number, game?: 'valorant' | 'lol') => ipcRenderer.invoke('analyses:get', { limit, game }),
@@ -493,6 +499,14 @@ const api = {
     setHabitStatus: (id: number, status: 'active' | 'improving' | 'resolved') => ipcRenderer.invoke('progress:set-habit-status', id, status),
     weeklyPlan: () => ipcRenderer.invoke('progress:weekly-plan'),
     skillProfile: () => ipcRenderer.invoke('progress:skill-profile'),
+    roadmapOffer: () => ipcRenderer.invoke('progress:roadmap-offer'),
+    roadmapBuild: () => ipcRenderer.invoke('progress:roadmap-build'),
+    roadmapBuildStatus: (jobId: string) => ipcRenderer.invoke('progress:roadmap-build-status', jobId),
+  },
+  guides: {
+    usage: () => ipcRenderer.invoke('guides:usage'),
+    make: (input: { focusArea: string; guideType: 'mechanics' | 'game_sense' }) => ipcRenderer.invoke('guides:make', input),
+    status: (id: number) => ipcRenderer.invoke('guides:status', id),
   },
   insights: {
     /** Your map (Valorant): one map's fights, zones and facing; `matchId` = one match only. */
@@ -710,6 +724,7 @@ const api = {
       'app:activity-log',
       'app:activity-entry',
       'app:activity-toast',
+      'app:connection-restored',
       'updater:checking',
       'updater:available',
       'updater:progress',
@@ -756,6 +771,7 @@ const api = {
       'deadlock:upload-progress',
       'spatial:population-updated',
       'account:billing-refreshed',
+      'checkout:completed',
     ]
     if (allowed.includes(channel)) {
       const handler = (_e: Electron.IpcRendererEvent, ...args: unknown[]) => callback(...args)

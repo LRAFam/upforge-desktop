@@ -1,5 +1,29 @@
 [
   {
+    "version": "3.4.71",
+    "date": "2026-12-26",
+    "kind": "minor",
+    "summary": "CS2 starting reports now show your real match results instead of 0-0."
+  },
+  {
+    "version": "3.4.70",
+    "date": "2026-12-25",
+    "kind": "minor",
+    "summary": "Sign in with your browser, links from emails and the website open the right screen, and your plan's extras are one tap away."
+  },
+  {
+    "version": "3.4.69",
+    "date": "2026-12-25",
+    "kind": "minor",
+    "summary": "Fewer dead ends: uploads retry by themselves, notifications do what they say, and you can switch to Pro right in the app."
+  },
+  {
+    "version": "3.4.68",
+    "date": "2026-12-25",
+    "kind": "minor",
+    "summary": "After you upgrade in your browser, the app brings you straight back to where you were with your new plan ready."
+  },
+  {
     "version": "3.4.67",
     "date": "2026-12-21",
     "kind": "minor",

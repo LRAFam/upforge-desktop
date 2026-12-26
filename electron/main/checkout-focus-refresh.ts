@@ -42,3 +42,18 @@ export function createCheckoutFocusRefresh(
     cancel() { clear(); startedAt = null },
   }
 }
+
+/**
+ * Other browser payment trips (billing portal, report packs, coach credits, cloud storage) arm the
+ * same focus refresh as plan checkout. app-ipc owns the refresh and registers it here (UXQ1225-C01).
+ */
+let billingTripArm: (() => void) | null = null
+
+export function setBillingTripArm(arm: (() => void) | null): void {
+  billingTripArm = arm
+}
+
+/** A payment page just opened in the browser: refresh the account when the app is in front again. */
+export function armBillingTripRefresh(): void {
+  billingTripArm?.()
+}

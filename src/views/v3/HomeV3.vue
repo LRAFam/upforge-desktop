@@ -13,6 +13,7 @@ import type { MatchReportRow } from '../../components/v3/matches/report-rows'
 import { REPORT_ROW_ID, heroInsightMatch, heroRow, recentRows, type RecentRow } from '../../components/v3/home/synced-home'
 import { useRouter } from 'vue-router'
 import { useDashboard } from '../../composables/useDashboard'
+import { useReloadWhenBackOnline } from '../../composables/useReloadWhenBackOnline'
 import HomePregameV3 from '../../components/v3/home/HomePregameV3.vue'
 import { recordingsWaiting } from '../../lib/count-defs'
 import { formatMapLabel, getAgentImage, getMapImage } from '../../lib/valorant'
@@ -61,6 +62,8 @@ import { focusMetricScenario } from '../../components/v3/practice/focus-drills'
 import { warmupFor } from '../../components/v3/home/focus-loop'
 
 const d = useDashboard()
+// "Couldn't refresh" clears by itself when the connection comes back (UXQ1225-B05).
+useReloadWhenBackOnline(() => d.refreshFailed.value, () => d.retryRefresh())
 const router = useRouter()
 // Focus note for the selected game only: cleared on game switch (no Valorant note on CS2).
 const focus = useGameScopedFocus<FocusUpdate>(d.primaryGame)
@@ -327,12 +330,12 @@ async function runPrimary() {
             :disabled="checking" @click="runPrimary">{{ checking ? 'Checking…' : PRIMARY_LABEL[primary] }}</UfButton>
           <UfButton v-if="recordingSecondary" variant="secondary" icon="settings" title="Recording is only needed for video review"
             @click="d.router.push('/settings?tab=recording')">Set up recording for video review</UfButton>
-          <UfButton variant="secondary" icon="matches" @click="d.router.push({ path: '/recordings', query: { status: 'action_required' } })">All matches</UfButton>
+          <UfButton variant="secondary" icon="matches" @click="d.router.push('/recordings')">All matches</UfButton>
         </div>
 
         <p v-if="checkMessage && primary === 'check_matches'" class="uf-t3 home3-check-msg" role="status">{{ checkMessage }}</p>
 
-        <button v-if="needsAction" type="button" class="home3-attention" @click="d.router.push('/recordings')">
+        <button v-if="needsAction" type="button" class="home3-attention" @click="d.router.push({ path: '/recordings', query: { status: 'action_required' } })">
           <span class="home3-dot" />
           <span class="uf-t3">{{ needsAction }} recording{{ needsAction === 1 ? '' : 's' }} waiting for you</span>
           <span class="uf-t4">Upload or analyse in Matches →</span>

@@ -10,6 +10,13 @@ describe('webMoreLinks', () => {
     ])
   })
 
+  it('adds My guides to the Valorant menu for paid players only (UXQ1225-D05)', () => {
+    expect(webMoreLinks('valorant', { paid: true }).map(l => l.path).slice(-2)).toEqual(['/guides', '/my-guides'])
+    expect(webMoreLinks('valorant', { paid: false }).some(l => l.path === '/my-guides')).toBe(false)
+    expect(webMoreLinks('cs2', { paid: true }).map(l => l.path)).toEqual(['/guides'])
+    expect(webMoreLinks('lol', { paid: true })).toEqual([])
+  })
+
   it('shows only game-relevant links for other games', () => {
     expect(webMoreLinks('cs2').map(l => l.path)).toEqual(['/guides'])
     expect(webMoreLinks('deadlock').map(l => l.path)).toEqual(['/guides'])
@@ -30,7 +37,7 @@ describe('webMoreLinks', () => {
   it.runIf(hasWeb)('every link is a page on the web', () => {
     const names = new Set(readdirSync(pages))
     for (const game of ['valorant', 'cs2', 'deadlock', 'lol'] as const) {
-      for (const l of webMoreLinks(game)) {
+      for (const l of webMoreLinks(game, { paid: true })) {
         const seg = l.path.slice(1)
         expect(names.has(`${seg}.vue`) || names.has(seg), l.path).toBe(true)
       }

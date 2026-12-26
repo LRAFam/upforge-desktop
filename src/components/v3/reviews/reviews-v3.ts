@@ -110,6 +110,14 @@ export function queueFor(o: { selectedReview: boolean; selectedWaiting: boolean;
  * The waiting match a `?recording=` link asks for, once per link. It wins over a review that opened
  * by itself (the review list can load first), but a later list refresh doesn't pull the player back.
  */
+/**
+ * "Analyse now" on the Match recorded toast links `?recording=…&analyse=1`: start the analysis once,
+ * only when the match's own next step is Analyse (or retrying one), never another action.
+ */
+export function analyseFromLink(analyse: unknown, action: string | null): boolean {
+  return analyse === '1' && (action === 'analyse' || action === 'retry_analysis')
+}
+
 export function requestedRecordingToOpen<T extends { id: string }>(o: { requestedId: string | null; handledId: string | null; recordings: T[] }): T | null {
   if (!o.requestedId || o.requestedId === o.handledId) return null
   return o.recordings.find(rec => rec.id === o.requestedId) ?? null

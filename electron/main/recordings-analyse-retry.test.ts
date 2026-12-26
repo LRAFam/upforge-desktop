@@ -28,7 +28,7 @@ const analyseCode = compile(node => ts.isExpressionStatement(node)
   && ts.isStringLiteral(node.expression.arguments[0]!)
   && node.expression.arguments[0].text === 'recordings:analyse')
 const failureCode = compile(node => ts.isFunctionDeclaration(node)
-  && ['titleForActivationCode', 'dispatchAnalysisFailure', 'sendUploadFailure'].includes(node.name?.text ?? ''))
+  && ['titleForActivationCode', 'dispatchAnalysisFailure', 'sendUploadFailure', 'openFailedRecording'].includes(node.name?.text ?? ''))
 
 function setup(status: Record<string, unknown> | Error, lastError: string | null = null) {
   let owner = 7
@@ -210,22 +210,25 @@ describe('failures the player cannot fix', () => {
     const recording = { game: 'valorant', pipelineStatus: 'uploading', lastAnalysisError: null as string | null }
     const notify = vi.fn()
     const fallbackShown = vi.fn()
+    const send = vi.fn()
+    const openExternal = vi.fn()
+    const focusMainWindow = vi.fn()
     const context = vm.createContext({
       classifyActivationError, classifyAnalysisFailure, buildAnalysisErrorPayload,
       recordingsStore: { getById: () => recording, setAnalysisFailure: vi.fn(), markAnalysisFailureNotified: vi.fn() },
-      postGameWindow: null, mainWindow: { webContents: { send: vi.fn() } },
+      postGameWindow: null, mainWindow: { webContents: { send } }, focusMainWindow,
       notifyRecordingsUpdated: vi.fn(), shouldReportAnalysisPipelineError: () => false,
       sendPostGameEventForRecording: vi.fn(), getActiveUserId: () => 7,
       trackUploadFailed: vi.fn(), isLikelyNetworkFailure: () => false,
       authManager: { getUser: () => ({ features }) },
       reportFallbackEnabled, videoReportFallback, trackReportFallbackShown: fallbackShown,
       recentFailureNotifications: new Map(), FAILURE_NOTIFY_COOLDOWN_MS: 0,
-      showAppNotification: notify, notifySilent: () => true, shell: { openExternal: vi.fn() },
+      showAppNotification: notify, notifySilent: () => true, shell: { openExternal },
     })
     context.mainProcess = context
     vm.runInContext(failureCode, context)
     const dispatch = vm.runInContext('dispatchAnalysisFailure', context) as (raw: string, opts: object) => AnalysisErrorPayload
-    return { dispatch, notify, fallbackShown }
+    return { dispatch, notify, fallbackShown, send, openExternal, focusMainWindow }
   }
 
   it('says what happened and offers the web starting report when the switch is on', () => {
@@ -235,7 +238,7 @@ describe('failures the player cannot fix', () => {
     expect(payload.fallback?.url).toBe('https://upforge.gg/starting-report/valorant?from=desktop_fallback')
     expect(d.fallbackShown).toHaveBeenCalledWith('valorant', 'video', 'recording_file_missing')
     const body = d.notify.mock.calls[0]?.[0]?.body as string
-    expect(body).toMatch(/free starting report on upforge\.gg/)
+    expect(body).toMatch(/free starting report\./)
     expect(typeof d.notify.mock.calls[0]?.[0]?.onClick).toBe('function')
   })
 
@@ -244,7 +247,11 @@ describe('failures the player cannot fix', () => {
     const payload = d.dispatch('Recording file not found at expected path', { recordingId: 'r1' })
     expect(payload.fallback).toBeUndefined()
     expect(d.fallbackShown).not.toHaveBeenCalled()
-    expect(d.notify.mock.calls[0]?.[0]?.onClick).toBeUndefined()
+    // Without the web fallback, clicking the toast opens that match in Matches (UXQ1225-B01).
+    d.notify.mock.calls[0]?.[0]?.onClick()
+    expect(d.openExternal).not.toHaveBeenCalled()
+    expect(d.focusMainWindow).toHaveBeenCalled()
+    expect(d.send).toHaveBeenCalledWith('app:navigate', { path: '/recordings', query: { focus: 'r1' } })
   })
 
   it('does not offer it for a failure the player can retry', () => {

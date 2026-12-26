@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useDashboard } from '../../composables/useDashboard'
 import { scoreGrade, scoreGradeBadgeClass } from '../../lib/analysis-scoring'
 import { isPaidTier } from '../../lib/web-explore-links'
 import { AI_RATING_CAPTION, matchScore } from '../../lib/upforge-score'
 import { uiV3 } from '../../lib/ui-v3'
 import UfIcon from '../v3/UfIcon.vue'
+import { endingHomeLine, keepPlanNow, planEnding } from '../../lib/plan-ending'
+import { canSwitchToPro, switchToProLabel } from '../../lib/quota-banner'
+import { fetchPlanCatalogue } from '../../lib/plan-offer'
+import { openUpgrade as startUpgrade } from '../../lib/upgrade'
 
 const {
   paymentPastDue,
@@ -25,6 +29,7 @@ const {
   activityToast,
   backgroundWorkBanner,
   quotaLowWarning,
+  quotaRemaining,
   archiveRetentionNudge,
   dismissArchiveRetentionNudge,
   openAnalysis,
@@ -46,6 +51,25 @@ const toastScore = computed(() => analysisCompleteToast.value
   ? matchScore({ upforge_score: analysisCompleteToast.value.upforgeScore, overall_score: analysisCompleteToast.value.score })
   : null)
 const userIsPaid = computed(() => isPaidTier(profile.value?.user?.tier))
+
+// Paid and out of AI reports (UXQ1225-D07): "Get 3 more now", and for Plus a one-click switch to Pro
+// (the in-app Plus → Pro step-up asks first and shows the price).
+const paidAtCap = computed(() => userIsPaid.value && quotaRemaining.value === 0)
+const offerPro = computed(() => paidAtCap.value && canSwitchToPro(profile.value?.user?.tier))
+const proReports = ref<number | null>(null)
+watch(offerPro, async on => {
+  if (!on || proReports.value !== null) return
+  const catalogue = await fetchPlanCatalogue().catch(() => null)
+  proReports.value = catalogue?.plans.find(p => p.id === 'pro')?.reports_per_month ?? null
+}, { immediate: true })
+const proLabel = computed(() => switchToProLabel(proReports.value))
+function switchToPro(): void { startUpgrade('dashboard_reports', { kind: 'plan', tier: 'pro' }) }
+const packLabel = computed(() => (paidAtCap.value ? 'Get 3 more now' : 'View report packs'))
+/** Scheduled cancel (UXQ1225-D08): end date, reports left, Keep my plan. */
+const endingLine = computed(() => {
+  const u = profile.value?.user
+  return endingHomeLine(u?.tier, planEnding.ending, u?.analysis_stats?.total, u?.analysis_stats?.limit)
+})
 
 function dismissBackgroundBanner() {
   backgroundWorkBanner.value = false
@@ -70,17 +94,33 @@ function dismissWarning() {
       </div>
     </div>
 
+    <div v-if="endingLine" class="uf-banner" role="status">
+      <span class="uf-banner-dot is-gold" aria-hidden="true" />
+      <p class="uf-banner-text" style="margin: 0"><span class="uf-banner-main">{{ endingLine }}</span></p>
+      <div class="uf-banner-actions">
+        <button type="button" class="uf-banner-link" :disabled="planEnding.keeping" @click="keepPlanNow">{{ planEnding.keeping ? 'Keeping…' : 'Keep my plan' }}</button>
+      </div>
+    </div>
+    <div v-else-if="planEnding.message" class="uf-banner" role="status">
+      <span class="uf-banner-dot" :class="{ 'is-red': planEnding.failed }" aria-hidden="true" />
+      <p class="uf-banner-text" style="margin: 0"><span class="uf-banner-main">{{ planEnding.message }}</span></p>
+      <div class="uf-banner-actions">
+        <button type="button" class="uf-banner-link" @click="planEnding.message = ''">Got it</button>
+      </div>
+    </div>
+
     <div v-if="warning" class="uf-banner uf-banner--top" role="alert">
       <span class="uf-banner-dot is-gold" aria-hidden="true" />
       <div class="uf-banner-text">
         <strong v-if="analysisFailure?.title">{{ analysisFailure.title }}</strong>
         <span class="uf-banner-main">{{ warning }}</span>
         <span v-if="analysisFailure?.hint" class="uf-banner-sub">{{ analysisFailure.hint }}</span>
-        <span v-if="analysisFailure?.creditRefunded" class="uf-banner-sub">Coaching credit refunded — try Analyse again when ready.</span>
+        <span v-if="analysisFailure?.creditRefunded" class="uf-banner-sub">It didn’t use one of your AI reports. Try Analyse again when ready.</span>
       </div>
       <div class="uf-banner-actions">
         <button v-if="warningAction" type="button" class="uf-banner-link" @click="goWarningAction">{{ warningAction.label }}</button>
-        <button v-if="upgradeNeeded" type="button" class="uf-banner-link" @click="userIsPaid ? openBundles() : openPpa()">View report packs</button>
+        <button v-if="upgradeNeeded" type="button" class="uf-banner-link" @click="userIsPaid ? openBundles() : openPpa()">{{ packLabel }}</button>
+        <button v-if="upgradeNeeded && offerPro" type="button" class="uf-banner-link" @click="switchToPro">{{ proLabel }}</button>
         <button v-if="upgradeNeeded && !userIsPaid" type="button" class="uf-banner-link" @click="openUpgrade">Upgrade</button>
         <button type="button" class="uf-banner-x" aria-label="Dismiss" @click="dismissWarning"><UfIcon name="close" :size="14" /></button>
       </div>
@@ -99,7 +139,8 @@ function dismissWarning() {
       <span class="uf-banner-dot is-gold" aria-hidden="true" />
       <p class="uf-banner-text" style="margin: 0"><span class="uf-banner-main">{{ quotaLowWarning }}</span></p>
       <div class="uf-banner-actions">
-        <button type="button" class="uf-banner-link" @click="userIsPaid ? openBundles() : openPpa()">View report packs</button>
+        <button type="button" class="uf-banner-link" @click="userIsPaid ? openBundles() : openPpa()">{{ packLabel }}</button>
+        <button v-if="offerPro" type="button" class="uf-banner-link" @click="switchToPro">{{ proLabel }}</button>
         <button v-if="!userIsPaid" type="button" class="uf-banner-link" @click="openUpgrade">Upgrade</button>
       </div>
     </div>
@@ -254,7 +295,7 @@ function dismissWarning() {
           <p v-if="analysisFailure?.title" class="text-[12px] font-semibold text-amber-200/90 mb-0.5">{{ analysisFailure.title }}</p>
           <p class="text-xs leading-snug" :class="analysisFailure?.creditRefunded ? 'text-amber-300/90' : 'text-orange-300/90'">{{ warning }}</p>
           <p v-if="analysisFailure?.hint" class="text-[12px] text-gray-500 mt-1 leading-snug">{{ analysisFailure.hint }}</p>
-          <p v-if="analysisFailure?.creditRefunded" class="text-[12px] font-semibold text-emerald-400/90 mt-1">Coaching credit refunded — try Analyse again when ready.</p>
+          <p v-if="analysisFailure?.creditRefunded" class="text-[12px] font-semibold text-emerald-400/90 mt-1">It didn’t use one of your AI reports. Try Analyse again when ready.</p>
         </div>
         <button v-if="warningAction" class="flex-shrink-0 text-xs font-semibold text-orange-300 hover:text-orange-100 transition-colors border border-orange-500/30 rounded-lg px-2 py-1" @click="goWarningAction">{{ warningAction.label }}</button>
         <button v-if="upgradeNeeded" class="flex-shrink-0 text-xs font-semibold text-orange-300 hover:text-orange-100 transition-colors border border-orange-500/30 rounded-lg px-2 py-1" @click="userIsPaid ? openBundles() : openPpa()">View report packs</button>

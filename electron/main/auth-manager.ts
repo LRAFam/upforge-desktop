@@ -5,7 +5,7 @@ import { app, safeStorage } from 'electron'
 import { readFileSync, writeFileSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import log from 'electron-log'
-import { BrowserLogin } from './browser-login'
+import { BrowserLogin, type BrowserLoginStartOptions } from './browser-login'
 import { openExternalSafe } from './shell-open'
 import { withRetry } from './utils/retry'
 import { normalizeToAcs } from './combat-score'
@@ -256,7 +256,7 @@ export interface ProfileData {
     lol_riot_tag?: string | null
     lol_platform?: string | null
     discord_username: string | null
-    analysis_stats: { purchased?: number; total: number; limit: number | null; subscription_ends_at?: string | null }
+    analysis_stats: { purchased?: number; total: number; limit: number | null; subscription_ends_at?: string | null; reset_at?: string | null }
     archive_stats?: NormalizedArchiveStats
   }
   latest_stats: ValorantStats | null
@@ -441,9 +441,9 @@ export class AuthManager {
   }
 
   /** "Sign in with your browser": opens the approval page and returns the code the player should see there. */
-  async startBrowserLogin(): Promise<{ ok: boolean; userCode?: string; error?: string }> {
-    log.info('[Auth] browser sign-in started')
-    const res = await this.browserLogin().start()
+  async startBrowserLogin(opts: BrowserLoginStartOptions = {}): Promise<{ ok: boolean; userCode?: string; error?: string }> {
+    log.info('[Auth] browser sign-in started', opts.signUp ? '(sign-up)' : '')
+    const res = await this.browserLogin().start({ signUp: opts.signUp === true })
     return res.ok ? { ok: true, userCode: res.userCode } : { ok: false, error: res.error }
   }
 
@@ -667,6 +667,8 @@ export class AuthManager {
             purchased: stats.purchased_reports_remaining,
             limit: stats.monthly_free_analyses,
             subscription_ends_at: stats.subscription_ends_at ?? null,
+            // When the monthly allowance refills (ISO date), for the Home banner (UXQ1225-D07).
+            reset_at: typeof stats.reset_at === 'string' ? stats.reset_at : null,
           },
           archive_stats: normalizeArchiveStats(archiveRaw),
           forge_rank: p.forge_rank ?? null,

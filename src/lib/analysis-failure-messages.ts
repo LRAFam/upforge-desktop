@@ -267,7 +267,7 @@ export function classifyAnalysisFailure(rawError: string): AnalysisFailurePresen
     return {
       kind: 'refunded_timeout',
       title: 'Analysis timed out',
-      message: 'The server took too long on this match. Your coaching credit was refunded.',
+      message: 'The server took too long on this match. It didn’t use one of your AI reports.',
       hint: 'Try again from the dashboard — off-peak hours are usually faster.',
       creditRefunded: true,
       canRetry: true,
@@ -290,7 +290,7 @@ export function classifyAnalysisFailure(rawError: string): AnalysisFailurePresen
       kind: 'refunded_quality',
       title: 'Coaching did not meet our quality bar',
       message: 'We would rather refund you than show generic advice not grounded in your gameplay.',
-      hint: 'Your coaching credit was refunded. Wait a minute after the game ends so match stats finish syncing, then try Analyse again.',
+      hint: 'It didn’t use one of your AI reports. Wait a minute after the game ends so match stats finish syncing, then try Analyse again.',
       creditRefunded: true,
       canRetry: true,
     }
@@ -334,7 +334,7 @@ export function classifyAnalysisFailure(rawError: string): AnalysisFailurePresen
       kind: 'refunded_generic',
       title: 'Analysis could not complete',
       message: isTechnicalErrorMessage(err) ? 'Something went wrong while analysing this match.' : err,
-      hint: 'Your coaching credit was refunded. You can try again from the dashboard.',
+      hint: 'It didn’t use one of your AI reports. You can try again from the dashboard.',
       creditRefunded: true,
       canRetry: true,
     }
@@ -347,7 +347,7 @@ export function classifyAnalysisFailure(rawError: string): AnalysisFailurePresen
       ? 'Something went wrong while analysing this match.'
       : (err || 'Something went wrong while analysing this match.'),
     hint: /credit.*refund|refunded/i.test(lower)
-      ? 'Your coaching credit was refunded. Try again from the dashboard.'
+      ? 'It didn’t use one of your AI reports. Try again from the dashboard.'
       : 'Try again from the dashboard. If it keeps happening, see Help › Troubleshooting.',
     creditRefunded: /credit.*refund|refunded/i.test(lower),
     canRetry: true,

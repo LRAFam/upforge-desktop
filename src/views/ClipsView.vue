@@ -198,6 +198,11 @@
           <p class="uf-t3">No clips match this filter</p>
           <button type="button" class="uf-link" @click="activeFilter = 'all'">Show all clips</button>
         </div>
+        <EmptyArt v-else-if="displayedClips.length === 0 && recordingOff" title="Clips need recording turned on"
+          text="UpForge records your matches with OBS, then F9 saves a moment. Setup takes about 2 minutes.">
+          <UfButton variant="primary" icon="settings" @click="router.push({ path: '/settings', query: { tab: 'recording', setup: 'obs' } })">Turn on recording</UfButton>
+          <UfButton v-if="cloudClipCount" variant="secondary" icon="matches" @click="router.push('/cloud-storage?kind=clip')">Browse {{ cloudClipCount }} cloud {{ cloudClipCount === 1 ? 'clip' : 'clips' }}</UfButton>
+        </EmptyArt>
         <EmptyArt v-else-if="displayedClips.length === 0"
           :title="showAllGames ? 'No clips on this PC yet' : `No ${theme.shortName} clips on this PC yet`"
           :text="`Press ${saveClipHotkey} during a match to bookmark a moment. UpForge saves the clip when the match ends and it shows up here.`">
@@ -1490,6 +1495,8 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null
 const confirmDeleteId = ref<string | null>(null)
 const confirmBulkDelete = ref(false)
 const saveClipHotkey = ref('F9')
+/** OBS not connected: the empty state offers recording setup instead of the F9 hint. */
+const recordingOff = ref(false)
 
 /** Convert a local filesystem path to a valid file:// URL.
  *  encodeURI preserves : and / so Windows drive letters and path separators
@@ -1716,6 +1723,7 @@ onMounted(async () => {
   else if (agentQ) sessionAgentFilter.value = agentQ
 
   saveClipHotkey.value = await loadSaveClipHotkey()
+  void window.api.obs.getStatus().then((st) => { recordingOff.value = st.connected === false }).catch(() => {})
   void loadCloudClipCount()
   await loadClips()
   if (route.query.cloudClip) await openCloudClip()
@@ -1726,6 +1734,10 @@ onMounted(async () => {
   }).catch(() => {})
   window.api.profile.get().then(p => { subscriptionEndsAt.value = p?.user?.analysis_stats?.subscription_ends_at ?? null }).catch(() => {})
   // Registered after awaits: tie them to this view so a mid-load unmount can't leak them (useLifetime).
+  life.own(window.api.on('obs:status', (st: unknown) => {
+    const connected = (st as { connected?: unknown } | null)?.connected
+    if (typeof connected === 'boolean') recordingOff.value = !connected
+  }))
   life.own(window.api.on('clips:new', async (_ids: unknown) => {
     // clips:new sends an array of newly extracted clip IDs — reload everything
     await loadClips()

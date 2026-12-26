@@ -89,3 +89,14 @@ describe('Coaching reviews queues and counts (UX1124-16)', () => {
     expect(requestedRecordingToOpen({ requestedId: null, handledId: null, recordings })).toBeNull()
   })
 })
+
+describe('analyseFromLink', () => {
+  it('runs only for analyse=1 on a match whose next step is Analyse', async () => {
+    const { analyseFromLink } = await import('./reviews-v3')
+    expect(analyseFromLink('1', 'analyse')).toBe(true)
+    expect(analyseFromLink('1', 'retry_analysis')).toBe(true)
+    expect(analyseFromLink('1', 'retry_stats')).toBe(false)
+    expect(analyseFromLink('1', null)).toBe(false)
+    expect(analyseFromLink(undefined, 'analyse')).toBe(false)
+  })
+})
