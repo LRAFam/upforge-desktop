@@ -59,7 +59,7 @@ describe('SourceReplayUploader: automatic Deadlock uploads', () => {
     await up.upload({ game: 'cs2', demoPath: demo, recordingUid: 'rec-cs2', onProgress: () => {} })
     await up.upload({ game: 'deadlock', demoPath: demo, matchId: 559, recordingUid: 'rec-dl', onProgress: () => {} })
     expect(bodies[1]).not.toHaveProperty('recording_uid')
-    expect(bodies[2]).toEqual({ filename: 'match.dem', recording_uid: 'rec-cs2', match_id: expect.stringMatching(/^demo-[0-9a-f]{32}$/) })
+    expect(bodies[2]).toEqual({ filename: 'match.dem', recording_uid: 'rec-cs2', match_id: expect.stringMatching(/^demo:[0-9a-f]{32}$/) })
     expect(bodies[3]).toMatchObject({ match_id: 559, recording_uid: 'rec-dl' })
     expect(bodies[0]).toMatchObject({ match_id: 557, trigger: 'auto', queue: 'ranked' })
     expect(bodies[1]).not.toHaveProperty('trigger')

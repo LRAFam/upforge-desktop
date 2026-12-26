@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 
 const VALVE_ID = /^[1-9]\d{0,19}$/
-const FILE_KEY_PREFIX = 'demo-'
+const FILE_KEY_PREFIX = 'demo:'
 
 /** Demos fetched from Steam this session: file → Valve match id. */
 const valveIds = new Map<string, string>()

@@ -12,7 +12,7 @@ const demo = (name: string, body: string) => { const p = path.join(dir, name); f
 describe('cs2MatchKeyForDemo', () => {
   it('gives a copy of the same demo the same key, and another demo a different one', async () => {
     const key = await cs2MatchKeyForDemo(demo('a.dem', 'one'))
-    expect(key).toMatch(/^demo-[0-9a-f]{32}$/)
+    expect(key).toMatch(/^demo:[0-9a-f]{32}$/)
     expect(await cs2MatchKeyForDemo(demo('copy.dem', 'one'))).toBe(key)
     expect(await cs2MatchKeyForDemo(demo('b.dem', 'two'))).not.toBe(key)
   })
@@ -25,16 +25,16 @@ describe('cs2MatchKeyForDemo', () => {
 })
 
 it('keepCs2MatchKey keeps a Valve id over a fingerprint, but follows a newly attached demo', () => {
-  expect(keepCs2MatchKey('370', 'demo-1')).toBe('370')
+  expect(keepCs2MatchKey('370', 'demo:1')).toBe('370')
   expect(keepCs2MatchKey('370', '371')).toBe('371')
-  expect(keepCs2MatchKey('demo-1', 'demo-2')).toBe('demo-2')
-  expect(keepCs2MatchKey('demo-1', null)).toBe('demo-1')
+  expect(keepCs2MatchKey('demo:1', 'demo:2')).toBe('demo:2')
+  expect(keepCs2MatchKey('demo:1', null)).toBe('demo:1')
   expect(keepCs2MatchKey(null, null)).toBeNull()
 })
 
 it('linkRecordingClips gives only this recording\'s clips the match', () => {
-  const clips = [{ id: 'a', matchId: null, recordingUid: 'r1' }, { id: 'b', matchId: null, recordingUid: 'r2' }, { id: 'c', matchId: 'demo-1', recordingUid: 'r1' }, { id: 'd', matchId: null }]
+  const clips = [{ id: 'a', matchId: null, recordingUid: 'r1' }, { id: 'b', matchId: null, recordingUid: 'r2' }, { id: 'c', matchId: 'demo:1', recordingUid: 'r1' }, { id: 'd', matchId: null }]
   const changed: string[] = []
-  expect(linkRecordingClips({ getAll: () => clips, update: id => { changed.push(id) } }, 'r1', 'demo-1')).toBe(1)
+  expect(linkRecordingClips({ getAll: () => clips, update: id => { changed.push(id) } }, 'r1', 'demo:1')).toBe(1)
   expect(changed).toEqual(['a'])
 })
