@@ -6,7 +6,7 @@ import { PRODUCT_ACTIVITY_GAMES, trackProductActivity } from '../product-activit
  * IPC handlers for app state, settings, storage, dialog, dev tools, updater, and window controls.
  */
 
-import { IpcMain, BrowserWindow, app, dialog, shell, screen } from 'electron'
+import { IpcMain, BrowserWindow, app, clipboard, dialog, shell, screen } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { autoUpdater } from 'electron-updater'
 import log from 'electron-log'
@@ -418,6 +418,13 @@ export function setupAppHandlers(
   ipcMain.handle('window:close', (e) => {
     const win = BrowserWindow.fromWebContents(e.sender)
     win?.hide()
+  })
+
+  // navigator.clipboard refuses when the window lost focus (e.g. during a share upload).
+  ipcMain.handle('window:copy-text', (_e, text: unknown) => {
+    if (typeof text !== 'string' || text.length === 0 || text.length > 10_000) return false
+    clipboard.writeText(text)
+    return true
   })
 
   ipcMain.handle('window:open-post-game', () => {

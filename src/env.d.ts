@@ -1503,6 +1503,8 @@ declare global {
         openPostGame?: () => Promise<void>
         setContentHeight?: (height: number) => Promise<void>
         applyLayout?: (routePath: string) => Promise<{ ok: boolean }>
+        /** System clipboard via the main process: works when the window is not focused. */
+        copyText?: (text: string) => Promise<boolean>
       }
       postGame: {
         sync: () => Promise<{

@@ -276,9 +276,16 @@ export function duelMomentsForUpload(timeline: MatchData | null): DuelMomentMani
     playerKills: timeline.playerKills?.filter(recorded),
   }
   return [...pickDuelMoments(selection), ...pickWinDuelMoments(selection)]
-    .map(moment => duration == null ? moment : {
-      ...moment,
-      window_end_ms: Math.min(moment.window_end_ms, duration),
+    .map(moment => {
+      const windowEnd = duration == null ? moment.window_end_ms : Math.min(moment.window_end_ms, duration)
+      // The API takes whole milliseconds only: one fractional offset (from recording-time maths)
+      // rejected the whole upload with "video_offset_ms must be an integer".
+      return {
+        ...moment,
+        video_offset_ms: Math.round(moment.video_offset_ms),
+        window_start_ms: Math.round(moment.window_start_ms),
+        window_end_ms: Math.round(windowEnd),
+      }
     })
     .sort((a, b) => a.video_offset_ms - b.video_offset_ms)
 }
