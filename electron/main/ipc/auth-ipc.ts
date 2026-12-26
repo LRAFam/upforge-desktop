@@ -488,7 +488,11 @@ export function setupAuthHandlers(
     if (!auth.getToken() || typeof game !== 'string' || typeof matchId !== 'string' || !matchId || matchId.length > 100) return null
     try {
       return (await auth.getApi().get(`/api/matches/${encodeURIComponent(game)}/${encodeURIComponent(matchId)}/send-to-coach`)).data ?? null
-    } catch { return null }
+    } catch (err) {
+      // "Match not found" = nothing of this match is in the cloud yet. An older API's 404 has no such message.
+      const res = (err as { response?: { status?: number; data?: { error?: unknown } } } | null)?.response
+      return res?.status === 404 && res.data?.error === 'Match not found' ? { not_uploaded: true } : null
+    }
   })
 
   ipcMain.handle('coach:request-roster-review', async (_e, {

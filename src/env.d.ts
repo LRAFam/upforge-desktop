@@ -1728,7 +1728,7 @@ declare global {
         finishAssigned: (id: number, outcome: 'complete' | 'skip') => Promise<{ ok: true } | { ok: false; error: string }>
       }
       coach: {
-        /** Raw reply of GET /api/matches/{game}/{matchId}/send-to-coach (src/lib/send-match-to-coach.ts reads it); null = not available. */
+        /** Raw reply of GET /api/matches/{game}/{matchId}/send-to-coach (src/lib/send-match-to-coach.ts reads it); `{ not_uploaded: true }` = the API has nothing of this match yet; null = not available. */
         matchSendOptions?: (game: string, matchId: string) => Promise<unknown | null>
         getMyCoaches: () => Promise<Array<{
           coach_id: number
