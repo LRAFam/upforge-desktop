@@ -1348,6 +1348,7 @@ import { clipsBulkDeleteMessage } from '../lib/delete-copy'
 import { clipMomentLabel } from '../lib/clip-priority'
 import { BEST_PLAY_LABEL, bestPlayIds } from '../lib/clip-best-play'
 import { CLIP_SHARE_TARGETS, clipShareText, clipVerticalCaption, type ClipShareTarget } from '../lib/clip-share-intents'
+import { copyText } from '../lib/copy-text'
 import UfIcon from '../components/v3/UfIcon.vue'
 import {
   buildClipMatchGroups,
@@ -2112,8 +2113,9 @@ async function shareClip(clip: ClipRecord) {
     const url = result.shareUrl || `https://upforge.gg/match/${result.shareToken}`
     clip.shareToken = result.shareToken ?? clip.shareToken
     clip.shareUrl = url
-    await navigator.clipboard.writeText(url)
-    showToastMsg('Share link copied to clipboard!', 'success')
+    // The share call can take long enough for the window to lose focus: copyText still copies.
+    if (await copyText(url)) showToastMsg('Share link copied to clipboard!', 'success')
+    else showToastMsg('Link ready. Use Copy link to copy it.', 'success')
   } else {
     showToastMsg('Failed to generate share link', 'error')
   }
@@ -2153,12 +2155,8 @@ async function shareClipNow(clip: ClipRecord): Promise<void> {
 async function copyShareLink(clip: ClipRecord): Promise<void> {
   const url = shareLinkFor(clip)
   if (!url) return
-  try {
-    await navigator.clipboard.writeText(url)
-    showToastMsg('Share link copied to clipboard!', 'success')
-  } catch {
-    showToastMsg('Could not copy the link', 'error')
-  }
+  if (await copyText(url)) showToastMsg('Share link copied to clipboard!', 'success')
+  else showToastMsg('Could not copy the link', 'error')
 }
 
 async function openShareIntent(clip: ClipRecord, target: ClipShareTarget): Promise<void> {
@@ -2186,11 +2184,8 @@ async function exportVertical(clip: ClipRecord, mode: 'blur' | 'crop'): Promise<
       showToastMsg(result.error || 'Vertical video could not be made', 'error')
       return
     }
-    let copied = false
-    try {
-      await navigator.clipboard.writeText(clipVerticalCaption(clip, shareLinkFor(clip)))
-      copied = true
-    } catch { /* caption is a bonus */ }
+    // caption is a bonus: copyText never throws
+    const copied = await copyText(clipVerticalCaption(clip, shareLinkFor(clip)))
     showToastMsg(copied ? 'Vertical video saved. Caption copied.' : 'Vertical video saved', 'success')
   } finally {
     verticalExportId.value = null
@@ -2327,12 +2322,8 @@ async function revealInExplorer(clip: ClipRecord) {
 }
 
 async function copyClipPath(clip: ClipRecord) {
-  try {
-    await navigator.clipboard.writeText(clip.path)
-    showToastMsg('File path copied!', 'success')
-  } catch {
-    showToastMsg('Failed to copy path', 'error')
-  }
+  if (await copyText(clip.path)) showToastMsg('File path copied!', 'success')
+  else showToastMsg('Failed to copy path', 'error')
 }
 
 // ── Score helpers ─────────────────────────────────────────────────────────────

@@ -348,6 +348,7 @@ const api = {
     openPostGame: () => ipcRenderer.invoke('window:open-post-game'),
     setContentHeight: (height: number) => ipcRenderer.invoke('window:set-content-height', height),
     applyLayout: (routePath: string) => ipcRenderer.invoke('window:apply-layout', routePath),
+    copyText: (text: string) => ipcRenderer.invoke('window:copy-text', text),
   },
   postGame: {
     sync: () => ipcRenderer.invoke('post-game:sync'),
