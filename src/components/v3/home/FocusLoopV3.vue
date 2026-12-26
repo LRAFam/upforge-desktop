@@ -13,7 +13,8 @@ import {
   FOCUS_WINDOW_MATCHES, VALORANT_HABITS, costLine, focusCheckLine, habitDef, pooledShare, focusDoneLine, focusDoneRule, focusLeftLine, focusSentence, focusTrendLine, lastMatchHeadline,
   parkedLine, pickerLine, rankHabits, roundsToRewatch,
 } from '../../../lib/active-focus'
-import { focusMetricScenario } from '../practice/focus-drills'
+import { focusMetricScenario, focusPracticeStep } from '../practice/focus-drills'
+import { canRematch, rerunFocusDeaths } from '../../../lib/rerun-launch'
 import { drillFrame } from '../practice/drill-frames'
 import { useDrillRulebook } from '../../../lib/drill-rulebook'
 import { drillDisplayName } from '../../../lib/trainer-scenarios'
@@ -54,7 +55,21 @@ const drillWhy = computed(() => {
   return t && !/[.!?]$/.test(t) ? `${t}.` : t
 })
 const lastRun = computed(() => (props.lastDrill && props.lastDrill.scenario === scenario.value ? props.lastDrill.score : null))
-watch(scenario, s => emit('action', !!s), { immediate: true })
+// No trainer drill: the rulebook's practice step (rerun your own deaths behind this focus, or a next-match habit).
+const practice = computed(() => (scenario.value ? null : focusPracticeStep(focus.value?.habit.metric, rulebook.value, canRematch())))
+const rerunBusy = ref(false)
+const rerunNote = ref('')
+watch(() => focus.value?.habit.metric, () => { rerunNote.value = '' })
+async function startRerun(): Promise<void> {
+  const metric = focus.value?.habit.metric
+  if (!metric || rerunBusy.value) return
+  rerunBusy.value = true
+  rerunNote.value = ''
+  const res = await rerunFocusDeaths(metric)
+  rerunBusy.value = false
+  rerunNote.value = res.ok ? '' : res.error
+}
+watch([scenario, practice], ([s, p]) => emit('action', !!s || p?.kind === 'rerun_moments'), { immediate: true })
 function startDrill(): void {
   // Opens Practice and starts the trainer on this drill (TrainingHubView reads `start=1` once).
   router.push({ path: '/training', query: scenario.value ? { scenario: scenario.value, start: '1' } : {} }).catch(() => {})
@@ -153,6 +168,15 @@ watch([focus, () => landingState.pending], async () => {
           <h2 class="uf-t3 fl-h">{{ drillName }}</h2>
           <p class="uf-t4 fl-muted">{{ drillWhy || focus.habit.tip }}<template v-if="lastRun != null"> Your last run: {{ lastRun }}.</template></p>
           <div><UfButton variant="primary" icon="play" @click="startDrill">Start drill</UfButton></div>
+        </template>
+        <template v-else-if="practice">
+          <h2 class="uf-t3 fl-h">{{ practice.label }}</h2>
+          <p class="uf-t4 fl-muted">{{ practice.text }}</p>
+          <p v-if="practice.prompt" class="uf-t4">{{ practice.prompt }}</p>
+          <div v-if="practice.kind === 'rerun_moments'">
+            <UfButton variant="primary" icon="play" :disabled="rerunBusy" @click="startRerun">{{ rerunBusy ? 'Building your rerun…' : 'Start rerun' }}</UfButton>
+          </div>
+          <p v-if="rerunNote" class="uf-t4 fl-muted" role="status">{{ rerunNote }}</p>
         </template>
         <template v-else>
           <h2 class="uf-t3 fl-h">Your next match</h2>

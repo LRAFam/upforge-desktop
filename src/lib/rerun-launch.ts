@@ -4,7 +4,7 @@
  * result comes back on the usual drill-result path (results screen, upload queue) like any other drill.
  */
 import { launchTrainer } from './trainer-launch'
-import { REMATCH_TRIES, rematchPackFromSpecs, rerunPackFromSpec } from './rerun-pack'
+import { REMATCH_TRIES, isFocusRerunMetric, rematchPackFromSpecs, rerunPackFromSpec } from './rerun-pack'
 import { RERUN_SCENARIO_KEY, isBundledScenario } from './trainer-scenarios'
 import { rerunMomentsCapability } from './trainer-capabilities'
 import trainerPin from '../../trainer-version.json'
@@ -54,6 +54,28 @@ export async function rematchPeeks(): Promise<{ ok: true; deaths: number } | { o
     duration_seconds: RERUN_DURATION_SECONDS + pack.moments.length * REMATCH_TRIES * 10,
     difficulty: 'medium',
     angle_pack: JSON.parse(JSON.stringify(pack)) as Record<string, unknown>,
+  })
+  return launched.ok ? { ok: true, deaths: pack.moments.length } : { ok: false, error: launched.error ?? 'The aim trainer did not start. Try again.' }
+}
+
+/**
+ * A focus's practice step: up to 5 of the player's own replay deaths behind that focus (opening deaths, no-damage
+ * rounds, untraded deaths), REMATCH_TRIES tries each, in one run of the `rerun_this_death` drill.
+ */
+export async function rerunFocusDeaths(metric: string): Promise<{ ok: true; deaths: number } | { ok: false; error: string }> {
+  if (!isFocusRerunMetric(metric)) return { ok: false, error: 'There is no rerun for this habit.' }
+  const fetchRematch = window.api?.insights?.rematch
+  if (!fetchRematch || !canRematch()) return { ok: false, error: REMATCH_UPDATE_MESSAGE }
+  const res = await fetchRematch(metric).catch(() => null)
+  if (!res) return { ok: false, error: 'Could not load your deaths. Try again.' }
+  if (!res.ok) return { ok: false, error: res.error }
+  const pack = rematchPackFromSpecs(res.specs)
+  if (!pack) return { ok: false, error: 'No replay deaths for this habit yet.' }
+  const launched = await launchTrainer({
+    scenario: RERUN_SCENARIO_KEY,
+    duration_seconds: RERUN_DURATION_SECONDS + pack.moments.length * REMATCH_TRIES * 10,
+    difficulty: 'medium',
+    angle_pack: JSON.parse(JSON.stringify({ ...pack, label: `Your deaths · ${pack.moments.length}` })) as Record<string, unknown>,
   })
   return launched.ok ? { ok: true, deaths: pack.moments.length } : { ok: false, error: launched.error ?? 'The aim trainer did not start. Try again.' }
 }

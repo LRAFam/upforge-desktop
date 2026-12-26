@@ -1827,7 +1827,7 @@ declare global {
         /** "Rerun this death": the rerun spec of one of your own replay deaths. */
         rerun?: (duelId: number) => Promise<import('../electron/main/ipc/map-insights-ipc').RerunSpecResult>
         /** "Rematch: the peeks that beat you": recent replay deaths with the real enemy path. */
-        rematch?: () => Promise<import('../electron/main/ipc/map-insights-ipc').RematchResult>
+        rematch?: (focus?: import('../electron/main/ipc/map-insights-ipc').FocusRerunMetric) => Promise<import('../electron/main/ipc/map-insights-ipc').RematchResult>
         /** "Your N rounds": the rounds behind a Valorant focus count (one habit or all). */
         focusMoments?: (metric?: string) => Promise<import('../electron/main/ipc/focus-moments-ipc').FocusMomentsResult>
         /** What the other team kept doing in one match (Riot match id); `peeks: null` = nothing to show. */

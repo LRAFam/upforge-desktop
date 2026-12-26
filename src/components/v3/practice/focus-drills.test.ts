@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NO_DRILL_CAPTION, focusDrillPlan, focusMetricScenario } from './focus-drills'
+import { NO_DRILL_CAPTION, focusDrillPlan, focusMetricScenario, focusPracticeStep } from './focus-drills'
 import { parseDrillRulebook } from '../../../lib/drill-rulebook'
 import { TRAINER_SCENARIOS } from '../../../lib/trainer-scenarios'
 import { activeFocusOf } from './usePracticeFocus'
@@ -54,5 +54,31 @@ describe('activeFocusOf', () => {
     expect(activeFocusOf({ success: true, focus: focus('achieved'), history: [], notes_usage: { used: 0, limit: 0 } })).toBeNull()
     expect(activeFocusOf({ success: false, focus: focus('active'), history: [], notes_usage: { used: 0, limit: 0 } })).toBeNull()
     expect(activeFocusOf(null)).toBeNull()
+  })
+})
+
+describe('focusPracticeStep', () => {
+  // Shape with the server's focus-practice switch on and trade drills still off.
+  const ON = parseDrillRulebook({
+    headshot_hit_rate: { trigger: 'low_headshot', title: 'x', scenarios: [{ key: 'head_height', label: 'Head Height Corridor' }], practice: { kind: 'rerun_moments', label: 'ignored', text: 'drill wins' } },
+    opening_death_rate: { trigger: 'opening_deaths', title: 'x', scenarios: [], practice: { kind: 'rerun_moments', label: 'Rerun your opening deaths', text: 'Replay them.', prompt: null } },
+    traded_death_rate: { trigger: 'untraded', title: 'x', scenarios: [], practice: { kind: 'rerun_moments', label: 'Rerun your untraded deaths', text: 'Replay them.', prompt: 'Where was my nearest teammate?' } },
+    clutch_win_rate: { trigger: 'clutches_lost', title: 'x', scenarios: [], practice: { kind: 'next_match', label: 'Your next clutch', text: 'Check the spike timer.' } },
+    zero_damage_round_rate: { trigger: 'zero_damage', title: 'x', scenarios: [], practice: { kind: 'made_up', label: 'x', text: 'y' } },
+  })
+
+  it('gives the rulebook step only where no trainer drill exists', () => {
+    expect(focusPracticeStep('headshot_hit_rate', ON, true)).toBeNull()
+    expect(focusPracticeStep('opening_death_rate', ON, true)).toEqual({ kind: 'rerun_moments', label: 'Rerun your opening deaths', text: 'Replay them.', prompt: null })
+    expect(focusPracticeStep('traded_death_rate', ON, true)?.prompt).toBe('Where was my nearest teammate?')
+    expect(focusPracticeStep('clutch_win_rate', ON, true)?.kind).toBe('next_match')
+  })
+
+  it('switch off, an unknown step kind or a build that cannot rerun keeps the old screen', () => {
+    expect(focusPracticeStep('traded_death_rate', RULEBOOK, true)).toBeNull()      // no `practice` from the API
+    expect(focusPracticeStep('zero_damage_round_rate', ON, true)).toBeNull()       // unknown kind dropped by the parser
+    expect(focusPracticeStep('opening_death_rate', ON, false)).toBeNull()          // rerun needs a capable trainer
+    expect(focusPracticeStep('clutch_win_rate', ON, false)?.kind).toBe('next_match')
+    expect(focusPracticeStep('opening_death_rate', null, true)).toBeNull()
   })
 })
