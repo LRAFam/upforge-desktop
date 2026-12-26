@@ -5,7 +5,7 @@ import path from 'node:path'
 
 vi.mock('electron', () => ({ app: { getPath: () => os.tmpdir() } }))
 
-import { DEADLOCK_REPLAY_MAX_MB, SourceReplayUploader } from './source-replay-uploader'
+import { SourceReplayUploader } from './source-replay-uploader'
 import { ReplayTooLargeError, replayApiError } from './errors'
 
 let dir = ''
@@ -75,21 +75,23 @@ describe('SourceReplayUploader: Deadlock replay size limit', () => {
     return { up, bodies, anyUp }
   }
 
-  it('refuses a replay over the limit before asking the API (no upload, no credit)', async () => {
-    fs.truncateSync(demo, DEADLOCK_REPLAY_MAX_MB * 1024 * 1024 + 1)
-    const { up, anyUp } = recordingUploader()
-    const err = await up.upload({ game: 'deadlock', demoPath: demo, onProgress: () => {} }).catch(e => e)
-    expect(err).toBeInstanceOf(ReplayTooLargeError)
-    expect(err.message).toContain(`${DEADLOCK_REPLAY_MAX_MB} MB`)
-    expect(anyUp._apiPost).not.toHaveBeenCalled()
-    expect(anyUp._putToS3).not.toHaveBeenCalled()
-  })
-
-  it('uploads a replay exactly at the limit and tells the presign step its size', async () => {
-    fs.truncateSync(demo, DEADLOCK_REPLAY_MAX_MB * 1024 * 1024)
+  it('sends every Deadlock replay size to the presign step, which owns the cap', async () => {
+    fs.truncateSync(demo, 450 * 1024 * 1024)
     const { up, bodies } = recordingUploader()
     await up.upload({ game: 'deadlock', demoPath: demo, onProgress: () => {} })
-    expect(bodies[0]).toMatchObject({ file_size_bytes: DEADLOCK_REPLAY_MAX_MB * 1024 * 1024 })
+    expect(bodies[0]).toMatchObject({ file_size_bytes: 450 * 1024 * 1024 })
+  })
+
+  it('stops before uploading when the presign step refuses the size', async () => {
+    fs.truncateSync(demo, 450 * 1024 * 1024)
+    const { up, anyUp } = recordingUploader()
+    anyUp._apiPost = vi.fn(async () => {
+      throw replayApiError(413, { code: 'replay_too_large', max_upload_mb: 400, error: 'This replay is too large to analyse (over 400 MB). No credit was used.' })
+    })
+    const err = await up.upload({ game: 'deadlock', demoPath: demo, onProgress: () => {} }).catch(e => e)
+    expect(err).toBeInstanceOf(ReplayTooLargeError)
+    expect(err.message).toContain('400 MB')
+    expect(anyUp._putToS3).not.toHaveBeenCalled()
   })
 
   it('turns the API 413 refusal into the same size error with the server message', () => {

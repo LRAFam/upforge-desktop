@@ -6,7 +6,7 @@ import { AuthManager } from './auth-manager'
 import type { SourceGame } from './source-replay-finder'
 import { getApiBaseUrl } from './api-base'
 import { clientVersionHeaders, noteAnalysisJob } from './analysis-trace'
-import { ReplayTooLargeError, replayApiError, replayTooLargeMessage } from './errors'
+import { replayApiError } from './errors'
 
 export interface SourceReplayUploadOptions {
   game: SourceGame
@@ -30,8 +30,6 @@ export interface SourceReplayUploadResult {
 /** A status GET that has sent nothing for this long is abandoned; the poll loop tries again later. */
 export const STATUS_REQUEST_TIMEOUT_MS = 30_000
 
-/** Same cap as the API's AI_DEMO_UPLOAD_MAX_MB default (the AI service refuses bigger uploads). */
-export const DEADLOCK_REPLAY_MAX_MB = 400
 
 const API_PREFIX: Record<SourceGame, string> = {
   cs2: '/api/cs2/demo',
@@ -55,15 +53,11 @@ export class SourceReplayUploader {
     const totalBytes = fs.statSync(opts.demoPath).size
     const filename = path.basename(opts.demoPath)
 
-    // Tell the player before uploading anything: an oversized replay can only fail later.
-    if (opts.game === 'deadlock' && totalBytes > DEADLOCK_REPLAY_MAX_MB * 1024 * 1024) {
-      throw new ReplayTooLargeError(replayTooLargeMessage(DEADLOCK_REPLAY_MAX_MB, Math.ceil(totalBytes / (1024 * 1024))))
-    }
-
     opts.onProgress(0)
     const presignBody: Record<string, unknown> = { filename }
     if (opts.game === 'deadlock') {
-      // The API refuses sizes over its own cap at presign (413) before any upload or charge.
+      // The API owns the size cap: it refuses a replay over it at presign (413 -> ReplayTooLargeError, with
+      // the limit in its message) before any upload or charge, so the cap can change without an app update.
       presignBody.file_size_bytes = totalBytes
       if (opts.steamId) presignBody.steam_id = opts.steamId
       if (opts.matchId) presignBody.match_id = opts.matchId
