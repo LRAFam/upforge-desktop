@@ -262,8 +262,8 @@ const api = {
     listAll: (opts?: { allAccounts?: boolean }) => ipcRenderer.invoke('recordings:list-all', opts),
     analyse: (id: string, focusAreas?: string[]) => ipcRenderer.invoke('recordings:analyse', { id, focusAreas }),
     retryMatchStats: (id: string) => ipcRenderer.invoke('recordings:retry-match-stats', { id }),
-    saveToCloud: (id: string) =>
-      ipcRenderer.invoke('recordings:save-to-cloud', { id }) as Promise<import('../../src/env').SaveToCloudResult>,
+    saveToCloud: (id: string, opts?: { keepLocal?: boolean }) =>
+      ipcRenderer.invoke('recordings:save-to-cloud', { id, keepLocal: opts?.keepLocal === true }) as Promise<import('../../src/env').SaveToCloudResult>,
     saveToCloudPlan: (id: string) =>
       ipcRenderer.invoke('recordings:save-to-cloud-plan', { id }) as Promise<import('../../src/env').SaveToCloudPlan | null>,
     dismiss: (id: string, opts?: { deleteLocal?: boolean; mode?: 'remove' | 'localOnly' }) =>
@@ -444,6 +444,8 @@ const api = {
   },
   coach: {
     getMyCoaches: () => ipcRenderer.invoke('coach:get-my-coaches'),
+    /** Paid coach review of one match: who takes it, the price, and a review already sent. Read-only. */
+    matchSendOptions: (game: string, matchId: string) => ipcRenderer.invoke('coach:match-send-options', { game, matchId }),
     requestRosterReview: (opts: {
       analysisId: number
       coachId: number

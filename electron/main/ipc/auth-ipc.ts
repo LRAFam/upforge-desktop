@@ -483,6 +483,14 @@ export function setupAuthHandlers(
     return auth.fetchMyCoaches()
   })
 
+  // Paid coach review by match. Read-only: picking a coach and paying happen on upforge.gg.
+  ipcMain.handle('coach:match-send-options', async (_e, { game, matchId }: { game: unknown; matchId: unknown }) => {
+    if (!auth.getToken() || typeof game !== 'string' || typeof matchId !== 'string' || !matchId || matchId.length > 100) return null
+    try {
+      return (await auth.getApi().get(`/api/matches/${encodeURIComponent(game)}/${encodeURIComponent(matchId)}/send-to-coach`)).data ?? null
+    } catch { return null }
+  })
+
   ipcMain.handle('coach:request-roster-review', async (_e, {
     analysisId,
     coachId,
