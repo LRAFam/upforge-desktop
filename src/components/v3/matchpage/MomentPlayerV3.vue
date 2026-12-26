@@ -14,7 +14,11 @@ import UfDialog from '../UfDialog.vue'
 import UfTabs from '../UfTabs.vue'
 import ReplayCanvasV3 from './ReplayCanvasV3.vue'
 
-const props = defineProps<{ moment: WatchMoment | null }>()
+const props = defineProps<{
+  moment: WatchMoment | null
+  /** Already found (a clip's full recording): plays this and looks for nothing else. */
+  found?: MomentFootage | null
+}>()
 const emit = defineEmits<{ close: [] }>()
 const router = useRouter()
 
@@ -39,10 +43,10 @@ watch(() => props.moment, async (moment) => {
   searching.value = !!moment
   if (!moment) return
   const replay = findReplay(moment, mine)
-  const found = await findFootage(moment)
+  const found = props.found ? [props.found] : await findFootage(moment)
   if (mine !== seq) return
   // Video with a proven time never waits for the replay download; a guessed one gives way to the replay.
-  if (!found.length || replayFirst(found[0])) await replay
+  if (!found.length || (!props.found && replayFirst(found[0]))) await replay
   if (mine !== seq) return
   footage.value = found
   searching.value = false
@@ -59,10 +63,12 @@ async function findReplay(moment: WatchMoment, mine: number): Promise<void> {
 }
 
 const video = computed(() => footage.value[0] ?? null)
+/** The video's time is a guess, so the replay opens first. Not when the player asked for this video. */
+const replayTakesOver = computed(() => !props.found && replayFirst(video.value ?? undefined))
 const round = computed(() => compact.value?.rounds.find(r => r.n === spot.value?.round) ?? null)
 const view = computed(() => {
   if (!video.value || !round.value) return video.value ? 'video' : round.value && !searching.value ? 'replay' : null
-  return picked.value ?? (replayFirst(video.value) ? 'replay' : 'video')
+  return picked.value ?? (replayTakesOver.value ? 'replay' : 'video')
 })
 const tabs = computed(() => (video.value && round.value ? [{ key: 'video', label: 'Video' }, { key: 'replay', label: '2D replay' }] : []))
 
@@ -119,7 +125,7 @@ function openFullMatch(): void {
         <input type="range" class="uf-range mp3-scrub" :min="range.from" :max="range.to" :value="t" aria-label="Round time" @input="scrub">
         <span class="uf-t4 uf-num">{{ clock }}</span>
       </div>
-      <p v-if="replayFirst(video ?? undefined)" class="uf-t4 mp3-line">{{ REPLAY_FIRST_LINE }}</p>
+      <p v-if="replayTakesOver" class="uf-t4 mp3-line">{{ REPLAY_FIRST_LINE }}</p>
     </template>
     <p v-else class="uf-t3 mp3-line" role="status">{{ searching ? 'Finding this moment…' : NOTHING_TO_WATCH }}</p>
     <template v-if="fullMatch" #actions>

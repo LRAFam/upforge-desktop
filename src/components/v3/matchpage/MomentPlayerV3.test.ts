@@ -6,7 +6,7 @@ const moment = { game: 'valorant', matchId: 'm-1', round: 7, t: 72_000, kind: 'd
 const local = { type: 'recording', place: 'pc', confidence: 'exact', src: '/v/match.mp4', startMs: 578_000, momentMs: 582_000, recordingId: 'rec-1' }
 const compact = { map: 'Ascent', players: [], kills: [], rounds: [{ n: 7, start_ms: 200_000, buy_end_ms: 230_000, end_ms: 300_000, plant_ms: null, defuse_ms: null }] }
 
-async function open(opts: { footage?: unknown; replay?: unknown } = {}) {
+async function open(opts: { footage?: unknown; replay?: unknown; found?: unknown } = {}) {
   const push = vi.fn(async () => {})
   vi.stubGlobal('window', { requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, api: {
     moments: {
@@ -17,7 +17,7 @@ async function open(opts: { footage?: unknown; replay?: unknown } = {}) {
   } })
   const onClose = vi.fn()
   const page = await mountSfc(new URL('./MomentPlayerV3.vue', import.meta.url), {
-    props: { moment, onClose }, modules: { 'vue-router': { useRouter: () => ({ push }) } },
+    props: { moment, onClose, found: opts.found }, modules: { 'vue-router': { useRouter: () => ({ push }) } },
   })
   await settle()
   return { ...page, push, onClose }
@@ -32,6 +32,10 @@ describe('MomentPlayerV3', () => {
     press(page.root, 'Open the full match')
     expect(page.push).toHaveBeenCalledWith({ path: '/vod-review', query: { id: 'rec-1', seekMs: '578000' } })
     expect(page.onClose).toHaveBeenCalled()
+  })
+  it('plays a given recording first, even when its time is approximate', async () => {
+    const page = await open({ footage: 'fail', found: { ...local, confidence: 'approx' }, replay: { round: 7, tMs: 272_000, me: 'me' } })
+    expect(page.text()).toContain('Your recording, on this PC. The moment is about here')
   })
   it('says "about here" when the time is not exact', async () => {
     expect((await open({ footage: [{ ...local, confidence: 'approx' }] })).text()).toContain('about here')
