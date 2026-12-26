@@ -527,6 +527,11 @@ const api = {
     /** What the other team kept doing in one Valorant match (Riot match id). */
     enemyHabits: (matchId: string) => ipcRenderer.invoke('insights:enemy-habits', matchId),
   },
+  /** One moment of a match ("Watch this moment"): where it can be watched, and where it is on the 2D replay. */
+  moments: {
+    footage: (moment: import('../main/match-moment').MomentRequest) => ipcRenderer.invoke('moments:footage', moment),
+    replay: (moment: import('../main/match-moment').MomentRequest) => ipcRenderer.invoke('moments:replay', moment),
+  },
   overlay: {
     toggle: () => ipcRenderer.invoke('overlay:toggle'),
     setInteractive: (interactive: boolean) => ipcRenderer.send('overlay:set-interactive', interactive),

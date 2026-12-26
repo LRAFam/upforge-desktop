@@ -26,6 +26,7 @@ import { readyRouteQuery } from './round-review-watch'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupPersonalGuideHandlers } from './ipc/personal-guides-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
+import { setupMatchMomentHandlers } from './ipc/match-moment-ipc'
 import { setupReplayStatsHandlers } from './ipc/replay-stats-ipc'
 import { setupFocusMomentsHandlers } from './ipc/focus-moments-ipc'
 import { setupEnemyPeeksHandlers } from './ipc/enemy-peeks-ipc'
@@ -650,6 +651,8 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     setupPersonalGuideHandlers(ipcMain, mainProcess.authManager)
     // Your map (Valorant): per-map fights and facing from the player's own matches (read-only)
     setupMapInsightsHandlers(ipcMain, mainProcess.authManager)
+    // "Watch this moment": footage on this PC first, then the cloud copy or the 2D replay (read-only)
+    setupMatchMomentHandlers(ipcMain, mainProcess.authManager, mainProcess.recordingsStore, mainProcess.clipStore)
     // Shooting, movement and utility (Valorant): numbers from the player's own parsed replays (read-only)
     setupReplayStatsHandlers(ipcMain, mainProcess.authManager)
     setupFocusMomentsHandlers(ipcMain, mainProcess.authManager)

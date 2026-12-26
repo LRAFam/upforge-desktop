@@ -7,6 +7,8 @@
 import { computed, ref, watch } from 'vue'
 import YourMapMinimap from './YourMapMinimap.vue'
 import { EMPTY_LINE, angleLists, deathDetail, deathIndexes, headline, isEmpty, lookingSplit, rerunAction, sampleLine, type MapInsights } from './your-map'
+import MomentPlayerV3 from '../matchpage/MomentPlayerV3.vue'
+import { WATCH_LABEL, findFootage, mapDeathMoment, type WatchMoment } from '../../../lib/watch-moment'
 import { REMATCH_LABEL, canRematch, rematchPeeks, rerunDeath } from '../../../lib/rerun-launch'
 
 /** `focusDuelId`: select that fight when the insights load (a focus round opened from Coach). */
@@ -35,6 +37,20 @@ const rerun = computed(() => {
   const a = rerunAction(selected.value == null || empty.value ? null : ins.value.points[selected.value])
   return a.kind === 'ready' && noRerun.value.includes(a.duelId) ? { kind: 'hidden' as const } : a
 })
+
+/** "Watch this moment": offered once the picked death has something to watch. */
+const pickedMoment = ref<WatchMoment | null>(null)
+const watching = ref<WatchMoment | null>(null)
+watch(() => (selected.value == null || empty.value ? null : ins.value.points[selected.value]), async (point) => {
+  pickedMoment.value = null
+  watching.value = null
+  const moment = mapDeathMoment(point)
+  if (!moment) return
+  const hasReplay = point?.source === 'replay' || point?.footage === 'replay'
+  if (hasReplay || (await findFootage(moment)).length) {
+    if (selected.value != null && ins.value.points[selected.value] === point) pickedMoment.value = moment
+  }
+}, { immediate: true })
 
 /** "Rematch: the peeks that beat you": shown when you have replay deaths here and the trainer can play a session. */
 const rematchShown = computed(() => !props.compact && deathCount.value > 0 && canRematch()
@@ -104,6 +120,7 @@ async function startRerun() {
             <span class="uf-t3">{{ picked.title }}</span>
             <span v-for="f in picked.facts" :key="f" class="uf-t4">{{ f }}</span>
             <span class="uf-t4 ymb-faint">The dashed line points to where they stood.</span>
+            <button v-if="pickedMoment" type="button" class="uf-btn-secondary ymb-rerun" data-testid="watch-moment" @click="watching = pickedMoment">{{ WATCH_LABEL }}</button>
             <button v-if="rerun.kind === 'ready'" type="button" class="uf-btn-secondary ymb-rerun" data-testid="rerun-death" :disabled="rerunBusy" @click="startRerun">
               {{ rerunBusy ? 'Building your rerun…' : rerun.label }}
             </button>
@@ -132,6 +149,7 @@ async function startRerun() {
         </template>
       </div>
     </div>
+    <MomentPlayerV3 :moment="watching" @close="watching = null" />
   </div>
 </template>
 

@@ -1852,6 +1852,13 @@ declare global {
         /** What the other team kept doing in one match (Riot match id); `peeks: null` = nothing to show. */
         enemyHabits?: (matchId: string) => Promise<import('../electron/main/ipc/enemy-peeks-ipc').EnemyPeeksResult>
       }
+      /** One moment of a match ("Watch this moment"); optional on older preloads. */
+      moments?: {
+        /** Recording or clip of the moment, best first (this PC, then the cloud). */
+        footage: (moment: import('../electron/main/match-moment').MomentRequest) => Promise<import('../electron/main/match-moment').MomentFootage[]>
+        /** The moment on the 2D replay's clock; null without a parsed replay. */
+        replay: (moment: import('../electron/main/match-moment').MomentRequest) => Promise<import('../electron/main/match-moment').MomentReplay | null>
+      }
       /** Personal guides (Plus/Pro monthly allowance); optional on older preloads. */
       guides?: {
         usage: () => Promise<import('../electron/main/ipc/personal-guides-ipc').GuideUsageResult>
