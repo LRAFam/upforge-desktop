@@ -2700,6 +2700,7 @@ function registerClipOnlySession(opts: {
   reason: ClipOnlyReason
   requireClips?: boolean
   ownerId?: number | null
+  recordingId?: string
 }): void {
   return mainReplay.registerClipOnlySession(opts)
 }

@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto'
 import { resolveValorantGameMode } from './riot-queue-id'
 import { hasValorantReturnedToMenus, isValorantStillInLiveMatch } from './valorant-match-end'
 import { startRecordingWhenReady, startRecordingWithRetry } from './recording-start'
@@ -590,6 +591,10 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
       const lolLocalCapture = game === 'lol' ? mainProcess.lolLocalCollector.snapshot() : null
       let lolSessionStart: number | null = null
       const captureClips = mainProcess.clipStore.forUser(ownerId)
+      // Row id of this match's recording, chosen now: its replay can upload before the row is saved.
+      const recordingUid = randomUUID()
+      // Read now: by the time the file is ready the player may be in the next lobby.
+      const endedLobbyMatchId = game === 'deadlock' ? getDeadlockLobbyMatchId() : null
       const canUploadCapture = () => ownerId !== null
         && mainProcess.authManager.isAuthenticated() && getActiveUserId() === ownerId
       try {
@@ -813,13 +818,18 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
         }
         mainProcess.mainWindow?.webContents.send('dashboard:refresh', { fresh: true })
       }
+      /** The match id known at save time (Deadlock: from the game's log), so the row is linked at once. */
+      function matchIdForRow(): string | null {
+        if (timeline?.matchId) return timeline.matchId
+        return endedLobbyMatchId != null ? String(endedLobbyMatchId) : null
+      }
       const clipsOnly = !captureNeverStarted && (config?.fullMatchRecording === false || mainProcess.obsRecorder.isClipsOnlySession())
 
       if (stoppedPath && outputStillFinalizing && !clipsOnly) {
         // Persist exact owned output + capture context before releasing this match's flow.
         // It can become readable after the old 45s deadline or after the app restarts.
         captureStore.add({
-          path: stoppedPath, game, map, agent, gameMode, timeline,
+          id: recordingUid, matchId: matchIdForRow(), path: stoppedPath, game, map, agent, gameMode, timeline,
           riotName: timeline?.playerName?.trim() ?? '', riotTag: timeline?.playerTag?.trim() ?? '',
           fileFinalizing: true, savedOffline: true, autoAnalyseRequested: ownerId !== null && autoAnalyse,
           captureRecordingStartTime: mainProcess.currentRecordingStartTime, pendingClipBookmarks: mainProcess.hotkeyBookmarks.splice(0),
@@ -840,11 +850,12 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
         ).length
         if (resolvedFile || clipsOnly || clipCount > 0) {
           const saved = captureStore.add({
+            id: recordingUid,
             path: resolvedFile?.path ?? '',
             clipsOnly: !resolvedFile,
             clipOnlyReason: !resolvedFile ? (clipsOnly ? 'clips_only_mode' : 'no_recording') : undefined,
             clipCount,
-            matchId: timeline?.matchId ?? null,
+            matchId: matchIdForRow(),
             riotName: timeline?.playerName?.trim() ?? '',
             riotTag: timeline?.playerTag?.trim() ?? '',
             game, map, agent, gameMode, timeline,
@@ -886,6 +897,7 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
           gameMode,
           timeline,
           sessionStart: matchSessionStart,
+          recordingId: recordingUid,
           reason: 'clips_only_mode',
         })
         mainProcess.tray?.setToolTip(idleTooltip(game))
@@ -974,6 +986,7 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
           gameMode,
           timeline,
           sessionStart: matchSessionStart,
+          recordingId: recordingUid,
           reason: 'no_recording',
           requireClips: true,
         })
@@ -996,6 +1009,7 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
           gameMode,
           timeline,
           sessionStart: matchSessionStart,
+          recordingId: recordingUid,
           reason: 'no_recording',
           requireClips: true,
         })
@@ -1105,12 +1119,13 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
             if (gate && !gate.allowed) return
             const replayMeta = gate
               ? {
+                  recordingUid,
                   matchId: replayMatchId,
                   matchStartedAt: Math.floor(matchSessionStart / 1000),
                   trigger: 'auto' as const,
                   queue: gate.queue,
                 }
-              : undefined
+              : { recordingUid }
             await uploadReplayInBackground(
               game as 'cs2' | 'deadlock',
               replayPath,
@@ -1198,6 +1213,8 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
         setPrepStep('dashboard_row')
         mainProcess.finalizeTimelineOffsetsForClips(timeline)
         const savedRecording = captureStore.add({
+          id: recordingUid,
+          matchId: matchIdForRow(),
           path: readyPath,
           riotName: timeline?.playerName?.trim() ?? '',
           riotTag: timeline?.playerTag?.trim() ?? '',

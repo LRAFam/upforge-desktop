@@ -46,3 +46,9 @@ describe('buildClipUploadPayload game', () => {
     expect(buildClipUploadPayload({} as ClipRecord, null).game).toBeUndefined()
   })
 })
+
+it('sends the recording the clip was cut from, and nothing when unknown', () => {
+  const clip = { trigger: 'kill', matchId: 'm', round: 0, game: 'valorant', durationSeconds: 14 } as ClipRecord
+  expect(buildClipUploadPayload(clip, null, undefined, 'rec-1')).toMatchObject({ recording_uid: 'rec-1', match_id: 'm', round: 0 })
+  expect(buildClipUploadPayload(clip, null)).not.toHaveProperty('recording_uid')
+})

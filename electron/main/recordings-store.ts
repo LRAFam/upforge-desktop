@@ -7,6 +7,7 @@ import { recordingMatchesLinkedRiot, localMediaRoot, type LinkedRiotId } from '.
 import { healRecordingPath } from './heal-recording-paths'
 import { DEADLOCK_RECORDING_MODES } from './deadlock-recording-hero'
 import { hasCloudRecording, isFootageExpired } from './footage-state'
+import { recordingForMatch } from './match-link-fields'
 import { isCs2DemoJobId } from './cs2-focus-check'
 import {
   catalogueWriter,
@@ -141,7 +142,10 @@ export interface PendingRecording {
   }
 }
 
-export type NewRecording = Omit<PendingRecording, 'id' | 'recordedAt' | 'analysed'>
+export type NewRecording = Omit<PendingRecording, 'id' | 'recordedAt' | 'analysed'> & {
+  /** Row id chosen before the save, when uploads that start earlier must already carry it. */
+  id?: string
+}
 
 function isLocalOnlyRecording(rec: PendingRecording): boolean {
   if (rec.clipsOnly) return false
@@ -365,7 +369,8 @@ export class RecordingsStore {
 
     const recording: PendingRecording = {
       ...data,
-      id: randomUUID(),
+      id: data.id && !this.getById(data.id) ? data.id : randomUUID(),
+      matchId: data.matchId ?? data.timeline?.matchId?.trim() ?? null,
       recordedAt,
       analysed: false,
       pipelineStatus: data.pipelineStatus ?? 'pending',
@@ -788,6 +793,11 @@ export class RecordingsStore {
 
   getById(id: string): PendingRecording | undefined {
     return this.recordings.find(r => r.id === id)
+  }
+
+  /** The recording of a match in this catalogue (clips-only sessions included), or null. */
+  getByMatch(game: string, matchId: string | null | undefined): PendingRecording | null {
+    return recordingForMatch(this.recordings, game, matchId)
   }
 
   getByJobId(jobId: string): PendingRecording | undefined {

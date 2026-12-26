@@ -6,6 +6,7 @@ import { AuthManager } from './auth-manager'
 import type { SourceGame } from './source-replay-finder'
 import { getApiBaseUrl } from './api-base'
 import { clientVersionHeaders, noteAnalysisJob } from './analysis-trace'
+import { matchLinkFields } from './match-link-fields'
 import { ReplayTooLargeError, replayApiError, replayTooLargeMessage } from './errors'
 
 export interface SourceReplayUploadOptions {
@@ -13,6 +14,8 @@ export interface SourceReplayUploadOptions {
   demoPath: string
   steamId?: string | null
   matchId?: number | null
+  /** Desktop recording of this match, when there is one. */
+  recordingUid?: string | null
   matchStartedAt?: number | null
   heroId?: number | null
   /** Deadlock: 'auto' for uploads nobody tapped Analyse for (the API keeps those Ranked-only). */
@@ -61,7 +64,7 @@ export class SourceReplayUploader {
     }
 
     opts.onProgress(0)
-    const presignBody: Record<string, unknown> = { filename }
+    const presignBody: Record<string, unknown> = { filename, ...matchLinkFields({ recordingUid: opts.recordingUid }) }
     if (opts.game === 'deadlock') {
       // The API refuses sizes over its own cap at presign (413) before any upload or charge.
       presignBody.file_size_bytes = totalBytes
