@@ -65,6 +65,8 @@ export interface RecordingsIpcDeps {
   ) => Promise<void>
   enrichTimelineSpatial: (timeline: MatchData) => void
   productionVodFixtures: ProductionVodFixtureLibrary
+  /** The player moved the video sync: bring the cloud copies along. */
+  onSyncMoved: (recordingId: string) => void
 }
 
 export function setupRecordingsHandlers(ipcMain: IpcMain, deps: RecordingsIpcDeps): void {
@@ -82,6 +84,7 @@ export function setupRecordingsHandlers(ipcMain: IpcMain, deps: RecordingsIpcDep
     extractMatchClips,
     enrichTimelineSpatial,
     productionVodFixtures,
+    onSyncMoved,
   } = deps
 
   ipcMain.handle('recordings:abort-in-flight', (_e, { id }: { id: string }) => {
@@ -196,6 +199,7 @@ export function setupRecordingsHandlers(ipcMain: IpcMain, deps: RecordingsIpcDep
     recordingsStore.updateTimeline(id, recording.timeline)
     const after = effectiveVideoSyncOffsetMs(recording.timeline)
     const applied = after - before
+    onSyncMoved(id)
     const clipsUpdated = applySyncNudgeToMatchClips(clipStore, {
       matchId: recording.timeline.matchId,
       analysisJobId: recording.jobId ?? null,
@@ -222,6 +226,7 @@ export function setupRecordingsHandlers(ipcMain: IpcMain, deps: RecordingsIpcDep
     enrichTimelineSpatial(recording.timeline)
     recordingsStore.updateTimeline(id, recording.timeline)
     const applied = resetOffset - before
+    onSyncMoved(id)
     const clipsUpdated = applySyncNudgeToMatchClips(clipStore, {
       matchId: recording.timeline.matchId,
       analysisJobId: recording.jobId ?? null,
