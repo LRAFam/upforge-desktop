@@ -2266,7 +2266,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       return planUploadPreparation(recording.path)
     })
 
-    ipcMain.handle('recordings:save-to-cloud', async (e, { id }: { id: string }) => {
+    ipcMain.handle('recordings:save-to-cloud', async (e, { id, keepLocal }: { id: string; keepLocal?: boolean }) => {
       if (mainProcess.productionVodFixtures.getById(id)) {
         return { ok: false as const, error: 'Production fixtures are already stored in production and are read-only' }
       }
@@ -2286,7 +2286,8 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         return { ok: false as const, error: 'App window unavailable' }
       }
 
-      const deleteLocal = mainProcess.settingsManager?.get().autoDelete ?? true
+      // A save made for a coach never removes the player's own copy.
+      const deleteLocal = keepLocal === true ? false : mainProcess.settingsManager?.get().autoDelete ?? true
       const { archiveId, lastError } = await mainProcess.doUploadArchiveOnly(
         recording.id,
         recording.path,

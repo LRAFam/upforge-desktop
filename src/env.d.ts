@@ -1232,7 +1232,8 @@ declare global {
           error?: string
           analysisReadiness: PendingRecording['analysisReadiness'] | null
         }>
-        saveToCloud: (id: string) => Promise<SaveToCloudResult>
+        /** `keepLocal`: the copy on this PC stays, whatever the auto-delete setting says. */
+        saveToCloud: (id: string, opts?: { keepLocal?: boolean }) => Promise<SaveToCloudResult>
         saveToCloudPlan: (id: string) => Promise<SaveToCloudPlan | null>
         dismiss: (
           id: string,
@@ -1727,6 +1728,8 @@ declare global {
         finishAssigned: (id: number, outcome: 'complete' | 'skip') => Promise<{ ok: true } | { ok: false; error: string }>
       }
       coach: {
+        /** Raw reply of GET /api/matches/{game}/{matchId}/send-to-coach (src/lib/send-match-to-coach.ts reads it); `{ not_uploaded: true }` = the API has nothing of this match yet; null = not available. */
+        matchSendOptions?: (game: string, matchId: string) => Promise<unknown | null>
         getMyCoaches: () => Promise<Array<{
           coach_id: number
           display_name: string

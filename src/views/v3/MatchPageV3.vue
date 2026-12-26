@@ -20,6 +20,7 @@ import CloudVodActions from '../../components/vod-review/CloudVodActions.vue'
 import CloudRetentionBarV3 from '../../components/v3/matchpage/CloudRetentionBarV3.vue'
 import TrimRangeModal from '../../components/shared/TrimRangeModal.vue'
 import SendToCoachV3 from '../../components/v3/roster-flow/SendToCoachV3.vue'
+import SendMatchToCoachV3 from '../../components/v3/roster-flow/SendMatchToCoachV3.vue'
 import CoachNotesV3 from '../../components/v3/coach-notes/CoachNotesV3.vue'
 import ThisMatchV3 from '../../components/v3/matchpage/ThisMatchV3.vue'
 import MatchStatsDrawerV3 from '../../components/v3/matchpage/MatchStatsDrawerV3.vue'
@@ -200,6 +201,10 @@ const coachMatchLabel = computed(() => {
     </div>
     <div v-else-if="!timelineLoading && !timelineError && coachAnalysisId != null" v-show="!comparisonActive && !accessOpen" class="uf-mp-coachrow">
       <SendToCoachV3 :analysis-id="coachAnalysisId" :match-label="coachMatchLabel" />
+    </div>
+    <!-- Paid coach review of this match (upforge.gg): saves the recording and clips for the coach first. Renders nothing when it is off. -->
+    <div v-if="!timelineLoading && !timelineError && coachReviewId == null && thisMatch?.matchId" v-show="!comparisonActive && !accessOpen" class="uf-mp-coachrow">
+      <SendMatchToCoachV3 :key="thisMatch.matchId" :game="thisMatch.game" :match-id="thisMatch.matchId" :recording-id="thisMatch.recordingId" />
     </div>
     <ThisMatchV3 v-if="!timelineLoading && !timelineError && thisMatch" v-show="!comparisonActive && !accessOpen" compact :game="thisMatch.game" :match-id="thisMatch.matchId" :recording-id="thisMatch.recordingId" />
     <!-- Match summary: rounds strip, game stats, enemy habits, AI round review and the 2D replay, in one
