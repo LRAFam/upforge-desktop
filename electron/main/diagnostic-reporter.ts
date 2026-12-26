@@ -30,6 +30,29 @@ export interface DiagnosticContext {
   game: string | null
   recordingCount: number | null
   activity: ReadonlyArray<{ time: number; message: string }>
+  /** Seconds since the last keyboard/mouse input on the PC (powerMonitor). */
+  systemIdleS?: number | null
+  /** A match is being recorded right now: any stall then can cost footage. */
+  recordingActive?: boolean
+  /** Seconds since the PC resumed from sleep or was unlocked; null when not seen this session. */
+  sinceResumeS?: number | null
+}
+
+/** Stalls while nobody is at the PC (and nothing is recording) are not freezes anyone feels. */
+export const DIAGNOSTIC_IDLE_SKIP_S = 120
+/** Windows throttles and resumes timers around sleep/unlock; ignore stalls this soon after. */
+export const DIAGNOSTIC_RESUME_SKIP_S = 120
+
+/**
+ * Whether a main-process stall could have been felt: someone was at the PC, or a recording was
+ * running. Idle Windows (efficiency mode, modern standby) delays timers by seconds without any
+ * visible freeze, and a 26 Dec look at the reports found those flooding the error list.
+ */
+export function stallWasFelt(ctx: Pick<DiagnosticContext, 'systemIdleS' | 'recordingActive' | 'sinceResumeS'>): boolean {
+  if (ctx.recordingActive) return true
+  if (typeof ctx.sinceResumeS === 'number' && ctx.sinceResumeS < DIAGNOSTIC_RESUME_SKIP_S) return false
+  if (typeof ctx.systemIdleS === 'number' && ctx.systemIdleS >= DIAGNOSTIC_IDLE_SKIP_S) return false
+  return true
 }
 
 export interface DiagnosticPayload {
@@ -116,6 +139,9 @@ export function buildDiagnosticPayload(
     game: ctx.game && /^[a-z0-9_-]{1,32}$/i.test(ctx.game) ? ctx.game : null,
     recording_count: ctx.recordingCount,
     recent_activity: activity,
+    system_idle_s: typeof ctx.systemIdleS === 'number' ? Math.round(ctx.systemIdleS) : null,
+    recording_active: ctx.recordingActive ?? null,
+    since_resume_s: typeof ctx.sinceResumeS === 'number' ? Math.round(ctx.sinceResumeS) : null,
   }
   if (event.kind === 'main_stall') {
     return {
@@ -149,6 +175,10 @@ export function createDiagnosticReporter(deps: DiagnosticReporterDeps): (event: 
   return (event) => {
     if (deps.enabled === false) return false
     if (event.kind === 'main_stall' && event.stallMs < DIAGNOSTIC_STALL_REPORT_MS) return false
+    let ctx: DiagnosticContext
+    try { ctx = deps.context() } catch { return false }
+    // Checked before the rate limit so unfelt stalls do not use up the daily report budget.
+    if (event.kind === 'main_stall' && !stallWasFelt(ctx)) return false
     const t = now()
     if (!state) {
       try { state = validState(deps.loadState()) } catch { state = validState(null) }
@@ -159,7 +189,7 @@ export function createDiagnosticReporter(deps: DiagnosticReporterDeps): (event: 
     try { deps.saveState(next) } catch { /* rate state is best effort; memory state still limits */ }
     let payload: DiagnosticPayload
     try {
-      payload = buildDiagnosticPayload(event, deps.context(), {
+      payload = buildDiagnosticPayload(event, ctx, {
         now: t,
         platform: deps.platform ?? process.platform,
         arch: deps.arch ?? process.arch,

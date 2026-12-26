@@ -142,3 +142,33 @@ describe('redactDiagnosticLine', () => {
     expect(redactDiagnosticLine('Analysis ready — 7/10')).toBe('Analysis ready — 7/10')
   })
 })
+
+describe('only felt stalls are reported', () => {
+  it('skips a stall while nobody is at the PC and nothing records, without using the budget', () => {
+    const t = setup({ context: { systemIdleS: 166_000, recordingActive: false } })
+    expect(t.report({ kind: 'main_stall', stallMs: 3359 })).toBe(false)
+    expect(t.send).not.toHaveBeenCalled()
+    expect(t.saved()).toBeNull()
+  })
+
+  it('skips a stall right after sleep resume or unlock', () => {
+    const t = setup({ context: { systemIdleS: 2, sinceResumeS: 30 } })
+    expect(t.report({ kind: 'main_stall', stallMs: 5000 })).toBe(false)
+  })
+
+  it('reports a stall while the player is at the PC, with the context in the payload', () => {
+    const t = setup({ context: { systemIdleS: 4.4, recordingActive: false, sinceResumeS: 900 } })
+    expect(t.report({ kind: 'main_stall', stallMs: 4000 })).toBe(true)
+    expect(t.send.mock.calls[0][0].extra).toMatchObject({ system_idle_s: 4, recording_active: false, since_resume_s: 900 })
+  })
+
+  it('always reports a stall during a recording, even if the player is idle', () => {
+    const t = setup({ context: { systemIdleS: 600, recordingActive: true, sinceResumeS: 10 } })
+    expect(t.report({ kind: 'main_stall', stallMs: 4000 })).toBe(true)
+  })
+
+  it('still reports reload bursts when idle (they are not timer catch-up)', () => {
+    const t = setup({ context: { systemIdleS: 600 } })
+    expect(t.report({ kind: 'call_burst', label: 'recordings:list-all', callCount: 40, windowS: 60 })).toBe(true)
+  })
+})

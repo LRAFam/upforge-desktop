@@ -3019,6 +3019,13 @@ async function performUploadAndAnalyse(
 
 /** `[MainLag]` → rate-limited diagnostic report (packaged builds only; see diagnostic-reporter.ts). */
 let reportMainLag: (event: DiagnosticEvent) => boolean = () => false
+/** Last sleep-resume or screen unlock (ms epoch): stalls right after are timer catch-up, not freezes. */
+let lastPowerResumeAt = 0
+app.whenReady().then(() => {
+  const markResume = () => { lastPowerResumeAt = Date.now() }
+  powerMonitor.on('resume', markResume)
+  powerMonitor.on('unlock-screen', markResume)
+}).catch(() => { /* diagnostics only */ })
 
 function createMainLagReporter(): (event: DiagnosticEvent) => boolean {
   const statePath = join(app.getPath('userData'), 'diagnostic-reports.json')
@@ -3029,6 +3036,9 @@ function createMainLagReporter(): (event: DiagnosticEvent) => boolean {
       game: gameDetector.currentGame() ?? (settingsManager ? normalizePrimaryGame(settingsManager.get().primaryGame) : null),
       recordingCount: recordingsStore ? recordingsStore.getAll().length : null,
       activity: recentErrorActivity(),
+      systemIdleS: powerMonitor.getSystemIdleTime(),
+      recordingActive: obsRecorder.isRecording(),
+      sinceResumeS: lastPowerResumeAt ? (Date.now() - lastPowerResumeAt) / 1000 : null,
     }),
     loadState: () => JSON.parse(fs.readFileSync(statePath, 'utf8')) as DiagnosticRateState,
     saveState: (state) => fs.writeFileSync(statePath, JSON.stringify(state)),
