@@ -1328,6 +1328,7 @@ obsRecorder.onReplayClipSaved = (clipPath, trigger, meta) => {
     game,
     momentOffsetMs,
     clipStartMs,
+    eventKind: clipTrigger === 'manual' || clipTrigger === 'hotkey' ? 'other' : 'kill',
   })
   if (meta?.title) clipStore.forUser(replayCaptureOwnerId).update(rec.id, { title: meta.title })
   logActivity(clipTrigger === 'hotkey' ? 'Instant clip saved' : `OBS ${clipTrigger === 'manual' ? 'round' : clipTrigger} clip saved`)
@@ -2528,6 +2529,7 @@ function stopStuckAnalysisReconciler(): void {
 interface LocalClipContext {
   recordingStartTime: number | null
   bookmarks: number[]
+  recordingUid?: string | null
 }
 
 function clipPipelineForOwner(ownerId: number | null, context: LocalClipContext): ClipPipeline {
@@ -2536,6 +2538,7 @@ function clipPipelineForOwner(ownerId: number | null, context: LocalClipContext)
     clipExtractor,
     hotkeyBookmarks: context.bookmarks,
     getRecordingStartTime: () => context.recordingStartTime,
+    recordingUid: context.recordingUid,
     getClipCapture: () => settingsManager?.get().clipCapture ?? DEFAULT_CLIP_CAPTURE,
     getClipLengthSeconds: () => settingsManager?.get().obsReplayBufferSeconds ?? 30,
     shouldWatermark: () => clipWatermarkEnabled(hasProAccess(authManager.getUser()), settingsManager?.get().showClipWatermark),
@@ -2563,7 +2566,8 @@ async function extractKillClipsOnly(
   analysisJobId: string | null,
   game: string = trackedPrimaryGame,
 ): Promise<void> {
-  return clipPipelineForOwner(getActiveUserId(), { recordingStartTime: null, bookmarks: [] }).extractKillClipsOnly(videoPath, timeline, analysisJobId, normalizePrimaryGame(game))
+  const recordingUid = recordingsStore.getAll().find(item => item.path === videoPath)?.id
+  return clipPipelineForOwner(getActiveUserId(), { recordingStartTime: null, bookmarks: [], recordingUid }).extractKillClipsOnly(videoPath, timeline, analysisJobId, normalizePrimaryGame(game))
 }
 
 /**
@@ -2586,7 +2590,7 @@ async function extractMatchClips(
       ? { recordingStartTime: recording.captureRecordingStartTime ?? null, bookmarks: recording.pendingClipBookmarks?.slice() ?? [] }
       : { recordingStartTime: currentRecordingStartTime, bookmarks: hotkeyBookmarks.splice(0) }
   }
-  const pipeline = clipPipelineForOwner(ownerId, context)
+  const pipeline = clipPipelineForOwner(ownerId, { ...context, recordingUid: recording?.id })
   try {
     await waitUntilBackgroundWorkAllowed(matchPriorityDeps(), { logActivity })
     const complete = await pipeline.extractMatchClips(videoPath, timeline, analysisJobId, normalizePrimaryGame(game))

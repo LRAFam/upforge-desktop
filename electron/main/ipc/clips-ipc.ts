@@ -58,12 +58,12 @@ export function setupClipHandlers(
     return resolveClipTimeline(clip, recordings)
   }
 
-  /** Row id of the recording this clip belongs to, so the cloud groups them. */
-  function clipRecordingUid(clip: import('../clip-store').ClipRecord): string | null {
+  /** The recording this clip belongs to, so the cloud groups them. Older clips have no recording id. */
+  function clipRecording(clip: import('../clip-store').ClipRecord) {
     if (!recordingsStore) return null
-    const rec = (clip.analysisJobId ? recordingsStore.getByJobId(clip.analysisJobId) : undefined)
+    return (clip.recordingUid ? recordingsStore.getById(clip.recordingUid) : undefined)
+      ?? (clip.analysisJobId ? recordingsStore.getByJobId(clip.analysisJobId) : undefined)
       ?? (clip.game ? recordingsStore.getByMatch(clip.game, clip.matchId) : null)
-    return rec?.id ?? null
   }
 
   async function clipCoachingExtras(clip: import('../clip-store').ClipRecord) {
@@ -290,7 +290,7 @@ export function setupClipHandlers(
       const extras = timeline && settingsManager
         ? buildCoachingSubmissionExtras(timeline, settingsManager.get(), await auth.fetchRRHistory().catch(() => []))
         : undefined
-      const basePayload = buildClipUploadPayload(clip, timeline, extras, clipRecordingUid(clip)) as Record<string, unknown>
+      const basePayload = buildClipUploadPayload(clip, timeline, extras, clipRecording(clip)) as Record<string, unknown>
       const thumbSize = clipThumbnailUploadSize(clip.thumbPath)
       const presign = await apiPost(
         apiBase, '/api/clips/presign',
@@ -350,7 +350,7 @@ export function setupClipHandlers(
       const timeline = clipTimeline(clip)
       const extras = await clipCoachingExtras(clip)
       const analyseBody = JSON.stringify(
-        buildClipUploadPayload(clip, timeline, extras, clipRecordingUid(clip)),
+        buildClipUploadPayload(clip, timeline, extras, clipRecording(clip)),
       )
       await apiPost(apiBase, `/api/clips/${clip.apiClipId}/analyse`, analyseBody, token)
       clipStore.update(id, { analysisStatus: 'queued' })
