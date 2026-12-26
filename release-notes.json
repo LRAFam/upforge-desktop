@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.72",
+    "date": "2026-12-26",
+    "kind": "minor",
+    "summary": "Deathmatch and Team Deathmatch games no longer show a \"couldn't sync\" message."
+  },
+  {
     "version": "3.4.71",
     "date": "2026-12-26",
     "kind": "minor",
