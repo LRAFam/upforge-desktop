@@ -20,6 +20,8 @@ export interface TestNode {
   parent: TestNode | null
   /** Form controls: what the player typed. */
   value?: string
+  /** `<select v-model>` reads its options from the element. */
+  options?: unknown[]
   listeners: Record<string, Array<(e: unknown) => void>>
   addEventListener: (type: string, fn: (e: unknown) => void) => void
   removeEventListener: (type: string, fn: (e: unknown) => void) => void
@@ -31,6 +33,7 @@ function node(type: string, text?: string): TestNode {
     addEventListener: (event, fn) => { (n.listeners[event] ??= []).push(fn) },
     removeEventListener: (event, fn) => { n.listeners[event] = (n.listeners[event] ?? []).filter(l => l !== fn) },
   }
+  if (type === 'select') n.options = []
   return n
 }
 function detach(child: TestNode): void {

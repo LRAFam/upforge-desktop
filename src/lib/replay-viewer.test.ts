@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  playerAt, recordingToReplayOffset, roundAt, roundClock, spikeAt, toUv, utilityAt, utilityVisible, yawToUv,
+  deathMarks, markNear, playerAt, recordingToReplayOffset, roundAt, roundClock, spikeAt, toUv, utilityAt, utilityVisible, yawToUv,
   type CompactReplay, type ReplayRound,
 } from './replay-viewer'
 
@@ -40,6 +40,15 @@ describe('replay viewer helpers', () => {
     expect(roundAt(c, 200_000)).toBeNull()
     expect(roundClock(round, 50_000)).toEqual({ text: '1:35', spike: false, defused: false })
     expect(roundClock(round, 70_000)).toMatchObject({ text: '0:39', spike: true })
+  })
+
+  it('finds the cross under a click, only once that player is dead', () => {
+    expect(deathMarks(c, round, 49_000)).toEqual([])
+    const marks = deathMarks(c, round, 55_000)
+    expect(marks.map((m) => m.kill.victim)).toEqual(['b'])
+    const { u, v } = toUv(c, 50, 50)
+    expect(markNear(marks, u + 0.01, v)?.kill).toBe(c.kills[0])
+    expect(markNear(marks, u + 0.1, v)).toBeNull()
   })
 
   it('tracks the spike: carried, dropped where the carrier was, planted', () => {

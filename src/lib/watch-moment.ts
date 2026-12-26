@@ -2,6 +2,7 @@
 import type { MomentFootage, MomentRequest } from '../../electron/main/match-moment'
 import type { MapInsightsPoint } from '../../electron/main/ipc/map-insights-ipc'
 import type { FocusMoment } from '../../electron/main/ipc/focus-moments-ipc'
+import type { CompactReplay, ReplayKill, ReplayRound } from './replay-viewer'
 import type { RoundCell } from '../components/v3/coach-flow/coach-visuals'
 
 export type WatchMoment = MomentRequest & { title: string }
@@ -31,6 +32,17 @@ export function roundMoment(matchId: string, cell: RoundCell): WatchMoment {
   const kind = cell.deaths ? 'death' : cell.kills ? 'kill' : null
   const what = kind === 'death' ? 'your death' : kind === 'kill' ? 'your first kill' : 'the first fight'
   return { game: 'valorant', matchId, round: cell.round, t: null, kind, title: `Round ${cell.round} · ${what}` }
+}
+
+/** A kill in the 2D replay. Null when the replay does not know when its round started. */
+export function replayKillMoment(matchId: string, c: CompactReplay, r: ReplayRound, k: ReplayKill, me: string): WatchMoment | null {
+  if (r.start_ms == null || k.t < r.start_ms) return null
+  const name = (id: string | null) => (id && id === me ? 'You' : c.players.find(p => p.puuid === id)?.agent ?? 'Unknown')
+  return {
+    game: 'valorant', matchId, round: r.n, t: Math.round(k.t - r.start_ms),
+    kind: me && k.victim === me ? 'death' : me && k.killer === me ? 'kill' : null,
+    title: `Round ${r.n} · ${k.killer ? `${name(k.killer)} killed ${name(k.victim).replace('You', 'you')}` : `${name(k.victim)} died`}`,
+  }
 }
 
 export function footageLine(f: MomentFootage): string {

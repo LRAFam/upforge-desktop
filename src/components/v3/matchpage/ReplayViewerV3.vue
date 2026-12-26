@@ -3,18 +3,21 @@
  * 2D round viewer from the match replay: every player's position, where they look, abilities in flight and on
  * the map, flashes and reveals, the spike. Follows the recording by default (lined up through shared kills),
  * or plays a round on its own. Renders nothing when the match has no parsed replay.
+ * A kill in the feed or its cross on the map opens "Watch this moment".
  * Coach pins (a sent roster review's notes on replay moments) are listed under it: click = jump to that moment.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useVodReview } from '../../../composables/useVodReview'
+import MomentPlayerV3 from './MomentPlayerV3.vue'
 import ReplayCanvasV3 from './ReplayCanvasV3.vue'
 import {
-  recordingToReplayOffset, roundAt, roundClock, roundWindow, type CompactReplay, type ReplayRound,
+  recordingToReplayOffset, roundAt, roundClock, roundWindow, type CompactReplay, type ReplayKill, type ReplayRound,
 } from '../../../lib/replay-viewer'
+import { WATCH_LABEL, replayKillMoment, type WatchMoment } from '../../../lib/watch-moment'
 import { rawKeptLine } from '../../../lib/replay-sync-status'
 import { pinLabel, replayPinsFrom, type ReplayPin } from '../../../lib/replay-pins'
 
-const { timeline, activeRoundNumber, currentTime, coachReview } = useVodReview()
+const { timeline, activeRoundNumber, currentTime, coachReview, videoEl } = useVodReview()
 // Coach notes pinned to replay moments; the API only returns notes of a sent review.
 const pins = computed(() => replayPinsFrom(coachReview.value?.annotations))
 const activePin = ref<number | null>(null)
@@ -82,6 +85,16 @@ function jumpTo(pin: ReplayPin) {
   activePin.value = pin.id
 }
 const labelFor = (p: ReplayPin) => pinLabel(p, replay.value?.rounds.find((r) => r.n === p.round))
+/** The kill whose footage is open in the pop-out. */
+const watching = ref<WatchMoment | null>(null)
+function watchKill(kill: ReplayKill) {
+  const moment = replay.value && round.value ? replayKillMoment(md.value?.matchId ?? replay.value.match_id, replay.value, round.value, kill, me.value) : null
+  if (!moment) return
+  // One thing plays at a time.
+  playing.value = false
+  videoEl.value?.pause()
+  watching.value = moment
+}
 function togglePlay() {
   if (follow.value) { follow.value = false; ownT.value = t.value; pickedRound.value = round.value?.n ?? null }
   playing.value = !playing.value
@@ -102,9 +115,9 @@ const feed = computed(() => {
   const when = (ms: number) => { const s = Math.max(0, Math.floor((ms - go) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
   const name = (p: string | null) => (p === me.value ? 'You' : c.players.find((x) => x.puuid === p)?.agent ?? 'World')
   const team = (p: string | null) => c.players.find((x) => x.puuid === p)?.team ?? null
-  const items: { t: number; text: string; colour: string }[] = []
+  const items: { t: number; text: string; colour: string; kill?: ReplayKill }[] = []
   for (const k of c.kills) if (k.t >= window_.value.from && k.t <= now) {
-    items.push({ t: k.t, colour: colour(team(k.killer)), text: `${when(k.t)}  ${name(k.killer)} killed ${name(k.victim)}${k.weapon ? ` · ${k.weapon}` : ''}${k.headshot ? ' · headshot' : ''}` })
+    items.push({ t: k.t, kill: k, colour: colour(team(k.killer)), text: `${when(k.t)}  ${name(k.killer)} killed ${name(k.victim)}${k.weapon ? ` · ${k.weapon}` : ''}${k.headshot ? ' · headshot' : ''}` })
   }
   const seen = new Map<string, number>()
   for (const u of c.utility) if (u.t0 >= window_.value.from && u.t0 <= now && u.ability && u.kind !== 'wall') {
@@ -131,10 +144,10 @@ function tick(ts: number) {
     if (ownT.value >= window_.value.to) playing.value = false
   }
   last = ts
-  raf = requestAnimationFrame(tick)
+  raf = window.requestAnimationFrame(tick)
 }
-onMounted(() => { raf = requestAnimationFrame(tick) })
-onBeforeUnmount(() => cancelAnimationFrame(raf))
+onMounted(() => { raf = window.requestAnimationFrame(tick) })
+onBeforeUnmount(() => window.cancelAnimationFrame(raf))
 watch(replay, () => { if (replay.value && !canFollow.value) follow.value = false })
 </script>
 
@@ -145,9 +158,12 @@ watch(replay, () => { if (replay.value && !canFollow.value) follow.value = false
       <span v-if="clock" class="uf-t3 uf-num" :class="{ 'rv3-spike': clock.spike }">{{ clock.text }}{{ clock.defused ? ' · defused' : clock.spike ? ' · spike' : '' }}</span>
     </div>
     <div class="rv3-body">
-      <ReplayCanvasV3 v-if="round" :replay="replay" :round="round" :t="t" :me="me" :map="md?.map" :pins="pins" :active-pin="activePin" :playing="playing" />
+      <ReplayCanvasV3 v-if="round" :replay="replay" :round="round" :t="t" :me="me" :map="md?.map" :pins="pins" :active-pin="activePin" :playing="playing" :clickable="round.start_ms != null" @kill="watchKill" />
       <ol class="rv3-feed">
-        <li v-for="(i, k) in feed" :key="k" class="uf-t4" :style="{ color: i.colour }">{{ i.text }}</li>
+        <li v-for="(i, k) in feed" :key="k" class="uf-t4" :style="{ color: i.colour }">
+          <button v-if="i.kill && round?.start_ms != null" type="button" class="rv3-kill" :title="WATCH_LABEL" @click="watchKill(i.kill)">{{ i.text }}</button>
+          <template v-else>{{ i.text }}</template>
+        </li>
         <li v-if="!feed.length" class="uf-t4 rv3-muted">Kills, abilities and flashes show here as they happen.</li>
       </ol>
     </div>
@@ -172,6 +188,7 @@ watch(replay, () => { if (replay.value && !canFollow.value) follow.value = false
         </li>
       </ol>
     </div>
+    <MomentPlayerV3 :moment="watching" @close="watching = null" />
   </section>
   <p v-else-if="status === 'uploaded'" class="uf-t4 rv3-muted">The 2D replay of this match is being prepared.<template v-if="keptLine"> {{ keptLine }}</template></p>
 </template>
@@ -182,6 +199,8 @@ watch(replay, () => { if (replay.value && !canFollow.value) follow.value = false
 .rv3-spike { color: #ffd23f; }
 .rv3-body { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .rv3-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rv3-kill { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+.rv3-kill:hover, .rv3-kill:focus-visible { text-decoration-color: currentColor; }
 .rv3-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .rv3-scrub { flex: 1 1 200px; }
 .rv3-muted { color: var(--uf-muted); }
