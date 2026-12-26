@@ -474,6 +474,8 @@ export interface PendingRecording {
     analysisState: 'not_analysed' | 'queued' | 'analysing' | 'failed' | 'analysed'
     missingFields: string[]
   }
+  /** The warned auto-delete removed this recording's video; the match row and its stats are kept. */
+  footageExpiredAt?: number
   /** Present on recordings:get — file still on disk. */
   hasLocalFile?: boolean
   /** Present on recordings:get — full VOD uploaded to S3. */
@@ -694,6 +696,12 @@ export interface ProfileData {
   }
   latest_stats: ValorantStats | null
 }
+
+/** A clip whose file was removed automatically: enough to find the moment again. */
+export type ExpiredClip = Pick<ClipRecord,
+  | 'id' | 'trigger' | 'game' | 'gameMode' | 'map' | 'agent' | 'matchId' | 'round' | 'momentOffsetMs' | 'clipStartMs'
+  | 'durationSeconds' | 'killCount' | 'weapon' | 'title' | 'savedAt' | 'analysisJobId' | 'apiClipId'
+> & { expiredAt: number }
 
 export interface ClipRecord {
   id: string
@@ -1639,6 +1647,8 @@ declare global {
       }
       clips: {
         get: (opts?: { game?: string; allGames?: boolean }) => Promise<ClipRecord[]>
+        /** Moment data of clips removed automatically (clip limit or age); for one match when given. */
+        getExpired: (matchId?: string | null) => Promise<ExpiredClip[]>
         getThumbnail: (id: string) => Promise<string | null>
         /** Save the vertical 1080x1920 cover JPG via a save dialog. */
         saveCover: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>

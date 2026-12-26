@@ -51,7 +51,10 @@ export function setupClipHandlers(
 
   function clipTimeline(clip: import('../clip-store').ClipRecord) {
     if (!recordingsStore) return null
-    const recordings = recordingsStore.getAll().map((r) => ({ jobId: r.jobId, timeline: r.timeline }))
+    const recordings = recordingsStore.getAll()
+      // An expired match reads its timeline from disk: only do that for this clip's own match.
+      .filter((r) => r.footageExpiredAt == null || (clip.matchId != null && r.matchId === clip.matchId))
+      .map((r) => ({ jobId: r.jobId, timeline: r.timeline }))
     return resolveClipTimeline(clip, recordings)
   }
 
@@ -114,6 +117,9 @@ export function setupClipHandlers(
     const game = normalizeClipGame(opts.game)
     return all.filter(c => clipMatchesGame(c, game))
   })
+
+  ipcMain.handle('clips:get-expired', (_e, opts?: { matchId?: string | null }) =>
+    clipStore.getExpired(opts?.matchId ?? null))
 
   ipcMain.handle('clips:get-thumbnail', (_e, { id }: { id: string }) => {
     const clip = clipStore.getById(id)

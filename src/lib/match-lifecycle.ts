@@ -2,6 +2,11 @@ import type { PendingRecording } from '../env.d.ts'
 import { recordingDemoPending } from './recording-demo-status'
 import { GET_AI_COACHING } from './analyse-labels'
 
+/** The warned auto-delete removed the only video of this match. */
+export function footageExpired(rec: Pick<PendingRecording, 'footageExpiredAt' | 'hasLocalFile' | 'archiveId' | 'cloudUploaded'>): boolean {
+  return rec.footageExpiredAt != null && !rec.hasLocalFile && !rec.archiveId && !rec.cloudUploaded
+}
+
 export type PendingMatchLifecycleState =
   | 'action_required'
   | 'preparing'
@@ -37,6 +42,8 @@ export function pendingMatchLifecycleState(rec: PendingRecording): PendingMatchL
 
 export function pendingMatchPrimaryAction(rec: PendingRecording): PendingMatchPrimaryAction {
   if (rec.clipsOnly || rec.analysisId != null) return null
+  // Expired footage: nothing left to analyse or sync; the match itself still opens.
+  if (footageExpired(rec)) return null
   if (rec.pipelineStatus === 'uploading' || rec.pipelineStatus === 'analysing') return null
   if (rec.pipelineDeferReason === 'recording') return null
   // Deadlock's only analysis is "Review replay" on the row (card #600): no Analyse, no .dem attach.

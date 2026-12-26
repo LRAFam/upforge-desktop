@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import log from 'electron-log'
 import { randomUUID } from 'crypto'
 import { localMediaRoot } from './user-data-paths'
 import type { ClipGame } from './clip-game'
@@ -92,6 +93,24 @@ export interface ClipRecord {
   thumbnailUploaded?: boolean
 }
 
+/**
+ * What stays when a clip's file is removed automatically (clip limit or age): enough to find the
+ * moment again in the match. Clips the player deletes themselves leave nothing behind.
+ */
+export type ExpiredClip = Pick<ClipRecord,
+  | 'id' | 'trigger' | 'game' | 'gameMode' | 'map' | 'agent' | 'matchId' | 'round' | 'momentOffsetMs' | 'clipStartMs'
+  | 'durationSeconds' | 'killCount' | 'weapon' | 'title' | 'savedAt' | 'analysisJobId' | 'apiClipId'
+> & { expiredAt: number }
+
+function expiredStub(clip: ClipRecord, expiredAt: number): ExpiredClip {
+  return {
+    id: clip.id, trigger: clip.trigger, game: clip.game, gameMode: clip.gameMode, map: clip.map, agent: clip.agent,
+    matchId: clip.matchId, round: clip.round, momentOffsetMs: clip.momentOffsetMs, clipStartMs: clip.clipStartMs,
+    durationSeconds: clip.durationSeconds, killCount: clip.killCount, weapon: clip.weapon, title: clip.title,
+    savedAt: clip.savedAt, analysisJobId: clip.analysisJobId, apiClipId: clip.apiClipId, expiredAt,
+  }
+}
+
 export type NewClip = Pick<ClipRecord,
   | 'path'
   | 'thumbPath'
@@ -174,6 +193,38 @@ export class ClipStore {
     fs.renameSync(`${this.filePath}.tmp`, this.filePath)
   }
 
+  private get expiredPath(): string { return path.join(localMediaRoot(this.userId), 'clips-expired.json') }
+
+  /** Moment data of clips removed automatically, newest first; for one match when given. */
+  getExpired(matchId: string | null = null): ExpiredClip[] {
+    try {
+      const all = JSON.parse(fs.readFileSync(this.expiredPath, 'utf-8')) as ExpiredClip[]
+      return Array.isArray(all) ? all.filter(c => matchId == null || c.matchId === matchId) : []
+    } catch {
+      return []
+    }
+  }
+
+  /** Save the stubs first, then delete the files: if the stub can't be written the clips stay. */
+  private _expireClips(clips: ClipRecord[]): boolean {
+    if (!clips.length) return true
+    try {
+      // Unreadable (not just missing) stubs must not be overwritten with a shorter list.
+      const known = fs.existsSync(this.expiredPath) ? JSON.parse(fs.readFileSync(this.expiredPath, 'utf-8')) as ExpiredClip[] : []
+      const ids = new Set(clips.map(c => c.id))
+      const now = Date.now()
+      const next = [...clips.map(c => expiredStub(c, now)), ...known.filter(c => !ids.has(c.id))]
+      fs.mkdirSync(path.dirname(this.expiredPath), { recursive: true })
+      fs.writeFileSync(`${this.expiredPath}.tmp`, JSON.stringify(next))
+      fs.renameSync(`${this.expiredPath}.tmp`, this.expiredPath)
+    } catch (err) {
+      log.warn('[ClipStore] Keeping clips because their moment data could not be saved:', err)
+      return false
+    }
+    for (const clip of clips) this._deleteClipFiles(clip)
+    return true
+  }
+
   add(data: NewClip): ClipRecord {
     const clip: ClipRecord = {
       id: randomUUID(),
@@ -221,6 +272,8 @@ export class ClipStore {
   }
 
   private _enforceCap(protectedId: string): void {
+    const evicted: ClipRecord[] = []
+    const before = this.clips.slice()
     while (this.clips.length > MAX_CLIPS) {
       let lowestIdx = -1
       let lowestScore = Infinity
@@ -235,9 +288,9 @@ export class ClipStore {
         }
       }
       if (lowestIdx < 0) break
-      const [removed] = this.clips.splice(lowestIdx, 1)
-      this._deleteClipFiles(removed)
+      evicted.push(...this.clips.splice(lowestIdx, 1))
     }
+    if (!this._expireClips(evicted)) this.clips = before
   }
 
   update(id: string, patch: Partial<ClipRecord>): void {
@@ -288,33 +341,24 @@ export class ClipStore {
     })
   }
 
-  /** Delete local-only clips older than `days` days and persist. Favorites are kept. */
+  /** Delete local-only clips older than `days` days and persist (moment data stays). Favorites are kept. */
   pruneByAge(days: number): number {
-    if (this.userId == null || days <= 0) return 0
-    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
-    const before = this.clips.length
-    this.clips = this.clips.filter(c => {
-      if (c.favorited || c.apiClipId != null || c.savedAt >= cutoff) return true
-      this._deleteClipFiles(c)
-      return false
-    })
-    if (this.clips.length !== before) this._persist()
-    return before - this.clips.length
+    return this._pruneOlderThan(days, () => true)
   }
 
   /** Delete local-only routine kill clips older than `days`. Favorites and high-value triggers kept. */
   pruneKillClipsByAge(days: number): number {
+    return this._pruneOlderThan(days, c => c.trigger === 'kill')
+  }
+
+  private _pruneOlderThan(days: number, applies: (clip: ClipRecord) => boolean): number {
     if (this.userId == null || days <= 0) return 0
     const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
-    const before = this.clips.length
-    this.clips = this.clips.filter(c => {
-      if (c.trigger !== 'kill') return true
-      if (c.favorited || c.apiClipId != null || c.savedAt >= cutoff) return true
-      this._deleteClipFiles(c)
-      return false
-    })
-    if (this.clips.length !== before) this._persist()
-    return before - this.clips.length
+    const old = new Set(this.clips.filter(c => applies(c) && !c.favorited && c.apiClipId == null && c.savedAt < cutoff))
+    if (!old.size || !this._expireClips([...old])) return 0
+    this.clips = this.clips.filter(c => !old.has(c))
+    this._persist()
+    return old.size
   }
 
   /** Remove thumbnail files that have no matching clip record. */

@@ -8,7 +8,9 @@ import type { AnalyseReadiness, AnalyseReadyState } from './analyse-modules/type
 import { resolveGameMode } from './analyse-modules/types'
 import { COACHING_UNSUPPORTED_MODES } from './analyse-modules/valorant'
 import { MIN_RECORDING_FILE_BYTES } from './recording-limits'
+import { isFootageExpired } from './footage-state'
 import type { PendingRecording } from './recordings-store'
+import { rowTimelineSummary } from './recordings-store-files'
 import { withTimeout } from './promise-timeout'
 
 export { COACHING_UNSUPPORTED_MODES }
@@ -27,7 +29,7 @@ export type AnalysisReadiness = AnalyseReadiness
 type ReadinessRecording = Pick<
   PendingRecording,
   'game' | 'recordedAt' | 'timeline' | 'clipsOnly' | 'matchId' | 'path' | 'cloudArchived' | 'archiveId' | 'gameMode' | 'fileFinalizing'
-> & Partial<Pick<PendingRecording, 'orphanedImport' | 'orphanRecoveryError' | 'matchStatsSyncPaused' | 'analysed'>>
+> & Partial<Pick<PendingRecording, 'footageExpiredAt' | 'jobId' | 'analysisId' | 'orphanedImport' | 'orphanRecoveryError' | 'matchStatsSyncPaused' | 'analysed'>>
 
 type VodProbeResult = { ok: boolean; reason?: string; durationMs?: number | null }
 const vodProbeCache = new Map<string, VodProbeResult & { mtimeMs: number }>()
@@ -252,6 +254,10 @@ export function isTerminalAnalysisReadinessState(state: AnalysisReadinessState):
 }
 
 export function getAnalysisReadiness(rec: ReadinessRecording): AnalysisReadiness {
+  if (isFootageExpired(rec)) {
+    return { ready: false, state: 'file_missing', message: 'Footage expired. The match stats are kept.', duelMomentCount: 0 }
+  }
+
   if (rec.clipsOnly) {
     return {
       ready: false,
@@ -271,6 +277,13 @@ export function getAnalysisReadiness(rec: ReadinessRecording): AnalysisReadiness
 }
 
 export function withAnalysisReadiness<T extends PendingRecording>(rec: T): T & { analysisReadiness: AnalysisReadiness } {
+  if (isFootageExpired(rec)) {
+    // List row: never read an expired match's full timeline from disk just to draw it.
+    const fields = Object.fromEntries(
+      Object.keys(rec).filter(key => key !== 'timeline').map(key => [key, rec[key as keyof T]]),
+    )
+    return { ...fields, timeline: rowTimelineSummary(rec), analysisReadiness: getAnalysisReadiness(rec) } as unknown as T & { analysisReadiness: AnalysisReadiness }
+  }
   return { ...rec, analysisReadiness: getAnalysisReadiness(rec) }
 }
 
