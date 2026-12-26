@@ -4,6 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import { promisify } from 'util'
 import log from 'electron-log'
+import { rememberValveDemo } from './cs2-match-key'
 import {
   downloadValveDemoArchive,
   type ValveDemoDownloadProgressHandler,
@@ -289,6 +290,7 @@ async function downloadValveMatchDemo(
   onProgress?: ValveDemoDownloadProgressHandler,
 ): Promise<ValveDemoDownloadResult> {
   const demoPath = path.join(downloadDir, `${match.fileName}.dem`)
+  rememberValveDemo(demoPath, match.matchId)
   if (fs.existsSync(demoPath)) {
     return { ok: true, demoPath, match }
   }

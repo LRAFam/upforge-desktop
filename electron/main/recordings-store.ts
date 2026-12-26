@@ -7,6 +7,7 @@ import { recordingMatchesLinkedRiot, localMediaRoot, type LinkedRiotId } from '.
 import { healRecordingPath } from './heal-recording-paths'
 import { DEADLOCK_RECORDING_MODES } from './deadlock-recording-hero'
 import { hasCloudRecording, isFootageExpired } from './footage-state'
+import { keepCs2MatchKey } from './cs2-match-key'
 import { recordingForMatch } from './match-link-fields'
 import { isCs2DemoJobId } from './cs2-focus-check'
 import {
@@ -839,6 +840,7 @@ export class RecordingsStore {
       timeline.gameMode = rec.gameMode
     }
     if (timeline.gameMode?.trim()) rec.gameMode = timeline.gameMode.trim()
+    if (rec.game === 'cs2') timeline.matchId = keepCs2MatchKey(rec.matchId, timeline.matchId)
     if (timeline.matchId?.trim()) rec.matchId = timeline.matchId.trim()
     if (timeline.playerName?.trim()) rec.riotName = timeline.playerName.trim()
     if (timeline.playerTag?.trim()) rec.riotTag = timeline.playerTag.trim()

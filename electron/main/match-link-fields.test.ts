@@ -11,7 +11,9 @@ describe('match link fields', () => {
     expect(linkableMatchId('lol', 'EUW1_7123456789')).toBe('EUW1_7123456789')
     // A bare League game id has no region; CS2 has no agreed match id yet.
     expect(linkableMatchId('lol', '7123456789')).toBeNull()
-    expect(linkableMatchId('cs2', '3000000000000000001')).toBeNull()
+    expect(linkableMatchId('cs2', '3000000000000000001')).toBe('3000000000000000001')
+    expect(linkableMatchId('cs2', 'demo-0a1b')).toBe('demo-0a1b')
+    expect(linkableMatchId('cs2', 'my match')).toBeNull()
     expect(matchLinkFields({ recordingUid: 'rec', game: 'cs2', matchId: null })).toEqual({ recording_uid: 'rec' })
     expect(matchLinkFields({ recordingUid: ' ', game: 'valorant', matchId: '' })).toEqual({})
   })

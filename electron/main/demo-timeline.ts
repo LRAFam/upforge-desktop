@@ -2,6 +2,7 @@ import fs from 'fs'
 import log from 'electron-log'
 import { buildCs2TimelineFromDemo } from './cs2-demo-parser'
 import { parseCs2DemoInWorker } from './cs2-demo-parse-client'
+import { cs2MatchKeyForDemo } from './cs2-match-key'
 import { getGameDataCapture } from './game-data-capture'
 import { cachedCs2DemoSource, cs2DemoBundleReadError, type Cs2DemoSource } from './cs2-demo-source'
 import type { MatchData } from './riot-types'
@@ -73,6 +74,7 @@ export async function buildTimelineFromDemo(opts: DemoTimelineOptions): Promise<
     }
     const timeline = buildCs2TimelineFromDemo(opts, source)
     if (timeline) {
+      timeline.matchId = await cs2MatchKeyForDemo(opts.demoPath)
       const { recomputeTimelineVideoOffsets } = await import('./riot-local-api')
       recomputeTimelineVideoOffsets(timeline)
     }

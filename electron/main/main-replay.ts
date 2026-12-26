@@ -311,8 +311,10 @@ export function createMainReplay(mainProcess: MainReplayContext) {
       && (parsed.timeline.playerKills?.length ?? 0) > 0
     ) {
       const existing = mainProcess.clipStore.getAll().filter((c) =>
-        (parsed.timeline!.matchId && c.matchId === parsed.timeline!.matchId)
-        || (rec.jobId && c.analysisJobId === rec.jobId),
+        // A bookmark the player saved live does not mean the highlights were cut.
+        c.trigger !== 'hotkey' && c.trigger !== 'manual'
+        && ((parsed.timeline!.matchId && c.matchId === parsed.timeline!.matchId)
+        || (rec.jobId && c.analysisJobId === rec.jobId)),
       )
       if (existing.length === 0) {
         log.info(`[Replay] Extracting highlight clips after ${rec.game} demo sync`)
