@@ -1,0 +1,50 @@
+/** "Watch this moment": which moment a screen asks for and what the player says about it. Pure. */
+import type { MomentFootage, MomentRequest } from '../../electron/main/match-moment'
+import type { MapInsightsPoint } from '../../electron/main/ipc/map-insights-ipc'
+import type { FocusMoment } from '../../electron/main/ipc/focus-moments-ipc'
+import type { RoundCell } from '../components/v3/coach-flow/coach-visuals'
+
+export type WatchMoment = MomentRequest & { title: string }
+
+export const WATCH_LABEL = 'Watch this moment'
+export const NOTHING_TO_WATCH = 'There is no recording, clip or 2D replay of this moment yet.'
+
+/** A death on Your map. Null when the point does not say which round of which match. */
+export function mapDeathMoment(p: MapInsightsPoint | null | undefined): WatchMoment | null {
+  if (p?.kind !== 'death' || !p.match_id || p.round == null || p.round < 1) return null
+  return {
+    game: 'valorant', matchId: p.match_id, round: p.round, t: p.round_t_ms ?? null, kind: 'death',
+    title: [`Round ${p.round}`, p.enemy_agent ? `killed by ${p.enemy_agent}` : 'your death'].join(' · '),
+  }
+}
+
+/** A round behind the focus number. Only habits about deaths name the kind of event. */
+export function focusMoment(m: FocusMoment): WatchMoment {
+  return {
+    game: 'valorant', matchId: m.matchId, round: m.round, t: m.roundTms,
+    kind: /death/.test(m.kind) ? 'death' : null, title: `Round ${m.round} · ${m.label}`,
+  }
+}
+
+/** A round on the report: your death in it, else your first kill, else its first fight. */
+export function roundMoment(matchId: string, cell: RoundCell): WatchMoment {
+  const kind = cell.deaths ? 'death' : cell.kills ? 'kill' : null
+  const what = kind === 'death' ? 'your death' : kind === 'kill' ? 'your first kill' : 'the first fight'
+  return { game: 'valorant', matchId, round: cell.round, t: null, kind, title: `Round ${cell.round} · ${what}` }
+}
+
+export function footageLine(f: MomentFootage): string {
+  const what = f.type === 'clip' ? 'Your clip' : 'Your recording'
+  const where = f.place === 'pc' ? 'on this PC' : 'from the cloud'
+  return f.confidence === 'exact' ? `${what}, ${where}.` : `${what}, ${where}. The moment is about here: move the video a few seconds if you missed it.`
+}
+
+/** Plain data for the main process (Vue proxies cannot cross to it). */
+export function momentRequest({ game, matchId, round, t, kind }: MomentRequest): MomentRequest {
+  return { game, matchId, round, t: t ?? null, kind: kind ?? null }
+}
+
+/** Video of the moment; empty when there is none or the app cannot say. */
+export async function findFootage(moment: MomentRequest): Promise<MomentFootage[]> {
+  return await window.api?.moments?.footage(momentRequest(moment)).catch(() => []) ?? []
+}

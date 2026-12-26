@@ -33,6 +33,7 @@ import ScoreWhyV3 from '../../components/v3/score/ScoreWhyV3.vue'
 import { matchScore, scoreToneColor } from '../../lib/upforge-score'
 import { averageLine } from '../../lib/upforge-score-breakdown'
 import { PRIMARY_GAME_ARTWORK } from '../../lib/games'
+import MomentPlayerV3 from '../../components/v3/matchpage/MomentPlayerV3.vue'
 import ThisMatchV3 from '../../components/v3/matchpage/ThisMatchV3.vue'
 import RoundStripV3 from '../../components/v3/coach-flow/RoundStripV3.vue'
 import DeadlockItemBuildV3 from '../../components/v3/games/DeadlockItemBuildV3.vue'
@@ -48,6 +49,7 @@ import { hasAnalysisQuotaRemaining } from '../../lib/tier-features'
 import { openAnalysisVodReview } from '../../lib/open-vod-review'
 import { openUpgrade } from '../../lib/upgrade'
 import { fetchPlanCatalogue, type PlanCatalogue } from '../../lib/plan-offer'
+import { roundMoment, type WatchMoment } from '../../lib/watch-moment'
 import { claimNotesCapOfferSlot, fetchPlusDailyNotes, notesCapOffer } from '../../lib/notes-cap-offer'
 import { matchCheckLine, type FocusItem } from '../../lib/focuses'
 import DemoAttachPickerModal from '../../components/shared/DemoAttachPickerModal.vue'
@@ -286,6 +288,12 @@ async function loadLocalTimeline(): Promise<void> {
 onMounted(loadLocalTimeline)
 watch([matchId, game], loadLocalTimeline)
 const cells = computed(() => roundCells(localTimeline.value))
+/** A round clicked on the strip: your death or first kill in it, in the pop-out. */
+const watching = ref<WatchMoment | null>(null)
+function watchMoment(round: number): void {
+  const cell = cells.value.find(c => c.round === round)
+  if (cell) watching.value = roundMoment(matchId.value, cell)
+}
 const numbers = computed(() => (cells.value.length ? numbersView(localTimeline.value) : null))
 
 // Video coaching for this match (Valorant): the step up from the free report, started by the player.
@@ -582,7 +590,9 @@ function back(): void { if (window.history.length > 1) router.back(); else route
         </p>
         <section v-if="cells.length" class="mr3-visual">
           <span class="uf-label">Your match, round by round</span>
-          <RoundStripV3 :cells="cells" />
+          <RoundStripV3 :cells="cells" @select="watchMoment" />
+          <p class="uf-t4" style="margin: 0">Click a round to watch it.</p>
+          <MomentPlayerV3 :moment="watching" @close="watching = null" />
           <NumbersV3 v-if="numbers" :numbers="numbers" />
         </section>
 

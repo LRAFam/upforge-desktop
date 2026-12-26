@@ -7,13 +7,12 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useVodReview } from '../../../composables/useVodReview'
-import { getMapMinimap } from '../../../lib/valorant'
+import ReplayCanvasV3 from './ReplayCanvasV3.vue'
 import {
-  ABILITY_ICON, AGENT_ICON, SPIKE_ICON, deathTime, playerAt, recordingToReplayOffset, roundAt, roundClock, roundWindow,
-  spikeAt, toUv, utilityAt, utilityVisible, yawToUv, type CompactReplay, type ReplayRound,
+  recordingToReplayOffset, roundAt, roundClock, roundWindow, type CompactReplay, type ReplayRound,
 } from '../../../lib/replay-viewer'
 import { rawKeptLine } from '../../../lib/replay-sync-status'
-import { drawPins, pinLabel, pinsAt, replayPinsFrom, type ReplayPin } from '../../../lib/replay-pins'
+import { pinLabel, replayPinsFrom, type ReplayPin } from '../../../lib/replay-pins'
 
 const { timeline, activeRoundNumber, currentTime, coachReview } = useVodReview()
 // Coach notes pinned to replay moments; the API only returns notes of a sent review.
@@ -22,7 +21,6 @@ const activePin = ref<number | null>(null)
 const replay = ref<CompactReplay | null>(null)
 const status = ref<string>('none')
 const keptLine = ref<string | null>(null)
-const canvas = ref<HTMLCanvasElement | null>(null)
 const follow = ref(true)
 const playing = ref(false)
 const speed = ref(1)
@@ -124,143 +122,6 @@ const feed = computed(() => {
   return items.sort((a, b) => a.t - b.t).filter((i) => now - i.t < 10_000).slice(-7)
 })
 
-// ── drawing ────────────────────────────────────────────────────────────────────────────────────
-const images = new Map<string, HTMLImageElement>()
-function img(url: string): HTMLImageElement | null {
-  let im = images.get(url)
-  if (!im) {
-    im = new Image()
-    im.crossOrigin = 'anonymous'
-    im.src = url
-    im.onload = () => draw()
-    images.set(url, im)
-  }
-  return im.complete && im.naturalWidth ? im : null
-}
-const tinted = new Map<string, HTMLCanvasElement>()
-function tintedIcon(url: string, colourHex: string, size: number): HTMLCanvasElement | null {
-  const key = `${url}|${colourHex}|${size}`
-  const hit = tinted.get(key)
-  if (hit) return hit
-  const im = img(url)
-  if (!im) return null
-  const c = document.createElement('canvas')
-  c.width = c.height = size
-  const x = c.getContext('2d')!
-  x.drawImage(im, 0, 0, size, size)
-  x.globalCompositeOperation = 'source-in'
-  x.fillStyle = colourHex
-  x.fillRect(0, 0, size, size)
-  tinted.set(key, c)
-  return c
-}
-
-function draw() {
-  const cv = canvas.value
-  const c = replay.value
-  const r = round.value
-  if (!cv || !c || !r) return
-  const ctx = cv.getContext('2d')
-  if (!ctx) return
-  const S = cv.width
-  const now = t.value
-  const P = (x: number, y: number) => { const p = toUv(c, x, y); return [p.u * S, p.v * S] as const }
-  const cmPx = Math.abs(c.minimap.xMultiplier) * S
-  ctx.clearRect(0, 0, S, S)
-  ctx.fillStyle = '#0e0e12'
-  ctx.fillRect(0, 0, S, S)
-  const map = img(getMapMinimap(md.value?.map ?? c.map))
-  if (map) { ctx.globalAlpha = 0.6; ctx.drawImage(map, 0, 0, S, S); ctx.globalAlpha = 1 }
-
-  const live = c.utility.filter((u) => utilityVisible(u, now) && u.t0 >= window_.value.from - 3000)
-  for (const u of live) {
-    const at = utilityAt(u, now)
-    if (!at) continue
-    const [x, y] = P(at.x, at.y)
-    const col = colour(agentOf(u.agent)?.team ?? null)
-    if (u.kind === 'smoke') {
-      const rr = 410 * cmPx
-      ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2)
-      ctx.fillStyle = 'rgba(205,205,215,0.55)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke()
-    } else if (u.kind === 'slow') {
-      const rr = 450 * cmPx
-      ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2)
-      ctx.fillStyle = 'rgba(90,220,255,0.18)'; ctx.fill()
-    } else if (u.kind === 'wall') {
-      ctx.fillStyle = col; ctx.fillRect(x - 3, y - 3, 6, 6)
-    }
-  }
-  for (const u of live) {
-    if (u.kind === 'wall' || u.kind === 'slow' || !u.slot) continue
-    const at = utilityAt(u, now)
-    const owner = agentOf(u.agent)
-    if (!at || !owner?.agent_id) continue
-    const [x, y] = P(at.x, at.y)
-    const col = colour(owner.team)
-    if (u.track?.length) {
-      ctx.beginPath()
-      u.track.filter((p) => p[0] <= now && p[0] > now - 1500).forEach((p, i) => { const [a, b] = P(p[1], p[2]); if (i) ctx.lineTo(a, b); else ctx.moveTo(a, b) })
-      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke()
-    }
-    ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fillStyle = 'rgba(20,20,26,0.9)'; ctx.fill()
-    const ic = tintedIcon(ABILITY_ICON(owner.agent_id, u.slot), col, 18)
-    if (ic) ctx.drawImage(ic, x - 9, y - 9)
-  }
-
-  const spike = spikeAt(c, r, now)
-  for (const p of c.players) {
-    const died = deathTime(c, p.puuid, r)
-    const dead = died != null && now >= died
-    const s = playerAt(c, p.puuid, dead ? (died as number) : now)
-    if (!s) continue
-    const [x, y] = P(s.x, s.y)
-    const col = colour(p.team)
-    if (dead) {
-      ctx.strokeStyle = '#e64545'; ctx.lineWidth = 3
-      ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x + 7, y - 7); ctx.lineTo(x - 7, y + 7); ctx.stroke()
-      continue
-    }
-    const d = yawToUv(c, s.yaw)
-    ctx.beginPath()
-    ctx.moveTo(x + d.du * 30, y + d.dv * 30)
-    ctx.lineTo(x + d.du * 16 - d.dv * 7, y + d.dv * 16 + d.du * 7)
-    ctx.lineTo(x + d.du * 16 + d.dv * 7, y + d.dv * 16 - d.du * 7)
-    ctx.closePath(); ctx.fillStyle = col; ctx.fill()
-    const fx = c.effects.find((e) => e.target === p.puuid && e.t0 <= now && e.t1 >= now)
-    if (fx) {
-      ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.strokeStyle = '#f5f5f5'; ctx.stroke()
-      ctx.fillStyle = '#f5f5f5'; ctx.font = '600 11px system-ui'; ctx.textAlign = 'center'; ctx.fillText(fx.label.toUpperCase(), x, y + 34)
-    }
-    ctx.beginPath(); ctx.arc(x, y, 17, 0, Math.PI * 2)
-    ctx.fillStyle = p.puuid === me.value ? '#ffd23f' : col; ctx.fill()
-    const portrait = p.agent_id ? img(AGENT_ICON(p.agent_id)) : null
-    ctx.save(); ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.clip()
-    ctx.fillStyle = '#19191e'; ctx.fillRect(x - 14, y - 14, 28, 28)
-    if (portrait) ctx.drawImage(portrait, x - 14, y - 14, 28, 28)
-    ctx.restore()
-    if (p.puuid === me.value) { ctx.fillStyle = '#ffd23f'; ctx.font = '700 11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('YOU', x, y - 22) }
-    if (spike?.state === 'carried' && spike.carrier === p.puuid) {
-      const ic = tintedIcon(SPIKE_ICON, '#ff5a5f', 14)
-      ctx.beginPath(); ctx.arc(x + 15, y + 13, 9, 0, Math.PI * 2); ctx.fillStyle = '#14141a'; ctx.fill()
-      if (ic) ctx.drawImage(ic, x + 8, y + 6)
-    }
-  }
-  if (spike && spike.state !== 'carried') {
-    const [x, y] = P(spike.x, spike.y)
-    const col = spike.state === 'defused' ? '#999999' : '#ff5a5f'
-    if (spike.state === 'planted' && Math.floor(now / 500) % 2 === 0) {
-      ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke()
-    }
-    ctx.beginPath(); ctx.arc(x, y, 15, 0, Math.PI * 2); ctx.fillStyle = '#14141a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke()
-    const ic = tintedIcon(SPIKE_ICON, col, 22)
-    if (ic) ctx.drawImage(ic, x - 11, y - 11)
-  }
-  const shown = pinsAt(pins.value, r.n, now)
-  const open = activePin.value != null && !playing.value ? pins.value.find((p) => p.id === activePin.value && p.round === r.n) : null
-  if (open && !shown.includes(open)) shown.push(open)
-  drawPins(ctx, S, shown, activePin.value)
-}
-
 let raf = 0
 let last = 0
 function tick(ts: number) {
@@ -270,7 +131,6 @@ function tick(ts: number) {
     if (ownT.value >= window_.value.to) playing.value = false
   }
   last = ts
-  draw()
   raf = requestAnimationFrame(tick)
 }
 onMounted(() => { raf = requestAnimationFrame(tick) })
@@ -285,7 +145,7 @@ watch(replay, () => { if (replay.value && !canFollow.value) follow.value = false
       <span v-if="clock" class="uf-t3 uf-num" :class="{ 'rv3-spike': clock.spike }">{{ clock.text }}{{ clock.defused ? ' · defused' : clock.spike ? ' · spike' : '' }}</span>
     </div>
     <div class="rv3-body">
-      <canvas ref="canvas" width="640" height="640" class="rv3-map" />
+      <ReplayCanvasV3 v-if="round" :replay="replay" :round="round" :t="t" :me="me" :map="md?.map" :pins="pins" :active-pin="activePin" :playing="playing" />
       <ol class="rv3-feed">
         <li v-for="(i, k) in feed" :key="k" class="uf-t4" :style="{ color: i.colour }">{{ i.text }}</li>
         <li v-if="!feed.length" class="uf-t4 rv3-muted">Kills, abilities and flashes show here as they happen.</li>
@@ -321,7 +181,6 @@ watch(replay, () => { if (replay.value && !canFollow.value) follow.value = false
 .rv3-head { display: flex; justify-content: space-between; align-items: baseline; }
 .rv3-spike { color: #ffd23f; }
 .rv3-body { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 16px; align-items: start; }
-.rv3-map { width: 100%; aspect-ratio: 1; border-radius: 6px; background: #0e0e12; }
 .rv3-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rv3-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .rv3-scrub { flex: 1 1 200px; }

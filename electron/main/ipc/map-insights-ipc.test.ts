@@ -36,6 +36,12 @@ describe('parseMapInsights', () => {
     expect(ins.angles).toEqual([expect.objectContaining({ fights: 3, won: 3, verdict: 'few' })])
   })
 
+  it('reads when a point happened and what may show it; an older API leaves them empty', () => {
+    const at = (extra: object) => parseMapInsights({ map: { uuid: 'u', name: 'Bind' }, points: [{ kind: 'death', x: 0.1, y: 0.2, ...extra }] })!.points[0]
+    expect(at({ round_t_ms: 72_000, game_t_ms: 572_000, footage: 'clip' })).toMatchObject({ round_t_ms: 72_000, game_t_ms: 572_000, footage: 'clip' })
+    expect(at({ footage: 'other' })).toMatchObject({ round_t_ms: null, game_t_ms: null, footage: null })
+  })
+
   it('null without a map', () => {
     expect(parseMapInsights({ sample: { matches: 3 } })).toBeNull()
     expect(parseMapInsights(null)).toBeNull()
