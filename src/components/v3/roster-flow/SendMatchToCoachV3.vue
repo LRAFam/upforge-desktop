@@ -62,6 +62,8 @@ const liveText = computed(() => {
   const p = recording.value ? progress[recording.value.id] : null
   return savingText.value || cloudSavingText(p)
 })
+const coaches = computed(() => (state.value.kind === 'offer' ? state.value.coaches : []))
+const unseen = computed(() => state.value.kind === 'offer' && state.value.unseen)
 const label = computed(() => (state.value.kind === 'offer' && state.value.price
   ? `Send this match to a coach · from ${state.value.price}` : 'Send this match to a coach'))
 
@@ -135,6 +137,9 @@ function addSpace() { open.value = false; router.push({ path: '/cloud-storage', 
     <UfDialog :open="open" title="Send this match to a coach" :width="480" @close="open = false">
       <template v-if="step === 'ready'">
         <p class="uf-t2 smc3-p">This match is ready. Pick your coach and pay on upforge.gg.</p>
+        <ul v-if="coaches.length" class="smc3-coaches" aria-label="Coaches">
+          <li v-for="c in coaches" :key="c.id" class="uf-t3"><span>{{ c.name }}</span><span class="uf-t4">{{ c.turnaround }}</span><span class="uf-num">{{ c.price }}</span></li>
+        </ul>
         <p v-if="skippedClips" class="uf-t4 smc3-p">{{ skippedClips === 1 ? '1 clip' : `${skippedClips} clips` }} could not be uploaded, so the coach won’t see {{ skippedClips === 1 ? 'it' : 'them' }}.</p>
       </template>
       <template v-else-if="step === 'saving'">
@@ -143,12 +148,17 @@ function addSpace() { open.value = false; router.push({ path: '/cloud-storage', 
       </template>
       <template v-else>
         <p class="uf-t2 smc3-p">A coach watches this match and writes you a review. They see its report, 2D replay, recording and clips.</p>
+        <ul v-if="coaches.length" class="smc3-coaches" aria-label="Coaches">
+          <li v-for="c in coaches" :key="c.id" class="uf-t3"><span>{{ c.name }}</span><span class="uf-t4">{{ c.turnaround }}</span><span class="uf-num">{{ c.price }}</span></li>
+        </ul>
+        <p v-if="unseen" class="uf-t2 smc3-p">Coaches and prices appear once your footage is uploaded.</p>
         <template v-if="needsUpload">
           <p class="uf-t2 smc3-p">Your recording is only on this PC, so it has to be uploaded first.</p>
           <p v-if="blocked" class="uf-t2 smc3-p">{{ blocked }}</p>
           <template v-else>
             <p v-if="planText" class="uf-t4 smc3-p">{{ planText }}</p>
             <p class="uf-t4 smc3-p">The copy on this PC stays. {{ keepLine }}</p>
+            <p class="uf-t4 smc3-p">Uploading doesn’t charge you. You pay only after you pick a coach on upforge.gg.</p>
           </template>
         </template>
         <fieldset v-if="localClips.length && !blocked" class="smc3-clips">
@@ -173,6 +183,9 @@ function addSpace() { open.value = false; router.push({ path: '/cloud-storage', 
 <style scoped>
 .smc3 { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .smc3-p { margin: 0; }
+.smc3-coaches { margin: 0; padding: 0; list-style: none; max-height: 200px; overflow-y: auto; }
+.smc3-coaches li { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px; gap: 16px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--uf-line); }
+.smc3-coaches li > :last-child { text-align: right; }
 .smc3-err { color: var(--uf-loss); }
 .smc3-clips { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; max-height: 180px; overflow-y: auto; }
 .smc3-clips legend { padding: 0 0 8px; }
