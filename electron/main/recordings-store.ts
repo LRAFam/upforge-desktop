@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { randomUUID } from 'crypto'
 import type { MatchData } from './riot-local-api'
-import { recordingPathVariants, sourcePathForCompressed, deleteLocalRecordingFiles } from './vod-compressor'
+import { recordingPathVariants, sourcePathForCompressed } from './vod-compressor'
 import { recordingMatchesLinkedRiot, localMediaRoot, type LinkedRiotId } from './user-data-paths'
 import { healRecordingPath } from './heal-recording-paths'
 import { DEADLOCK_RECORDING_MODES } from './deadlock-recording-hero'
@@ -153,6 +153,19 @@ function hasCloudRecording(rec: Pick<
     || rec.analysisId != null
     || (rec.cloudArchived && rec.archiveId != null),
   )
+}
+
+/** Soft cap for signed-in catalogues. It never deletes a file: see canDropPastCap. */
+const MAX_CATALOGUE_ROWS = 50
+
+/**
+ * Only rows with no video on this PC may leave the catalogue at the cap. A video on disk keeps its
+ * row, so it stays listed and is only ever deleted by the warned expiry (storage-cleanup.ts).
+ */
+function canDropPastCap(rec: PendingRecording): boolean {
+  if (rec.savedOffline || rec.fileFinalizing) return false
+  if (rec.clipsOnly) return true
+  return hasCloudRecording(rec) && !(rec.path && fs.existsSync(rec.path))
 }
 
 /** Deadlock job ids are server UUID-like tokens; anything else is never stored or sent back. */
@@ -373,14 +386,8 @@ export class RecordingsStore {
     installTimeline(recording, { value: data.timeline ?? null }, () => this.timelineChanged(userId, recording.id))
     if (recording.timeline) catalogueWriter(this.filePath).markTimelineDirty(recording.id)
     this.recordings.unshift(recording)
-    if (this.userId != null && this.recordings.length > 50) {
-      const evicted = this.recordings.slice(50).filter(rec => !rec.savedOffline)
-      this.recordings = this.recordings.filter((rec, index) => index < 50 || rec.savedOffline)
-      for (const rec of evicted) {
-        if (!isLocalOnlyRecording(rec)) continue
-        if (!rec.path || !fs.existsSync(rec.path)) continue
-        deleteLocalRecordingFiles(rec.path)
-      }
+    if (this.userId != null && this.recordings.length > MAX_CATALOGUE_ROWS) {
+      this.recordings = this.recordings.filter((rec, index) => index < MAX_CATALOGUE_ROWS || !canDropPastCap(rec))
     }
     this.persist()
     return recording
