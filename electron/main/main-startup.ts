@@ -26,6 +26,7 @@ import { readyRouteQuery } from './round-review-watch'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupPersonalGuideHandlers } from './ipc/personal-guides-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
+import { linkRecordingClips } from './cs2-match-key'
 import { setupMatchMomentHandlers } from './ipc/match-moment-ipc'
 import { setupReplayStatsHandlers } from './ipc/replay-stats-ipc'
 import { setupFocusMomentsHandlers } from './ipc/focus-moments-ipc'
@@ -301,7 +302,10 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       post: async (path, body) => (await mainProcess.authManager.getApi().post(path, body, { validateStatus: () => true, timeout: 30000 }).catch(() => null))?.status ?? null,
       log,
     })
-    mainProcess.recordingsStore.timelineListener = (rec) => { void cs2FocusChecker.check(rec) }
+    mainProcess.recordingsStore.timelineListener = (rec) => {
+      if (rec.game === 'cs2') linkRecordingClips(mainProcess.clipStore, rec.id, rec.matchId)
+      void cs2FocusChecker.check(rec)
+    }
     const finalizingFileTimer = setInterval(() => { void mainProcess.recordingFileFinalizer.tick() }, 5000)
     finalizingFileTimer.unref()
     app.once('will-quit', () => clearInterval(finalizingFileTimer))

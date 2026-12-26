@@ -30,10 +30,12 @@ function dayKey(ms: number): string {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
 }
 
-function groupKey(clip: ClipRecord): string {
-  if (clip.matchId) return `match:${clip.matchId}`
-  const agent = clip.agent ?? 'unknown'
-  return `orphan:${agent}:${dayKey(clip.savedAt)}`
+/** By match, else by the recording it was cut from; older clips with neither go by agent, map and day. */
+function groupKey(clip: ClipRecord, matchOf: ReadonlyMap<string, string>): string {
+  const matchId = clip.matchId ?? (clip.recordingUid ? matchOf.get(clip.recordingUid) : null)
+  if (matchId) return `match:${matchId}`
+  if (clip.recordingUid) return `recording:${clip.recordingUid}`
+  return `orphan:${clip.agent ?? 'unknown'}:${clip.map ?? 'unknown'}:${dayKey(clip.savedAt)}`
 }
 
 function countTriggers(clips: ClipRecord[]): Partial<Record<ClipTrigger, number>> {
@@ -44,12 +46,14 @@ function countTriggers(clips: ClipRecord[]): Partial<Record<ClipTrigger, number>
   return counts
 }
 
-/** Group clips by match (or agent+day for orphans), newest match first. */
+/** Group clips by match (see groupKey), newest match first. */
 export function buildClipMatchGroups(clips: ClipRecord[]): ClipMatchGroup[] {
   const buckets = new Map<string, ClipRecord[]>()
+  /** Recording → match, from the clips that know both. */
+  const matchOf = new Map(clips.flatMap((c): Array<[string, string]> => (c.recordingUid && c.matchId ? [[c.recordingUid, c.matchId]] : [])))
 
   for (const clip of clips) {
-    const key = groupKey(clip)
+    const key = groupKey(clip, matchOf)
     if (!buckets.has(key)) buckets.set(key, [])
     buckets.get(key)!.push(clip)
   }
@@ -60,7 +64,7 @@ export function buildClipMatchGroups(clips: ClipRecord[]): ClipMatchGroup[] {
     const first = sorted[0]
     groups.push({
       key,
-      matchId: first.matchId,
+      matchId: sorted.find(c => c.matchId)?.matchId ?? null,
       agent: first.agent,
       map: first.map,
       savedAt: sorted[0]?.savedAt ?? 0,

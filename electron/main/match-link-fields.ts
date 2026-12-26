@@ -17,13 +17,14 @@ export interface MatchLinkSource {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** The match id if it fits the game, else null. CS2 has no agreed id yet; a bare League game id has no region. */
+/** The match id if it fits the game, else null. CS2 keys come from the demo (cs2-match-key.ts); a bare League game id has no region. */
 export function linkableMatchId(game: string | null | undefined, matchId: string | number | null | undefined): string | null {
   const id = matchId == null ? '' : String(matchId).trim()
   if (!id) return null
   if (game === 'valorant') return UUID.test(id) ? id : null
   if (game === 'deadlock') return /^[1-9]\d{0,19}$/.test(id) ? id : null
   if (game === 'lol') return /^[A-Z0-9]{2,8}_\d{1,20}$/i.test(id) ? id : null
+  if (game === 'cs2') return /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/.test(id) ? id : null
   return null
 }
 

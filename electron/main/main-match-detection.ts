@@ -846,7 +846,7 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
         const localClipContext = { recordingStartTime: mainProcess.currentRecordingStartTime, bookmarks: mainProcess.hotkeyBookmarks.splice(0) }
         mainProcess.finalizeTimelineOffsetsForClips(timeline)
         const clipCount = captureClips.getAll().filter(clip =>
-          timeline?.matchId ? clip.matchId === timeline.matchId : clip.savedAt >= matchSessionStart,
+          clip.recordingUid === recordingUid || (timeline?.matchId ? clip.matchId === timeline.matchId : clip.savedAt >= matchSessionStart),
         ).length
         if (resolvedFile || clipsOnly || clipCount > 0) {
           const saved = captureStore.add({

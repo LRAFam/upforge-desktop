@@ -195,7 +195,7 @@ describe('main process wiring', () => {
     expect(block).toMatch(/markCs2FocusCounted\(matchId/)
   })
   it('a saved timeline runs the focus check, and the demo retry links its CS2 job', () => {
-    expect(main).toMatch(/mainProcess\.recordingsStore\.timelineListener = \(rec\) => \{ void cs2FocusChecker\.check\(rec\) \}/)
+    expect(main).toMatch(/timelineListener = \(rec\) => \{[^}]*void cs2FocusChecker\.check\(rec\)/)
     expect(main).toMatch(/recordingsStore\.setCs2DemoJob\(recordingId, jobId\)/)
   })
 })
