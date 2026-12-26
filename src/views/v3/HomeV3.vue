@@ -33,6 +33,7 @@ import { useReadyAnalyses } from '../../composables/useReadyAnalyses'
 import { openAnalysisInApp } from '../../lib/open-analysis-in-app'
 import HomeRankStrip from '../../components/v3/home/HomeRankStrip.vue'
 import StartingReportCardV3 from '../../components/v3/starting/StartingReportCardV3.vue'
+import SessionPickV3 from '../../components/v3/home/SessionPickV3.vue'
 import SessionCoachV3 from '../../components/v3/ideas/SessionCoachV3.vue'
 import DashboardBanners from '../../components/dashboard/DashboardBanners.vue'
 import GameSetup from '../../components/v3/games/GameSetup.vue'
@@ -207,6 +208,8 @@ function openReadyCoaching() {
   if (readyCount.value > 1) d.router.push({ path: '/recordings', query: { view: 'coaching' } }).catch(() => {})
   else void openAnalysisInApp(d.router, r.analysisId, { source: 'desktop_home_ready' })
 }
+const reviewedMatches = computed(() => d.dashboardAnalyses.value.map(a => a.match_id))
+const playingNow = computed(() => d.status.value.recording || d.status.value.recordingStarting || d.status.value.waitingForMatch)
 const weekCount = computed(() => analysedThisWeek(d.dashboardAnalyses.value))
 
 // Round shape of the last synced match (derived on the PC from the Riot match; Valorant focus loop).
@@ -334,6 +337,10 @@ async function runPrimary() {
         </div>
 
         <p v-if="checkMessage && primary === 'check_matches'" class="uf-t3 home3-check-msg" role="status">{{ checkMessage }}</p>
+
+        <!-- After a session: the one match worth an AI review, by the player's focus. A suggestion; nothing starts by itself. -->
+        <SessionPickV3 v-if="d.isValorant.value" :recordings="d.pendingRecordings.value" :samples="activeFocus.samples.value" :habit="activeFocus.result.value.focus?.habit ?? null"
+          :reviewed="reviewedMatches" :playing="playingNow" :analysing="d.analysingIds.value" @analyse="d.analyseRecording($event)" />
 
         <button v-if="needsAction" type="button" class="home3-attention" @click="d.router.push({ path: '/recordings', query: { status: 'action_required' } })">
           <span class="home3-dot" />
