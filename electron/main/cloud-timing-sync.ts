@@ -49,6 +49,7 @@ export interface CloudTimingDeps {
 
 export function createCloudTimingSync(deps: CloudTimingDeps, settleMs = TIMING_SETTLE_MS) {
   const waiting = new Map<string, { timer: ReturnType<typeof setTimeout>; origin: TimingOrigin }>()
+  const notFound = new Map<string, number>()
 
   function due(id: string): { row: Row; timeline: MatchData; zero: number; clips: Clip[] } | null {
     const row = deps.recording(id)
@@ -59,7 +60,7 @@ export function createCloudTimingSync(deps: CloudTimingDeps, settleMs = TIMING_S
     const clips = deps.clips().filter(c => c.recordingUid === id && c.uploadStatus === 'uploaded' && c.apiClipId != null)
     const inCloud = !!row.jobId || row.analysisId != null || !!row.archiveId || !!row.cloudArchived || clips.length > 0
     const zero = gameZeroMs(timeline)
-    if (!inCloud || zero == null || zero === row.cloudGameZeroMs) return null
+    if (!inCloud || zero == null || zero === row.cloudGameZeroMs || zero === notFound.get(id)) return null
     return { row, timeline, zero, clips }
   }
 
@@ -89,14 +90,16 @@ export function createCloudTimingSync(deps: CloudTimingDeps, settleMs = TIMING_S
       sync,
       ...(clips.length ? { clips: clips.map(c => ({ clip_id: c.clip.apiClipId, moment_offset_ms: c.moment })) } : {}),
     })
-    // 404: nothing of this recording is in the cloud any more. Anything else is tried again at the next change.
-    if (status !== 404 && !(status != null && status >= 200 && status < 300)) return
+    // 404: nothing of this recording is in the cloud (or an API without this page yet). Not again this session.
+    if (status === 404) { notFound.set(id, zero); return }
+    // Anything else is tried again at the next change.
+    if (status == null || status < 200 || status >= 300) return
     deps.markSent(id, zero)
     for (const { clip, moment } of clips) {
       if (clip.momentOffsetMs == null || clip.momentOffsetMs === moment) continue
       deps.updateClip(clip.id, shiftClipTimingByDelta(clip as ClipRecord, moment - clip.momentOffsetMs))
     }
-    if (status !== 404) deps.log.info(`[CloudTiming] Sent the video time (${origin}, ${clips.length} clips)`)
+    deps.log.info(`[CloudTiming] Sent the video time (${origin}, ${clips.length} clips)`)
   }
 
   return {

@@ -82,5 +82,6 @@ describe('cloud timing sync', () => {
     gone.sync.changed('rec-1'); await settle()
     gone.sync.changed('rec-1'); await settle()
     expect(gone.put).toHaveBeenCalledTimes(1)
+    expect(gone.rec.cloudGameZeroMs).toBe(14_000) // a later start may ask again
   })
 })
