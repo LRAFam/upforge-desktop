@@ -600,7 +600,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
               ? String(BigInt(user.deadlock_account_id) + BigInt('76561197960265728'))
               : null
             const { jobId } = await new SourceReplayUploader(mainProcess.authManager).upload({
-              game: 'deadlock', demoPath, steamId,
+              game: 'deadlock', demoPath, steamId, recordingUid: recordingId,
               onProgress: (pct) => { try { event.sender.send('deadlock:upload-progress', { demoPath, pct }) } catch { /* window closed */ } },
             })
             return isDeadlockReviewJobId(jobId) ? { ok: true as const, jobId } : { ok: false as const, error: 'The review did not start.' }
@@ -792,7 +792,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       isMatchActive: () => mainProcess.riotLocalApi.isMatchActive(),
       listRecentMatches: (n) => mainProcess.riotLocalApi.listRecentMatches(n),
       download: (id) => mainProcess.riotLocalApi.downloadOwnReplay(id),
-      upload: (id, bytes, m) => replayUploader.upload(id, bytes, m),
+      upload: (id, bytes, m) => replayUploader.upload(id, bytes, { ...m, recordingUid: mainProcess.recordingsStore?.getByMatch('valorant', id)?.id }),
       report: (id, error, m) => replayUploader.report(id, error, m),
       loadState: () => {
         try { return JSON.parse(fs.readFileSync(replaySyncFile, 'utf8')) as ReplaySyncState } catch { return {} }
@@ -1704,7 +1704,11 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         auth: mainProcess.authManager,
         notifyWindow: notifyWin,
         customReplayDir: context.customReplayDir,
-        meta: context.meta,
+        // Without the session's own meta, keep the start time tryAutoUploadSourceReplay would have used.
+        meta: {
+          ...(context.meta ?? (context.game === 'deadlock' ? { matchStartedAt: Math.floor(context.matchSessionStart / 1000) } : {})),
+          recordingUid: recordingId,
+        },
         onJobId: context.game === 'deadlock'
           ? (jobId) => mainProcess.linkAutoDeadlockReviewJob(jobId, { matchId: context.meta?.matchId ?? null, sessionStart: context.matchSessionStart }, recordingId)
           : (jobId) => { mainProcess.recordingsStore.setCs2DemoJob(recordingId, jobId) },

@@ -4,7 +4,7 @@ vi.mock('electron', () => ({
   app: { getPath: () => '/tmp', getAppPath: () => '/tmp', isPackaged: false },
 }))
 
-import { buildDesktopPresignBody, UploadManager, type UploadOptions } from './upload-manager'
+import { buildArchivePresignBody, buildDesktopPresignBody, UploadManager, type UploadOptions } from './upload-manager'
 import type { AuthManager } from './auth-manager'
 
 function options(recordingId?: string, onboardingBonus = false): UploadOptions {
@@ -34,6 +34,17 @@ describe('desktop presign contract', () => {
       client_recording_id: recordingId,
       file_size_bytes: 1234,
     })
+  })
+
+  it('ties the analysis upload and the cloud copy to the same recording and match', () => {
+    const recordingId = '11111111-1111-4111-8111-111111111111'
+    const matchId = '22222222-2222-4222-8222-222222222222'
+    const opts = { ...options(recordingId), matchId, deferMatchDataOnPresign: true }
+    const link = { recording_uid: recordingId, match_id: matchId, game: 'valorant' }
+    expect(buildDesktopPresignBody(opts, 1)).toMatchObject(link)
+    expect(buildArchivePresignBody(opts, 1, 'key')).toMatchObject({ ...link, upload_key: 'key', file_size_bytes: 1 })
+    expect(buildArchivePresignBody(options(), 1, 'key')).not.toHaveProperty('recording_uid')
+    expect(buildArchivePresignBody(options(), 1, 'key')).not.toHaveProperty('match_id')
   })
 
   it('does not invent a recording id for legacy upload callers', () => {

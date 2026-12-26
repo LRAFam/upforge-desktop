@@ -311,6 +311,7 @@ export interface MainRuntimeBindings {
         reason: ClipOnlyReason;
         requireClips?: boolean;
         ownerId?: number | null;
+        recordingId?: string;
     }) => void;
     registerDeferredUploadRetryPersisted: (recordingId: string, run: () => Promise<void>) => void;
     rememberSkippedMatch: (game: string, message: string) => void;

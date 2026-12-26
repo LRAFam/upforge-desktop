@@ -78,3 +78,12 @@ describe('recordings catalogue past 50 rows', () => {
     expect(store.getAll()).toHaveLength(59)
   })
 })
+
+it('stores the match id on the first save, and keeps a row id chosen by the match flow', () => {
+  const store = openStore()
+  const rec = store.add(row(1, { id: 'chosen-id', matchId: undefined, timeline: { matchId: 'from-timeline' } as NewRecording['timeline'] }))
+  expect(rec).toMatchObject({ id: 'chosen-id', matchId: 'from-timeline' })
+  expect(store.getByMatch('valorant', 'FROM-TIMELINE')?.id).toBe('chosen-id')
+  // Never two rows with one id.
+  expect(store.add(row(2, { id: 'chosen-id' })).id).not.toBe('chosen-id')
+})

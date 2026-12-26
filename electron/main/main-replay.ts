@@ -402,6 +402,8 @@ export function createMainReplay(mainProcess: MainReplayContext) {
     reason: ClipOnlyReason
     requireClips?: boolean
     ownerId?: number | null
+    /** Row id already used by this match's uploads. */
+    recordingId?: string
   }): void {
     if (!mainProcess.recordingsStore) return
     const ownerId = opts.ownerId === undefined ? mainProcess.captureOwnerId() : opts.ownerId
@@ -423,6 +425,7 @@ export function createMainReplay(mainProcess: MainReplayContext) {
     }
 
     captureStore.add({
+      id: opts.recordingId,
       path: '',
       clipsOnly: true,
       clipOnlyReason: opts.reason,
