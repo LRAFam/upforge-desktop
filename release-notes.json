@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.4.74",
+    "date": "2026-12-26",
+    "kind": "minor",
+    "summary": "Behind-the-scenes improvements to how the app reports problems, so real issues get fixed faster."
+  },
+  {
     "version": "3.4.73",
     "date": "2026-12-26",
     "kind": "minor",
