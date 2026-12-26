@@ -33,6 +33,7 @@ import ScoreWhyV3 from '../../components/v3/score/ScoreWhyV3.vue'
 import { matchScore, scoreToneColor } from '../../lib/upforge-score'
 import { averageLine } from '../../lib/upforge-score-breakdown'
 import { PRIMARY_GAME_ARTWORK } from '../../lib/games'
+import ThisMatchV3 from '../../components/v3/matchpage/ThisMatchV3.vue'
 import RoundStripV3 from '../../components/v3/coach-flow/RoundStripV3.vue'
 import DeadlockItemBuildV3 from '../../components/v3/games/DeadlockItemBuildV3.vue'
 import LolLoadoutStrip from '../../components/v3/games/LolLoadoutStrip.vue'
@@ -570,6 +571,8 @@ function back(): void { if (window.history.length > 1) router.back(); else route
           <UfButton v-if="videoCopy.button" :variant="videoAction.kind === 'open' ? 'secondary' : 'primary'" :disabled="videoBusy" @click="videoPress">{{ videoCopy.button }}</UfButton>
           <p v-if="videoError" class="uf-t4" role="alert">{{ videoError }}</p>
         </section>
+
+        <ThisMatchV3 :key="`${game}:${matchId}`" :game="game" :match-id="game === 'cs2' ? null : matchId" :recording-id="game === 'cs2' ? matchId : null" />
 
         <DeadlockItemBuildV3 v-if="game === 'deadlock' && view.itemBuild !== undefined" :steps="view.itemBuild" />
 

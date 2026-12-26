@@ -271,6 +271,8 @@
                 @analyse="analyseClip(clip)"
                 @delete="deleteClip(clip.id)"
                 @dragout="startClipDrag(clip.id)"
+                :match-label="clipMatchLinks.get(clip.id)?.label"
+                @match="openClipMatch(clip)"
               />
             </div>
           </section>
@@ -1173,6 +1175,9 @@
             <span class="uf-link uf-cl-drag" draggable="true" title="Drag the video into Discord, a browser upload or a folder" data-test="clip-drag-out" @dragstart.prevent="startClipDrag(playingClip.id)">Drag out</span>
             <button type="button" class="uf-link" @click="videoEl?.requestFullscreen()">Fullscreen</button>
           </div>
+          <div v-if="clipMatchLink(playingClip, matchRows)" class="uf-cl-tools">
+            <button type="button" class="uf-link" data-test="clip-open-match" title="The match this clip comes from" @click="openClipMatch(playingClip)">{{ clipMatchLink(playingClip, matchRows)?.label }} →</button>
+          </div>
           <div v-if="!cloudOnly && shareLinkFor(playingClip)" class="uf-cl-tools" data-test="clip-share-row">
             <span class="uf-t4">Share link ready</span>
             <button type="button" class="uf-link" data-test="clip-copy-link" @click="copyShareLink(playingClip)">Copy link</button>
@@ -1333,7 +1338,7 @@ import UfDialog from '../components/v3/UfDialog.vue'
 import { PlaybackActivityMeter } from '../lib/playback-activity'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { ClipRecord } from '../env.d'
+import type { ClipRecord, PendingRecording } from '../env.d'
 import { loadSaveClipHotkey } from '../lib/hotkeys'
 import { usePrimaryGame } from '../composables/usePrimaryGame'
 import { useGameTheme } from '../composables/useGameTheme'
@@ -1346,6 +1351,8 @@ import { CLIP_REVIEW_FAILED_MESSAGE, clipReviewPrecheck } from '../lib/clip-revi
 import { smartClipTitle } from '../lib/ideas/smart-clip-title'
 import { clipsBulkDeleteMessage } from '../lib/delete-copy'
 import { clipMomentLabel } from '../lib/clip-priority'
+import { clipFilterFromQuery, clipInMatch, clipMatchLink, type MatchRef } from '../lib/this-match'
+import { singleFlight } from '../lib/single-flight'
 import { BEST_PLAY_LABEL, bestPlayIds } from '../lib/clip-best-play'
 import { CLIP_SHARE_TARGETS, clipShareText, clipVerticalCaption, type ClipShareTarget } from '../lib/clip-share-intents'
 import { copyText } from '../lib/copy-text'
@@ -1391,7 +1398,7 @@ let clipsLoadRequest = 0
 const thumbnails = ref<Record<string, string>>({})
 const activeFilter = ref<string>('all')
 const sessionAgentFilter = ref<string | null>(null)
-const sessionMatchIdFilter = ref<string | null>(null)
+const sessionMatchFilter = ref<MatchRef | null>(null)
 const cloudReviewError = ref('')
 const cloudReviewLoading = ref(false)
 const pendingClipAnalysis = ref<{ clip: ClipRecord; remaining: number | null; limit: number | null } | null>(null)
@@ -1571,8 +1578,9 @@ const confirmKeepHighlightsKey = ref<string | null>(null)
 
 const filteredClips = computed(() => {
   let list = clips.value
-  if (sessionMatchIdFilter.value) {
-    list = list.filter(c => c.matchId === sessionMatchIdFilter.value)
+  const match = sessionMatchFilter.value
+  if (match) {
+    list = list.filter(c => clipInMatch(c, match))
   } else if (sessionAgentFilter.value) {
     list = list.filter(c => c.agent === sessionAgentFilter.value)
   }
@@ -1590,11 +1598,11 @@ const displayedClips = computed(() => {
 })
 
 const hasSessionFilter = computed(() =>
-  Boolean(sessionMatchIdFilter.value || sessionAgentFilter.value),
+  Boolean(sessionMatchFilter.value || sessionAgentFilter.value),
 )
 
 function clearSessionFilter() {
-  sessionMatchIdFilter.value = null
+  sessionMatchFilter.value = null
   sessionAgentFilter.value = null
   void router.replace({ path: route.path, query: {} })
 }
@@ -1719,10 +1727,15 @@ const life = useLifetime()
 
 onMounted(async () => {
   const agentQ = typeof route.query.agent === 'string' ? route.query.agent : null
-  const matchIdQ = typeof route.query.matchId === 'string' ? route.query.matchId : null
-  if (matchIdQ) sessionMatchIdFilter.value = matchIdQ
+  const match = clipFilterFromQuery(route.query)
+  if (match) {
+    sessionMatchFilter.value = match
+    // The match may be from another game than the one selected.
+    if (match.game && match.game !== primaryGame.value) showAllGames.value = true
+  }
   else if (agentQ) sessionAgentFilter.value = agentQ
 
+  void loadMatchRows()
   saveClipHotkey.value = await loadSaveClipHotkey()
   void window.api.obs.getStatus().then((st) => { recordingOff.value = st.connected === false }).catch(() => {})
   void loadCloudClipCount()
@@ -1883,6 +1896,22 @@ async function loadThumbnail(id: string) {
     if (dataUrl) thumbnails.value[id] = dataUrl
   } catch { /* ignore */ }
 }
+
+// Way back from a clip to its match (the recording rows say whether there is video to open).
+const matchRows = ref<PendingRecording[]>([])
+const loadMatchRows = singleFlight(async () => {
+  const rows = await window.api.recordings?.listAll?.().catch(() => null)
+  if (rows) matchRows.value = rows
+})
+const clipMatchLinks = computed(() => new Map(clips.value.map(c => [c.id, clipMatchLink(c, matchRows.value)])))
+function openClipMatch(clip: ClipRecord) {
+  const link = clipMatchLink(clip, matchRows.value)
+  if (!link) return
+  closePlayer()
+  void router.push(link.to).catch(() => {})
+}
+const stopMatchRows = window.api.on('recordings:updated', () => { void loadMatchRows() })
+onUnmounted(() => stopMatchRows())
 
 function openPlayer(clip: ClipRecord) {
   playingClip.value = clip
