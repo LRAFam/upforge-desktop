@@ -21,6 +21,7 @@ import CloudRetentionBarV3 from '../../components/v3/matchpage/CloudRetentionBar
 import TrimRangeModal from '../../components/shared/TrimRangeModal.vue'
 import SendToCoachV3 from '../../components/v3/roster-flow/SendToCoachV3.vue'
 import CoachNotesV3 from '../../components/v3/coach-notes/CoachNotesV3.vue'
+import ThisMatchV3 from '../../components/v3/matchpage/ThisMatchV3.vue'
 import MatchStatsDrawerV3 from '../../components/v3/matchpage/MatchStatsDrawerV3.vue'
 import EnemyHabitsV3 from '../../components/v3/matchpage/EnemyHabitsV3.vue'
 import RoundReviewV3 from '../../components/v3/matchpage/RoundReviewV3.vue'
@@ -149,6 +150,14 @@ const valorantMatchId = computed(() => {
 })
 watch(timeline, t => { if (t) rememberMatchSummary(routeKey.value, summaryFromTimeline(t)) })
 
+/** What the "This match" links need. `timeline.id` is the recording row, when it is on this PC. */
+const thisMatch = computed(() => {
+  const t = timeline.value as unknown as { game?: string; matchId?: string | null; id?: string | null } | null
+  if (!t) return null
+  const id = typeof route.query.id === 'string' ? route.query.id : t.id ?? null
+  return { game: t.game ?? 'valorant', matchId: t.matchId ?? null, recordingId: id }
+})
+
 // Roster flow: which analysis this page shows, for "Send to coach".
 const coachAnalysisId = computed(() => {
   if (timeline.value?.analysisId != null) return timeline.value.analysisId
@@ -192,6 +201,7 @@ const coachMatchLabel = computed(() => {
     <div v-else-if="!timelineLoading && !timelineError && coachAnalysisId != null" v-show="!comparisonActive && !accessOpen" class="uf-mp-coachrow">
       <SendToCoachV3 :analysis-id="coachAnalysisId" :match-label="coachMatchLabel" />
     </div>
+    <ThisMatchV3 v-if="!timelineLoading && !timelineError && thisMatch" v-show="!comparisonActive && !accessOpen" compact :game="thisMatch.game" :match-id="thisMatch.matchId" :recording-id="thisMatch.recordingId" />
     <!-- Match summary: rounds strip, game stats, enemy habits, AI round review and the 2D replay, in one
          collapsible section so the video keeps its height. Children stay mounted (v-show) so their data loads
          and the toggle can name what is inside; empty sections render nothing and are not listed. -->
