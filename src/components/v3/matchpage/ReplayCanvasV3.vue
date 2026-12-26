@@ -6,8 +6,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { getMapMinimap } from '../../../lib/valorant'
 import {
-  ABILITY_ICON, AGENT_ICON, SPIKE_ICON, deathTime, playerAt, roundWindow, spikeAt, toUv, utilityAt, utilityVisible, yawToUv,
-  type CompactReplay, type ReplayRound,
+  ABILITY_ICON, AGENT_ICON, SPIKE_ICON, deathMarks, deathTime, markNear, playerAt, roundWindow, spikeAt, toUv, utilityAt, utilityVisible, yawToUv,
+  type CompactReplay, type ReplayKill, type ReplayRound,
 } from '../../../lib/replay-viewer'
 import { drawPins, pinsAt, type ReplayPin } from '../../../lib/replay-pins'
 
@@ -22,7 +22,24 @@ const props = withDefaults(defineProps<{
   /** The pin the player opened: outlined, and kept on the map while paused. */
   activePin?: number | null
   playing?: boolean
-}>(), { map: null, pins: () => [], activePin: null, playing: false })
+  /** The crosses can be clicked to watch that kill (`kill` event). */
+  clickable?: boolean
+}>(), { map: null, pins: () => [], activePin: null, playing: false, clickable: false })
+const emit = defineEmits<{ kill: [kill: ReplayKill] }>()
+
+/** The cross under the pointer, if any. */
+function killUnder(e: MouseEvent): ReplayKill | null {
+  const box = canvas.value?.getBoundingClientRect()
+  if (!props.clickable || !box?.width) return null
+  const marks = deathMarks(props.replay, props.round, props.t)
+  return markNear(marks, (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height)?.kill ?? null
+}
+const overKill = ref(false)
+function onMove(e: MouseEvent) { overKill.value = killUnder(e) != null }
+function onClick(e: MouseEvent) {
+  const kill = killUnder(e)
+  if (kill) emit('kill', kill)
+}
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const colour = (team: string | null) => (team === (props.replay.players.find((p) => p.puuid === props.me)?.team ?? 'Red') ? '#4fd1c5' : '#ff5a5f')
@@ -169,9 +186,10 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 </script>
 
 <template>
-  <canvas ref="canvas" width="640" height="640" class="rc3" role="img" :aria-label="`Map at this moment of round ${round.n}`" />
+  <canvas ref="canvas" width="640" height="640" class="rc3" :class="{ 'is-kill': overKill }" role="img" :aria-label="`Map at this moment of round ${round.n}`" @mousemove="onMove" @mouseleave="overKill = false" @click="onClick" />
 </template>
 
 <style scoped>
 .rc3 { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; background: #0e0e12; }
+.rc3.is-kill { cursor: pointer; }
 </style>
