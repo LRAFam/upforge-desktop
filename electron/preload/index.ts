@@ -533,6 +533,7 @@ const api = {
   moments: {
     footage: (moment: import('../main/match-moment').MomentRequest) => ipcRenderer.invoke('moments:footage', moment),
     replay: (moment: import('../main/match-moment').MomentRequest) => ipcRenderer.invoke('moments:replay', moment),
+    clipSource: (clip: { id: string; apiClipId: number | null }) => ipcRenderer.invoke('moments:clip-source', clip),
   },
   overlay: {
     toggle: () => ipcRenderer.invoke('overlay:toggle'),
