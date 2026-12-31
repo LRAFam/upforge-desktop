@@ -1041,6 +1041,44 @@ describe('mid-match progress watchdog', () => {
     expect(deleteRecording).not.toHaveBeenCalled()
   })
 
+  it('hands the recorded part to the match end once a stalled recording stops cleanly', async () => {
+    mock.fileSize = 4096
+    let active = true
+    mock.call.mockImplementation(async (method) => {
+      if (method === 'StopRecord') { active = false; return { outputPath: '/tmp/match.mp4' } }
+      return { outputActive: active, outputBytes: 2500 }
+    })
+    const rec = recorder()
+    rec.resetRecordingDiagnostics('valorant')
+    rec.onStalledRecordingKept = vi.fn()
+    Object.assign(rec, { _earlierMatchParts: [{ path: '/tmp/first.mp4', startedAt: 1 }] })
+    mock.sizes['/tmp/first.mp4'] = 10
+    watch(rec)
+    await vi.advanceTimersByTimeAsync(80_000)
+    expect(rec.onStalledRecordingKept).toHaveBeenCalledOnce()
+    expect(rec.hasRecordingFailure()).toBe(false)
+    const end = rec.stop()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(await end).toBe('/tmp/match.mp4')
+    expect(rec.hasRecordingFailure()).toBe(false)
+  })
+
+  it('does not hand over a stalled recording on a full drive', async () => {
+    mock.fileSize = 4096
+    vi.mocked(getFreeDiskSpaceIfKnown).mockResolvedValue(10)
+    mock.call.mockImplementation(async () => { throw new Error('OBS recording status timed out') })
+    const rec = recorder()
+    rec.resetRecordingDiagnostics('valorant')
+    rec.onStalledRecordingKept = vi.fn()
+    Object.assign(rec, { _recordingSaveDir: '/tmp' })
+    vi.spyOn(rec, 'stop').mockImplementation(async () => { Object.assign(rec, { _matchOwnedRecording: false }); return '/tmp/match.mp4' })
+    watch(rec)
+    await vi.advanceTimersByTimeAsync(80_000)
+    vi.mocked(getFreeDiskSpaceIfKnown).mockResolvedValue(Infinity)
+    expect(rec.onStalledRecordingKept).not.toHaveBeenCalled()
+    expect(rec.hasRecordingFailure()).toBe(true)
+  })
+
   it('says a stall is unverified when the recording file cannot be read', async () => {
     mock.call.mockResolvedValue({ outputActive: true, outputBytes: 2500 })
     const rec = recorder()
@@ -1360,8 +1398,26 @@ describe('recording progress verification', () => {
 
   it('bounds an unresponsive status request', async () => {
     const check = expect(waitForRecordingStopped(() => new Promise(() => {}))).rejects.toThrow('status timed out')
-    await vi.advanceTimersByTimeAsync(3000)
+    await vi.advanceTimersByTimeAsync(15_000)
     await check
+  })
+
+  it('survives lost status replies while a recording starts and stops', async () => {
+    let calls = 0
+    const slowTwice = (status: (n: number) => { outputActive: boolean; outputBytes: number }) => () =>
+      ++calls <= 2 ? new Promise<never>(() => {}) : Promise.resolve(status(calls))
+    const progress = waitForRecordingProgress(slowTwice((n) => ({ outputActive: true, outputBytes: n * 100 })))
+    await vi.advanceTimersByTimeAsync(8000)
+    await expect(progress).resolves.toBeUndefined()
+    calls = 0
+    const stopped = waitForRecordingStopped(slowTwice(() => ({ outputActive: false, outputBytes: 0 })))
+    await vi.advanceTimersByTimeAsync(8000)
+    await expect(stopped).resolves.toBeUndefined()
+  })
+
+  it('does not wait out the deadline when OBS refuses the status request', async () => {
+    await expect(waitForRecordingStopped(async () => { throw new Error('Socket closed') })).rejects.toThrow('Socket closed')
+    await expect(waitForRecordingProgress(async () => { throw new Error('Socket closed') })).rejects.toThrow('Socket closed')
   })
 })
 
@@ -1384,7 +1440,7 @@ describe('cancelled recording startup', () => {
 
   it('allows the next start after a permanently lost initial output-status reply', async () => {
     const rec = idleRecorder()
-    mock.call.mockImplementationOnce(() => new Promise(() => {}))
+    for (let i = 0; i < 3; i++) mock.call.mockImplementationOnce(() => new Promise(() => {}))
     const first = expect(startRecordingWhenReady({
       ensureReady: async () => {}, start: (signal) => rec.start('cs2', undefined, { signal }), timeoutMs: 10_000,
     })).rejects.toThrow(/timed out/)
