@@ -181,6 +181,8 @@ export interface FocusSyncResult {
   uploaded: number
   skipped: number
   reason?: string
+  /** Which check or field failed, for `serialize_failed` and `invalid_match_data`. Codes only. */
+  detail?: string
   latest: FocusUpdate | null
 }
 

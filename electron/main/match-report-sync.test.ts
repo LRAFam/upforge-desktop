@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ app: { isPackaged: false, getAppPath: () => process.cwd(), getPath: () => process.cwd() } }))
-import { EMPTY_SYNC_STATE, isRoundlessMatch, MATCHES_BACKFILL_MAX, RATE_LIMIT_MAX_WAIT_MS, RATE_LIMIT_RETRIES, matchReportsBefore, rateLimitWaitMs, planMatchesBackfill, planUploads, shouldRetryFocusSync, syncMatchReports, type SyncState } from './match-report-sync'
+import { EMPTY_SYNC_STATE, isRoundlessMatch, serializeFailureDetail, MATCHES_BACKFILL_MAX, RATE_LIMIT_MAX_WAIT_MS, RATE_LIMIT_RETRIES, matchReportsBefore, rateLimitWaitMs, planMatchesBackfill, planUploads, shouldRetryFocusSync, syncMatchReports, type SyncState } from './match-report-sync'
 import type { RecentMatchFetchResult } from './recent-match-export'
 import type { Focus, FocusUpdate } from '../../src/lib/focus'
 
@@ -379,5 +379,43 @@ describe('roundless modes (Deathmatch, Team Deathmatch)', () => {
     expect(h.posts).toEqual([])
     expect(res.ok).toBe(true)
     expect(res.reason).toBeUndefined()
+  })
+})
+
+describe('why a match was not sent', () => {
+  const reply = () => ({ status: 200, data: { success: true } })
+
+  it('names the checks a match failed, never other error text', async () => {
+    const h = harness(fetched([['bad', 100]]), reply)
+    h.deps.serialize = () => { throw new Error('coaching_validation_failed: match_duration_missing, round_totals_mismatch') }
+    expect(await syncMatchReports(h.deps)).toMatchObject({ reason: 'serialize_failed', detail: 'match_duration_missing,round_totals_mismatch' })
+    expect(serializeFailureDetail(new TypeError("Cannot read 'x' of Someone#EUW"))).toBe('unexpected_error')
+    expect(serializeFailureDetail(new Error('player_identity_missing'))).toBe('player_identity_missing')
+  })
+
+  it('names the field the API rejected, only when it is a known one', async () => {
+    const send = (field: string) => syncMatchReports(harness(fetched([['a', 100]]),
+      () => ({ status: 422, data: { error: 'invalid_match_data', field } })).deps)
+    expect(await send('match_data.roundSummaries')).toMatchObject({ reason: 'invalid_match_data', detail: 'match_data.roundSummaries' })
+    expect(await send('something else')).not.toHaveProperty('detail')
+  })
+
+  it('drops the detail when a later failure replaces the reason', async () => {
+    const h = harness(fetched([['bad', 100], ['b', 200]]), () => ({ status: 502, data: {} }))
+    h.deps.serialize = t => {
+      if ((t as { id?: string }).id === 'bad') throw new Error('match_duration_missing')
+      return JSON.stringify({ match_data: { roundSummaries: [{}] } })
+    }
+    const res = await syncMatchReports(h.deps)
+    expect(res.reason).toBe('http_502')
+    expect(res).not.toHaveProperty('detail')
+  })
+
+  it.each(['DEATHMATCH', 'ESCALATION', 'SNOWBALL', 'CUSTOM'])('a %s match with no rounds that fails the checks is not a failure', async gameMode => {
+    const h = harness({ ok: true, matches: [{ matchId: 'x', gameStartTimeMs: 100, fetchMs: 1, timeline: { gameMode, roundSummaries: [] } as never }] }, reply)
+    h.deps.serialize = () => { throw new Error('coaching_validation_failed: personal_event_count_mismatch') }
+    const res = await syncMatchReports(h.deps)
+    expect(res).toMatchObject({ ok: true, skipped: 0 })
+    expect(h.saved()?.synced).toEqual(['x'])
   })
 })
