@@ -13,7 +13,7 @@ import { type AnalysisPollStatus } from './analysis-poll'
 import { reconcileStuckAnalysisJobs, type ReconciledAnalysisContext } from './stuck-analysis-reconciler'
 import { buildAnalysisErrorPayload, classifyAnalysisFailure, formatAnalysisFailureMessage, isDegradedTelemetryResult, type AnalysisErrorPayload } from './analysis-failure-messages'
 import { parseDuelFailureDiagnostics, diagnosticsSummary, type DuelFailureDiagnostics } from '../../src/lib/duel-diagnostics'
-import { trackUploadFailed, trackAnalysisDegraded, trackReportFallbackShown } from './funnel-events'
+import { preparationFailureExtras, trackUploadFailed, trackAnalysisDegraded, trackReportFallbackShown } from './funnel-events'
 import { reportFallbackEnabled, videoReportFallback } from '../../src/lib/report-fallback'
 import { openReportFallback } from './toast-actions'
 import { classifyActivationError } from './activation-error-codes'
@@ -339,7 +339,7 @@ export function createMainAnalysisNotifications(mainProcess: MainAnalysisNotific
     // Every game: League / CS2 / Deadlock upload failures were not measured before.
     trackUploadFailed(rawError, opts.game
       ?? (opts.recordingId ? mainProcess.recordingsStore.getById(opts.recordingId)?.game : undefined)
-      ?? 'valorant')
+      ?? 'valorant', preparationFailureExtras(opts.preparationDiagnostics))
     // Ensure quota walls always carry needsUpgrade for UI + phase mapping
     const classifiedKind = classifyAnalysisFailure(rawError).kind
     const needsUpgrade = opts.needsUpgrade ?? (classifiedKind === 'quota' || classifiedKind === 'quota_required')

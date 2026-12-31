@@ -92,6 +92,36 @@ describe('upload API timeout safety', () => {
     expect(mocks.request).toHaveBeenCalledOnce()
   })
 
+  it('asks again for a lost presign reply when the recording is named, also while the first is still running', async () => {
+    vi.useFakeTimers()
+    const url = 'https://api.upforge.gg/api/desktop-submissions/presign'
+    const post = vi.spyOn(internal, '_apiPostOnce')
+      .mockRejectedValueOnce(apiRequestTimeout(url))
+      .mockRejectedValueOnce(Object.assign(new Error('upload_in_progress'), { statusCode: 409 }))
+      .mockResolvedValueOnce({ job_id: 'same-job' })
+    const pending = internal._apiPost(url, '{"client_recording_id":"rec-1"}', activeToken)
+    await vi.advanceTimersByTimeAsync(25_000)
+    await expect(pending).resolves.toEqual({ job_id: 'same-job' })
+    expect(post).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not repeat a named presign the server answered with an error, and stops when the upload is cancelled', async () => {
+    vi.useFakeTimers()
+    const url = 'https://api.upforge.gg/api/desktop-submissions/presign'
+    const body = '{"client_recording_id":"rec-1"}'
+    const post = vi.spyOn(internal, '_apiPostOnce').mockRejectedValue(Object.assign(new Error('Failed'), { statusCode: 500 }))
+    await expect(internal._apiPost(url, body, activeToken)).rejects.toBeInstanceOf(UploadRequestError)
+    post.mockRejectedValue(new Error('Unexpected server response (HTTP 504)'))
+    await expect(internal._apiPost(url, body, activeToken)).rejects.toBeInstanceOf(UploadRequestError)
+    expect(post).toHaveBeenCalledTimes(2)
+    post.mockRejectedValue(apiRequestTimeout(url))
+    const pending = expect(internal._apiPost(url, body, activeToken)).rejects.toThrow('Upload cancelled')
+    ;(manager as unknown as { _uploadAborted: boolean })._uploadAborted = true
+    await vi.advanceTimersByTimeAsync(5_000)
+    await pending
+    expect(post).toHaveBeenCalledTimes(3)
+  })
+
   it('does not start another full upload after socket hangup and retains the original recording', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'upload-uncertain-'))
     const videoPath = path.join(dir, 'match.mp4')

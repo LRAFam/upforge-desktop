@@ -4,6 +4,7 @@ vi.mock('electron-log', () => ({ default: { debug: vi.fn(), info: vi.fn(), warn:
 
 import {
   initFunnelEvents,
+  preparationFailureExtras,
   matchSyncReasonCode,
   resetMatchSyncFailuresForTest,
   trackFirstMatchSynced,
@@ -13,6 +14,7 @@ import {
   trackReportFallbackShown,
   trackUploadFailed,
   trackUploadStarted,
+  uploadFailureCode,
 } from './funnel-events'
 
 function fakeAuth() {
@@ -103,4 +105,32 @@ describe('recording and upload steps for every game', () => {
     expect(byEvent.upload_failed?.app_version).toBe('9.9.9')
     expect(byEvent.report_fallback_shown?.app_version).toBe('9.9.9')
   })
+})
+
+describe('upload failure codes', () => {
+  it.each([
+    ['S3 part upload failed (HTTP 403): <Error>', 'upload_s3_http_403'],
+    ['S3 upload timed out after 60 minutes', 'upload_s3_timeout'],
+    ['Request failed (422)', 'upload_http_422'],
+    ['Unexpected server response (HTTP 502)', 'upload_http_502'],
+    ['Too many requests. Try again after 10:00:00.', 'upload_rate_limited'],
+    ['Presign response missing job_id', 'upload_bad_presign_response'],
+    ["EBUSY: resource busy or locked, open 'C:\\Users\\someone\\match.mp4'", 'upload_ebusy'],
+    ['remake', 'api_remake'],
+    ['The duel_moments.0.round field must be an integer.', 'api_validation_rejected'],
+    ['', 'upload_no_message'],
+    ['Something new happened to Someone', 'unknown'],
+    ['upload_request_unconfirmed: lost', 'upload_request_unconfirmed'],
+  ])('%s -> %s', (reason, code) => {
+    expect(uploadFailureCode(reason)).toBe(code)
+    expect(code).toMatch(/^[a-z0-9_.:-]{1,48}$/)
+  })
+})
+
+it('names the failed step and encoders of a recording that could not be prepared, without FFmpeg text', () => {
+  const attempt = (encoder: string) => ({ stage: 'transcode' as const, encoder, exit_code: 1, signal: null, error_code: null, timed_out: false })
+  expect(preparationFailureExtras({
+    reason: 'encoder', prepare_stage: 'transcode', ffmpeg: attempt('libx264'), attempts: [attempt('h264_nvenc'), attempt('libx264')],
+  })).toEqual({ prepare_reason: 'encoder', prepare_stage: 'transcode', encoder: 'libx264', exit_code: 1, encoders_tried: 'h264_nvenc,libx264' })
+  expect(preparationFailureExtras(undefined)).toBeUndefined()
 })

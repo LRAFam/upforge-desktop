@@ -5,6 +5,7 @@
 import log from 'electron-log'
 import type { AuthManager } from './auth-manager'
 import { classifyActivationError, isQuotaErrorCode } from './activation-error-codes'
+import type { RecordingPreparationDiagnostics } from './vod-compressor'
 
 const SESSION_ID = `desktop-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
@@ -162,6 +163,44 @@ export function trackUploadStarted(game = 'valorant'): void {
 }
 
 /**
+ * A name for upload failures the shared classifier does not know, so they are not all counted as
+ * "unknown". Codes only: the text itself (which may hold a path or a name) is never used as one.
+ */
+export function uploadFailureCode(reason: string): string {
+  const code = classifyActivationError(reason).code
+  if (code !== 'unknown') return code
+  const text = reason.trim()
+  if (!text) return 'upload_no_message'
+  const s3 = /^S3 (?:part )?upload failed \(HTTP (\d{3})\)/i.exec(text)
+  if (s3) return `upload_s3_http_${s3[1]}`
+  if (/^S3 upload timed out/i.test(text)) return 'upload_s3_timeout'
+  const http = /(?:Request failed|Unexpected server response) \((?:HTTP )?(\d{3})\)/i.exec(text)
+  if (http) return `upload_http_${http[1]}`
+  if (/^Too many requests/i.test(text)) return 'upload_rate_limited'
+  if (/presign response missing/i.test(text)) return 'upload_bad_presign_response'
+  const system = /\b(EBUSY|EACCES|EPERM|ENOENT|ENOSPC|EMFILE|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|CERT_[A-Z_]+)\b/.exec(text)
+  if (system) return `upload_${system[1].toLowerCase()}`
+  // The API's own machine code, e.g. "remake" or "upload_in_progress".
+  if (/^[a-z][a-z0-9_]{2,38}$/.test(text)) return `api_${text}`
+  if (/^The [\w.*\s]+ (?:field|must|is|has|may|format)\b/.test(text)) return 'api_validation_rejected'
+  return 'unknown'
+}
+
+/** Which step and encoder failed when a recording could not be prepared. Codes only, never FFmpeg's text. */
+export function preparationFailureExtras(
+  diagnostics: Pick<RecordingPreparationDiagnostics, 'reason' | 'prepare_stage' | 'ffmpeg' | 'attempts'> | null | undefined,
+): Record<string, unknown> | undefined {
+  if (!diagnostics) return undefined
+  return {
+    prepare_reason: diagnostics.reason,
+    prepare_stage: diagnostics.prepare_stage,
+    encoder: diagnostics.ffmpeg?.encoder ?? null,
+    exit_code: diagnostics.ffmpeg?.exit_code ?? null,
+    encoders_tried: diagnostics.attempts.map(a => a.encoder).filter(Boolean).join(',') || null,
+  }
+}
+
+/**
  * Technical upload/prep failures only. Quota walls use trackQuotaReached.
  */
 export function trackUploadFailed(
@@ -179,7 +218,7 @@ export function trackUploadFailed(
   void trackFunnelEvent(event, {
     game,
     reason: reason.slice(0, 120),
-    failure_code: classified.code,
+    failure_code: uploadFailureCode(reason),
     recovery_action: classified.definition.recoveryAction,
     ...extras,
     app_version: appVersion,

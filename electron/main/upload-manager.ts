@@ -156,6 +156,25 @@ export function buildDesktopPresignBody(
   }
 }
 
+/** Only the analysis presign, and only with a recording id: see _apiPost. */
+function isReplaySafePresign(url: string, body: string): boolean {
+  if (new URL(url).pathname !== '/api/desktop-submissions/presign') return false
+  const id = (JSON.parse(body) as { client_recording_id?: unknown }).client_recording_id
+  return typeof id === 'string' && id.length > 0
+}
+
+/** No answer came back at all. An error answer (5xx) is not repeated: the request did run and failed. */
+function isLostReply(error: unknown): boolean {
+  if (!isAmbiguousApiPostError(error) || (error as { statusCode?: number }).statusCode !== undefined) return false
+  return !/HTTP \d{3}/.test(error instanceof Error ? error.message : String(error))
+}
+
+/** 409 while the first, slow presign for this recording is still running on the server. */
+function isUploadInProgressReply(error: unknown): boolean {
+  return error instanceof Error && error.message === 'upload_in_progress'
+    && (error as { statusCode?: number }).statusCode === 409
+}
+
 export interface ArchiveUploadResult {
   archive_id: string
   playback_url?: string
@@ -726,14 +745,32 @@ export class UploadManager {
   }
 
   /** POST JSON to an API endpoint with Bearer auth. Returns parsed response body. */
+  /** Waits before a lost presign reply is asked for again. */
+  static readonly PRESIGN_REPLAY_DELAYS_MS: readonly number[] = [5_000, 20_000]
+
   private async _apiPost(url: string, body: string, token: string): Promise<Record<string, unknown>> {
     if (new URL(url).pathname === '/api/desktop-submissions/complete') {
       return this._completeApiPost(url, body, token)
     }
-    // Presign and archive analyse can create jobs before a response is lost. The
-    // API has no atomic idempotency contract for these POSTs, so never replay them.
+    // Presign and archive analyse can create jobs before a response is lost, so they are not
+    // replayed. The one exception is a presign that names its recording: the API locks on that id
+    // and hands back the job it already made instead of starting (and charging for) another.
+    const generation = this._abortGeneration
+    const replayDelays = isReplaySafePresign(url, body) ? UploadManager.PRESIGN_REPLAY_DELAYS_MS : []
     try {
-      return await this._apiPostOnce(url, body, token)
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await this._apiPostOnce(url, body, token)
+        } catch (error) {
+          const delay = replayDelays[attempt]
+          const stillPreparing = attempt > 0 && isUploadInProgressReply(error)
+          if (delay === undefined || (!stillPreparing && !isLostReply(error))) throw error
+          console.warn(`[UploadManager] Presign reply was lost — asking again in ${delay / 1000}s`)
+          await new Promise((resolve) => setTimeout(resolve, delay))
+          this._checkCancelled(generation)
+          if (this.auth.getToken() !== token) throw error
+        }
+      }
     } catch (error) {
       if (!isAmbiguousApiPostError(error)) throw error
       const detail = error instanceof UploadRequestError ? error.diagnostics.detail
