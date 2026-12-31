@@ -27,6 +27,20 @@ describe('cs2MapNameFromGameType', () => {
   })
 })
 
+describe('current season map ids', () => {
+  it.each([
+    [21, 8, 'de_cbble'], [21, 10, 'de_cbble'], [7, 10, 'de_debris'], [7, 8, 'de_mirage'], [10, 8, 'de_eldorado'],
+    [14, 8, 'de_boulder'], [18, 8, 'de_fachwerk'], [19, 8, 'cs_shelter'],
+  ])('id %i in mode %i is %s', (id, mode, name) => {
+    expect(cs2MapNameFromGameType(((1 << id) << 8) | mode)).toBe(name)
+  })
+
+  it('a Cobblestone session picks its own Steam match', () => {
+    const cobble = match({ mapName: cs2MapNameFromGameType(((1 << 21) << 8) | 8) })
+    expect(pickValveMatchForSession([cobble], 1_700_000_000_000, 'de_cbble')).toBe(cobble)
+  })
+})
+
 describe('pickValveMatchForSession', () => {
   const sessionMs = 1_700_000_000_000
 

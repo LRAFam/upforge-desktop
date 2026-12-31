@@ -23,7 +23,8 @@ function lastRoundStats(match: CDataGCCStrike15_v2_MatchInfo): CMsgGCCStrike15_v
   return match.roundstatsLegacy ?? null
 }
 
-/** Map id encoded in game_type — mirrors CS Demo Manager's getMapName. */
+/** Map id encoded in game_type — mirrors CS Demo Manager's getMapName
+ * (table checked 31 Dec 2026). Valve reuses ids between seasons, so names must be the game's own file names. */
 export function cs2MapNameFromGameType(gameType: number): string {
   const map = (gameType >> 8) & 0xffffff
   const gameMode = (gameType & 0xff) as GameMode
@@ -38,20 +39,20 @@ export function cs2MapNameFromGameType(gameType: number): string {
     [1 << 4]: 'de_inferno',
     [1 << 5]: 'de_nuke',
     [1 << 6]: 'de_vertigo',
-    [1 << 7]: { [competitiveMode]: 'de_mirage', [wingmanMode]: 'de_rooftop' },
+    [1 << 7]: { [competitiveMode]: 'de_mirage', [wingmanMode]: 'de_debris' },
     [1 << 8]: 'cs_office',
     [1 << 9]: 'de_poseidon',
-    [1 << 10]: 'cs_alpine',
+    [1 << 10]: 'de_eldorado',
     [1 << 11]: 'de_sanctum',
     [1 << 12]: 'de_cache',
     [1 << 13]: 'de_stronghold',
-    [1 << 14]: 'de_golden',
+    [1 << 14]: 'de_boulder',
     [1 << 15]: 'de_anubis',
     [1 << 16]: 'de_tuscan',
-    [1 << 18]: 'de_palacio',
-    [1 << 19]: 'cs_agency',
+    [1 << 18]: 'de_fachwerk',
+    [1 << 19]: 'cs_shelter',
     [1 << 20]: 'de_overpass',
-    [1 << 21]: 'de_cobblestone',
+    [1 << 21]: 'de_cbble',
     [1 << 22]: 'de_canals',
   }
 
