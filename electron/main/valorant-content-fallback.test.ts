@@ -2,7 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resolveAgentName, resolveMapName } from './riot-lookup-tables'
+import { resolveAgentName, resolveEconomyWeapon, resolveFinishingDamage, resolveMapName } from './riot-lookup-tables'
 import {
   __setValorantContentTestHooks,
   initValorantContentFallback,
@@ -15,6 +15,7 @@ import { abilityNameForAgentSlot } from '../../src/lib/valorant-ability-images'
 import { resolveRecordingAgent } from '../../src/lib/recording-display'
 
 const HUSH = 'ddd5a15c-4fbe-42fa-3789-11a55ca5ee04'
+const FUTURE_GUN = '0a1b2c3d-1111-2222-3333-777788889999'
 const FUTURE_AGENT = '0a1b2c3d-1111-2222-3333-444455556666'
 
 function jsonResponse(body: unknown) {
@@ -23,7 +24,9 @@ function jsonResponse(body: unknown) {
 }
 
 function fakeFetch() {
-  return vi.fn(async (url: string) => url.includes('/agents')
+  return vi.fn(async (url: string) => url.includes('/weapons')
+    ? jsonResponse({ data: [{ uuid: FUTURE_GUN, displayName: 'Comet' }] })
+    : url.includes('/agents')
     ? jsonResponse({ data: [{ uuid: FUTURE_AGENT, displayName: 'Nova' }, { uuid: 'not-a-uuid', displayName: 'Bad' }] })
     : jsonResponse({ data: [{ mapUrl: '/Game/Maps/Glacier/Glacier', displayName: 'Glacier' }] }))
 }
@@ -49,6 +52,24 @@ describe('Valorant names for new content', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('names Warden and Bandit from the static table, for kills and buys', () => {
+    const fetch = fakeFetch()
+    __setValorantContentTestHooks({ fetch })
+    expect(resolveFinishingDamage('Weapon', '8DB0A1BF-4A50-832A-4566-FAAAA6D250CA').weapon).toBe('Warden')
+    expect(resolveEconomyWeapon('410b2e0b-4ceb-1321-1727-20858f7f3477')).toBe('Bandit')
+    expect(resolveEconomyWeapon({ id: '8db0a1bf-4a50-832a-4566-faaaa6d250ca' })).toBe('Warden')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('an unknown gun is never blank, and gets its name once fetched', async () => {
+    __setValorantContentTestHooks({ fetch: fakeFetch() })
+    expect(resolveFinishingDamage('Weapon', FUTURE_GUN).weapon).toBe('Unknown gun')
+    expect(resolveEconomyWeapon('')).toBeNull()
+    await refreshValorantContentNames()
+    expect(resolveFinishingDamage('Weapon', FUTURE_GUN).weapon).toBe('Comet')
+    expect(resolveEconomyWeapon(FUTURE_GUN)).toBe('Comet')
+  })
+
   it('falls back to fetched names for an agent or map the tables lack, and caches them', async () => {
     const fetch = fakeFetch()
     __setValorantContentTestHooks({ fetch })
@@ -56,7 +77,7 @@ describe('Valorant names for new content', () => {
     initValorantContentFallback(tmp)
     expect(resolveAgentName(FUTURE_AGENT)).toBe(FUTURE_AGENT)
     await refreshValorantContentNames()
-    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(fetch).toHaveBeenCalledTimes(3)
     expect(resolveAgentName(FUTURE_AGENT)).toBe('Nova')
     expect(resolveMapName('/Game/Maps/Glacier/Glacier')).toBe('Glacier')
 
@@ -76,7 +97,7 @@ describe('Valorant names for new content', () => {
     await refreshValorantContentNames()
     expect(resolveAgentName(FUTURE_AGENT)).toBe(FUTURE_AGENT)
     await refreshValorantContentNames()
-    expect(failing).toHaveBeenCalledTimes(2) // agents + maps, once
+    expect(failing).toHaveBeenCalledTimes(3) // agents + maps, once
   })
 
   it('rejects oversized responses', async () => {

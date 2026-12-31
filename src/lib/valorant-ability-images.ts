@@ -28,6 +28,8 @@ const WEAPON_KEYS = new Set([
   'vandal',
   'marshal',
   'outlaw',
+  'warden',
+  'bandit',
   'operator',
   'ares',
   'odin',

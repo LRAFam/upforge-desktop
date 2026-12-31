@@ -92,6 +92,8 @@ const WEAPON_CDN_UUIDS: Record<string, string> = {
   vandal:   '9c82e19d-4575-0200-1a81-3eacf00cf872',
   marshal:  'c4883e50-4494-202c-3ec3-6b8a9284f00b',
   outlaw:   '5f0aaf7a-4289-3998-d5ff-eb9a5cf7ef5c',
+  warden:   '8db0a1bf-4a50-832a-4566-faaaa6d250ca',
+  bandit:   '410b2e0b-4ceb-1321-1727-20858f7f3477',
   operator: 'a03b24d3-4319-996d-0f8c-94bbfba1dfc7',
   ares:     '55d8a0f4-4274-ca67-fe2c-06ab45efdf58',
   odin:     '63e6c2b6-4a8e-869c-3d4c-e38355226584',

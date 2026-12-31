@@ -7,7 +7,7 @@
  * Agents and maps missing here fall back to names fetched from valorant-api.com at runtime
  * (valorant-content-fallback.ts), so a new release never shows as a raw id.
  */
-import { fallbackAgentName, fallbackMapName } from './valorant-content-fallback'
+import { fallbackAgentName, fallbackMapName, fallbackWeaponName } from './valorant-content-fallback'
 
 // Source: valorant-api.com/v1/agents?isPlayableCharacter=true — regenerated 2026-04-25
 const AGENT_UUID_TO_NAME: Record<string, string> = {
@@ -73,10 +73,22 @@ const WEAPON_UUID_TO_NAME: Record<string, string> = {
   '9c82e19d-4575-0200-1a81-3eacf00cf872': 'Vandal',
   'c4883e50-4494-202c-3ec3-6b8a9284f00b': 'Marshal',
   '5f0aaf7a-4289-3998-d5ff-eb9a5cf7ef5c': 'Outlaw',
+  '8db0a1bf-4a50-832a-4566-faaaa6d250ca': 'Warden',
+  '410b2e0b-4ceb-1321-1727-20858f7f3477': 'Bandit',
   'a03b24d3-4319-996d-0f8c-94bbfba1dfc7': 'Operator',
   '55d8a0f4-4274-ca67-fe2c-06ab45efdf58': 'Ares',
   '63e6c2b6-4a8e-869c-3d4c-e38355226584': 'Odin',
   '2f59173c-4bed-b6c3-2191-dea9b58be9c7': 'Melee',
+}
+
+/** Shown for a gun id nothing can name yet, so a kill or buy is never blank. */
+const UNKNOWN_GUN = 'Unknown gun'
+
+/** Gun name: static table, then the fetched valorant-api.com names, else "Unknown gun". */
+function weaponNameFromId(id: string): string | null {
+  const key = id.trim()
+  if (!key) return null
+  return WEAPON_UUID_TO_NAME[key.toLowerCase()] ?? fallbackWeaponName(key) ?? UNKNOWN_GUN
 }
 
 export type AbilitySlotKey = 'grenade' | 'ability1' | 'ability2' | 'ultimate'
@@ -107,7 +119,7 @@ export function resolveFinishingDamage(
   if (!damageType) return { weapon: null, abilitySlot: null }
   if (damageType === 'Weapon' && damageItem) {
     return {
-      weapon: WEAPON_UUID_TO_NAME[damageItem.toLowerCase()] ?? null,
+      weapon: weaponNameFromId(damageItem),
       abilitySlot: null,
     }
   }
@@ -145,9 +157,9 @@ export function resolveEconomyWeapon(weapon: unknown): string | null {
   if (typeof weapon === 'object' && weapon !== null) {
     const w = weapon as Record<string, unknown>
     if (typeof w.name === 'string' && w.name) return w.name
-    if (typeof w.id === 'string') return WEAPON_UUID_TO_NAME[w.id.toLowerCase()] ?? null
+    if (typeof w.id === 'string') return weaponNameFromId(w.id)
   }
-  if (typeof weapon === 'string') return WEAPON_UUID_TO_NAME[weapon.toLowerCase()] ?? null
+  if (typeof weapon === 'string') return weaponNameFromId(weapon)
   return null
 }
 
