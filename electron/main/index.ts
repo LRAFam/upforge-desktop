@@ -2088,19 +2088,29 @@ function notifyRecordingUx(message: string, notificationTitle = 'UpForge — Rec
   })
 }
 
+/** A file that is still open must not fail the upload it follows: it stays on disk and in the library. */
+function deleteAfterUpload(recordingPath: string): number {
+  try {
+    return deleteLocalRecordingFiles(recordingPath)
+  } catch (err) {
+    log.warn('[App] Kept the local recording after upload:', err instanceof Error ? err.message : err)
+    return 0
+  }
+}
+
 function maybeDeleteLocalRecordingAfterAnalysis(
   recordingPath: string,
   opts: { deleteLocalAfterUpload?: boolean; skipAutoDelete?: boolean },
 ): void {
   if (opts.deleteLocalAfterUpload) {
-    const freed = deleteLocalRecordingFiles(recordingPath)
+    const freed = deleteAfterUpload(recordingPath)
     if (freed > 0) logActivity('Local recording removed after cloud save')
     return
   }
   if (opts.skipAutoDelete) return
   if (!settingsManager?.get().autoDelete) return
   log.info('[App] Auto-deleting local recording after successful analysis:', recordingPath)
-  const freed = deleteLocalRecordingFiles(recordingPath)
+  const freed = deleteAfterUpload(recordingPath)
   if (freed > 0) logActivity('Local recording removed — VOD available in cloud')
 }
 

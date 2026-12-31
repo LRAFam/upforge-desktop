@@ -271,6 +271,10 @@ export class ClipStore {
     }
   }
 
+  /**
+   * Over the limit, clips with a cloud copy leave this PC first, then local-only ones, least
+   * important first. Favourites are never removed: a list of only favourites may pass the limit.
+   */
   private _enforceCap(protectedId: string): void {
     const evicted: ClipRecord[] = []
     const before = this.clips.slice()
@@ -281,7 +285,9 @@ export class ClipStore {
         // Extraction writes the file after add() returns. Retiring an in-flight record
         // here would leave its eventual file orphaned; enforce again when it finishes.
         if (this.clips[i].id === protectedId || (this.clips[i].apiClipId == null && !fs.existsSync(this.clips[i].path))) continue
-        const score = clipRetentionScore(this.clips[i])
+        if (this.clips[i].favorited) continue
+        const inCloud = this.clips[i].apiClipId != null && this.clips[i].uploadStatus === 'uploaded'
+        const score = inCloud ? 0 : clipRetentionScore(this.clips[i])
         if (lowestIdx < 0 || score < lowestScore || (score === lowestScore && this.clips[i].savedAt < this.clips[lowestIdx].savedAt)) {
           lowestIdx = i
           lowestScore = score

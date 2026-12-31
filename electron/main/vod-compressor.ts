@@ -646,17 +646,37 @@ export function deleteCompressedSibling(sourcePath: string): void {
   clearPreparedOutput(compressedPathFor(sourcePath))
 }
 
-/** Delete a recording and any raw/compressed siblings. Returns bytes freed. */
+/** A video is still on disk after a delete, usually because another program has it open. */
+export class RecordingDeleteError extends Error {
+  constructor(readonly code: string | null) {
+    super(code === 'EBUSY' || code === 'EPERM' || code === 'EACCES'
+      ? 'The video could not be deleted. It may be open in another program. Close it and try again.'
+      : 'The video could not be deleted. Please try again.')
+    this.name = 'RecordingDeleteError'
+  }
+}
+
+/**
+ * Delete a recording and any raw/compressed siblings. Returns bytes freed.
+ * Tries every file, then throws RecordingDeleteError if one is still there: callers must keep the library entry.
+ */
 export function deleteLocalRecordingFiles(filePath: string): number {
   let freed = 0
+  let failed: RecordingDeleteError | null = null
   for (const variant of recordingPathVariants(filePath)) {
     try {
       if (existsSync(variant)) {
-        freed += statSync(variant).size
+        const size = statSync(variant).size
         unlinkSync(variant)
+        freed += size
       }
       removeQuietly(preparedMarkerPathFor(variant))
-    } catch { /* ignore */ }
+    } catch (err) {
+      if (!existsSync(variant)) continue
+      failed ??= new RecordingDeleteError(errorCodeOf(err))
+      log.warn(`[VodCompressor] Could not delete a recording file (${failed.code ?? 'unknown error'})`)
+    }
   }
+  if (failed) throw failed
   return freed
 }

@@ -114,3 +114,16 @@ describe('applyRecordingDismiss', () => {
     expect(result.ok).toBe(false)
   })
 })
+
+describe('a video that cannot be deleted', () => {
+  it.each(['remove', 'localOnly'] as const)('%s keeps the library entry and its path, and says why', mode => {
+    const store = {
+      getById: () => ({ id: 'r1', path: '/vods/a.mp4', clipsOnly: false, archiveId: 'cloud', cloudArchived: true }) as unknown as PendingRecording,
+      remove: vi.fn(), clearLocalPath: vi.fn(() => true), setMatchStatsSyncPaused: vi.fn(() => true),
+    }
+    const result = applyRecordingDismiss(store, 'r1', { mode, deleteFiles: () => { throw new Error('It may be open in another program.') } })
+    expect(result).toEqual({ ok: false, error: 'It may be open in another program.' })
+    expect(store.remove).not.toHaveBeenCalled()
+    expect(store.clearLocalPath).not.toHaveBeenCalled()
+  })
+})

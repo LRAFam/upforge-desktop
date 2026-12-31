@@ -39,6 +39,27 @@ describe('automatic clip removal', () => {
     expect(s.getExpired('match-1')).toEqual([])
   })
 
+  it('at the limit, removes a clip with a cloud copy before a local-only one, and never a favourite', () => {
+    const s = store()
+    const favourite = s.add(clip())
+    s.update(favourite.id, { favorited: true })
+    const local = s.add(clip())
+    const uploaded = Array.from({ length: MAX_CLIPS - 2 }, () => s.add(clip({ trigger: 'ace' })))
+    for (const c of uploaded) s.update(c.id, { apiClipId: n++, uploadStatus: 'uploaded' })
+    const added = s.add(clip())
+    expect(s.getAll()).toHaveLength(MAX_CLIPS)
+    for (const kept of [favourite, local, added]) expect(fs.existsSync(kept.path)).toBe(true)
+    expect(uploaded.filter(c => !fs.existsSync(c.path))).toHaveLength(1)
+  })
+
+  it('goes past the limit when every clip is a favourite', () => {
+    const s = store()
+    for (let i = 0; i < MAX_CLIPS; i++) s.update(s.add(clip()).id, { favorited: true })
+    s.add(clip())
+    expect(s.getAll()).toHaveLength(MAX_CLIPS + 1)
+    expect(s.getAll().every(c => fs.existsSync(c.path))).toBe(true)
+  })
+
   it('keeps stubs when old clips are pruned by age', () => {
     vi.useFakeTimers({ now: Date.UTC(2026, 0, 1) })
     const s = store()
