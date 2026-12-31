@@ -329,6 +329,8 @@ const MATCH_SYNC_REASONS = new Set([
  */
 const EARLY_SYNC_TRIGGERS = new Set(['startup', 'client_open'])
 const MATCH_SYNC_TRIGGERS = new Set(['startup', 'client_open', 'match_end', 'match_end_retry', 'manual'])
+/** Ends a sync without anything being broken: marked so reports can tell them from bugs. */
+const EXPECTED_SYNC_REASONS = new Set(['riot_client_unavailable', 'no_recent_matches', 'not_your_match', 'sign_in_required'])
 const reportedSyncFailures = new Set<string>()
 
 /** Known code for a sync failure reason: http_NNN keeps its status, unknown text never leaves the app. */
@@ -343,7 +345,7 @@ export function matchSyncReasonCode(reason: string | undefined | null): string {
  * A free match report sync ended without a clean result. Sent once per reason per app session
  * (startup and retries would otherwise repeat it); `sync_in_progress` is not a failure.
  */
-export function trackMatchSyncFailed(reason: string | undefined | null, trigger: string, uploaded = 0): boolean {
+export function trackMatchSyncFailed(reason: string | undefined | null, trigger: string, uploaded = 0, detail?: string): boolean {
   if (reason === 'sync_in_progress') return false
   const code = matchSyncReasonCode(reason)
   // Not remembered as sent: the same reason on a manual or after-match sync is still reported.
@@ -355,6 +357,8 @@ export function trackMatchSyncFailed(reason: string | undefined | null, trigger:
     reason: code,
     trigger: MATCH_SYNC_TRIGGERS.has(trigger) ? trigger : 'other',
     uploaded,
+    ...(detail ? { detail } : {}),
+    ...(EXPECTED_SYNC_REASONS.has(code) ? { expected: true } : {}),
     app_version: appVersion,
   })
   return true

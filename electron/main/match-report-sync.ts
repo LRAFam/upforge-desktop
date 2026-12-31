@@ -85,11 +85,26 @@ export interface PostReply { status: number; data: any; retryAfter?: string | nu
 export const MATCH_REPORT_422_CODES: ReadonlySet<string> = new Set(['not_your_match', 'invalid_match_data', 'unsupported_mode'])
 
 /**
- * Valorant modes with no rounds (Deathmatch, Team Deathmatch). They can never become a match report
+ * Valorant modes that can end with no rounds (Deathmatch, Team Deathmatch, Escalation, Snowball, a
+ * custom Deathmatch, the Range). They can never become a match report
  * (POST /api/match-report requires roundSummaries), so the sync skips them quietly instead of posting
  * them and counting a failure.
  */
-export const ROUNDLESS_MODES: ReadonlySet<string> = new Set(['deathmatch', 'teamdeathmatch', 'team_deathmatch', 'hurm'])
+export const ROUNDLESS_MODES: ReadonlySet<string> = new Set([
+  'deathmatch', 'teamdeathmatch', 'team_deathmatch', 'hurm', 'escalation', 'snowball', 'custom', 'shooting_range',
+])
+
+/** The checks a match failed before sending, from serializeRecentMatch's error: codes only, else `unexpected_error`. */
+export function serializeFailureDetail(error: unknown): string {
+  const message = error instanceof Error ? error.message : ''
+  const codes = message.replace(/^coaching_validation_failed: /, '').split(', ')
+  return codes.every(c => /^[a-z][a-z_]{2,60}$/.test(c)) ? codes.join(',').slice(0, 200) : 'unexpected_error'
+}
+
+/** Field names POST /api/match-report can name in an invalid_match_data reply. */
+const MATCH_REPORT_FIELDS: ReadonlySet<string> = new Set([
+  'match_id', 'played_at_ms', 'history', 'notes_async', 'match_data', 'match_data.puuid', 'match_data.roundSummaries',
+])
 
 /** True when the serialized match has no rounds and comes from a roundless mode. */
 export function isRoundlessMatch(matchData: unknown): boolean {
@@ -136,6 +151,9 @@ export interface SyncDeps {
 
 export type SyncResult = FocusSyncResult
 
+/** The only reasons `detail` describes: a later failure can replace the reason it was set for. */
+const DETAILED_REASONS: ReadonlySet<string | undefined> = new Set(['serialize_failed', 'invalid_match_data'])
+
 export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<SyncResult> {
   const fetched = await deps.fetchRecent(limit)
   // One match Riot can't serve yet must not hold back the rest (it stays unsynced and is retried).
@@ -177,6 +195,7 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
   let skipped = 0
   let latest: FocusSyncPayload | null = null
   let cachedLatest = state.latest ?? null
+  let detail: string | undefined
   let reason: string | undefined = partial ? 'some_matches_failed' : undefined
   const synced = [...state.synced]
   let newest = state.newestSyncedStartMs
@@ -188,18 +207,26 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
   for (const p of plan) {
     const entry = byId.get(p.matchId)!
     const isBackfill = backfillIds.has(p.matchId)
+    // Before the quality gate: a mode with no rounds can fail it, and that is not a failed sync.
+    if (!isBackfill && isRoundlessMatch(entry.timeline)) {
+      markDone(p)
+      continue
+    }
     let matchData: unknown
     try {
       matchData = JSON.parse(serialize(entry.timeline!, entry.warnings ?? [])).match_data
-    } catch {
+    } catch (error) {
       if (isBackfill) continue
       skipped++
-      reason ??= 'serialize_failed'
+      if (!reason) {
+        reason = 'serialize_failed'
+        detail = serializeFailureDetail(error)
+      }
       markDone(p) // fails the data-quality gate: never retry this match
       continue
     }
     if (isRoundlessMatch(matchData)) {
-      markDone(p) // Deathmatch / Team Deathmatch: no rounds, no report; not a failure
+      markDone(p) // no rounds, no report; not a failure
       continue
     }
     let res: PostReply
@@ -251,6 +278,8 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
       // Only retain known codes, never raw API error bodies or authorization data. A 422 without a
       // known code (older APIs, plain validation errors) stays `invalid_match`.
       const code = typeof res.data?.error === 'string' && MATCH_REPORT_422_CODES.has(res.data.error) ? res.data.error as string : 'invalid_match'
+      const field = res.data?.field
+      if (code === 'invalid_match_data' && !reason && MATCH_REPORT_FIELDS.has(field)) detail = field
       reason = code === 'not_your_match' ? code : reason ?? code
       markDone(p) // not this player's match / invalid: never retry
     } else {
@@ -265,7 +294,7 @@ export async function syncMatchReports(deps: SyncDeps, limit = 20): Promise<Sync
     synced: synced.slice(-MAX_REMEMBERED), newestSyncedStartMs: newest, latest: cachedLatest,
     ...(backfilledAt != null ? { matchesBackfilledAt: backfilledAt } : {}),
   })
-  return { ok: !reason, ...(reason ? { reason } : {}), uploaded, skipped, latest }
+  return { ok: !reason, ...(reason ? { reason } : {}), ...(detail && DETAILED_REASONS.has(reason) ? { detail } : {}), uploaded, skipped, latest }
 }
 
 /**
