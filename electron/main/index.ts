@@ -1133,6 +1133,12 @@ function wireRecorderStatus(rec: OBSRecorder, label: string): void {
     logActivity(message)
     notifyRecordingUx(message, 'UpForge — Recording')
   }
+  rec.onStalledRecordingKept = () => {
+    if (isQuitting) return
+    const message = 'OBS stopped responding, so recording ended early. The part recorded so far is kept and will be added when the match ends. Restart OBS before the next match.'
+    logActivity(message)
+    notifyRecordingUx(message, 'UpForge — Recording')
+  }
   rec.onDiskSpaceStop = ({ freeBytes, outputPath }) => {
     log.warn(`[Main] ${label} recording stopped early — drive nearly full (${formatFreeDiskLabel(freeBytes)})`)
     const message = outputPath
