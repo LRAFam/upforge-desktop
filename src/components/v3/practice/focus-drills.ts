@@ -2,7 +2,7 @@
  * Focus metric → drills (board 23 "Today's session, from your focus"). The mapping is the API rulebook
  * (src/lib/drill-rulebook.ts); this file only fits it to the drills loaded in this catalogue.
  */
-import type { DrillRulebook } from '../../../lib/drill-rulebook'
+import type { DrillRulebook, FocusPracticeStep } from '../../../lib/drill-rulebook'
 
 export interface FocusDrillPlan {
   metric: string
@@ -31,4 +31,15 @@ export function focusDrillPlan(metric: string | null | undefined, available: rea
 /** First rulebook drill for a focus metric (unchecked against the catalogue; Practice validates it). */
 export function focusMetricScenario(metric: string | null | undefined, rulebook: DrillRulebook | null): string | null {
   return (metric && rulebook?.[metric]?.scenarios[0]?.key) || null
+}
+
+/**
+ * The practice step to show for a focus when it has no trainer drill: the rulebook's step, or null. A rerun step
+ * needs a build that can play a rerun session (`canRerun`); without one the screen keeps its next-match text.
+ */
+export function focusPracticeStep(metric: string | null | undefined, rulebook: DrillRulebook | null, canRerun: boolean): FocusPracticeStep | null {
+  const entry = metric ? rulebook?.[metric] : undefined
+  if (!entry || entry.scenarios.length || !entry.practice) return null
+  if (entry.practice.kind === 'rerun_moments' && !canRerun) return null
+  return entry.practice
 }

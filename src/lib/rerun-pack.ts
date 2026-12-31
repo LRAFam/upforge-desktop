@@ -130,6 +130,13 @@ export const MAX_PATH_MS = 6000
 export const REMATCH_MAX = 5
 export const REMATCH_TRIES = 3
 
+/** Focus habits whose practice step reruns their own replay deaths (`?focus=` on the rematch endpoint). */
+export const FOCUS_RERUN_METRICS = ['opening_death_rate', 'zero_damage_round_rate', 'traded_death_rate'] as const
+export type FocusRerunMetric = typeof FOCUS_RERUN_METRICS[number]
+export function isFocusRerunMetric(v: unknown): v is FocusRerunMetric {
+  return typeof v === 'string' && (FOCUS_RERUN_METRICS as readonly string[]).includes(v)
+}
+
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const r3 = (v: number) => Math.round(v * 1000) / 1000 + 0 // + 0 turns -0 into 0
 const vec = (x: number, y: number, z: number): Vec3 => [r3(x), r3(y), r3(z)]
