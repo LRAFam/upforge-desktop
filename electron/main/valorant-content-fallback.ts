@@ -1,6 +1,6 @@
 /**
- * Fallback names for Valorant agents and maps the static tables in riot-lookup-tables.ts
- * don't know yet (a new agent or map released after this build).
+ * Fallback names for Valorant agents, maps and guns the static tables in riot-lookup-tables.ts
+ * don't know yet (new content released after this build).
  *
  * Fetches valorant-api.com once, keeps only uuid → name and map codename → name, and caches
  * that to userData. Lookups are synchronous and never block: a miss starts a background
@@ -11,6 +11,7 @@ import path from 'path'
 
 const AGENTS_URL = 'https://valorant-api.com/v1/agents?isPlayableCharacter=true'
 const MAPS_URL = 'https://valorant-api.com/v1/maps'
+const WEAPONS_URL = 'https://valorant-api.com/v1/weapons'
 const CACHE_FILE = 'valorant-content-names.json'
 const FETCH_TIMEOUT_MS = 8_000
 /** Hard cap on each response body; the real ones are well under 1 MB. */
@@ -31,6 +32,8 @@ export interface ValorantContentNames {
   agents: Record<string, string>
   /** Lower-case map codename (last mapUrl segment) → display name. */
   maps: Record<string, string>
+  /** Lower-case weapon uuid → display name. */
+  weapons: Record<string, string>
 }
 
 type FetchLike = (url: string, init?: { signal?: AbortSignal }) => Promise<{
@@ -52,7 +55,7 @@ function cleanName(value: unknown): string | null {
   return name && name.length <= MAX_NAME_LENGTH ? name : null
 }
 
-/** valorant-api /v1/agents body → { uuid: name }. */
+/** valorant-api /v1/agents or /v1/weapons body → { uuid: name }. */
 export function parseAgentNames(body: unknown): Record<string, string> {
   const out: Record<string, string> = {}
   const rows = (body as { data?: unknown })?.data
@@ -107,6 +110,7 @@ function readCacheFile(file: string): ValorantContentNames | null {
     return {
       fetchedAt: parsed.fetchedAt,
       agents: parseAgentNames({ data: Object.entries(parsed.agents ?? {}).map(([uuid, displayName]) => ({ uuid, displayName })) }),
+      weapons: parseAgentNames({ data: Object.entries(parsed.weapons ?? {}).map(([uuid, displayName]) => ({ uuid, displayName })) }),
       maps: parseMapNames({ data: Object.entries(parsed.maps ?? {}).map(([code, displayName]) => ({ mapUrl: code, displayName })) }),
     }
   } catch {
@@ -121,11 +125,18 @@ export function refreshValorantContentNames(): Promise<void> {
   lastAttemptAt = now()
   inflight = (async () => {
     try {
-      const [agentsBody, mapsBody] = await Promise.all([fetchJson(AGENTS_URL), fetchJson(MAPS_URL)])
+      const [agentsBody, mapsBody, weaponsBody] = await Promise.all([
+        fetchJson(AGENTS_URL),
+        fetchJson(MAPS_URL),
+        // Guns are extra: without them agents and maps still refresh
+        fetchJson(WEAPONS_URL).catch(() => null),
+      ])
       const agents = parseAgentNames(agentsBody)
       const maps = parseMapNames(mapsBody)
+      const fetchedWeapons = parseAgentNames(weaponsBody)
+      const weapons = Object.keys(fetchedWeapons).length ? fetchedWeapons : (cache?.weapons ?? {})
       if (!Object.keys(agents).length && !Object.keys(maps).length) return
-      cache = { fetchedAt: now(), agents, maps }
+      cache = { fetchedAt: now(), agents, maps, weapons }
       if (cachePath) {
         try {
           fs.writeFileSync(cachePath, JSON.stringify(cache))
@@ -150,6 +161,14 @@ export function initValorantContentFallback(userDataDir: string): void {
 /** Agent display name from the fetched cache; a miss queues a refresh and returns null. */
 export function fallbackAgentName(uuid: string): string | null {
   const name = cache?.agents[uuid.toLowerCase()]
+  if (name) return name
+  if (UUID_RE.test(uuid)) void refreshValorantContentNames()
+  return null
+}
+
+/** Gun display name from the fetched cache; a miss queues a refresh and returns null. */
+export function fallbackWeaponName(uuid: string): string | null {
+  const name = cache?.weapons[uuid.toLowerCase()]
   if (name) return name
   if (UUID_RE.test(uuid)) void refreshValorantContentNames()
   return null
