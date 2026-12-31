@@ -74,7 +74,7 @@ import { obsLifecycleAges } from './obs-lifecycle-stamps'
 import type { RecorderConfig } from './recorder'
 import { assessCaptureFrame, type CaptureFrameQuality } from './capture-frame-quality'
 import { withTimeout } from './promise-timeout'
-import { waitForRecordingProgress, waitForRecordingStopped } from './obs-record-progress'
+import { readStatusPatiently, waitForRecordingProgress, waitForRecordingStopped } from './obs-record-progress'
 import { OutputBytesTrail, classifyOutputStall, fileGrew, type OutputSample, type OutputStallKind } from './obs-output-stall'
 import { clearObsTestRecording, isObsTestRecording, withObsRecordingOperation } from './obs-recording-operation'
 import { isRegisteredObsScene, type ObsSceneIdentity } from './obs-scene-identity'
@@ -391,6 +391,8 @@ export class OBSRecorder {
    * finished is kept for the match end (`outputPath`), or null when it could not be finalised.
    */
   onObsEndedRecording?: (info: { outputPath: string | null; stopRequestedInObs: boolean | null }) => void
+  /** A stalled recording was stopped cleanly after all: the recorded part goes to the match end. */
+  onStalledRecordingKept?: () => void
   /** The in-match capture check found a black or frozen picture (see capture-health.ts). */
   onCaptureHealth?: (event: CaptureHealthEvent) => void
 
@@ -1185,7 +1187,7 @@ export class OBSRecorder {
     }
     let recordingStartedAt = this._startedAt
     try {
-      const status = await withTimeout(this._obs.call('GetRecordStatus'), 3000, 'OBS recording status timed out') as {
+      const status = await readStatusPatiently(() => this._obs.call('GetRecordStatus')) as {
         outputActive?: boolean
         outputPath?: string
         outputDuration?: number
@@ -1368,7 +1370,7 @@ export class OBSRecorder {
     type RecordStatus = { outputActive?: boolean }
     let status: RecordStatus
     try {
-      status = await withTimeout(this._obs.call('GetRecordStatus'), 3000, 'OBS recording status timed out')
+      status = await readStatusPatiently(() => this._obs.call('GetRecordStatus'))
     } catch (err) {
       log.warn('[OBSRecorder] GetRecordStatus before start failed:', err)
       throw err
@@ -1397,7 +1399,7 @@ export class OBSRecorder {
     for (let attempt = 0; ; attempt++) {
       let recheck: RecordStatus
       try {
-        recheck = await withTimeout(this._obs.call('GetRecordStatus'), 3000, 'OBS recording status timed out')
+        recheck = await readStatusPatiently(() => this._obs.call('GetRecordStatus'))
       } catch (err) {
         log.warn('[OBSRecorder] GetRecordStatus while clearing stale state failed:', err)
         return 'blocked'
@@ -2049,6 +2051,27 @@ export class OBSRecorder {
     return true
   }
 
+  /**
+   * Stop a stalled or unresponsive recording. When OBS then confirms the stop and the file is
+   * finished, the part recorded so far belongs to the match like any other: without this the
+   * match end sees only the failure and drops it. A drive that filled up may have cut the file.
+   */
+  private async _stopStalledRecording(): Promise<void> {
+    const partStartedAt = this._startedAt
+    // Earlier parts wait for the match end, which picks the most complete one.
+    const earlierParts = this._earlierMatchParts
+    this._earlierMatchParts = []
+    const outputPath = await this.stop()
+    this._earlierMatchParts = earlierParts
+    if (!outputPath || this._matchOwnedRecording || this._finalizingOutputPath === outputPath) return
+    if (this._startDiagnostics.output_stall_kind === 'drive_full' || !this._startDiagnostics.partial_file_bytes) return
+    this._recordingFailure = null
+    this._releasedMatchOutputPath = outputPath
+    this._releasedMatchStartedAt = partStartedAt
+    log.info('[OBSRecorder] Stalled recording stopped cleanly — keeping the recorded part for the match end')
+    this.onStalledRecordingKept?.()
+  }
+
   private _startProgressWatch(): void {
     this._stopProgressWatch()
     const generation = this._progressGeneration
@@ -2105,7 +2128,7 @@ export class OBSRecorder {
           if (outputActive === false && ((fileBytes ?? 0) > 0 || (obsBytes ?? 0) > 0)
             && await this._keepRecordingEndedByObs(trail, fileBytes, generation)) return
           await this._failStalledRecording(trail, { outputActive, statusFailed: false, fileBytes })
-          await this.stop()
+          await this._stopStalledRecording()
           return
         }
         if (await this._stopIfDriveNearlyFull(generation)) return
@@ -2124,7 +2147,7 @@ export class OBSRecorder {
         // Connection recovery owns disconnects. A connected but unresponsive OBS is unhealthy.
         if (this._connected && owned() && Date.now() - lastProgressAt >= 60_000) {
           await this._failStalledRecording(trail, { outputActive: null, statusFailed: true, fileBytes })
-          await this.stop()
+          await this._stopStalledRecording()
           return
         }
       }
@@ -2291,7 +2314,7 @@ export class OBSRecorder {
       this._replayBufferActive = false
       this._outputPath = null
     } else {
-      const status = await withTimeout(this._obs.call('GetRecordStatus'), 3000, 'OBS recording status timed out')
+      const status = await readStatusPatiently(() => this._obs.call('GetRecordStatus'))
       const sendStop = async (): Promise<void> => {
         const response = await withTimeout(this._obs.call('StopRecord'), 5000, 'OBS stop request timed out. Restart OBS.')
         if (response.outputPath) this._outputPath = response.outputPath

@@ -1,3 +1,4 @@
+import { isSlowStatusReply } from './obs-record-progress'
 import { withTimeout } from './promise-timeout'
 
 /**
@@ -50,7 +51,8 @@ export async function waitForObsRecordArmed(opts: {
       if (active && now() < deadline) return { armed: true }
     } catch (err) {
       if (now() >= deadline) break
-      throw err
+      // Stopping here would end an output that is still starting: one late reply is not a failure.
+      if (!isSlowStatusReply(err)) throw err
     }
     const remaining = deadline - now()
     if (remaining <= 0) break

@@ -2,6 +2,17 @@ import { describe, expect, it, vi } from 'vitest'
 import { resolveObsRecordVerifyMs, waitForObsRecordArmed } from './obs-start-verify'
 
 describe('waitForObsRecordArmed', () => {
+  it('keeps waiting when one status reply is lost, but not when OBS refuses', async () => {
+    let calls = 0
+    const sleep = async (): Promise<void> => {}
+    await expect(waitForObsRecordArmed({
+      getOutputActive: async () => { if (++calls === 1) throw new Error('OBS recording status timed out'); return true },
+      timeoutMs: 1000, sleep,
+    })).resolves.toEqual({ armed: true })
+    await expect(waitForObsRecordArmed({ getOutputActive: async () => { throw new Error('Socket closed') }, timeoutMs: 1000, sleep }))
+      .rejects.toThrow('Socket closed')
+  })
+
   it('honours the deadline when the status request never settles', async () => {
     vi.useFakeTimers()
     try {
