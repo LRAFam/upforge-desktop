@@ -3,8 +3,8 @@ import type { CompactReplay } from '../../src/lib/replay-viewer'
 import type { ClipRecord } from './clip-store'
 import type { PendingRecording } from './recordings-store'
 import {
-  cloudFootage, findMomentFootage, momentInClip, momentInRecording, momentInReplay, parseMomentRequest,
-  type MomentDeps, type MomentRequest,
+  clipInFullMatch, cloudFootage, findMomentFootage, momentInClip, momentInRecording, momentInReplay, parseMomentRequest,
+  type FullMatchDeps, type MomentDeps, type MomentRequest,
 } from './match-moment'
 
 
@@ -131,5 +131,43 @@ describe('momentInReplay', () => {
     expect(momentInReplay(c, req({ t: null }), null)).toBeNull()
     expect(momentInReplay(c, req({ round: 9 }), ME)).toBeNull()
     expect(momentInReplay(c, req({ t: 200_000 }), ME)).toBeNull()
+  })
+})
+
+describe('clipInFullMatch', () => {
+  const cut = (over: Partial<ClipRecord> = {}) => clip({ recordingUid: 'rec-1', ...over })
+  const full = (over: Partial<FullMatchDeps> = {}): FullMatchDeps => ({
+    recording: () => row(), recordingById: id => (id === 'rec-1' ? row() : null), localFile: p => p ?? null, get: null,
+    recomputeVideoTimes: deps().recomputeVideoTimes, archiveUrl: async () => null, ...over,
+  })
+  it('opens the recording on this PC exactly where the clip starts', async () => {
+    const get = vi.fn()
+    expect(await clipInFullMatch(cut(), full({ get }))).toEqual({
+      type: 'recording', place: 'pc', confidence: 'exact', src: '/v/match.mp4', startMs: 574_000, momentMs: 582_000, recordingId: 'rec-1',
+    })
+    expect(get).not.toHaveBeenCalled()
+  })
+  it('older clips: found by match or by moment, so the place is approximate', async () => {
+    expect(await clipInFullMatch(cut({ recordingUid: null }), full())).toMatchObject({ confidence: 'approx', startMs: 574_000 })
+    expect(await clipInFullMatch(cut({ clipStartMs: null }), full())).toMatchObject({ confidence: 'approx', momentMs: 582_000 })
+  })
+  it('a recording cut since: finds the event again, or offers nothing', async () => {
+    const trimmed = () => row({ timeline: { ...timeline(), vodTrimStartMs: 60_000 } as PendingRecording['timeline'] })
+    expect(await clipInFullMatch(cut({ clipStartMs: 1 }), full({ recordingById: trimmed }))).toMatchObject({ momentMs: 582_000, startMs: 578_000 })
+    expect(await clipInFullMatch(cut({ roundTimeMs: null }), full({ recordingById: trimmed }))).toBeNull()
+  })
+  it('gone from this PC: the cloud copy, and nothing when that is gone too', async () => {
+    const get = vi.fn(async () => ({ data: { recording: { url: 'https://x.test/full', state: 'ready' }, start_ms: 574_000, moment_ms: 582_000 } }))
+    const off = { localFile: () => null }
+    expect(await clipInFullMatch(cut({ apiClipId: 5 }), full({ ...off, get }))).toMatchObject({ place: 'cloud', src: 'https://x.test/full', startMs: 574_000, confidence: 'exact' })
+    expect(get).toHaveBeenCalledWith('/api/clips/5/source')
+    const expired = async () => ({ data: { recording: { url: null, state: 'expired' }, start_ms: 1, moment_ms: 2 } })
+    expect(await clipInFullMatch(cut({ apiClipId: 5 }), full({ ...off, get: expired }))).toBeNull()
+  })
+  it('a clip that was never uploaded still opens its uploaded recording', async () => {
+    const found = await clipInFullMatch(cut(), full({
+      localFile: () => null, get: async () => ({}), recordingById: () => row({ archiveId: 'a1' }), archiveUrl: async () => 'https://x.test/archive',
+    }))
+    expect(found).toMatchObject({ place: 'cloud', src: 'https://x.test/archive', startMs: 574_000 })
   })
 })

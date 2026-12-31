@@ -1861,6 +1861,8 @@ declare global {
         footage: (moment: import('../electron/main/match-moment').MomentRequest) => Promise<import('../electron/main/match-moment').MomentFootage[]>
         /** The moment on the 2D replay's clock; null without a parsed replay. */
         replay: (moment: import('../electron/main/match-moment').MomentRequest) => Promise<import('../electron/main/match-moment').MomentReplay | null>
+        /** The full recording a clip was cut from, at the clip; null when there is none to play. */
+        clipSource?: (clip: { id: string; apiClipId: number | null }) => Promise<import('../electron/main/match-moment').MomentFootage | null>
       }
       /** Personal guides (Plus/Pro monthly allowance); optional on older preloads. */
       guides?: {

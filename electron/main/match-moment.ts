@@ -219,3 +219,53 @@ export async function findMomentFootage(req: MomentRequest, deps: MomentDeps): P
     return [] // Not in the cloud, offline, or an API without this page yet.
   }
 }
+
+type ClipSource = ClipTimes & Pick<ClipRecord, 'game' | 'matchId' | 'recordingUid' | 'apiClipId'>
+
+export interface FullMatchDeps extends Pick<MomentDeps, 'recording' | 'localFile' | 'recomputeVideoTimes' | 'get'> {
+  recordingById: (id: string) => PendingRecording | null
+  /** Short-lived link to a recording saved in the cloud. */
+  archiveUrl: (archiveId: string) => Promise<string | null>
+}
+
+/** Where a clip sits in its recording's file. A clip's start is a place in that file, so it is exact. */
+function clipInRecording(clip: ClipSource, rec: PendingRecording, recompute: MomentDeps['recomputeVideoTimes']): Pick<MomentFootage, 'startMs' | 'momentMs' | 'confidence'> | null {
+  if (rec.timeline?.vodTrimStartMs) {
+    // The file was cut after recording, so the clip's own place may not fit it any more: find the event again.
+    if (clip.round == null || num(clip.roundTimeMs) == null) return null
+    const kind = clip.eventKind === 'death' || clip.eventKind === 'kill' ? clip.eventKind : null
+    const timeline = currentTimeline(rec, recompute)
+    const at = momentInRecording(timeline, { game: rec.game, matchId: clip.matchId ?? '', round: clip.round + 1, t: clip.roundTimeMs, kind })
+    const confidence = footageConfidence(timeline)
+    return at && { momentMs: at.videoMs, startMs: momentStart(at.videoMs, confidence, kind), confidence }
+  }
+  const start = num(clip.clipStartMs)
+  const moment = num(clip.momentOffsetMs)
+  if (start != null) return { startMs: Math.max(0, start), momentMs: moment ?? start, confidence: clip.recordingUid === rec.id ? 'exact' : 'approx' }
+  return moment != null ? { startMs: momentStart(moment, 'approx'), momentMs: moment, confidence: 'approx' } : null
+}
+
+/** The full recording a clip was cut from, at the clip: this PC first, then the cloud. Null when it is gone. */
+export async function clipInFullMatch(clip: ClipSource, deps: FullMatchDeps): Promise<MomentFootage | null> {
+  const rec = clip.recordingUid ? deps.recordingById(clip.recordingUid)
+    : clip.matchId ? deps.recording(clip.game ?? 'valorant', clip.matchId) : null
+  const at = rec && !rec.clipsOnly ? clipInRecording(clip, rec, deps.recomputeVideoTimes) : null
+  const file = at ? deps.localFile(rec!.path) : null
+  if (at && file) return { type: 'recording', place: 'pc', src: file, ...at, recordingId: rec!.id }
+  if (!deps.get) return null
+
+  if (clip.apiClipId) {
+    try {
+      const body = (await deps.get(`/api/clips/${clip.apiClipId}/source`)).data as { recording?: { url?: unknown } | null; start_ms?: unknown; moment_ms?: unknown } | null
+      const src = https(body?.recording?.url)
+      const start = num(body?.start_ms)
+      if (src) return { type: 'recording', place: 'cloud', src, startMs: Math.max(0, start ?? 0), momentMs: num(body?.moment_ms) ?? start ?? 0, confidence: start != null ? 'exact' : 'approx' }
+    } catch { /* Not in the cloud, offline, or an API without this page yet. */ }
+  }
+  // The clip was never uploaded, but its recording was. A file cut on this PC may differ from that copy.
+  if (at && rec?.archiveId && !rec.timeline?.vodTrimStartMs) {
+    const src = https(await deps.archiveUrl(rec.archiveId).catch(() => null))
+    if (src) return { type: 'recording', place: 'cloud', src, ...at }
+  }
+  return null
+}

@@ -2,6 +2,7 @@
 import type { MomentFootage, MomentRequest } from '../../electron/main/match-moment'
 import type { MapInsightsPoint } from '../../electron/main/ipc/map-insights-ipc'
 import type { FocusMoment } from '../../electron/main/ipc/focus-moments-ipc'
+import type { ClipRecord } from '../env.d.ts'
 import type { CompactReplay, ReplayKill, ReplayRound } from './replay-viewer'
 import type { RoundCell } from '../components/v3/coach-flow/coach-visuals'
 
@@ -56,6 +57,21 @@ export function footageLine(f: MomentFootage): string {
   const what = f.type === 'clip' ? 'Your clip' : 'Your recording'
   const where = f.place === 'pc' ? 'on this PC' : 'from the cloud'
   return f.confidence === 'exact' ? `${what}, ${where}.` : `${what}, ${where}. The moment is about here: move the video a few seconds if you missed it.`
+}
+
+export const FULL_MATCH_LABEL = 'Watch from here in the full match'
+
+/** The full recording a clip was cut from, or null when it is gone from this PC and the cloud. */
+export async function clipFullMatch(clip: Pick<ClipRecord, 'id' | 'apiClipId'>): Promise<MomentFootage | null> {
+  return await window.api?.moments?.clipSource?.({ id: clip.id, apiClipId: clip.apiClipId ?? null }).catch(() => null) ?? null
+}
+
+/** A clip as a moment, so its 2D replay is one tab away. Round 0 = not known: no replay is looked up. */
+export function clipMoment(clip: Pick<ClipRecord, 'game' | 'matchId' | 'round' | 'roundTimeMs' | 'eventKind'>, title: string): WatchMoment {
+  return {
+    game: clip.game ?? 'valorant', matchId: clip.matchId ?? '', round: clip.round == null ? 0 : clip.round + 1, t: clip.roundTimeMs ?? null,
+    kind: clip.eventKind === 'death' || clip.eventKind === 'kill' ? clip.eventKind : null, title,
+  }
 }
 
 /** Plain data for the main process (Vue proxies cannot cross to it). */
