@@ -11,6 +11,9 @@ import { getAbilityIcon, normalizeAbilitySlot } from './valorant'
 export type { AbilitySlotKey }
 export { normalizeAbilitySlot, getAbilityIcon as getAbilityIconUrl }
 
+/** Shown for a gun id we have no name for yet, so the kill is never blank. */
+export const UNKNOWN_GUN = 'Unknown gun'
+
 const WEAPON_UUID_TO_NAME: Record<string, string> = {
   '29a0cfab-485b-f5d5-779a-b59f85e204a8': 'Classic',
   '42da8ccc-40d5-affc-beec-15aa47b42eda': 'Shorty',
@@ -27,6 +30,8 @@ const WEAPON_UUID_TO_NAME: Record<string, string> = {
   '9c82e19d-4575-0200-1a81-3eacf00cf872': 'Vandal',
   'c4883e50-4494-202c-3ec3-6b8a9284f00b': 'Marshal',
   '5f0aaf7a-4289-3998-d5ff-eb9a5cf7ef5c': 'Outlaw',
+  '8db0a1bf-4a50-832a-4566-faaaa6d250ca': 'Warden',
+  '410b2e0b-4ceb-1321-1727-20858f7f3477': 'Bandit',
   'a03b24d3-4319-996d-0f8c-94bbfba1dfc7': 'Operator',
   '55d8a0f4-4274-ca67-fe2c-06ab45efdf58': 'Ares',
   '63e6c2b6-4a8e-869c-3d4c-e38355226584': 'Odin',
@@ -46,7 +51,7 @@ export function resolveFinishingDamage(
   if (!damageType) return { weapon: null, abilitySlot: null }
   if (damageType === 'Weapon' && damageItem) {
     return {
-      weapon: WEAPON_UUID_TO_NAME[damageItem.toLowerCase()] ?? null,
+      weapon: WEAPON_UUID_TO_NAME[damageItem.toLowerCase()] ?? UNKNOWN_GUN,
       abilitySlot: null,
     }
   }
@@ -96,7 +101,8 @@ export function resolveKillSourceFields(raw: KillSourceFields): ResolvedKillSour
   const fd = raw.finishingDamage
   if (fd?.damageType) {
     const resolved = resolveFinishingDamage(fd.damageType, fd.damageItem)
-    if (!weapon && resolved.weapon) weapon = resolved.weapon
+    // A gun saved as unknown gets its name once this table knows it
+    if ((!weapon || weapon === UNKNOWN_GUN) && resolved.weapon) weapon = resolved.weapon
     if (!abilitySlot && resolved.abilitySlot) abilitySlot = resolved.abilitySlot
   }
 
