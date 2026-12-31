@@ -304,7 +304,7 @@ const trendLast = computed(() => (chartData.value ? matchScore({ overall_score: 
                   <span class="uf-t2">{{ imp }}</span>
                 </div>
               </div>
-              <p v-if="!hasMomentContent && !expandedBrief" class="uf-t4" style="margin: 0">No structured coaching notes for this session.</p>
+              <p v-if="!hasMomentContent && !expandedBrief" class="uf-t4" style="margin: 0">No coach notes for this session.</p>
             </div>
           </section>
 

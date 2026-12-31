@@ -13,7 +13,7 @@ describe('upgradeOfferFor', () => {
     expect(upgradeOfferFor('free', catalogue)).toEqual({
       tier: 'plus',
       label: 'Get Plus · $9.99/mo',
-      line: 'Plus gives you 5 full AI reports a month.',
+      line: 'Plus gives you 5 video reviews a month.',
     })
   })
 
@@ -27,7 +27,7 @@ describe('upgradeOfferFor', () => {
   })
 
   it('never shows a price it could not read', () => {
-    expect(upgradeOfferFor('free', null)).toEqual({ tier: 'plus', label: 'Get Plus', line: 'Plus adds more full AI reports every month.' })
+    expect(upgradeOfferFor('free', null)).toEqual({ tier: 'plus', label: 'Get Plus', line: 'Plus adds more video reviews every month.' })
   })
 
   it('drops the price when checkout is off', () => {

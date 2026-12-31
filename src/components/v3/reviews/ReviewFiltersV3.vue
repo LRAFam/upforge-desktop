@@ -43,7 +43,7 @@ function setResult(key: string) {
       <UfTabs :items="mapItems" :model-value="activeMap ?? '__all'" size="filter" label="Map" @update:model-value="activeMap = $event === '__all' ? null : $event" />
     </div>
     <p v-if="primaryGame === 'lol'" class="uf-t4" style="margin: 0">
-      Desktop recordings and coaching. <button type="button" class="uf-link" @click="openGameHistoryWeb('lol')">Riot match reports on the website</button>
+      Desktop recordings and coaching. <button type="button" class="uf-link" @click="openGameHistoryWeb('lol')">Riot match reviews on the website</button>
     </p>
   </div>
 </template>

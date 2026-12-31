@@ -323,7 +323,7 @@ function openWeb() {
           <template v-if="game === 'deadlock'">
             <span class="uf-label">Recent matches</span>
             <button v-for="m in deadlockRecent" :key="m.match_id" type="button" class="gprog-dl gprog-btn"
-              :disabled="!matchReportPath('deadlock', String(m.match_id))" :aria-label="`${m.hero_name}, ${deadlockMatchWon(m) ? 'won' : 'lost'}: open the match report`"
+              :disabled="!matchReportPath('deadlock', String(m.match_id))" :aria-label="`${m.hero_name}, ${deadlockMatchWon(m) ? 'won' : 'lost'}: open the match review`"
               @click="openDeadlockReport(m.match_id)">
               <img v-if="deadlockRowHeroArt(m)" :src="deadlockRowHeroArt(m)!.src" alt="" width="32" height="40" :class="`is-${deadlockRowHeroArt(m)!.kind}`">
               <span class="gprog-dl-t">
@@ -343,19 +343,19 @@ function openWeb() {
             <p v-if="!deadlockReviews.length" class="uf-t4">No replay reviews yet. Record a match, then choose Review replay on it in Matches.</p>
           </template>
           <template v-else-if="game === 'lol'">
-            <span class="uf-label">Riot match reports</span>
+            <span class="uf-label">Riot match reviews</span>
             <button v-for="r in gd.lol.analyses.slice(0, 6)" :key="r.id" type="button" class="gprog-line gprog-btn" @click="a.lolOpenResults(r)">
               <span class="gprog-name gprog-grow"><img v-if="r.champion && championIconUrl(r.champion)" :src="championIconUrl(r.champion)" alt="" width="22" height="22"><span class="uf-t3">{{ r.champion ?? 'Match' }}</span></span>
               <span class="uf-t4">{{ lolAnalysisStatus(r) }} →</span>
             </button>
             <template v-if="!gd.lol.analyses.length">
-              <p class="uf-t2">No match reports yet.</p>
+              <p class="uf-t2">No match reviews yet.</p>
             </template>
             <template v-if="gd.lol.matches.length">
               <span class="uf-label" style="margin-top: 14px">Recent games</span>
               <LolRecentNotice :state="gd.lol.matchesError" :has-matches="true" :busy="gd.loading.value" @retry="gd.load(true)" />
               <button v-for="m in gd.lol.matches.slice(0, 5)" :key="m.match_id" type="button" class="gprog-lol gprog-btn"
-                :disabled="!matchReportPath('lol', m.match_id)" :aria-label="`${m.champion}, ${lolResultWord(m).toLowerCase()}: open the match report`" @click="openLolReport(m.match_id)">
+                :disabled="!matchReportPath('lol', m.match_id)" :aria-label="`${m.champion}, ${lolResultWord(m).toLowerCase()}: open the match review`" @click="openLolReport(m.match_id)">
                 <img v-if="championIconUrl(m.champion)" :src="championIconUrl(m.champion)" alt="" width="32" height="32">
                 <span class="gprog-lol-t">
                   <span class="uf-t3"><span :style="{ color: lolResult(m) === 'win' ? 'var(--uf-win)' : lolResult(m) === 'loss' ? 'var(--uf-loss)' : 'var(--uf-bone)' }">{{ lolResultWord(m) }}</span> · {{ m.champion }} · <span class="uf-num">{{ fmtLolKda(m.kills, m.deaths, m.assists) }}</span></span>

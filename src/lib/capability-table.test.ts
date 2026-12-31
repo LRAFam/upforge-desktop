@@ -22,7 +22,7 @@ describe('capabilityRows', () => {
     expect(rows.map(r => r.id)).toEqual(['notes', 'key_moments', 'reports', 'purchased', 'coach_credits', 'cloud'])
     const reports = rows.find(r => r.id === 'reports')!
     expect(reports.left).toBe('2 of 3 left')
-    expect(reports.usedBy).toMatch(/full-match AI report/)
+    expect(reports.usedBy).toMatch(/video review/)
     expect(reports.resets).toMatch(/^Monthly · next /)
     expect(reports.more).toBe('buy_reports')
   })

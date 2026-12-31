@@ -24,7 +24,7 @@ export interface PlanOffer {
   tier: 'plus' | 'pro'
   /** Button text, e.g. "Get Plus · $9.99/mo". */
   label: string
-  /** One line saying what the plan adds, e.g. "Plus gives you 5 full AI reports a month." */
+  /** One line saying what the plan adds, e.g. "Plus gives you 5 video reviews a month." */
   line: string
 }
 
@@ -76,14 +76,14 @@ export function upgradeOfferFor(userTier: string | null | undefined, catalogue: 
   const plan = catalogue?.plans.find(p => p.id === target.id)
   const name = plan?.name || (target.checkout === 'plus' ? 'Plus' : 'Pro')
   if (!plan || !plan.checkout_available || !(plan.amount_cents > 0)) {
-    return { tier: target.checkout, label: `Get ${name}`, line: `${name} adds more full AI reports every month.` }
+    return { tier: target.checkout, label: `Get ${name}`, line: `${name} adds more video reviews every month.` }
   }
   const reports = plan.reports_per_month
   return {
     tier: target.checkout,
     label: `Get ${name} · ${formatPrice(plan.amount_cents, plan.currency || 'usd')}/mo`,
     line: reports > 0
-      ? `${name} gives you ${reports} full AI reports a month.`
-      : `${name} adds more full AI reports every month.`,
+      ? `${name} gives you ${reports} video reviews a month.`
+      : `${name} adds more video reviews every month.`,
   }
 }

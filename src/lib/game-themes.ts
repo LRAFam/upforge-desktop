@@ -90,7 +90,7 @@ export const GAME_THEMES: Record<PrimaryGame, GameTheme> = {
     chromeGradient: 'from-transparent via-teal-500/70 to-cyan-500/60',
     coachingEmptyTitle: 'Upload a replay for AI coaching',
     coachingEmptyMessage: () =>
-      'After a recorded match, choose Review replay on it in Matches (uses 1 analysis). Your stats and a free match report sync on their own.',
+      'After a recorded match, choose Review replay on it in Matches (uses 1 analysis). Your stats and a free match review sync on their own.',
     coachingEmptyAction: () => 'Analyze →',
     accountLinkLabel: 'Link Steam by display name',
     goalRankClass: 'text-teal-300',

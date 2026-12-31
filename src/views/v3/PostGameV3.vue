@@ -154,7 +154,7 @@ const clipsLine = computed(() => {
           <button v-if="sendCoachName" type="button" class="uf-link pg3-send" @click="$emit('sendToCoach')">Send to {{ sendCoachName }} →</button>
           <button v-if="reviewRound" type="button" class="uf-link pg3-send" :title="`You died first in round ${reviewRound} and lost it`" @click="$emit('reviewRound')">Review round {{ reviewRound }} →</button>
           <p v-if="coachFound" class="uf-t3" aria-live="polite">{{ coachFound }}</p>
-          <button v-if="reportMatchId" type="button" class="uf-link pg3-send" @click="$emit('openReport')">Open match report →</button>
+          <button v-if="reportMatchId" type="button" class="uf-link pg3-send" @click="$emit('openReport')">Open match review →</button>
         </div>
         <p v-if="clipsLine" class="uf-t4 uf-rise uf-d2s">{{ clipsLine }}</p>
         <p v-if="cloudLine" class="uf-t4 uf-rise uf-d2s">{{ cloudLine }} <button type="button" class="uf-link" @click="$emit('keepCloud')">Keep it in the cloud</button></p>

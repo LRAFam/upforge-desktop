@@ -10,7 +10,7 @@ export function coachingSkipMessage(reason?: string): string {
     case 'disabled': return 'Coaching briefs are off in Settings.'
     case 'manual_only': return 'Automatic briefs are off. Request one when you need it.'
     case 'daily_limit': return 'Your daily automatic brief limit has been reached.'
-    case 'weekly_limit': return 'Your plan’s weekly debrief allowance has been reached.'
+    case 'weekly_limit': return 'Your plan’s weekly post-game brief allowance has been reached.'
     case 'cooldown': return 'Keeping briefs quiet for 90 minutes after your last one.'
     case 'repeated_advice': return 'No new coaching focus to send today.'
     case 'no_new_evidence': return 'No new repeated pattern was found in the captured rounds.'
