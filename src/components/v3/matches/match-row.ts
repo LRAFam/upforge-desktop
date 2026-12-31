@@ -42,6 +42,12 @@ export function storageLine(hasLocalFile: boolean, inCloud: boolean): string {
   return ''
 }
 
+/** "Footage expired on 12 Dec": auto-delete removed the video after its warnings; the match stays. */
+export function footageExpiredLine(expiredAt: number | null | undefined): string | null {
+  if (!expiredAt) return null
+  return `Footage expired on ${new Date(expiredAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+}
+
 /** One status line ("Analysed · Video in cloud"); a bare "Cloud" status is replaced by the storage words. */
 export function rowStatusText(status: string, hasLocalFile: boolean, inCloud: boolean): string {
   const storage = storageLine(hasLocalFile, inCloud)
@@ -63,8 +69,8 @@ const ANALYSIS_WORDS: Record<string, string> = {
  * analysis ("Video on this PC · Not analysed", "Video in cloud · Analysed", "No video · Analysed").
  * `badge` is recordingStatusBadge(rec).label.
  */
-export function rowStateLine(badge: string, hasLocalFile: boolean, inCloud: boolean): string {
-  const capture = storageLine(hasLocalFile, inCloud) || 'No video'
+export function rowStateLine(badge: string, hasLocalFile: boolean, inCloud: boolean, expiredAt?: number | null): string {
+  const capture = storageLine(hasLocalFile, inCloud) || footageExpiredLine(expiredAt) || 'No video'
   return `${capture} · ${ANALYSIS_WORDS[badge] ?? 'Not analysed'}`
 }
 

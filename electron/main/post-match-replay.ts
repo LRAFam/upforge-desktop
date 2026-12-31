@@ -10,6 +10,8 @@ import type { MatchData } from './riot-types'
 
 export interface ReplayUploadMeta {
   matchId?: number | null
+  /** Desktop recording of this match, so the replay and the video group together. */
+  recordingUid?: string | null
   matchStartedAt?: number | null
   heroId?: number | null
   /** 'auto' when no one tapped Analyse: the API refuses it for a known non-ranked Deadlock queue. */
@@ -106,6 +108,7 @@ export async function uploadReplayInBackground(
       demoPath,
       steamId: game === 'deadlock' ? steamId : null,
       matchId: meta?.matchId ?? null,
+      recordingUid: meta?.recordingUid ?? null,
       matchStartedAt: meta?.matchStartedAt ?? null,
       heroId: meta?.heroId ?? null,
       trigger: meta?.trigger,

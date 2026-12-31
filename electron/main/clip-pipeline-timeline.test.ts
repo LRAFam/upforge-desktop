@@ -41,6 +41,7 @@ function setup(opts: { recordingStart?: number | null; bookmarks?: number[]; wat
   }
   const logActivity = vi.fn()
   const pipeline = new ClipPipeline({
+    recordingUid: 'rec-1',
     clipStore: store, clipExtractor: extractor as unknown as ClipExtractor,
     hotkeyBookmarks: opts.bookmarks ?? [],
     getRecordingStartTime: () => (opts.recordingStart === undefined ? 10_000 : opts.recordingStart),
@@ -137,5 +138,21 @@ describe('timeline clips', () => {
   it('nothing to clip: no kills, no deaths, no objectives', () => {
     expect(timelineHasClipMoments({ playerKills: [], playerDeaths: [], killEvents: [] } as unknown as MatchData)).toBe(false)
     expect(timelineHasClipMoments(null)).toBe(false)
+  })
+})
+
+describe('clips remember their moment', () => {
+  it('a kill, a death and a hotkey clip carry the recording, the match clock and the event', async () => {
+    const kill = ev(0, 40_000, { EventID: 11, timeSinceGameStartMillis: 30_000, timeSinceRoundStartMillis: 25_000 })
+    const death = ev(1, 130_000, { EventID: 12, timeSinceGameStartMillis: 120_000, timeSinceRoundStartMillis: 20_000 })
+    const { source, store, pipeline } = setup({ recordingStart: 10_000, bookmarks: [70_000] })
+    await pipeline.extractMatchClips(source, {
+      map: 'Ascent', agent: 'Jett', playerKills: [kill], playerDeaths: [death], killEvents: [kill, death],
+    } as unknown as MatchData, null, 'valorant')
+    const by = (trigger: string) => store.getAll().find(c => c.trigger === trigger)
+    expect(by('kill')).toMatchObject({ recordingUid: 'rec-1', round: 0, gameTimeMs: 30_000, roundTimeMs: 25_000, eventKind: 'kill', eventRef: 'kill:11' })
+    expect(by('death')).toMatchObject({ round: 1, gameTimeMs: 120_000, roundTimeMs: 20_000, eventKind: 'death', eventRef: 'death:12' })
+    // Pressed 60 s into the video = 50 s into the match, inside round 1 (5 s to 100 s).
+    expect(by('hotkey')).toMatchObject({ recordingUid: 'rec-1', round: 0, gameTimeMs: 50_000, roundTimeMs: 45_000, eventKind: 'other', eventRef: null })
   })
 })

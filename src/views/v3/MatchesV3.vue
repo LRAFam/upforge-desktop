@@ -42,6 +42,7 @@ import { matchRowSummary } from '../../components/v3/matches/match-row'
 import { recordingPlayerLabel } from '../../lib/recording-display'
 import { deadlockRecordingHero } from '../../lib/deadlock-hero-names'
 import { modeQueueLabel } from '../../lib/game-queue'
+import { footageExpired } from '../../lib/match-lifecycle'
 import {
   DEFAULT_MATCH_SEARCH, matchesSearch, periodItems, readMatchSearch, saveMatchSearch, searchActive, SEARCH_HISTORY_PAGES,
   type MatchSearchState, type SearchableRow,
@@ -310,7 +311,7 @@ const countLine = computed(() => {
       ? (gameName.value ? [`${gameName.value} match`, `${gameName.value} matches`] : ['match', 'matches'])
       : (gameName.value ? [`${gameName.value} recording`, `${gameName.value} recordings`] : ['recording', 'recordings']),
     recorded: searchedReports.value.length ? searchedRecordings.value.length : null,
-    withVideo: searchedAnalyses.value.length ? searchedRecordings.value.length : null,
+    withVideo: searchedAnalyses.value.length ? searchedRecordings.value.filter(r => !footageExpired(r)).length : null,
     localBytes: recordingsBytes.value > 0 ? formatRecordingBytes(recordingsBytes.value) : null,
     cloudUsed: cloud ? cloudBytes(cloud.used_bytes) : null,
     cloudCapacity: cloud?.capacity_bytes != null ? cloudBytes(cloud.capacity_bytes) : null,

@@ -6,6 +6,7 @@ import * as vue from 'vue'
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'vue/server-renderer'
 import * as helpers from './your-map'
+import * as watchMoment from '../../../lib/watch-moment'
 import { parseMapInsights } from '../../../../electron/main/ipc/map-insights-ipc'
 import { ASCENT_INSIGHTS_BODY, EMPTY_INSIGHTS_BODY } from './__fixtures__/ascent-insights'
 
@@ -26,6 +27,8 @@ function load(file: string, deps: Record<string, unknown>) {
         return { rerunDeath: async () => ({ ok: true }), rematchPeeks: async () => ({ ok: true, deaths: 3 }),
           canRematch: () => rematchOn, REMATCH_LABEL: 'Rematch the peeks that beat you' }
       }
+      if (id.endsWith('/watch-moment')) return { ...watchMoment, findFootage: async () => [] }
+      if (id.endsWith('/MomentPlayerV3.vue')) return { default: () => null }
       if (deps[id]) return { default: deps[id] }
       throw new Error(`Unexpected import: ${id}`)
     },

@@ -262,8 +262,8 @@ const api = {
     listAll: (opts?: { allAccounts?: boolean }) => ipcRenderer.invoke('recordings:list-all', opts),
     analyse: (id: string, focusAreas?: string[]) => ipcRenderer.invoke('recordings:analyse', { id, focusAreas }),
     retryMatchStats: (id: string) => ipcRenderer.invoke('recordings:retry-match-stats', { id }),
-    saveToCloud: (id: string) =>
-      ipcRenderer.invoke('recordings:save-to-cloud', { id }) as Promise<import('../../src/env').SaveToCloudResult>,
+    saveToCloud: (id: string, opts?: { keepLocal?: boolean }) =>
+      ipcRenderer.invoke('recordings:save-to-cloud', { id, keepLocal: opts?.keepLocal === true }) as Promise<import('../../src/env').SaveToCloudResult>,
     saveToCloudPlan: (id: string) =>
       ipcRenderer.invoke('recordings:save-to-cloud-plan', { id }) as Promise<import('../../src/env').SaveToCloudPlan | null>,
     dismiss: (id: string, opts?: { deleteLocal?: boolean; mode?: 'remove' | 'localOnly' }) =>
@@ -386,6 +386,8 @@ const api = {
   },
   clips: {
     get: (opts?: { game?: string; allGames?: boolean }) => ipcRenderer.invoke('clips:get', opts ?? {}),
+    /** Clips whose file was removed automatically (clip limit or age): moment data only, optionally for one match. */
+    getExpired: (matchId?: string | null) => ipcRenderer.invoke('clips:get-expired', { matchId: matchId ?? null }),
     getThumbnail: (id: string) => ipcRenderer.invoke('clips:get-thumbnail', { id }),
     saveCover: (id: string) => ipcRenderer.invoke('clips:save-cover', { id }),
     saveFile: (id: string) => ipcRenderer.invoke('clips:save-file', { id }),
@@ -442,6 +444,8 @@ const api = {
   },
   coach: {
     getMyCoaches: () => ipcRenderer.invoke('coach:get-my-coaches'),
+    /** Paid coach review of one match: who takes it, the price, and a review already sent. Read-only. */
+    matchSendOptions: (game: string, matchId: string) => ipcRenderer.invoke('coach:match-send-options', { game, matchId }),
     requestRosterReview: (opts: {
       analysisId: number
       coachId: number
@@ -524,6 +528,12 @@ const api = {
     focusMoments: (metric?: string) => ipcRenderer.invoke('insights:focus-moments', metric),
     /** What the other team kept doing in one Valorant match (Riot match id). */
     enemyHabits: (matchId: string) => ipcRenderer.invoke('insights:enemy-habits', matchId),
+  },
+  /** One moment of a match ("Watch this moment"): where it can be watched, and where it is on the 2D replay. */
+  moments: {
+    footage: (moment: import('../main/match-moment').MomentRequest) => ipcRenderer.invoke('moments:footage', moment),
+    replay: (moment: import('../main/match-moment').MomentRequest) => ipcRenderer.invoke('moments:replay', moment),
+    clipSource: (clip: { id: string; apiClipId: number | null }) => ipcRenderer.invoke('moments:clip-source', clip),
   },
   overlay: {
     toggle: () => ipcRenderer.invoke('overlay:toggle'),

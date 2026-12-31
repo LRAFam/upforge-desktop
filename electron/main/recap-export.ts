@@ -151,6 +151,7 @@ export async function exportMatchRecap(
       analysisJobId: recording.jobId ?? null,
       killCount: null,
       matchId: recording.matchId ?? null,
+      recordingUid: recording.id,
       gameMode: recording.gameMode ?? null,
       game,
       weapon: null,

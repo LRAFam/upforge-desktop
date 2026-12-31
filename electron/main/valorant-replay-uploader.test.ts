@@ -24,6 +24,12 @@ describe('ValorantReplayUploader', () => {
     expect(JSON.parse(String(calls[0].body))).toEqual({ match_id: 'm1', game_version: 'release-13.09', checksum: 'abc', size_bytes: 3, queue_id: 'competitive', include_other_modes: false })
   })
 
+  it('names the recording of the match when this PC has one', async () => {
+    const { send, calls } = fakeSend({ presign: { status: 200, body: '{"already_uploaded":true}' } })
+    await make(send).upload('m1', Buffer.from('vrf'), { ...meta, recordingUid: 'rec-1' })
+    expect(JSON.parse(String(calls[0].body))).toMatchObject({ match_id: 'm1', recording_uid: 'rec-1' })
+  })
+
   it('stops when the server already has the replay', async () => {
     const { send, calls } = fakeSend({ presign: { status: 200, body: '{"already_uploaded":true}' } })
     expect(await make(send).upload('m1', Buffer.from('vrf'), meta)).toEqual({ ok: true })

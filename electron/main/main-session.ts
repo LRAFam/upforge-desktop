@@ -468,13 +468,13 @@ export function createMainSession(mainProcess: MainSessionContext) {
 
   function isLegacyBareValorantOrphan(rec: PendingRecording): boolean {
     return rec.game === 'valorant'
+      && Boolean(rec.path)
       && rec.timeline == null
       && rec.map == null
       && rec.agent == null
       && rec.gameMode === 'UNKNOWN'
       && !rec.riotName.trim()
       && !rec.riotTag.trim()
-      && Boolean(rec.path)
   }
 
   /** Upgrade rows imported by older builds so their existing local VOD can still recover. */

@@ -22,8 +22,10 @@ const props = defineProps<{
   uploadTitle?: string
   /** Dragging the thumbnail drags the video file out of the app. */
   draggableFile?: boolean
+  /** "Open match" / "Match report"; absent when the clip's match isn't known. */
+  matchLabel?: string
 }>()
-const emit = defineEmits<{ open: []; toggle: []; favourite: []; upload: []; analyse: []; delete: []; dragout: [] }>()
+const emit = defineEmits<{ open: []; toggle: []; favourite: []; upload: []; analyse: []; delete: []; dragout: []; match: [] }>()
 const confirming = ref(false)
 
 function onDragStart(e: DragEvent) {
@@ -71,6 +73,7 @@ function onDragStart(e: DragEvent) {
           {{ analysing ? 'Analysing…' : 'Analyse' }}
         </button>
         <span v-else class="uf-t4">In the cloud</span>
+        <button v-if="matchLabel" type="button" class="uf-link" :aria-label="`${matchLabel}: ${title}`" @click="emit('match')">{{ matchLabel }}</button>
         <span style="flex: 1" />
         <button v-if="!confirming" type="button" class="uf-clip-del" @click="confirming = true"><UfIcon name="trash" :size="14" />Delete</button>
       </div>

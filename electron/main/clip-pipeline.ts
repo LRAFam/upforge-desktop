@@ -38,6 +38,7 @@ import {
 } from './clip-timing'
 import { buildClipEventsFromKills } from './live-kill-stamps'
 import type { ClipRecord, NewClip } from './clip-store'
+import { bookmarkMoment, eventMoment } from './clip-moment'
 import { isShareableClipTrigger } from './clip-watermark'
 import { clipCoverPath, clipGetsStyledThumbnail, planClipThumbnail } from './clip-thumbnail'
 import { formatLolClipsSkippedActivity } from './lol-enrich-activity'
@@ -105,6 +106,8 @@ export interface ClipPipelineContext {
   /** Mutable array — pipeline reads and resets this after extracting hotkey clips. */
   hotkeyBookmarks: number[]
   getRecordingStartTime: () => number | null
+  /** Row id of the recording being clipped, stored on every clip cut from it. */
+  recordingUid?: string | null
   /** User preferences for which highlight clip types to auto-extract. */
   getClipCapture: () => ClipCaptureSettings
   /** Player's clip length (Settings → "Clip length"); hotkey clips use it. Missing → 30 s. */
@@ -150,7 +153,7 @@ export class ClipPipeline {
     const { clipStore } = this.ctx
     let rec: ClipRecord | undefined
     try {
-      rec = clipStore.add({ ...spec.draft, path: '', thumbPath: null })
+      rec = clipStore.add({ recordingUid: this.ctx.recordingUid ?? null, ...spec.draft, path: '', thumbPath: null })
       const clipPath = path.join(clipStore.getClipsMediaDir(), `${rec.id}.mp4`)
       const thumbPath = path.join(clipStore.getClipsMediaDir(), `${rec.id}_thumb.jpg`)
       const watermark = isShareableClipTrigger(spec.draft.trigger) && this.watermarkOn()
@@ -189,7 +192,7 @@ export class ClipPipeline {
         draft: {
           trigger: 'death', map: args.map, agent: args.agent, durationSeconds: durationMs / 1000,
           round: death.round ?? null, killCount: null, analysisJobId: args.analysisJobId, game: args.game,
-          ...clipMatchMeta(args.timeline, death),
+          ...clipMatchMeta(args.timeline, death), ...eventMoment(args.game, 'death', death),
         },
         videoPath: args.videoPath, vodDurationMs: args.vodDurationMs, startMs, durationMs, thumbMs: offsetMs,
         patch: {
@@ -221,7 +224,7 @@ export class ClipPipeline {
         draft: {
           trigger: 'objective', map: args.map, agent: args.agent, durationSeconds: durationMs / 1000,
           round: null, killCount: null, analysisJobId: args.analysisJobId, game: args.game,
-          ...clipMatchMeta(args.timeline, null),
+          ...clipMatchMeta(args.timeline, null), ...eventMoment(args.game, 'objective', objective),
         },
         videoPath: args.videoPath, vodDurationMs: args.vodDurationMs, startMs, durationMs, thumbMs: offsetMs,
         patch: { momentOffsetMs: offsetMs, clipStartMs: startMs, title: objectiveClipTitle(objective) },
@@ -283,7 +286,7 @@ export class ClipPipeline {
         draft: {
           trigger: 'kill', map, agent: args.agent, durationSeconds: durationMs / 1000,
           round: kill.round ?? null, killCount: null, analysisJobId: args.analysisJobId, game: args.game,
-          ...clipMatchMeta(timeline, kill),
+          ...clipMatchMeta(timeline, kill), ...eventMoment(args.game, 'kill', kill),
         },
         videoPath: args.videoPath, vodDurationMs: args.vodDurationMs, startMs, durationMs, thumbMs: offsetMs,
         patch: clipTimingPatch(offsetMs, startMs, [{ ...kill, videoOffsetMs: offsetMs }], durationMs),
@@ -306,6 +309,7 @@ export class ClipPipeline {
         draft: {
           trigger, map, agent: args.agent, durationSeconds: durationMs / 1000, round, killCount,
           analysisJobId: args.analysisJobId, game: args.game, ...clipMatchMeta(timeline, first),
+          ...eventMoment(args.game, 'kill', first),
         },
         videoPath: args.videoPath, vodDurationMs: args.vodDurationMs, startMs, durationMs, thumbMs: first.videoOffsetMs,
         patch: clipTimingPatch(first.videoOffsetMs, startMs, validKills, durationMs),
@@ -325,6 +329,7 @@ export class ClipPipeline {
         draft: {
           trigger: 'clutch', map, agent: args.agent, durationSeconds: durationMs / 1000, round,
           killCount: clutchKills.length, analysisJobId: args.analysisJobId, game: args.game, ...clipMatchMeta(timeline, first),
+          ...eventMoment(args.game, 'kill', first),
         },
         videoPath: args.videoPath, vodDurationMs: args.vodDurationMs, startMs, durationMs, thumbMs: first.videoOffsetMs,
         patch: clipTimingPatch(first.videoOffsetMs, startMs, clutchKills, durationMs),
@@ -499,7 +504,7 @@ export class ClipPipeline {
       const offsetMs = bookmarkedAt - recordingStart!
       const { startMs, durationMs } = hotkeyClipWindow(offsetMs, this.ctx.getClipLengthSeconds?.())
       const ok = await this.saveClip({
-        draft: { trigger: 'hotkey', map, agent, durationSeconds: durationMs / 1000, round: null, killCount: null, analysisJobId, game, ...baseMeta },
+        draft: { trigger: 'hotkey', map, agent, durationSeconds: durationMs / 1000, killCount: null, analysisJobId, game, ...baseMeta, ...bookmarkMoment(timeline, offsetMs) },
         videoPath, vodDurationMs, startMs, durationMs, thumbMs: offsetMs,
         patch: { momentOffsetMs: offsetMs, clipStartMs: startMs },
         out: extractedClipIds, errorPrefix: '[ClipExtract] Hotkey clip failed',

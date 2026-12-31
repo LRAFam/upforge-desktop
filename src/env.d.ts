@@ -474,6 +474,8 @@ export interface PendingRecording {
     analysisState: 'not_analysed' | 'queued' | 'analysing' | 'failed' | 'analysed'
     missingFields: string[]
   }
+  /** The warned auto-delete removed this recording's video; the match row and its stats are kept. */
+  footageExpiredAt?: number
   /** Present on recordings:get — file still on disk. */
   hasLocalFile?: boolean
   /** Present on recordings:get — full VOD uploaded to S3. */
@@ -695,6 +697,13 @@ export interface ProfileData {
   latest_stats: ValorantStats | null
 }
 
+/** A clip whose file was removed automatically: enough to find the moment again. */
+export type ExpiredClip = Pick<ClipRecord,
+  | 'id' | 'trigger' | 'game' | 'gameMode' | 'map' | 'agent' | 'matchId' | 'round' | 'momentOffsetMs' | 'clipStartMs'
+  | 'durationSeconds' | 'killCount' | 'weapon' | 'title' | 'savedAt' | 'analysisJobId' | 'apiClipId'
+  | 'recordingUid' | 'gameTimeMs' | 'roundTimeMs' | 'eventKind' | 'eventRef'
+> & { expiredAt: number }
+
 export interface ClipRecord {
   id: string
   /** Path to the extracted clip MP4 on disk */
@@ -735,6 +744,14 @@ export interface ClipRecord {
   published: boolean
   /** Whether the user has starred/favourited this clip */
   favorited: boolean
+  /** Row id of the recording it was cut from (absent on older clips). */
+  recordingUid?: string | null
+  /** The moment in ms since the match started / since its round started; null when not measured. */
+  gameTimeMs?: number | null
+  roundTimeMs?: number | null
+  /** What the clip shows, and the id of that event in the match data (e.g. `kill:12`). */
+  eventKind?: 'kill' | 'death' | 'plant' | 'defuse' | 'objective' | 'other' | null
+  eventRef?: string | null
 }
 
 export interface AnalysisItem {
@@ -1215,7 +1232,8 @@ declare global {
           error?: string
           analysisReadiness: PendingRecording['analysisReadiness'] | null
         }>
-        saveToCloud: (id: string) => Promise<SaveToCloudResult>
+        /** `keepLocal`: the copy on this PC stays, whatever the auto-delete setting says. */
+        saveToCloud: (id: string, opts?: { keepLocal?: boolean }) => Promise<SaveToCloudResult>
         saveToCloudPlan: (id: string) => Promise<SaveToCloudPlan | null>
         dismiss: (
           id: string,
@@ -1639,6 +1657,8 @@ declare global {
       }
       clips: {
         get: (opts?: { game?: string; allGames?: boolean }) => Promise<ClipRecord[]>
+        /** Moment data of clips removed automatically (clip limit or age); for one match when given. */
+        getExpired: (matchId?: string | null) => Promise<ExpiredClip[]>
         getThumbnail: (id: string) => Promise<string | null>
         /** Save the vertical 1080x1920 cover JPG via a save dialog. */
         saveCover: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
@@ -1708,6 +1728,8 @@ declare global {
         finishAssigned: (id: number, outcome: 'complete' | 'skip') => Promise<{ ok: true } | { ok: false; error: string }>
       }
       coach: {
+        /** Raw reply of GET /api/matches/{game}/{matchId}/send-to-coach (src/lib/send-match-to-coach.ts reads it); `{ not_uploaded: true }` = the API has nothing of this match yet; null = not available. */
+        matchSendOptions?: (game: string, matchId: string) => Promise<unknown | null>
         getMyCoaches: () => Promise<Array<{
           coach_id: number
           display_name: string
@@ -1832,6 +1854,15 @@ declare global {
         focusMoments?: (metric?: string) => Promise<import('../electron/main/ipc/focus-moments-ipc').FocusMomentsResult>
         /** What the other team kept doing in one match (Riot match id); `peeks: null` = nothing to show. */
         enemyHabits?: (matchId: string) => Promise<import('../electron/main/ipc/enemy-peeks-ipc').EnemyPeeksResult>
+      }
+      /** One moment of a match ("Watch this moment"); optional on older preloads. */
+      moments?: {
+        /** Recording or clip of the moment, best first (this PC, then the cloud). */
+        footage: (moment: import('../electron/main/match-moment').MomentRequest) => Promise<import('../electron/main/match-moment').MomentFootage[]>
+        /** The moment on the 2D replay's clock; null without a parsed replay. */
+        replay: (moment: import('../electron/main/match-moment').MomentRequest) => Promise<import('../electron/main/match-moment').MomentReplay | null>
+        /** The full recording a clip was cut from, at the clip; null when there is none to play. */
+        clipSource?: (clip: { id: string; apiClipId: number | null }) => Promise<import('../electron/main/match-moment').MomentFootage | null>
       }
       /** Personal guides (Plus/Pro monthly allowance); optional on older preloads. */
       guides?: {

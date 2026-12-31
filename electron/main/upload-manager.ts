@@ -25,6 +25,7 @@ import {
   type MultipartResumeState,
 } from './multipart-upload-state'
 import { getApiBaseUrl } from './api-base'
+import { matchLinkFields } from './match-link-fields'
 import { submissionFocusAreas } from '../../src/lib/submission-focus'
 import { UploadRequestError, annotateTlsFailure, apiRequestStage, apiRequestTimeout, isAmbiguousApiPostError } from './upload-request-errors'
 
@@ -52,8 +53,10 @@ export interface UploadOptions {
   duelMoments?: DuelMomentManifest[]
   /** Runs after VOD multipart completes (serialized). */
   prepareDuelClips?: (jobId: string, videoPath: string) => Promise<DuelMomentManifest[]>
-  /** Local recording id — enables multipart resume state on disk. */
+  /** Local recording id — enables multipart resume state on disk, and ties the upload to its recording. */
   recordingId?: string | null
+  /** The recording's match id, used while the timeline has none. */
+  matchId?: string | null
   /** Claim the one-time server onboarding entitlement for this exact recording. */
   onboardingBonus?: boolean
   onboardingAdminTest?: boolean
@@ -129,6 +132,30 @@ export interface UploadResult {
   duel_moments?: DuelMomentManifest[]
 }
 
+/** Ties this upload to its recording and match; read at call time, the match id can arrive mid-upload. */
+function uploadLinkFields(opts: Pick<UploadOptions, 'recordingId' | 'game' | 'matchId' | 'timeline'>) {
+  return matchLinkFields({ recordingUid: opts.recordingId, game: opts.game, matchId: opts.timeline?.matchId ?? opts.matchId })
+}
+
+export function buildArchivePresignBody(opts: UploadOptions, totalBytes: number, uploadKey: string): Record<string, unknown> {
+  const submissionCtx = submissionContextFromTimeline(opts.timeline ?? null, opts.coachingExtras)
+  return {
+    file_size_bytes: totalBytes,
+    upload_key: uploadKey,
+    ...uploadLinkFields(opts),
+    riot_name:  opts.riotName,
+    riot_tag:   opts.riotTag,
+    game:       opts.game,
+    map:        submissionCtx.map ?? opts.map,
+    agent:      submissionCtx.agent ?? opts.agent,
+    game_mode:  submissionCtx.game_mode,
+    match_data: submissionCtx.match_data,
+    ally_agents: submissionCtx.ally_agents,
+    enemy_agents: submissionCtx.enemy_agents,
+    rank_snapshot: submissionCtx.rank_snapshot,
+  }
+}
+
 export function buildDesktopPresignBody(
   opts: UploadOptions,
   totalBytes: number,
@@ -144,6 +171,7 @@ export function buildDesktopPresignBody(
     file_size_bytes: totalBytes,
     focus_areas: submissionFocusAreas(opts.focusAreas),
     ...(opts.recordingId ? { client_recording_id: opts.recordingId } : {}),
+    ...uploadLinkFields(opts),
     ...(opts.onboardingBonus ? { onboarding_bonus: true } : {}),
     ...(opts.onboardingAdminTest ? { onboarding_admin_test: true } : {}),
     ...(opts.deferMatchDataOnPresign ? {} : {
@@ -563,6 +591,7 @@ export class UploadManager {
       `${apiUrl}/api/desktop-submissions/complete`,
       JSON.stringify({
         job_id,
+        ...uploadLinkFields(opts),
         focus_areas: submissionFocusAreas(opts.focusAreas),
         agent:      completeCtx.agent ?? opts.agent ?? undefined,
         map:        completeCtx.map ?? opts.map ?? undefined,
@@ -597,23 +626,9 @@ export class UploadManager {
     const totalBytes = fs.statSync(opts.videoPath).size
 
     opts.onProgress(3)
-    const submissionCtx = submissionContextFromTimeline(opts.timeline ?? null, opts.coachingExtras)
     const file = fs.statSync(opts.videoPath)
     const uploadKey = createHash('sha256').update(JSON.stringify([path.resolve(opts.videoPath), file.size, file.mtimeMs, opts.game])).digest('hex')
-    const presignBody = JSON.stringify({
-      file_size_bytes: totalBytes,
-      upload_key: uploadKey,
-      riot_name:  opts.riotName,
-      riot_tag:   opts.riotTag,
-      game:       opts.game,
-      map:        submissionCtx.map ?? opts.map,
-      agent:      submissionCtx.agent ?? opts.agent,
-      game_mode:  submissionCtx.game_mode,
-      match_data: submissionCtx.match_data,
-      ally_agents: submissionCtx.ally_agents,
-      enemy_agents: submissionCtx.enemy_agents,
-      rank_snapshot: submissionCtx.rank_snapshot,
-    })
+    const presignBody = JSON.stringify(buildArchivePresignBody(opts, totalBytes, uploadKey))
     const archivePresign = await this._apiPost(
       `${apiUrl}/api/recordings/archive/presign`,
       presignBody,
@@ -636,6 +651,7 @@ export class UploadManager {
       `${apiUrl}/api/recordings/archive/complete`,
       JSON.stringify({
         archive_id:      archive_id,
+        ...uploadLinkFields(opts),
         agent:           completeCtx.agent ?? opts.agent ?? undefined,
         map:             completeCtx.map ?? opts.map ?? undefined,
         game_mode:       completeCtx.game_mode ?? gameModeForApi(opts.timeline?.gameMode) ?? undefined,
@@ -671,6 +687,7 @@ export class UploadManager {
     await this._apiPost(
       `${apiUrl}/api/desktop-submissions/${jobId}/match-data`,
       JSON.stringify({
+        ...matchLinkFields({ game: timeline.game ?? 'valorant', matchId: timeline.matchId }),
         match_data,
         duel_moments: ctx.duel_moments,
         ally_agents: ctx.ally_agents,

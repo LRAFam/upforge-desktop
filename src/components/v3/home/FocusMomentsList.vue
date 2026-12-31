@@ -10,6 +10,8 @@ import type { FocusMoment, FocusMomentsHabit } from '../../../../electron/main/i
 import type { HabitDef } from '../../../lib/active-focus'
 import { groupByMatch, mapTarget, missingLine, momentMatchLine, momentsHeading, reportTarget, statsTarget, type RouteTarget } from '../../../lib/focus-moments'
 import { rerunDeath } from '../../../lib/rerun-launch'
+import { focusMoment, type WatchMoment } from '../../../lib/watch-moment'
+import MomentPlayerV3 from '../matchpage/MomentPlayerV3.vue'
 import { formatMapLabel } from '../../../lib/valorant'
 import { flashLanded, landingState, takeLanding } from '../../../lib/whats-new-landing'
 
@@ -46,6 +48,7 @@ const shown = computed(() => (data.value ? (showAll.value ? data.value.moments :
 const groups = computed(() => groupByMatch(shown.value))
 const hidden = computed(() => (data.value ? data.value.moments.length - shown.value.length : 0))
 
+const watching = ref<WatchMoment | null>(null)
 const router = useRouter()
 const go = (t: RouteTarget | null) => { if (t) router.push(t).catch(() => {}) }
 
@@ -83,6 +86,7 @@ async function rerun(m: FocusMoment): Promise<void> {
           <li v-for="m in g.rows" :key="`${m.matchId}#${m.round}`" class="fm-row">
             <span class="uf-t3">{{ m.label }}</span>
             <span class="fm-acts">
+              <button type="button" class="uf-link" :aria-label="`Watch round ${m.round}`" @click="watching = focusMoment(m)">Watch</button>
               <button type="button" class="uf-link" @click="go(reportTarget(m))">Report</button>
               <button v-if="mapTarget(m)" type="button" class="uf-link" @click="go(mapTarget(m))">Your map</button>
               <button v-if="statsTarget(m)" type="button" class="uf-link" @click="go(statsTarget(m))">Shooting</button>
@@ -96,6 +100,7 @@ async function rerun(m: FocusMoment): Promise<void> {
       </div>
       <button v-if="hidden > 0" type="button" class="uf-link fm-more" @click="showAll = true">Show all {{ data.moments.length }}</button>
     </template>
+    <MomentPlayerV3 :moment="watching" @close="watching = null" />
     <p v-if="missing && (open || !data.moments.length)" class="uf-t4 fm-muted">{{ missing }}</p>
   </section>
   <p v-else-if="failed" class="uf-t4 fm-muted">Couldn't load the rounds behind this number.</p>

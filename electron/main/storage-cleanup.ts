@@ -469,7 +469,8 @@ export interface RecordingExpiryWarning {
 /**
  * Expire local-only recordings past `days` — never silently. Each one is warned
  * first (persisted on the row, returned for the caller to notify); deletion only
- * happens on a later run after the notice period. Demo-blocked, failed-upload and
+ * happens on a later run after the notice period. Only the video goes: the match row stays in the
+ * library, marked "footage expired". Demo-blocked, failed-upload and
  * in-flight recordings are kept.
  */
 export function prunePendingRecordingsByAge(
@@ -498,16 +499,17 @@ export function prunePendingRecordingsByAge(
     if (plan.action !== 'delete') continue
 
     if (!fs.existsSync(rec.path)) {
-      store.remove(rec.id)
+      store.expireFootage(rec.id, now)
       removed++
       continue
     }
 
     try {
-      freedBytes += deleteLocalRecordingFiles(rec.path)
-      store.remove(rec.id)
+      const filePath = rec.path
+      freedBytes += deleteLocalRecordingFiles(filePath)
+      store.expireFootage(rec.id, now)
       removed++
-      log.info(`[StorageCleanup] Deleted expired local recording after warning: ${rec.path}`)
+      log.info(`[StorageCleanup] Deleted expired local recording after warning (match kept): ${filePath}`)
     } catch (err) {
       log.warn(`[StorageCleanup] Failed to prune pending ${rec.path}:`, err)
     }

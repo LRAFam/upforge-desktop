@@ -2,6 +2,8 @@ import fs from 'fs'
 import http from 'http'
 import https from 'https'
 import path from 'path'
+import { cs2MatchKeyForDemo } from './cs2-match-key'
+import { matchLinkFields } from './match-link-fields'
 import { AuthManager } from './auth-manager'
 import type { SourceGame } from './source-replay-finder'
 import { getApiBaseUrl } from './api-base'
@@ -13,6 +15,8 @@ export interface SourceReplayUploadOptions {
   demoPath: string
   steamId?: string | null
   matchId?: number | null
+  /** Desktop recording of this match, when there is one. */
+  recordingUid?: string | null
   matchStartedAt?: number | null
   heroId?: number | null
   /** Deadlock: 'auto' for uploads nobody tapped Analyse for (the API keeps those Ranked-only). */
@@ -61,7 +65,8 @@ export class SourceReplayUploader {
     }
 
     opts.onProgress(0)
-    const presignBody: Record<string, unknown> = { filename }
+    const cs2MatchId = opts.game === 'cs2' ? await cs2MatchKeyForDemo(opts.demoPath) : null
+    const presignBody: Record<string, unknown> = { filename, ...matchLinkFields({ recordingUid: opts.recordingUid, game: opts.game, matchId: cs2MatchId }) }
     if (opts.game === 'deadlock') {
       // The API refuses sizes over its own cap at presign (413) before any upload or charge.
       presignBody.file_size_bytes = totalBytes
@@ -90,7 +95,7 @@ export class SourceReplayUploader {
 
     await this._putToS3(uploadUrl, opts.demoPath, totalBytes, opts.onProgress)
 
-    const confirmBody: Record<string, unknown> = { job_id: jobId }
+    const confirmBody: Record<string, unknown> = { job_id: jobId, ...matchLinkFields({ game: opts.game, matchId: cs2MatchId }) }
     if (opts.game === 'deadlock') {
       if (opts.matchId) confirmBody.match_id = opts.matchId
       if (opts.matchStartedAt) confirmBody.match_started_at = opts.matchStartedAt

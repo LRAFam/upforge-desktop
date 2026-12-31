@@ -92,6 +92,27 @@ export function deathTime(c: CompactReplay, puuid: string, r: ReplayRound): numb
   return c.kills.find((k) => k.victim === puuid && k.t >= (r.start_ms ?? w.from) && k.t <= w.to)?.t ?? null
 }
 
+/** The crosses on the map at `t`: who is dead this round, where they fell, and the kill that did it. */
+export function deathMarks(c: CompactReplay, r: ReplayRound, t: number): { kill: ReplayKill; u: number; v: number }[] {
+  const w = roundWindow(r)
+  return c.players.flatMap((p) => {
+    const kill = c.kills.find((k) => k.victim === p.puuid && k.t >= (r.start_ms ?? w.from) && k.t <= w.to)
+    const at = kill && t >= kill.t ? playerAt(c, p.puuid, kill.t) : null
+    return kill && at ? [{ kill, ...toUv(c, at.x, at.y) }] : []
+  })
+}
+
+/** The nearest cross within reach of a click (map 0..1), or null. */
+export function markNear<T extends { u: number; v: number }>(marks: readonly T[], u: number, v: number, reach = 0.028): T | null {
+  let best: T | null = null
+  let bestD = reach
+  for (const m of marks) {
+    const d = Math.hypot(m.u - u, m.v - v)
+    if (d <= bestD) { best = m; bestD = d }
+  }
+  return best
+}
+
 /** Where the spike is at t: carried (by whom), on the ground, planted or defused. */
 export function spikeAt(c: CompactReplay, r: ReplayRound, t: number):
   | { state: 'carried'; carrier: string } | { state: 'planted' | 'defused' | 'loose'; x: number; y: number } | null {

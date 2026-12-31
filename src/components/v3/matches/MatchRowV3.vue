@@ -18,7 +18,7 @@ import { gameLogo } from './game-logo'
 import { cloudSaveConfirmText, cloudSavingText, localExpiryLine, matchRowSummary, rowCloudAction, rowOpenAction, rowStateLine, rowStateParts, rowTodoLine } from './match-row'
 import { useArchiveProgress } from '../../../composables/useArchiveProgress'
 import { formatRecordingBytes } from '../../../lib/recording-library'
-import { pendingMatchActionLabel } from '../../../lib/match-lifecycle'
+import { footageExpired, pendingMatchActionLabel } from '../../../lib/match-lifecycle'
 import { useReadyAnalyses } from '../../../composables/useReadyAnalyses'
 import { parseRetention, retentionLine } from '../../../lib/cloud-retention'
 import { useCloudRetention } from '../../../composables/useCloudRetention'
@@ -66,7 +66,7 @@ const { items: readyItems } = useReadyAnalyses()
 const isNew = computed(() => props.rec.analysisId != null && readyItems.value.some(r => r.analysisId === props.rec.analysisId))
 const status = computed(() => recordingStatusBadge(props.rec).label)
 /** One status line, same shape on every row: where the video is · the analysis ("Video in cloud · Analysed"). */
-const statusText = computed(() => unavailable.value || rowStateLine(status.value, !!props.rec.hasLocalFile, !!(props.rec.archiveId || props.rec.cloudUploaded)))
+const statusText = computed(() => unavailable.value || rowStateLine(status.value, !!props.rec.hasLocalFile, !!(props.rec.archiveId || props.rec.cloudUploaded), props.rec.footageExpiredAt))
 /** The next step for a match that needs one, named by what it does ("Get AI coaching", "Retry analysis"). */
 const nextStepLabel = computed(() => pendingMatchActionLabel(props.rec) ?? 'Next step')
 /** Two short lines instead of one truncated line. */
@@ -225,7 +225,8 @@ async function startReview() {
           <UfIcon name="more" :size="16" />
         </button>
         <span v-if="moreOpen" class="uf-more-menu" role="menu">
-          <button type="button" role="menuitem" class="uf-more-del" @click="deleteFromMenu"><UfIcon name="trash" :size="14" />Delete from this PC…</button>
+          <button v-if="footageExpired(rec)" type="button" role="menuitem" class="uf-more-del" @click="deleteFromMenu"><UfIcon name="trash" :size="14" />Remove from list…</button>
+          <button v-else type="button" role="menuitem" class="uf-more-del" @click="deleteFromMenu"><UfIcon name="trash" :size="14" />Delete from this PC…</button>
         </span>
       </span>
       <span v-else class="uf-del-slot" aria-hidden="true" />

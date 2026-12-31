@@ -50,6 +50,11 @@ export interface MapInsightsPoint {
   duel_id: number | null
   /** "replay" when the point comes from a parsed replay (only those can be rerun). */
   source: string | null
+  /** Ms into the round (buy phase included), and on the clock of `source`; null when not known. */
+  round_t_ms: number | null
+  game_t_ms: number | null
+  /** What probably shows this point; only a hint, ask for the moment before opening anything. */
+  footage: 'recording' | 'clip' | 'replay' | null
 }
 export interface MapInsightsAngle {
   held_from: string
@@ -133,6 +138,9 @@ function parsePoint(v: unknown): MapInsightsPoint | null {
     enemy_agent: str(p.enemy_agent),
     duel_id: num(p.duel_id) != null && Number.isInteger(p.duel_id) && (p.duel_id as number) > 0 ? p.duel_id as number : null,
     source: str(p.source),
+    round_t_ms: num(p.round_t_ms),
+    game_t_ms: num(p.game_t_ms),
+    footage: p.footage === 'recording' || p.footage === 'clip' || p.footage === 'replay' ? p.footage : null,
   }
 }
 

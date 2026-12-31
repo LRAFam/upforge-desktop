@@ -62,6 +62,20 @@ describe('buildClipMatchGroups', () => {
   })
 })
 
+describe('two CS2 matches on one day', () => {
+  const cs2 = (id: string, extra: Partial<ClipRecord>) => clip({ id, savedAt: Date.now(), game: 'cs2', agent: null, map: 'de_mirage', ...extra })
+  it('stay apart by match key, or by recording before the demo is read', () => {
+    const groups = buildClipMatchGroups([
+      cs2('a', { matchId: 'demo:1', recordingUid: 'r1' }), cs2('b', { recordingUid: 'r1' }),
+      cs2('c', { recordingUid: 'r2' }), cs2('d', { recordingUid: 'r2' }),
+    ])
+    expect(groups.map(g => [g.matchId, g.clips.map(c => c.id)])).toEqual([['demo:1', ['a', 'b']], [null, ['c', 'd']]])
+  })
+  it('older clips with neither at least stay apart by map', () => {
+    expect(buildClipMatchGroups([cs2('a', {}), cs2('b', { map: 'de_nuke' })])).toHaveLength(2)
+  })
+})
+
 describe('formatTriggerBreakdown', () => {
   it('formats trigger counts', () => {
     expect(formatTriggerBreakdown({ kill: 4, clutch: 1, hotkey: 1 })).toBe(

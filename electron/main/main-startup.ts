@@ -26,6 +26,9 @@ import { readyRouteQuery } from './round-review-watch'
 import { setupProgressPlanHandlers } from './ipc/progress-plan-ipc'
 import { setupPersonalGuideHandlers } from './ipc/personal-guides-ipc'
 import { setupMapInsightsHandlers } from './ipc/map-insights-ipc'
+import { createCloudTimingSync } from './cloud-timing-sync'
+import { linkRecordingClips } from './cs2-match-key'
+import { setupMatchMomentHandlers } from './ipc/match-moment-ipc'
 import { setupReplayStatsHandlers } from './ipc/replay-stats-ipc'
 import { setupFocusMomentsHandlers } from './ipc/focus-moments-ipc'
 import { setupEnemyPeeksHandlers } from './ipc/enemy-peeks-ipc'
@@ -300,7 +303,20 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       post: async (path, body) => (await mainProcess.authManager.getApi().post(path, body, { validateStatus: () => true, timeout: 30000 }).catch(() => null))?.status ?? null,
       log,
     })
-    mainProcess.recordingsStore.timelineListener = (rec) => { void cs2FocusChecker.check(rec) }
+    const cloudTiming = createCloudTimingSync({
+      recording: (id) => mainProcess.recordingsStore.getById(id),
+      clips: () => mainProcess.clipStore.getAll(),
+      updateClip: (id, patch) => mainProcess.clipStore.update(id, patch),
+      put: async (path, body) => (await mainProcess.authManager.getApi().put(path, body, { validateStatus: () => true, timeout: 30000 }).catch(() => null))?.status ?? null,
+      markSent: (id, ms) => mainProcess.recordingsStore.setCloudGameZero(id, ms),
+      isAuthenticated: () => mainProcess.authManager.isAuthenticated(),
+      log,
+    })
+    mainProcess.recordingsStore.timelineListener = (rec) => {
+      cloudTiming.changed(rec.id)
+      if (rec.game === 'cs2') linkRecordingClips(mainProcess.clipStore, rec.id, rec.matchId)
+      void cs2FocusChecker.check(rec)
+    }
     const finalizingFileTimer = setInterval(() => { void mainProcess.recordingFileFinalizer.tick() }, 5000)
     finalizingFileTimer.unref()
     app.once('will-quit', () => clearInterval(finalizingFileTimer))
@@ -600,7 +616,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
               ? String(BigInt(user.deadlock_account_id) + BigInt('76561197960265728'))
               : null
             const { jobId } = await new SourceReplayUploader(mainProcess.authManager).upload({
-              game: 'deadlock', demoPath, steamId,
+              game: 'deadlock', demoPath, steamId, recordingUid: recordingId,
               onProgress: (pct) => { try { event.sender.send('deadlock:upload-progress', { demoPath, pct }) } catch { /* window closed */ } },
             })
             return isDeadlockReviewJobId(jobId) ? { ok: true as const, jobId } : { ok: false as const, error: 'The review did not start.' }
@@ -650,6 +666,8 @@ export function createMainStartup(mainProcess: MainStartupContext) {
     setupPersonalGuideHandlers(ipcMain, mainProcess.authManager)
     // Your map (Valorant): per-map fights and facing from the player's own matches (read-only)
     setupMapInsightsHandlers(ipcMain, mainProcess.authManager)
+    // "Watch this moment": footage on this PC first, then the cloud copy or the 2D replay (read-only)
+    setupMatchMomentHandlers(ipcMain, mainProcess.authManager, mainProcess.recordingsStore, mainProcess.clipStore)
     // Shooting, movement and utility (Valorant): numbers from the player's own parsed replays (read-only)
     setupReplayStatsHandlers(ipcMain, mainProcess.authManager)
     setupFocusMomentsHandlers(ipcMain, mainProcess.authManager)
@@ -792,7 +810,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       isMatchActive: () => mainProcess.riotLocalApi.isMatchActive(),
       listRecentMatches: (n) => mainProcess.riotLocalApi.listRecentMatches(n),
       download: (id) => mainProcess.riotLocalApi.downloadOwnReplay(id),
-      upload: (id, bytes, m) => replayUploader.upload(id, bytes, m),
+      upload: (id, bytes, m) => replayUploader.upload(id, bytes, { ...m, recordingUid: mainProcess.recordingsStore?.getByMatch('valorant', id)?.id }),
       report: (id, error, m) => replayUploader.report(id, error, m),
       loadState: () => {
         try { return JSON.parse(fs.readFileSync(replaySyncFile, 'utf8')) as ReplaySyncState } catch { return {} }
@@ -1704,7 +1722,11 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         auth: mainProcess.authManager,
         notifyWindow: notifyWin,
         customReplayDir: context.customReplayDir,
-        meta: context.meta,
+        // Without the session's own meta, keep the start time tryAutoUploadSourceReplay would have used.
+        meta: {
+          ...(context.meta ?? (context.game === 'deadlock' ? { matchStartedAt: Math.floor(context.matchSessionStart / 1000) } : {})),
+          recordingUid: recordingId,
+        },
         onJobId: context.game === 'deadlock'
           ? (jobId) => mainProcess.linkAutoDeadlockReviewJob(jobId, { matchId: context.meta?.matchId ?? null, sessionStart: context.matchSessionStart }, recordingId)
           : (jobId) => { mainProcess.recordingsStore.setCs2DemoJob(recordingId, jobId) },
@@ -1789,7 +1811,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         const fixture = mainProcess.productionVodFixtures.getActive()
         if (fixture) all.unshift(fixture)
         for (const rec of all) {
-          if (rec.orphanedImport && rec.timeline && !hasRichMatchData(rec.timeline)) {
+          if (rec.orphanedImport && rec.footageExpiredAt == null && rec.timeline && !hasRichMatchData(rec.timeline)) {
             mainProcess.scheduleAnalysisReadinessRefresh(rec.id, rec.game)
           }
         }
@@ -2244,7 +2266,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       return planUploadPreparation(recording.path)
     })
 
-    ipcMain.handle('recordings:save-to-cloud', async (e, { id }: { id: string }) => {
+    ipcMain.handle('recordings:save-to-cloud', async (e, { id, keepLocal }: { id: string; keepLocal?: boolean }) => {
       if (mainProcess.productionVodFixtures.getById(id)) {
         return { ok: false as const, error: 'Production fixtures are already stored in production and are read-only' }
       }
@@ -2264,7 +2286,8 @@ export function createMainStartup(mainProcess: MainStartupContext) {
         return { ok: false as const, error: 'App window unavailable' }
       }
 
-      const deleteLocal = mainProcess.settingsManager?.get().autoDelete ?? true
+      // A save made for a coach never removes the player's own copy.
+      const deleteLocal = keepLocal === true ? false : mainProcess.settingsManager?.get().autoDelete ?? true
       const { archiveId, lastError } = await mainProcess.doUploadArchiveOnly(
         recording.id,
         recording.path,
@@ -2324,6 +2347,7 @@ export function createMainStartup(mainProcess: MainStartupContext) {
       extractMatchClips: mainProcess.extractMatchClips,
       enrichTimelineSpatial: mainProcess.enrichTimelineSpatial,
       productionVodFixtures: mainProcess.productionVodFixtures,
+      onSyncMoved: (id) => cloudTiming.changed(id, 'manual'),
     })
 
     // Register global shortcut to show/focus window

@@ -335,6 +335,8 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
         agent,
         timeline,
         coachingExtras,
+        recordingId,
+        matchId: recordingId ? mainProcess.recordingsStore.getById(recordingId)?.matchId : null,
         onProgress: (pct) => { send('post-game:upload-progress', pct); archiveProgress('uploading', pct) },
       })
 
@@ -634,6 +636,7 @@ export function createMainAnalysis(mainProcess: MainAnalysisContext) {
         timeline,
         coachingExtras,
         recordingId,
+        matchId: storedRecording?.matchId,
         focusAreas: storedRecording?.submissionFocusAreas,
         onboardingBonus: storedRecording?.onboardingBonus === true,
         onboardingAdminTest: storedRecording?.onboardingAdminTest === true,

@@ -2,7 +2,7 @@
  * Upload a VALORANT replay to UpForge (presign → PUT to storage → confirm), and report final failures.
  *
  * API contract (upforge-api):
- *   POST /api/valorant/replays/presign {match_id, game_version, checksum, size_bytes, queue_id, include_other_modes}
+ *   POST /api/valorant/replays/presign {match_id, game_version, checksum, size_bytes, queue_id, include_other_modes, recording_uid?}
  *        → {upload_id, upload_url} | {already_uploaded: true} | 429 {error: 'replay_limit', limit, used, paused_until, next_plan…}
  *   GET  /api/valorant/replays/usage?include_other_modes=0|1 → {limit, used, paused, paused_until, resets_at, next_plan…}
  *   PUT  upload_url (raw .vrf bytes)
@@ -12,6 +12,7 @@
 import http from 'http'
 import https from 'https'
 import { getApiBaseUrl } from './api-base'
+import { matchLinkFields } from './match-link-fields'
 import type { ReplayUsage, UploadResult } from './valorant-replay-sync'
 
 export interface RawResponse {
@@ -29,13 +30,14 @@ export class ValorantReplayUploader {
     private apiBase: () => string = getApiBaseUrl,
   ) {}
 
-  async upload(matchId: string, bytes: Buffer, meta: { gameVersion: string; checksum: string; queueId?: string; includeOtherModes?: boolean }): Promise<UploadResult> {
+  async upload(matchId: string, bytes: Buffer, meta: { gameVersion: string; checksum: string; queueId?: string; includeOtherModes?: boolean; recordingUid?: string | null }): Promise<UploadResult> {
     const token = this.getToken()
     if (!token) return { ok: false, error: 'not_signed_in' }
     try {
       const pre = await this.post('/api/valorant/replays/presign', token, {
         match_id: matchId, game_version: meta.gameVersion, checksum: meta.checksum, size_bytes: bytes.length, queue_id: meta.queueId ?? null,
         include_other_modes: meta.includeOtherModes === true,
+        ...matchLinkFields({ recordingUid: meta.recordingUid }),
       })
       if (pre.status === 429) {
         const usage = parseUsage(pre.body)

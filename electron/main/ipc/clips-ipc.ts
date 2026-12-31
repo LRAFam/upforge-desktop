@@ -51,8 +51,19 @@ export function setupClipHandlers(
 
   function clipTimeline(clip: import('../clip-store').ClipRecord) {
     if (!recordingsStore) return null
-    const recordings = recordingsStore.getAll().map((r) => ({ jobId: r.jobId, timeline: r.timeline }))
+    const recordings = recordingsStore.getAll()
+      // An expired match reads its timeline from disk: only do that for this clip's own match.
+      .filter((r) => r.footageExpiredAt == null || (clip.matchId != null && r.matchId === clip.matchId))
+      .map((r) => ({ jobId: r.jobId, timeline: r.timeline }))
     return resolveClipTimeline(clip, recordings)
+  }
+
+  /** The recording this clip belongs to, so the cloud groups them. Older clips have no recording id. */
+  function clipRecording(clip: import('../clip-store').ClipRecord) {
+    if (!recordingsStore) return null
+    return (clip.recordingUid ? recordingsStore.getById(clip.recordingUid) : undefined)
+      ?? (clip.analysisJobId ? recordingsStore.getByJobId(clip.analysisJobId) : undefined)
+      ?? (clip.game ? recordingsStore.getByMatch(clip.game, clip.matchId) : null)
   }
 
   async function clipCoachingExtras(clip: import('../clip-store').ClipRecord) {
@@ -114,6 +125,9 @@ export function setupClipHandlers(
     const game = normalizeClipGame(opts.game)
     return all.filter(c => clipMatchesGame(c, game))
   })
+
+  ipcMain.handle('clips:get-expired', (_e, opts?: { matchId?: string | null }) =>
+    clipStore.getExpired(opts?.matchId ?? null))
 
   ipcMain.handle('clips:get-thumbnail', (_e, { id }: { id: string }) => {
     const clip = clipStore.getById(id)
@@ -276,7 +290,7 @@ export function setupClipHandlers(
       const extras = timeline && settingsManager
         ? buildCoachingSubmissionExtras(timeline, settingsManager.get(), await auth.fetchRRHistory().catch(() => []))
         : undefined
-      const basePayload = buildClipUploadPayload(clip, timeline, extras) as Record<string, unknown>
+      const basePayload = buildClipUploadPayload(clip, timeline, extras, clipRecording(clip)) as Record<string, unknown>
       const thumbSize = clipThumbnailUploadSize(clip.thumbPath)
       const presign = await apiPost(
         apiBase, '/api/clips/presign',
@@ -336,7 +350,7 @@ export function setupClipHandlers(
       const timeline = clipTimeline(clip)
       const extras = await clipCoachingExtras(clip)
       const analyseBody = JSON.stringify(
-        buildClipUploadPayload(clip, timeline, extras),
+        buildClipUploadPayload(clip, timeline, extras, clipRecording(clip)),
       )
       await apiPost(apiBase, `/api/clips/${clip.apiClipId}/analyse`, analyseBody, token)
       clipStore.update(id, { analysisStatus: 'queued' })
