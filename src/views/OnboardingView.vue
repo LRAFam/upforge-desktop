@@ -83,8 +83,8 @@
                 <h2 class="uf-t1">Sign in to UpForge</h2>
                 <p class="uf-t2">Signed in on upforge.gg? Sign in with your browser. No password needed.</p>
                 <div v-if="browserCode" class="ob3-group" data-testid="onboarding-browser-waiting">
-                  <p v-if="browserSignUp" class="uf-t4" role="status">Create your account in your browser. When you're done, approve the app there. Check it shows this code:</p>
-                  <p v-else class="uf-t4" role="status">Approve in your browser. Check it shows this code:</p>
+                  <p v-if="browserSignUp" class="uf-t4" role="status">Create your account in your browser. When you're done, type this code there:</p>
+                  <p v-else class="uf-t4" role="status">Type this code in your browser to sign in:</p>
                   <p class="ob3-code" data-testid="onboarding-browser-code">{{ browserCode }}</p>
                   <div class="ob3-inline">
                     <button type="button" class="uf-link" @click="cancelBrowserSignIn">Cancel</button>

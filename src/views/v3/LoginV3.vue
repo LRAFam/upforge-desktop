@@ -92,8 +92,8 @@ defineEmits<{
 
       <div class="uf-login-browser">
         <template v-if="browserCode">
-          <p v-if="browserSignUp" class="uf-t4" role="status">Create your account in your browser. When you're done, approve the app there. Check it shows this code:</p>
-          <p v-else class="uf-t4" role="status">Approve in your browser. Check it shows this code:</p>
+          <p v-if="browserSignUp" class="uf-t4" role="status">Create your account in your browser. When you're done, type this code there:</p>
+          <p v-else class="uf-t4" role="status">Type this code in your browser to sign in:</p>
           <p class="uf-login-code" data-testid="browser-login-code">{{ browserCode }}</p>
           <button type="button" class="uf-link" @click="$emit('browserCancel')">Cancel</button>
         </template>
