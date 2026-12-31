@@ -538,9 +538,17 @@ function createDashboard(opts: DashboardOptions = {}) {
     )
   })
 
+  function showWarning(text: string) {
+    warning.value = text
+    setTimeout(() => { warning.value = null }, 8000)
+  }
+
   async function removeAnalysis(a: AnalysisItem) {
     const result = await window.api.analyses.remove(a.id, a.job_id).catch(() => null)
-    if (!result?.removed) return
+    if (!result?.removed) {
+      if (result?.error) showWarning(result.error)
+      return
+    }
     hiddenAnalysisIds.value = new Set(hiddenAnalysisIds.value).add(a.id)
     saveHiddenAnalyses(hiddenAnalysisIds.value)
     analyses.value = analyses.value.filter(x => x.id !== a.id)
@@ -1293,7 +1301,11 @@ function createDashboard(opts: DashboardOptions = {}) {
       }
     }
     if (rec && !window.confirm(msg)) return
-    await window.api.recordings.dismiss(id, { deleteLocal: true }).catch(() => {})
+    const result = await window.api.recordings.dismiss(id, { deleteLocal: true }).catch(() => null)
+    if (!result?.ok) {
+      showWarning(result?.error ?? 'Could not remove this recording. Please try again.')
+      return
+    }
     pendingRecordings.value = pendingRecordings.value.filter(r => r.id !== id)
   }
 
