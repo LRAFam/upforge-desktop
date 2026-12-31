@@ -528,6 +528,7 @@ const MODE_LABELS: Record<string, string> = {
   // CS2
   WINGMAN: 'Wingman',
   CASUAL: 'Casual',
+  RUSH: 'Rush',
 }
 
 const PLACEHOLDER_MODE_VALUES = new Set(['', 'null', 'undefined', 'unknown', 'none', 'n/a'])

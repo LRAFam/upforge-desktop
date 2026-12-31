@@ -204,6 +204,8 @@ export function normalizeCs2GameMode(raw: string | null | undefined): string | n
     skirmish: 'SKIRMISH',
     custom: 'CUSTOM',
     training: 'TRAINING',
+    // 3v3, added Sept 2026. The id comes from Valve's game files, not yet seen in a real match.
+    rush: 'RUSH',
   }
   return map[key] ?? key.toUpperCase()
 }
