@@ -1295,10 +1295,10 @@ export function createMainStartup(mainProcess: MainStartupContext) {
           saveState: state => writeFocusSyncState(root, userId, state),
           onReport: update => log.info(`[FocusSync] report: ${focusReportDiagnostic(update)}`),
         }, limit)
-        log.info(`[FocusSync] ${reason}: ok=${res.ok} uploaded=${res.uploaded} skipped=${res.skipped}${res.reason ? ` reason=${res.reason}` : ''}`)
+        log.info(`[FocusSync] ${reason}: ok=${res.ok} uploaded=${res.uploaded} skipped=${res.skipped}${res.reason ? ` reason=${res.reason}` : ''}${res.detail ? ` detail=${res.detail}` : ''}`)
         // A partly failed sync (one match Riot hasn't released, one not this player's) still made reports.
         trackFirstMatchSynced(res.uploaded, 'valorant')
-        if (!res.ok) trackMatchSyncFailed(res.reason, reason, res.uploaded)
+        if (!res.ok) trackMatchSyncFailed(res.reason, reason, res.uploaded, res.detail)
         lastFocusSyncFailReason = res.ok ? null : res.reason ?? 'sync_failed'
         // An in-flight response belongs to the account that started it, even after logout.
         if (!ownsSession()) return null

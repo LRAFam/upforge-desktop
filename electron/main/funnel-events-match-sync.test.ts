@@ -32,8 +32,18 @@ describe('free match report sync failures', () => {
     expect(sent(post)).toEqual([expect.objectContaining({
       event: 'match_sync_failed',
       app_version: '9.9.9',
-      properties: { game: 'valorant', reason: 'not_your_match', trigger: 'match_end', uploaded: 0, app_version: '9.9.9' },
+      properties: { game: 'valorant', reason: 'not_your_match', trigger: 'match_end', uploaded: 0, expected: true, app_version: '9.9.9' },
     })])
+  })
+
+  it('sends which check failed, and marks reasons that are not bugs', async () => {
+    const post = fakeAuth()
+    trackMatchSyncFailed('serialize_failed', 'match_end', 0, 'round_totals_mismatch')
+    trackMatchSyncFailed('no_recent_matches', 'match_end')
+    await Promise.resolve()
+    expect(sent(post)[0]?.properties).toMatchObject({ reason: 'serialize_failed', detail: 'round_totals_mismatch' })
+    expect(sent(post)[0]?.properties).not.toHaveProperty('expected')
+    expect(sent(post)[1]?.properties).toMatchObject({ reason: 'no_recent_matches', expected: true })
   })
 
   it('sends each reason once per session and skips a sync already running', async () => {
