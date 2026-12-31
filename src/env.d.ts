@@ -1182,7 +1182,7 @@ declare global {
       }
       analyses: {
         get: (limit?: number, game?: 'valorant' | 'lol') => Promise<AnalysisItem[]>
-        remove: (analysisId: number, jobId?: string | null) => Promise<{ ok: boolean; removed: boolean; deletedLocal: boolean }>
+        remove: (analysisId: number, jobId?: string | null) => Promise<{ ok: boolean; removed: boolean; deletedLocal: boolean; error?: string }>
         getTimeline: (id: number) => Promise<RecordingTimeline | null>
         refreshPlayback: (id: number) => Promise<string | null>
         getDetail: (id: number) => Promise<import('./lib/analysis-enrichment').AnalysisDetailEnriched | null>

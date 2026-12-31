@@ -167,7 +167,15 @@ export function setupRecordingsHandlers(ipcMain: IpcMain, deps: RecordingsIpcDep
 
     let deletedLocal = false
     if (response === 2 && localPath) {
-      const freed = deleteLocalRecordingFiles(localPath)
+      let freed: number
+      try {
+        freed = deleteLocalRecordingFiles(localPath)
+      } catch (err) {
+        return {
+          ok: false as const, removed: false, deletedLocal: false,
+          error: err instanceof Error ? err.message : 'The video could not be deleted. Please try again.',
+        }
+      }
       deletedLocal = freed > 0
       if (deletedLocal) {
         log.info(`[Analyses] Removed local file (${freed} bytes) for analysis ${analysisId}: ${localPath}`)

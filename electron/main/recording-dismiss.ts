@@ -14,6 +14,15 @@ export type RecordingDismissResult =
   | { ok: true; deletedLocal: boolean; freedBytes: number; removedFromLibrary: boolean }
   | { ok: false; error: string }
 
+/** Bytes freed, or the message to show when a file could not be deleted (the library entry then stays). */
+function tryDelete(deleteFiles: (filePath: string) => number, filePath: string): number | string {
+  try {
+    return deleteFiles(filePath)
+  } catch (err) {
+    return err instanceof Error ? err.message : 'The video could not be deleted. Please try again.'
+  }
+}
+
 export function applyRecordingDismiss(
   store: RecordingDismissStore,
   id: string,
@@ -34,7 +43,8 @@ export function applyRecordingDismiss(
     if (!recording.path) {
       return { ok: false, error: 'No local file to delete' }
     }
-    const freedBytes = opts.deleteFiles(recording.path)
+    const freedBytes = tryDelete(opts.deleteFiles, recording.path)
+    if (typeof freedBytes === 'string') return { ok: false, error: freedBytes }
     store.clearLocalPath(id)
     store.setMatchStatsSyncPaused(id, true)
     return { ok: true, deletedLocal: true, freedBytes, removedFromLibrary: false }
@@ -45,7 +55,9 @@ export function applyRecordingDismiss(
   let deletedLocal = false
   const shouldDelete = opts.deleteLocalFiles !== false
   if (shouldDelete && recording.path && !recording.clipsOnly) {
-    freedBytes = opts.deleteFiles(recording.path)
+    const freed = tryDelete(opts.deleteFiles, recording.path)
+    if (typeof freed === 'string') return { ok: false, error: freed }
+    freedBytes = freed
     deletedLocal = true
   }
   store.remove(id)
