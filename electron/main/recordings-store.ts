@@ -892,6 +892,20 @@ export class RecordingsStore {
       .sort((a, b) => (b.recordedAt ?? 0) - (a.recordedAt ?? 0))
   }
 
+  /**
+   * CS2 matches this PC knows, newest first: everything getAll() lists plus the stats-only rows
+   * read from Steam (clipOnlyReason 'demo_import', no file). getAll() hides those rows (no path,
+   * clipsOnly), so the starting report and the Steam import must read CS2 matches from here, or the
+   * imported matches are never counted and the same demos are downloaded again on every run.
+   */
+  getCs2Matches(): PendingRecording[] {
+    const listed = new Set(this.getAll().map(r => r.id))
+    return this.recordings
+      .filter(r => r.game === 'cs2' && (listed.has(r.id) || r.clipOnlyReason === 'demo_import'))
+      .slice()
+      .sort((a, b) => (b.recordedAt ?? 0) - (a.recordedAt ?? 0))
+  }
+
   /** Recordings on cloud (analysed or archive-only) that still have a local file. */
   getCloudBackedLocal(linkedRiot?: LinkedRiotId | null): PendingRecording[] {
     return this.recordings.filter(r => {

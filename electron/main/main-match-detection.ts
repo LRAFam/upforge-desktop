@@ -8,6 +8,7 @@ import { RECORDING_MAX_DURATION_CHECK_MS, checkRecordingMaxDuration, createIgnor
 import { BrowserWindow } from 'electron'
 import fs from 'fs'
 import { showAppNotification, setMatchRecordingGuard } from './app-notifications'
+import { matchRecordedToast, openMainWindowAt } from './toast-actions'
 import { decideMatchWaitAfterProcessMiss, formatMatchWaitCancelActivity, formatMatchWaitMilestone, MATCH_WAIT_MILESTONE_MS, shouldAbortMatchWaitOnGameStopped, shouldCancelGenericProcessMiss, shouldSuppressFinalizeOnGameStopped, shouldLogUnknownProbe, shouldReauthAfterPresenceNulls } from './match-wait-guard'
 import { buildRecorderConfig } from './obs-output-settings'
 import { hasProAccess } from './subscription'
@@ -71,6 +72,7 @@ import { scheduleLateClipRetry } from './late-clip-retry'
 import type { MainRuntimeBindings } from './main-runtime-context'
 
 export type MainMatchDetectionContext = Pick<MainRuntimeBindings,
+  | 'focusMainWindow'
   | 'POST_GAME_VOD_PROBE_MAX_MS'
   | 'abortBackgroundWorkOnGameStart'
   | 'activeCapture'
@@ -1391,11 +1393,14 @@ export function createMainMatchDetection(mainProcess: MainMatchDetectionContext)
             const body = step === 'pending_manual'
               ? `${agentLabel}${mapLabel} — tap Analyse now in UpForge or review later from your dashboard.`
               : `${agentLabel}${mapLabel} — ${readiness.message || 'review when ready from your dashboard.'}`
-            showAppNotification({
-              title: 'Match recorded',
-              body,
-              silent: mainProcess.notifySilent(),
-            })
+            showAppNotification(matchRecordedToast(
+              { title: 'Match recorded', body, silent: mainProcess.notifySilent() },
+              {
+                recordingId: savedRecording.id,
+                canAnalyse: step === 'pending_manual',
+                open: route => openMainWindowAt({ focus: () => mainProcess.focusMainWindow(), window: () => mainProcess.mainWindow }, route),
+              },
+            ))
           }
 
           if (!canUploadCapture()) captureStore.markSavedOffline(savedRecording.id, true)

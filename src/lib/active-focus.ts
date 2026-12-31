@@ -2,8 +2,10 @@
  * One active focus (UXR1206-D1): the single habit every screen talks about until it is done.
  *
  * Picked as the habit that showed up in the most rounds over the player's last 10 ranked matches,
- * unless the player (or a coach) chose one. It stays put between visits, and it is done after the
- * target is hit 3 matches in a row; then the next habit takes over.
+ * unless the player (or a coach) chose one. It stays put between visits until it is done; then the next
+ * habit takes over. Newer API: the server judges it on before vs now (`before_after`: the rate before it
+ * started against the rate since, with a band) and this file only says those numbers. Older API: done
+ * after the target is hit 3 matches in a row (the local rule below).
  *
  * The server keeps the one active focus too (GET /api/focus `active`, same pick and done rules), so
  * web, notifications and the report agree with the app. When the server sends one, it wins: this file
@@ -15,11 +17,11 @@
  *
  * Kept out of focus.ts / focuses.ts on purpose: those two are copied to the web app.
  */
-import type { Focus } from './focus'
+import { parseBeforeAfter, type Focus } from './focus'
 
 /** How many recent matches the pick and the "costs you rounds" counts look at. */
 export const FOCUS_WINDOW_MATCHES = 10
-/** On target this many matches in a row = done. */
+/** Older API only: on target this many matches in a row = done (newer APIs judge before vs now). */
 export const FOCUS_DONE_STREAK = 3
 /** Matches drawn in the trend next to the focus. */
 export const FOCUS_TREND_MATCHES = 5
@@ -255,6 +257,24 @@ export interface ServerFocusLike extends Pick<Focus, 'id' | 'metric' | 'target' 
   /** The player cannot change it: their roster coach set it. */
   locked?: boolean
   progress?: Partial<Focus['progress']> & { streak?: number; matches_left?: number }
+  /** Newer API: before vs now with a band (see BeforeAfter in focus.ts). */
+  before_after?: unknown
+}
+
+/** The server's before vs now for this habit, as habit shares (after `invert`). */
+export interface HabitBeforeAfter {
+  before: number
+  beforeMatches: number
+  /** matches: their last ranked matches before it started; starting_value: too few of those. */
+  beforeSource: 'matches' | 'starting_value' | null
+  now: number | null
+  low: number | null
+  high: number | null
+  matches: number
+  minMatches: number
+  untilVerdict: number
+  clears: boolean
+  recheck: { status: string; value: number | null; matches: number | null } | null
 }
 
 export interface SelectInput {
@@ -294,9 +314,12 @@ export interface ActiveFocus {
   locked: boolean
   /** The roster coach's name when they set it. */
   coachName: string | null
+  /** Newer API: judged on before vs now (the server's numbers). Null on an older API and for pooled habits. */
+  beforeAfter?: HabitBeforeAfter | null
 }
 
-export interface FocusDone { habit: HabitDef; before: number; after: number; events?: number }
+/** `matches`: judged before vs now over this many matches (newer API); `events`: a pooled habit. */
+export interface FocusDone { habit: HabitDef; before: number; after: number; events?: number; matches?: number }
 
 export interface SelectResult {
   focus: ActiveFocus | null
@@ -346,6 +369,32 @@ function autoPick(costs: readonly HabitCost[], done: StoredFocus['done'], now: n
 }
 
 const toShare = (h: HabitDef, v: number) => (h.invert ? Math.round((1 - v) * 1000) / 1000 : v)
+
+/**
+ * The server's before_after for a habit, as habit shares. Null on an older API (no block or not the
+ * before_after rule), for pooled habits (they keep their own rule) and without a "before" number.
+ */
+export function habitBeforeAfter(h: HabitDef, f: ServerFocusLike | null | undefined): HabitBeforeAfter | null {
+  if (h.pooled || f?.progress?.rule !== 'before_after') return null
+  const ba = parseBeforeAfter(f.before_after)
+  if (!ba || ba.judged_by === 'pooled' || ba.before == null) return null
+  const sh = (v: number | null) => (v == null ? null : toShare(h, v))
+  // An inverted habit (traded → untraded) flips the band too.
+  const [low, high] = h.invert ? [sh(ba.now_high), sh(ba.now_low)] : [sh(ba.now_low), sh(ba.now_high)]
+  return {
+    before: toShare(h, ba.before),
+    beforeMatches: ba.before_matches,
+    beforeSource: ba.before_source,
+    now: sh(ba.now),
+    low,
+    high,
+    matches: ba.now_matches,
+    minMatches: ba.min_matches,
+    untilVerdict: ba.matches_until_verdict,
+    clears: ba.clears_before,
+    recheck: ba.recheck ? { ...ba.recheck, value: sh(ba.recheck.value) } : null,
+  }
+}
 
 /** The server's active focus as the remembered state (habit shares, after `invert`). Null when unusable. */
 export function storedFromServer(f: ServerFocusLike | null | undefined, done: StoredFocus['done'] = []): StoredFocus | null {
@@ -439,11 +488,15 @@ function fromServerFocus(input: SelectInput, stored: StoredFocus): SelectResult 
   const last = input.serverLastCompleted
   const lastHabit = habitDef(last?.metric)
   if (prev && prev.metric !== stored.metric && last?.status === 'achieved' && lastHabit && lastHabit.metric === prev.metric) {
+    const ba = habitBeforeAfter(lastHabit, last)
     const checks = (last as ServerFocusLike & { checks?: Array<{ value?: unknown }> }).checks ?? []
     const values = checks.map(c => c?.value).filter(num).map(v => toShare(lastHabit, v)).slice(-FOCUS_DONE_STREAK)
     const after = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 1000) / 1000 : prev.target
-    justDone = { habit: lastHabit, before: prev.baseline, after }
-    done = [...done, { metric: lastHabit.metric, at: new Date(now).toISOString(), before: prev.baseline, after }].slice(-20)
+    // Newer API: the server's before → now over the matches it counted.
+    justDone = ba?.now != null
+      ? { habit: lastHabit, before: ba.before, after: ba.now, matches: ba.matches }
+      : { habit: lastHabit, before: prev.baseline, after }
+    done = [...done, { metric: lastHabit.metric, at: new Date(now).toISOString(), before: justDone.before, after: justDone.after }].slice(-20)
   }
   const server = input.serverActive!
   const res = describe({ ...stored, done }, samples, costs, now, server)
@@ -470,6 +523,7 @@ function describe(s: StoredFocus, samples: readonly FocusSample[], costs: HabitC
     ? { matchId: newest.matchId, share: habitShare(habit, newest), count: habitCount(habit, newest), of: habit.per === 'rounds' ? newest.rounds : habit.per === 'deaths' ? newest.deaths : habit.per === 'clutches' ? habitEvents(habit, newest)?.of ?? null : null }
     : null
   const pooledSince = habit.pooled ? pooledShare(habit, samples.filter(m => playedAfter(m, s.since))) : null
+  const beforeAfter = habitBeforeAfter(habit, server)
   const sinceMs = Date.parse(s.since)
   return {
     focus: {
@@ -482,11 +536,13 @@ function describe(s: StoredFocus, samples: readonly FocusSample[], costs: HabitC
       trend,
       checks,
       streak,
-      matchesLeft: Math.max(0, FOCUS_DONE_STREAK - streak),
+      // Newer API: matches until the server first judges it; older API: until 3 in a row.
+      matchesLeft: beforeAfter ? beforeAfter.untilVerdict : Math.max(0, FOCUS_DONE_STREAK - streak),
       last,
       sample: pooledSince && habit.pooled ? { events: pooledSince.events, good: pooledSince.good, needed: habit.pooled.events, share: pooledSince.share } : null,
       locked: server?.locked === true,
       coachName: s.by === 'coach' && typeof server?.coach?.name === 'string' && server.coach.name.trim() ? server.coach.name.trim() : null,
+      beforeAfter,
     },
     parked: costs.filter(c => c.habit.metric !== habit.metric),
     stored: s,
@@ -527,11 +583,45 @@ export function focusSentence(f: ActiveFocus): string {
   return [fact, h.tip].filter(Boolean).join(' ')
 }
 
-/** "Done when it's at most 19% of your deaths for 3 matches in a row." */
-export function focusDoneRule(f: Pick<ActiveFocus, 'habit' | 'target'>): string {
+const ofYour = (h: HabitDef) => (h.per === 'rounds' ? ' of your rounds' : h.per === 'deaths' ? ' of your deaths' : h.per === 'clutches' ? ' of your clutches' : ' of your hits')
+const ofShort = (h: HabitDef) => (h.per === 'rounds' ? ' of rounds' : h.per === 'deaths' ? ' of deaths' : h.per === 'clutches' ? ' of clutches' : ' of hits')
+const habitFmt = (h: HabitDef) => (v: number, withUnit = true) => `${pctText(v)}${withUnit ? ofShort(h) : ''}`
+const matchesText = (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`
+
+/**
+ * "Before 30% of deaths (your last 20 matches) → now 24% of deaths, over 9 matches" (same words as the
+ * web). '' without the server's before/after.
+ */
+export function focusBeforeAfterLine(f: Pick<ActiveFocus, 'habit'> & Pick<Partial<ActiveFocus>, 'beforeAfter'>): string {
+  const ba = f.beforeAfter
+  if (!ba) return ''
+  const fmt = habitFmt(f.habit)
+  const source = ba.beforeSource === 'matches' ? `your last ${matchesText(ba.beforeMatches)}` : 'where this focus started'
+  const before = `Before ${fmt(ba.before)} (${source})`
+  if (ba.now == null || ba.matches === 0) return before
+  return `${before} → now ${fmt(ba.now)}, over ${matchesText(ba.matches)}`
+}
+
+/** The band in plain words: "Likely between 20% and 28% of deaths: clearly better than before." '' until 2 matches. */
+export function focusBandLine(f: Pick<ActiveFocus, 'habit'> & Pick<Partial<ActiveFocus>, 'beforeAfter'>): string {
+  const ba = f.beforeAfter
+  if (!ba || ba.low == null || ba.high == null || ba.matches < 2) return ''
+  const fmt = habitFmt(f.habit)
+  const range = `Likely between ${fmt(ba.low, false)} and ${fmt(ba.high)}`
+  if (ba.clears) return `${range}: clearly better than before.`
+  if (ba.untilVerdict > 0) return `${range}. Too early to call.`
+  return `${range}: not clearly better than before yet.`
+}
+
+/** "Done when it's at most 19% of your deaths for 3 matches in a row." (newer API: judged before vs now) */
+export function focusDoneRule(f: Pick<ActiveFocus, 'habit' | 'target'> & Pick<Partial<ActiveFocus>, 'beforeAfter'>): string {
   const h = f.habit
+  const ba = f.beforeAfter
+  if (ba && !h.pooled) {
+    return `Judged after ${matchesText(ba.minMatches)}: it passes when it's clearly ${h.better === 'lower' ? 'lower' : 'higher'} than before (${pctText(ba.before)}${ofYour(h)}).`
+  }
   if (h.pooled) return `Done when you win at least ${pctText(f.target)} of your ${h.pooled.many} since this focus started, over at least ${h.pooled.events} of them.`
-  const of = h.per === 'rounds' ? ' of your rounds' : h.per === 'deaths' ? ' of your deaths' : ' of your hits'
+  const of = ofYour(h)
   return `Done when it's ${h.better === 'lower' ? 'at most' : 'at least'} ${pctText(f.target)}${of} for ${FOCUS_DONE_STREAK} matches in a row.`
 }
 
@@ -578,7 +668,12 @@ export function costLine(c: HabitCost): string {
 const plural = (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`
 
 /** The "after you play" count: "2 matches left", or for a pooled habit "3 more clutches to go". */
-export function focusLeftLine(f: Pick<ActiveFocus, 'habit' | 'matchesLeft' | 'sample'>): string {
+export function focusLeftLine(f: Pick<ActiveFocus, 'habit' | 'matchesLeft' | 'sample'> & Pick<Partial<ActiveFocus>, 'beforeAfter'>): string {
+  const ba = f.beforeAfter
+  if (ba && !f.habit.pooled) {
+    if (ba.untilVerdict > 0) return `${ba.untilVerdict} more ${ba.untilVerdict === 1 ? 'match' : 'matches'} until it's judged`
+    return ba.now != null ? `Before ${pctText(ba.before)} → now ${pctText(ba.now)}` : `Before ${pctText(ba.before)}`
+  }
   if (f.habit.pooled && f.sample) {
     const left = Math.max(0, f.sample.needed - f.sample.events)
     if (left > 0) return `${left} more ${left === 1 ? f.habit.pooled.one : f.habit.pooled.many} to go`
@@ -588,14 +683,25 @@ export function focusLeftLine(f: Pick<ActiveFocus, 'habit' | 'matchesLeft' | 'sa
 }
 
 /** How the focus is checked, in one line. */
-export function focusCheckLine(f: Pick<ActiveFocus, 'habit'>): string {
+export function focusCheckLine(f: Pick<ActiveFocus, 'habit'> & Pick<Partial<ActiveFocus>, 'beforeAfter'>): string {
   const p = f.habit.pooled
+  const ba = f.beforeAfter
+  if (ba && !p) {
+    if (ba.matches === 0) {
+      return `${focusBeforeAfterLine(f)}. Each new ranked match is added to "now"; it's judged after ${matchesText(ba.minMatches)} against ${ba.beforeSource === 'matches' ? 'your matches before it' : 'where it started'}.`
+    }
+    return [`${focusBeforeAfterLine(f)}.`, focusBandLine(f)].filter(Boolean).join(' ')
+  }
   if (p) return `Each new ranked match adds its ${p.many}. A match without one doesn't count. Judged once you've had ${p.events} ${p.many}, not on one match.`
   return `Each new ranked match is checked for ${f.habit.many}. It's done after ${FOCUS_DONE_STREAK} matches in a row on target.`
 }
 
 /** The "focus done" line: "Clutches won: 20% → 60% over your last 5 clutches." */
 export function focusDoneLine(d: FocusDone): string {
+  if (d.matches != null && !d.habit.pooled) {
+    const fmt = habitFmt(d.habit)
+    return `${d.habit.label}: before ${fmt(d.before)} → now ${fmt(d.after)}, over ${matchesText(d.matches)}.`
+  }
   if (d.habit.pooled) return `${d.habit.label}: ${pctText(d.before)} → ${pctText(d.after)} over your last ${d.events ?? d.habit.pooled.events} ${d.habit.pooled.many}.`
   return `${d.habit.label}: ${pctText(d.before)} → ${pctText(d.after)} over your last ${FOCUS_DONE_STREAK} matches. On target ${FOCUS_DONE_STREAK} in a row.`
 }

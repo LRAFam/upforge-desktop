@@ -69,3 +69,26 @@ describe('onboarding match mission state', () => {
     ])
   })
 })
+
+describe('missionRetryAction (first-match Try again)', () => {
+  it('re-syncs stats or re-runs the analysis when that is the next step', async () => {
+    const { missionRetryAction } = await import('./onboarding-match-mission')
+    expect(missionRetryAction('retry_stats', { fileAvailable: true, attempts: 0 })).toBe('retry_stats')
+    expect(missionRetryAction('retry_analysis', { fileAvailable: true, attempts: 1 })).toBe('analyse')
+    expect(missionRetryAction('analyse', { fileAvailable: true, attempts: 0 })).toBe('analyse')
+  })
+  it('opens the recording when the file is gone, nothing can be retried, or after 2 tries', async () => {
+    const { missionRetryAction, MISSION_RETRY_CAP } = await import('./onboarding-match-mission')
+    expect(MISSION_RETRY_CAP).toBe(2)
+    expect(missionRetryAction('retry_analysis', { fileAvailable: false, attempts: 0 })).toBe('open')
+    expect(missionRetryAction(null, { fileAvailable: true, attempts: 0 })).toBe('open')
+    expect(missionRetryAction('attach_replay', { fileAvailable: true, attempts: 0 })).toBe('open')
+    expect(missionRetryAction('retry_analysis', { fileAvailable: true, attempts: 2 })).toBe('open')
+  })
+  it('the failed screen no longer sends players to the dashboard', async () => {
+    const { readFileSync } = await import('node:fs')
+    const view = readFileSync(new URL('../views/OnboardingView.vue', import.meta.url), 'utf8')
+    expect(view).not.toContain('Open dashboard to retry')
+    expect(view).toContain('@click="retryMission"')
+  })
+})

@@ -58,12 +58,14 @@ import {
   globalShortcut,
   dialog,
   powerMonitor,
+  net,
 } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
 import { addExcludedObsRecordingPath } from './obs-recording-exclusions'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { showAppNotification, setMatchRecordingGuard } from './app-notifications'
+import { obsToast, openMainWindowAt, type ToastRoute } from './toast-actions'
 import { reportReadyNotice } from './report-ready-notice'
 import { focusesReply, isFocusGame, isFocusId, parseAddFocus } from './focuses-bridge'
 import { addReady, readReadyFile, removeReady, writeReadyFile, type ReadyAnalysis } from './ready-analyses'
@@ -140,6 +142,7 @@ import {
   type PostMatchJob,
 } from './post-match-job-store'
 import { PostMatchDeferredError, PostMatchWorker } from './post-match-worker'
+import { isAutoRetryableFailure } from './post-match-auto-retry'
 import {
   resolveReadyRecordingPath,
   resolveReadyRecordingPathDetailed,
@@ -859,6 +862,14 @@ function isObsUnavailableError(message: string): boolean {
   return /obs is not connected|obs not reachable|obs required|websocket|launch obs|tools → websocket/i.test(message)
 }
 
+/** OBS toasts: Launch OBS runs the normal connect routine; the body (or a failed launch) opens Settings → Recording. */
+function showObsToast(title: string, body: string): void {
+  showAppNotification(obsToast({ title, body, silent: true }, {
+    launchObs: () => ensureObsReady({ allowProcessRestart: true }),
+    open: (route: ToastRoute) => openMainWindowAt({ focus: focusMainWindow, window: () => mainWindow }, route),
+  }))
+}
+
 function maybeNotifyObsNotReadyBeforeQueue(): void {
   if (obsRecorder.isConnected()) return
   const now = Date.now()
@@ -866,11 +877,7 @@ function maybeNotifyObsNotReadyBeforeQueue(): void {
   lastObsPreQueueNotifyAt = now
   const body = 'Recording isn\'t ready yet — UpForge will keep trying to start OBS. You can also open Settings → Recording.'
   logActivity('OBS not connected — connect before your next match')
-  showAppNotification({
-    title: 'UpForge — Recording not ready',
-    body,
-    silent: true,
-  })
+  showObsToast('UpForge — Recording not ready', body)
   mainWindow?.webContents.send('app:warning', {
     message: body,
     actionLabel: 'Launch OBS',
@@ -891,11 +898,7 @@ function notifyObsRecordingUnavailable(detail?: string): void {
     ? `This match wasn't recorded — ${detail.trim()}`
     : 'This match wasn\'t recorded because OBS isn\'t connected. Launch OBS from UpForge Settings → Recording, then play your next match.'
   logActivity(body)
-  showAppNotification({
-    title: 'UpForge — Match not recorded',
-    body,
-    silent: true,
-  })
+  showObsToast('UpForge — Match not recorded', body)
   mainWindow?.webContents.send('app:warning', {
     message: body,
     actionLabel: 'Launch OBS',
@@ -908,13 +911,9 @@ function maybeNotifyObsDisconnect(error: string | null | undefined): void {
   const now = Date.now()
   if (now - lastObsDisconnectNotifyAt < OBS_DISCONNECT_NOTIFY_COOLDOWN_MS) return
   lastObsDisconnectNotifyAt = now
-  showAppNotification({
-    title: 'UpForge — OBS Disconnected',
-    body: error === 'OBS disconnected'
-      ? 'OBS closed or disconnected. Reopen OBS and connect in Settings → Recording.'
-      : error,
-    silent: true,
-  })
+  showObsToast('UpForge — OBS Disconnected', error === 'OBS disconnected'
+    ? 'OBS closed or disconnected. Reopen OBS and connect in Settings → Recording.'
+    : error)
 }
 
 function wireObsConnectionEvents(): void {
@@ -1690,6 +1689,7 @@ function initPostMatchWorker(userId: number): void {
     abortVodCompression()
   }
   postMatchQueueUserId = userId
+  postMatchWorker?.dispose()
   postMatchJobStore = new PostMatchJobStore(getPostMatchJobStorePath(userDataRoot(userId)))
   postMatchWorker = new PostMatchWorker({
     store: postMatchJobStore,
@@ -1708,6 +1708,24 @@ function initPostMatchWorker(userId: number): void {
       return settingsManager?.get().autoAnalyse === true && canAutoEnqueueRecording(rec) && !deadlockQueuePending(rec)
     },
     log: (msg) => log.info('[PostMatchWorker]', msg),
+    // UXQ1225-B01: a dropped connection retries by itself (3 tries max, 5 min / 30 min / 2 h apart).
+    shouldAutoRetry: (job, err) => {
+      const rec = recordingsStore.getById(job.recordingId)
+      const raw = err instanceof Error ? err.message : String(err)
+      return isAutoRetryableFailure(rec?.lastFailureCode ?? classifyActivationError(raw).code, raw)
+    },
+    prepareRetry: (job) => {
+      const rec = recordingsStore.getById(job.recordingId)
+      if (!rec || rec.analysed || rec.cloudArchived || job.ownerUserId !== getActiveUserId()) return 'drop'
+      if (!fs.existsSync(job.videoPath)) return 'drop'
+      // The player retried by hand meanwhile and hit something that needs them (quota, sign-in…).
+      if (rec.lastFailureCode && !isAutoRetryableFailure(rec.lastFailureCode, rec.lastAnalysisError ?? '')) return 'drop'
+      if (!net.isOnline() || activeUploadRecordingIds.has(rec.id)) return 'wait'
+      recordingsStore.clearAnalysisFailure(rec.id)
+      notifyRecordingsUpdated()
+      logActivity('Trying the match upload again by itself')
+      return 'run'
+    },
     runJob: async (job) => {
       activeMatchTelemetry?.startSector('upload')
       const matchingPostGameWindow = postGameWindow
@@ -3001,6 +3019,13 @@ async function performUploadAndAnalyse(
 
 /** `[MainLag]` → rate-limited diagnostic report (packaged builds only; see diagnostic-reporter.ts). */
 let reportMainLag: (event: DiagnosticEvent) => boolean = () => false
+/** Last sleep-resume or screen unlock (ms epoch): stalls right after are timer catch-up, not freezes. */
+let lastPowerResumeAt = 0
+app.whenReady().then(() => {
+  const markResume = () => { lastPowerResumeAt = Date.now() }
+  powerMonitor.on('resume', markResume)
+  powerMonitor.on('unlock-screen', markResume)
+}).catch(() => { /* diagnostics only */ })
 
 function createMainLagReporter(): (event: DiagnosticEvent) => boolean {
   const statePath = join(app.getPath('userData'), 'diagnostic-reports.json')
@@ -3011,6 +3036,9 @@ function createMainLagReporter(): (event: DiagnosticEvent) => boolean {
       game: gameDetector.currentGame() ?? (settingsManager ? normalizePrimaryGame(settingsManager.get().primaryGame) : null),
       recordingCount: recordingsStore ? recordingsStore.getAll().length : null,
       activity: recentErrorActivity(),
+      systemIdleS: powerMonitor.getSystemIdleTime(),
+      recordingActive: obsRecorder.isRecording(),
+      sinceResumeS: lastPowerResumeAt ? (Date.now() - lastPowerResumeAt) / 1000 : null,
     }),
     loadState: () => JSON.parse(fs.readFileSync(statePath, 'utf8')) as DiagnosticRateState,
     saveState: (state) => fs.writeFileSync(statePath, JSON.stringify(state)),

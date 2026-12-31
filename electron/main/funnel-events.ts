@@ -54,7 +54,7 @@ export type FunnelEventName =
   | 'first_match_synced'
   // A free match report sync that did not finish (known reason codes only; once per reason per session)
   | 'match_sync_failed'
-  // An unfixable failure offered the web starting report instead (see report-fallback.ts)
+  // An unfixable failure offered the starting report instead (see report-fallback.ts)
   | 'report_fallback_shown'
   | 'recording_enabled'
   // Free match report → video (kept apart from `report_opened`, which means the video coaching report)
@@ -66,6 +66,11 @@ export type FunnelEventName =
   | 'warmup_prompt_declined'
   // CS2 first run: recent Steam matches read without recording (cs2-recent-demo-import.ts)
   | 'cs2_demo_import'
+  // Y27 #1548: rank-up review ask (same once-per-player event as the website's prompt)
+  | 'review_rankup_prompt_shown'
+  // In-app upgrade sheet (API switch): shown, and a plan button pressed (properties source, tier)
+  | 'upgrade_sheet_viewed'
+  | 'upgrade_plan_selected'
 
 export async function trackFunnelEvent(
   event: FunnelEventName,
@@ -177,6 +182,7 @@ export function trackUploadFailed(
     failure_code: classified.code,
     recovery_action: classified.definition.recoveryAction,
     ...extras,
+    app_version: appVersion,
   })
 }
 
@@ -275,7 +281,14 @@ export function trackFirstMatchSynced(uploaded: number, game?: string): void {
 const MATCH_SYNC_REASONS = new Set([
   'riot_client_unavailable', 'fetch_failed', 'match_history_unavailable', 'some_matches_failed',
   'no_recent_matches', 'not_your_match', 'invalid_match', 'network_error', 'sign_in_required', 'sync_failed',
+  // 422 codes from POST /api/match-report, and a match the app could not serialize locally
+  'invalid_match_data', 'unsupported_mode', 'serialize_failed',
 ])
+/**
+ * Triggers that run before the Riot Client may be up: the sync is retried on client open and after
+ * each match, so "Riot Client not running yet" there is expected, not a failure.
+ */
+const EARLY_SYNC_TRIGGERS = new Set(['startup', 'client_open'])
 const MATCH_SYNC_TRIGGERS = new Set(['startup', 'client_open', 'match_end', 'match_end_retry', 'manual'])
 const reportedSyncFailures = new Set<string>()
 
@@ -294,6 +307,8 @@ export function matchSyncReasonCode(reason: string | undefined | null): string {
 export function trackMatchSyncFailed(reason: string | undefined | null, trigger: string, uploaded = 0): boolean {
   if (reason === 'sync_in_progress') return false
   const code = matchSyncReasonCode(reason)
+  // Not remembered as sent: the same reason on a manual or after-match sync is still reported.
+  if (code === 'riot_client_unavailable' && EARLY_SYNC_TRIGGERS.has(trigger)) return false
   if (reportedSyncFailures.has(code)) return false
   reportedSyncFailures.add(code)
   void trackFunnelEvent('match_sync_failed', {
@@ -301,6 +316,7 @@ export function trackMatchSyncFailed(reason: string | undefined | null, trigger:
     reason: code,
     trigger: MATCH_SYNC_TRIGGERS.has(trigger) ? trigger : 'other',
     uploaded,
+    app_version: appVersion,
   })
   return true
 }
@@ -312,7 +328,7 @@ export function resetMatchSyncFailuresForTest(): void {
 
 /** The web starting report was offered after a failure the player can't fix (no URLs or text sent). */
 export function trackReportFallbackShown(game: string, source: 'video' | 'match_sync', failureCode: string): void {
-  void trackFunnelEvent('report_fallback_shown', { game, source, failure_code: failureCode.slice(0, 64) })
+  void trackFunnelEvent('report_fallback_shown', { game, source, failure_code: failureCode.slice(0, 64), app_version: appVersion })
 }
 
 /** CS2 first run: one import run from Steam's recent matches (counts and a known code only). */

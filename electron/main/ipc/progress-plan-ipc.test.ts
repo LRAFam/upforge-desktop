@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 vi.mock('electron', () => ({}))
 vi.mock('../renderer-trust', () => ({ isTrustedRendererUrl: (url: string) => url === 'app://trusted' }))
-import { canonicalCategoryKey, parseSkillProfile, parseWeeklyPlan, setupProgressPlanHandlers } from './progress-plan-ipc'
+import { canonicalCategoryKey, fetchRoadmapBuildStatus, parseRoadmapOffer, parseSkillProfile, parseWeeklyPlan, setupProgressPlanHandlers, startRoadmapBuild } from './progress-plan-ipc'
 import type { IpcMain } from 'electron'
 import type { AuthManager } from '../auth-manager'
 
@@ -13,7 +13,7 @@ function fixture(get: (url: string) => Promise<{ data: unknown }>, signedIn = tr
   const call = (channel: string, url: string | null = 'app://trusted') => handlers.get(channel)!(url === null ? {} : { senderFrame: { url } })
   return { call, api, auth }
 }
-const channels = ['progress:weekly-plan', 'progress:skill-profile']
+const channels = ['progress:weekly-plan', 'progress:skill-profile', 'progress:roadmap-offer', 'progress:roadmap-build', 'progress:roadmap-build-status']
 
 describe('progress plan IPC', () => {
   it.each(channels)('%s refuses untrusted frames and signed-out users', async (channel) => {
@@ -85,5 +85,59 @@ describe('progress plan IPC', () => {
     expect(await f.call('progress:skill-profile')).toEqual({ ok: true, locked: true, profile: null })
     const g = fixture(async () => { throw Object.assign(new Error('500'), { response: { status: 500 } }) })
     expect(await g.call('progress:skill-profile')).toEqual({ ok: false, error: 'Could not load your skill profile.' })
+  })
+})
+
+describe('included roadmap offer (UXQ1225-D03)', () => {
+  const none = (over: Record<string, unknown> = {}) => ({
+    has_roadmap: false,
+    has_pending_purchase: false,
+    access: { pro_included_remaining: 1, plus_included_remaining: null },
+    readiness: { can_generate: true, riot_linked: true, match_count: 80 },
+    quick_answers: { agents: ['Jett'] },
+    ...over,
+  })
+
+  it('offers only what the plan already includes (never an upsell)', () => {
+    expect(parseRoadmapOffer(none())).toEqual({ source: 'pro', canGenerate: true, quickReady: true, matchCount: 50, missing: null, matchesNeeded: 0 })
+    expect(parseRoadmapOffer(none({ access: { pro_included_remaining: null, plus_included_remaining: 1 } }))?.source).toBe('plus')
+    expect(parseRoadmapOffer(none({ has_pending_purchase: true, access: { plus_included_remaining: 0 } }))?.source).toBe('purchase')
+    // Used up, or Free with nothing bought: no offer.
+    expect(parseRoadmapOffer(none({ access: { pro_included_remaining: 0, plus_included_remaining: null } }))).toBeNull()
+    expect(parseRoadmapOffer(none({ access: { pro_included_remaining: null, plus_included_remaining: 0 } }))).toBeNull()
+    // A roadmap is running.
+    expect(parseRoadmapOffer({ roadmap: {}, access: { pro_included_remaining: 1 } })).toBeNull()
+    expect(parseRoadmapOffer(null)).toBeNull()
+  })
+
+  it('names the one missing step and whether answers come from matches', () => {
+    expect(parseRoadmapOffer(none({ quick_answers: null }))?.quickReady).toBe(false)
+    expect(parseRoadmapOffer(none({ readiness: { can_generate: false, riot_linked: false, match_count: 0 } })))
+      .toMatchObject({ canGenerate: false, quickReady: false, missing: 'riot' })
+    expect(parseRoadmapOffer(none({ readiness: { can_generate: false, riot_linked: true, match_count: 7 } })))
+      .toMatchObject({ missing: 'matches', matchesNeeded: 3, matchCount: 7 })
+  })
+
+  it('starts a quick build and follows an already running job', async () => {
+    const post = vi.fn(async () => ({ data: { job_id: 'job-1', status: 'queued' } }))
+    expect(await startRoadmapBuild({ get: vi.fn(), post })).toEqual({ ok: true, jobId: 'job-1' })
+    expect(post).toHaveBeenCalledWith('/api/roadmap/generate', { quick: true })
+
+    const busy = vi.fn(async () => { throw { response: { status: 409, data: { job_id: 'job-0' } } } })
+    expect(await startRoadmapBuild({ get: vi.fn(), post: busy })).toEqual({ ok: true, jobId: 'job-0' })
+  })
+
+  it('sends the player to the form when matches cannot fill the answers', async () => {
+    const post = vi.fn(async () => { throw { response: { status: 422, data: { needs_answers: true } } } })
+    expect(await startRoadmapBuild({ get: vi.fn(), post })).toMatchObject({ ok: false, needsAnswers: true })
+    const capped = vi.fn(async () => { throw { response: { status: 403, data: { message: 'Used up' } } } })
+    expect(await startRoadmapBuild({ get: vi.fn(), post: capped })).toEqual({ ok: false, error: 'Used up' })
+  })
+
+  it('reads build status and rejects odd job ids', async () => {
+    const get = vi.fn(async () => ({ data: { status: 'completed' } }))
+    expect(await fetchRoadmapBuildStatus({ get }, 'job-1')).toEqual({ ok: true, status: 'completed' })
+    expect(get).toHaveBeenCalledWith('/api/roadmap/generate/status/job-1')
+    expect(await fetchRoadmapBuildStatus({ get }, '../admin')).toEqual({ ok: false, error: 'Bad job' })
   })
 })

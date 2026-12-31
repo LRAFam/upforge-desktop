@@ -6,6 +6,7 @@ vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), debug:
 import {
   CS2_IMPORT_MAX,
   CS2_IMPORT_MAX_AUTO_RUNS,
+  CS2_IMPORT_MAX_BLOCKED_RUNS,
   cs2ImportNeeded,
   cs2ImportShouldRetry,
   createCs2ImportScheduler,
@@ -205,10 +206,58 @@ describe('createCs2ImportScheduler', () => {
   })
 
   it('caps automatic runs per session', async () => {
-    const { s, timers, runImport } = sched()
+    const runImport = vi.fn(async () => ({ ok: false as const, code: 'gc_failed' as const, error: 'GC timeout', listed: 0, imported: 0, failed: 0 }))
+    const { s, timers } = sched({ runImport })
     await s.run('startup')
     for (let i = 0; i < 20 && timers.length; i++) { timers.shift()!(); await new Promise(r => setTimeout(r, 0)) }
     expect(runImport).toHaveBeenCalledTimes(CS2_IMPORT_MAX_AUTO_RUNS)
+  })
+
+  it('keeps retrying while CS2 is open without using up the real runs, up to a longer cap', async () => {
+    let cs2Open = true
+    const runImport = vi.fn(async () => cs2Open
+      ? ({ ok: false as const, code: 'cs2_running' as const, error: 'close CS2', listed: 0, imported: 0, failed: 0 })
+      : ({ ok: false as const, code: 'gc_failed' as const, error: 'GC timeout', listed: 0, imported: 0, failed: 0 }))
+    const { s, timers } = sched({ runImport })
+    await s.run('startup')
+    for (let i = 0; i < 10 && timers.length; i++) { timers.shift()!(); await new Promise(r => setTimeout(r, 0)) }
+    expect(runImport).toHaveBeenCalledTimes(11)
+    // CS2 closed: the 6 real runs are all still there.
+    cs2Open = false
+    for (let i = 0; i < 20 && timers.length; i++) { timers.shift()!(); await new Promise(r => setTimeout(r, 0)) }
+    expect(runImport).toHaveBeenCalledTimes(11 + CS2_IMPORT_MAX_AUTO_RUNS)
+  })
+
+  it('stops retrying a CS2 that stays open after the blocked-run cap', async () => {
+    const { s, timers, runImport } = sched()
+    await s.run('startup')
+    for (let i = 0; i < 100 && timers.length; i++) { timers.shift()!(); await new Promise(r => setTimeout(r, 0)) }
+    expect(runImport).toHaveBeenCalledTimes(CS2_IMPORT_MAX_BLOCKED_RUNS)
+    expect(timers).toHaveLength(0)
+  })
+
+  it('kickoff starts the first run when the player signs in later, then leaves it to retries', async () => {
+    let userId: number | null = null
+    const { s, runImport } = sched({ userId: () => userId })
+    s.kickoff()
+    await Promise.resolve()
+    expect(runImport).not.toHaveBeenCalled()
+    userId = 7
+    s.kickoff()
+    await new Promise(r => setTimeout(r, 0))
+    expect(runImport).toHaveBeenCalledTimes(1)
+    // A retry is already queued: more kicks do not start extra runs.
+    s.kickoff()
+    s.kickoff()
+    await new Promise(r => setTimeout(r, 0))
+    expect(runImport).toHaveBeenCalledTimes(1)
+  })
+
+  it('kickoff does nothing once the starting report has its matches', async () => {
+    const { s, runImport } = sched({ recordings: () => [parsedRec(1), parsedRec(2), parsedRec(3)] })
+    s.kickoff()
+    await new Promise(r => setTimeout(r, 0))
+    expect(runImport).not.toHaveBeenCalled()
   })
 
   it('does nothing when signed out or the starting report already has 3 matches', async () => {

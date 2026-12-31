@@ -6,7 +6,7 @@ import { PRODUCT_ACTIVITY_GAMES, trackProductActivity } from '../product-activit
  * IPC handlers for app state, settings, storage, dialog, dev tools, updater, and window controls.
  */
 
-import { IpcMain, BrowserWindow, app, dialog, shell, screen } from 'electron'
+import { IpcMain, BrowserWindow, app, clipboard, dialog, shell, screen } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { autoUpdater } from 'electron-updater'
 import log from 'electron-log'
@@ -25,9 +25,10 @@ import { getActiveUserId } from '../user-session'
 import { resolveRecordingSavePath, recordingSavePathProblem } from '../user-data-paths'
 import { prepareRecordingDirectory } from '../recording-save-safety'
 import { openPathSafe } from '../shell-open'
-import { trackMatchReportOpened, trackMatchReportVideoClicked, trackOnboardingComplete, trackReportOpened, trackUpgradeClicked } from '../funnel-events'
+import { trackMatchReportOpened, trackMatchReportVideoClicked, trackOnboardingComplete, trackReportOpened, trackUpgradeClicked, trackFunnelEvent } from '../funnel-events'
 import { startCheckout, type CheckoutIntent } from '../billing-checkout'
-import { createCheckoutFocusRefresh } from '../checkout-focus-refresh'
+import { createCheckoutFocusRefresh, setBillingTripArm } from '../checkout-focus-refresh'
+import { createCheckoutPaidWatch, planBecamePaid, planName } from '../checkout-paid-watch'
 import { getFrontendBaseUrl } from '../api-base'
 import { applyLayoutForRoute } from '../window-layouts'
 import { isInGameOverlayEnabled } from '../in-game-overlay'
@@ -172,9 +173,52 @@ export function setupAppHandlers(
     })
   })
   app.on('browser-window-focus', () => checkoutRefresh.onFocus())
+  /** Any browser payment trip for the signed-in player: refresh on the next return to the app. */
+  function armCheckoutRefresh(): void {
+    if (!auth.isAuthenticated()) return
+    checkoutOwner = auth.getUser()?.id ?? null
+    checkoutRefresh.checkoutStarted()
+  }
+  setBillingTripArm(armCheckoutRefresh)
+
+  // Plan checkout open in the browser: check the plan every 5 s (max 15 min). When it lands, bring the
+  // app back to the front and tell the renderer, which returns to the screen the player paid from.
+  let paidWatchStartTier: string | null = null
+  let paidWatchWindow: BrowserWindow | null = null
+  const paidWatch = createCheckoutPaidWatch({
+    checkPaid: async () => {
+      if (!auth.isAuthenticated() || auth.getUser()?.id !== checkoutOwner) return null
+      const user = await auth.fetchUser()
+      if (!user || user.id !== checkoutOwner) return null
+      return planBecamePaid(paidWatchStartTier, user.tier)
+    },
+    onPaid: () => {
+      const win = paidWatchWindow
+      paidWatchWindow = null
+      announcePlanChanged(win)
+    },
+  })
+  /** New plan on the account: every window refreshes the profile; `win` shows what unlocked. */
+  function announcePlanChanged(target: BrowserWindow | null): void {
+    const user = auth.getUser()
+    BrowserWindow.getAllWindows().forEach(w => {
+      if (!w.isDestroyed()) w.webContents.send('account:billing-refreshed', user)
+    })
+    const win = target && !target.isDestroyed() ? target : null
+    if (!win) return
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+    win.webContents.send('checkout:completed', { plan: planName(user?.tier) })
+  }
+  app.on('before-quit', () => paidWatch.stop())
+  ipcMain.handle('billing:checkout-check-now', () => {
+    paidWatch.checkNow()
+    return { ok: true }
+  })
 
   // Upgrade buttons: Stripe checkout for the logged-in user, or the logged-in pricing page.
-  ipcMain.handle('billing:start-checkout', async (e, { intent, source }: { intent: CheckoutIntent; source: string }) => {
+  ipcMain.handle('billing:start-checkout', async (e, { intent, source, via }: { intent: CheckoutIntent; source: string; via?: unknown }) => {
     const parent = BrowserWindow.fromWebContents(e.sender)
     const safeSource = typeof source === 'string' ? source.slice(0, 40) : 'unknown'
     const result = await startCheckout(intent, safeSource, {
@@ -184,16 +228,44 @@ export function setupAppHandlers(
             return { status: res.status, data: res.data }
           }
         : null,
+      get: auth.isAuthenticated()
+        ? async path => {
+            const res = await auth.getApi().get(path, { validateStatus: () => true })
+            return { status: res.status, data: res.data }
+          }
+        : null,
+      stepUpDialog: {
+        confirm: async text => {
+          const opts = { type: 'question' as const, title: text.title, message: text.message, detail: text.detail,
+            buttons: [text.confirmLabel, text.cancelLabel], defaultId: 0, cancelId: 1, noLink: true }
+          const { response } = parent ? await dialog.showMessageBox(parent, opts) : await dialog.showMessageBox(opts)
+          return response === 0
+        },
+        failed: async message => {
+          const opts = { type: 'warning' as const, title: 'Plan not changed', message: 'Your plan was not changed', detail: message, buttons: ['OK'] }
+          if (parent) await dialog.showMessageBox(parent, opts)
+          else await dialog.showMessageBox(opts)
+        },
+      },
+      onPlanChanged: async () => {
+        await auth.fetchUser().catch(() => null)
+        announcePlanChanged(parent)
+      },
       openExternal: url => shell.openExternal(url),
       openWebPath: async path => {
         const opened = await openWebShell(auth, path, parent).catch(() => ({ ok: false }))
         if (!opened.ok) await shell.openExternal(`${getFrontendBaseUrl().replace(/\/$/, '')}${path}`)
       },
       trackUpgradeClicked,
-    })
+      trackPlanSelected: (src, tier) => { void trackFunnelEvent('upgrade_plan_selected', { source: src, tier }) },
+    }, { via: via === 'sheet' ? 'sheet' : undefined })
     if (result.ok && auth.isAuthenticated()) {
-      checkoutOwner = auth.getUser()?.id ?? null
-      checkoutRefresh.checkoutStarted()
+      armCheckoutRefresh()
+      if (intent.kind === 'plan' && result.opened === 'stripe') {
+        paidWatchStartTier = auth.getUser()?.tier ?? null
+        paidWatchWindow = parent
+        paidWatch.start()
+      }
     }
     return result
   })
@@ -346,6 +418,13 @@ export function setupAppHandlers(
   ipcMain.handle('window:close', (e) => {
     const win = BrowserWindow.fromWebContents(e.sender)
     win?.hide()
+  })
+
+  // navigator.clipboard refuses when the window lost focus (e.g. during a share upload).
+  ipcMain.handle('window:copy-text', (_e, text: unknown) => {
+    if (typeof text !== 'string' || text.length === 0 || text.length > 10_000) return false
+    clipboard.writeText(text)
+    return true
   })
 
   ipcMain.handle('window:open-post-game', () => {

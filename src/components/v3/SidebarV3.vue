@@ -8,12 +8,14 @@
  * merge them. The nav doesn't change with the game: Practice, Progress and Squad stay for every
  * game (see v3AllowedRoutes).
  */
+import { endingPlanName, planEnding, refreshPlanEnding } from '../../lib/plan-ending'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePrimaryGame } from '../../composables/usePrimaryGame'
 import { gameNavRoutes } from '../../lib/game-modules'
 import { v3AllowedRoutes } from '../../lib/shell-v3'
 import { analysesLeftSidebarLabel } from '../../lib/quota-display'
+import { canUseOneFromPlan, useOneTarget } from '../../lib/plan-use-one'
 import { readCache, writeCache } from '../../lib/stale-cache'
 import type { ProfileData } from '../../env.d.ts'
 import UfIcon from './UfIcon.vue'
@@ -73,13 +75,36 @@ const planLine = computed(() => {
   if (!u) return ''
   const tier = (u?.tier ?? 'free').toString()
   const name = tier === 'premium' ? 'Plus' : tier.charAt(0).toUpperCase() + tier.slice(1)
-  return `${name} · ${analysesLeftSidebarLabel(u?.analysis_stats?.total, u?.analysis_stats?.limit)}`
+  // Set to end (scheduled cancel): "Plus until 3 Jan · 4 analyses left" (UXQ1225-D08).
+  const shown = endingPlanName(tier, planEnding.ending) ?? name
+  return `${shown} · ${analysesLeftSidebarLabel(u?.analysis_stats?.total, u?.analysis_stats?.limit)}`
 })
+
+// Paid with AI reports left: the plan line is a button to the hardest recent match (UXQ1225-D04).
+// The report page shows "Uses 1" on Get AI coaching; nothing starts until the player presses it.
+const canUseOne = computed(() => canUseOneFromPlan(profileUser.value))
+const useOneBusy = ref(false)
+async function useOneNow(): Promise<void> {
+  if (useOneBusy.value) return
+  useOneBusy.value = true
+  try {
+    const res = await window.api?.app?.listMatchReports?.(20).catch(() => null)
+    await router.push(useOneTarget(res?.ok ? res.reports : null)).catch(() => {})
+  } finally {
+    useOneBusy.value = false
+  }
+}
 
 function go(to: string, ev?: MouseEvent) {
   // Drop mouse focus so the clicked item doesn't keep a second "selected" ring after navigating.
   if (ev?.detail) (ev.currentTarget as HTMLElement | null)?.blur()
   router.push(to).catch(() => {})
+}
+
+/** Plan changed (checkout paid, Plus → Pro, billing refresh): read the profile again, no restart. */
+async function refreshPlan(): Promise<void> {
+  const p = await window.api?.profile?.get().catch(() => null)
+  if (p?.user) { profileUser.value = p.user; writeCache('sidebar:user', p.user) }
 }
 
 onMounted(async () => {
@@ -92,6 +117,7 @@ onMounted(async () => {
   if (squad !== undefined) { squadMember.value = !!squad?.team; writeCache('sidebar:squad-member', squadMember.value) }
   // A failed refresh keeps the last known plan instead of falling back to "Free · Usage unavailable".
   if (p?.user) { profileUser.value = p.user; writeCache('sidebar:user', p.user) }
+  void refreshPlanEnding(profileUser.value?.tier)
   devMode.value = !!(s as { devModeEnabled?: boolean } | null)?.devModeEnabled
 })
 
@@ -100,7 +126,17 @@ const stopSettingsWatch = window.api?.on?.('settings:changed', (...args: unknown
   const s = args[0] as { devModeEnabled?: boolean } | undefined
   if (typeof s?.devModeEnabled === 'boolean') devMode.value = s.devModeEnabled
 })
-onUnmounted(() => { if (typeof stopSettingsWatch === 'function') stopSettingsWatch() })
+const stopPlanWatch = ['account:billing-refreshed', 'checkout:completed'].map(event => window.api?.on?.(event, () => { void refreshPlan() }))
+// Billing changed (kept, cancelled in the portal, new plan): check the end date again.
+const stopEndingWatch = window.api?.on?.('account:billing-refreshed', (...args: unknown[]) => {
+  const u = args[0] as { tier?: string } | null | undefined
+  void refreshPlanEnding(u?.tier ?? profileUser.value?.tier, { force: true })
+})
+onUnmounted(() => {
+  if (typeof stopSettingsWatch === 'function') stopSettingsWatch()
+  stopPlanWatch.forEach(stop => { if (typeof stop === 'function') stop() })
+  if (typeof stopEndingWatch === 'function') stopEndingWatch()
+})
 </script>
 
 <template>
@@ -133,7 +169,10 @@ onUnmounted(() => { if (typeof stopSettingsWatch === 'function') stopSettingsWat
     <button type="button" class="uf-side-item" :class="{ 'is-on': settingsOn }" @click="go('/settings', $event)">
       <UfIcon name="settings" :size="17" />Settings
     </button>
-    <p v-if="planLine" class="uf-side-plan">{{ planLine }}</p>
+    <button v-if="planLine && canUseOne" type="button" class="uf-side-plan uf-side-plan-btn" :disabled="useOneBusy" @click="useOneNow">
+      {{ planLine }}<span class="uf-side-plan-use">{{ useOneBusy ? 'Opening…' : 'Use one now' }}</span>
+    </button>
+    <p v-else-if="planLine" class="uf-side-plan">{{ planLine }}</p>
   </nav>
 </template>
 
@@ -146,5 +185,9 @@ onUnmounted(() => { if (typeof stopSettingsWatch === 'function') stopSettingsWat
 .uf-side-more-sign { margin-left: auto; color: var(--uf-faint); font-size: 15px; }
 .uf-side-sub { font-size: 14px; height: 34px; }
 .uf-side-plan { margin: 0; padding: 10px 16px 4px; font-size: 12px; line-height: 1.5; color: var(--uf-faint); }
+.uf-side-plan-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; background: none; border: 0; text-align: left; cursor: pointer; font-family: var(--uf-body); }
+.uf-side-plan-btn:hover, .uf-side-plan-btn:focus-visible { color: var(--uf-muted); }
+.uf-side-plan-btn:hover .uf-side-plan-use { color: var(--uf-bone); }
+.uf-side-plan-use { color: var(--uf-muted); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .uf-side-badge { margin-left: auto; min-width: 18px; padding: 2px 5px; background: var(--uf-bone); color: var(--uf-bg); font: 600 12px/1 var(--uf-body); text-align: center; border-radius: 1px; }
 </style>

@@ -15,6 +15,7 @@ import { buildAnalysisErrorPayload, classifyAnalysisFailure, formatAnalysisFailu
 import { parseDuelFailureDiagnostics, diagnosticsSummary, type DuelFailureDiagnostics } from '../../src/lib/duel-diagnostics'
 import { trackUploadFailed, trackAnalysisDegraded, trackReportFallbackShown } from './funnel-events'
 import { reportFallbackEnabled, videoReportFallback } from '../../src/lib/report-fallback'
+import { openReportFallback } from './toast-actions'
 import { classifyActivationError } from './activation-error-codes'
 import { parseMatchHighlightsFromApi } from '../../src/lib/match-highlights'
 import { extractSpatialFromAnalysisPayload } from '../../src/lib/analysis-enrichment'
@@ -290,13 +291,31 @@ export function createMainAnalysisNotifications(mainProcess: MainAnalysisNotific
           title: payload.creditRefunded ? `${payload.title} — credit refunded` : payload.title,
           body: notifBody.length > 220 ? `${notifBody.slice(0, 217)}…` : notifBody,
           silent: mainProcess.notifySilent(),
-          ...(payload.fallback ? { onClick: () => { void shell.openExternal(payload.fallback!.url) } } : {}),
+          ...(payload.fallback
+            ? { onClick: () => openReportFallback(reportFallbackDeps(), payload.fallback!) }
+            : opts.recordingId
+              ? { onClick: () => openFailedRecording(opts.recordingId!) }
+              : {}),
         })
         if (opts.recordingId) mainProcess.recordingsStore.markAnalysisFailureNotified(opts.recordingId)
       }
     }
 
     return payload
+  }
+
+  /** Failure toast click: Matches, scrolled to this recording with its Retry in view (UXQ1225-B01). */
+  function reportFallbackDeps() {
+    return {
+      focus: () => mainProcess.focusMainWindow(),
+      window: () => mainProcess.mainWindow ?? null,
+      openExternal: (url: string) => { void shell.openExternal(url) },
+    }
+  }
+
+  function openFailedRecording(recordingId: string): void {
+    mainProcess.focusMainWindow()
+    mainProcess.mainWindow?.webContents.send('app:navigate', { path: '/recordings', query: { focus: recordingId } })
   }
 
   /** Route upload/prep failures through shared failure copy without duplicate OS notifications. */

@@ -71,14 +71,28 @@ export function clockLabel(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+/** Shown under "Reviewing this round…" (UXQ1225-B06). The API has no measured median yet. */
+export const ROUND_REVIEW_WAIT_LINE = "Usually a few minutes. You can leave this page, we'll tell you when it's ready."
+
+/** How the match page was opened (`?id=` recording or `?timelineId=` analysis), to reopen it from a toast. */
+export function matchPageQuery(query: Record<string, unknown>): { id: string } | { timelineId: string } | null {
+  const pick = (v: unknown) => (Array.isArray(v) ? v[0] : v)
+  const id = pick(query.id)
+  if (typeof id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(id)) return { id }
+  const timelineId = pick(query.timelineId)
+  if (typeof timelineId === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(timelineId)) return { timelineId }
+  return null
+}
+
 /** Poll until the review is done. Caps the number of polls; returns the last state. */
 export async function pollRoundReview(
   get: () => Promise<RoundReview | null>,
-  opts: { intervalMs?: number; maxPolls?: number; sleep?: (ms: number) => Promise<void>; onUpdate?: (r: RoundReview) => void } = {},
+  opts: { intervalMs?: number; maxPolls?: number; sleep?: (ms: number) => Promise<void>; onUpdate?: (r: RoundReview) => void; shouldStop?: () => boolean } = {},
 ): Promise<RoundReview | null> {
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)))
   let last: RoundReview | null = null
   for (let i = 0; i < (opts.maxPolls ?? 150); i++) {
+    if (opts.shouldStop?.()) return last
     const r = await get()
     if (r) { last = r; opts.onUpdate?.(r) }
     if (isDone(r)) return r

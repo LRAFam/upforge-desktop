@@ -64,8 +64,17 @@ const WEB_MORE_PATHS: Record<PrimaryGame, readonly string[]> = {
   lol: [],
 }
 
-export function webMoreLinks(game: PrimaryGame | null | undefined): WebExploreLink[] {
-  const paths = WEB_MORE_PATHS[game ?? 'valorant'] ?? []
+/**
+ * Paid-only extras (UXQ1225-D05): Plus/Pro include personal guides, written from Valorant stats,
+ * so "My guides" sits next to Guides in the Valorant menu for paid players only.
+ */
+const WEB_MORE_PAID_PATHS: Partial<Record<PrimaryGame, readonly string[]>> = {
+  valorant: ['/my-guides'],
+}
+
+export function webMoreLinks(game: PrimaryGame | null | undefined, opts: { paid?: boolean } = {}): WebExploreLink[] {
+  const g = game ?? 'valorant'
+  const paths = [...(WEB_MORE_PATHS[g] ?? []), ...(opts.paid ? WEB_MORE_PAID_PATHS[g] ?? [] : [])]
   return paths
     .map(path => WEB_EXPLORE_LINKS.find(l => l.path === path))
     .filter((l): l is WebExploreLink => !!l)

@@ -21,6 +21,8 @@ defineProps<{
   /** "Sign in with your browser" is waiting: the code the player should also see on upforge.gg. */
   browserCode?: string
   browserBusy?: boolean
+  /** The browser wait came from "Create account": sign-up first, then approve. */
+  browserSignUp?: boolean
 }>()
 const email = defineModel<string>('email', { required: true })
 const password = defineModel<string>('password', { required: true })
@@ -90,7 +92,8 @@ defineEmits<{
 
       <div class="uf-login-browser">
         <template v-if="browserCode">
-          <p class="uf-t4" role="status">Approve in your browser. Check it shows this code:</p>
+          <p v-if="browserSignUp" class="uf-t4" role="status">Create your account in your browser. When you're done, approve the app there. Check it shows this code:</p>
+          <p v-else class="uf-t4" role="status">Approve in your browser. Check it shows this code:</p>
           <p class="uf-login-code" data-testid="browser-login-code">{{ browserCode }}</p>
           <button type="button" class="uf-link" @click="$emit('browserCancel')">Cancel</button>
         </template>

@@ -21,7 +21,7 @@ describe('no user-facing "unlimited" copy', () => {
     const hits: string[] = []
     for (const dir of ['src', 'electron']) {
       for (const file of files(join(root, dir))) {
-        readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+        readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, i) => {
           if (/^\s*(\/\/|\/?\*|<!--)/.test(line)) return
           const stripped = line
             .replace(/\/\/.*$|\/\*.*?\*\//g, '')
@@ -38,6 +38,6 @@ describe('no user-facing "unlimited" copy', () => {
   it('admin-sized quotas say "No cap (admin)"', () => {
     expect(analysesLeftSidebarLabel(0, Number.MAX_SAFE_INTEGER)).toBe('No cap (admin)')
     expect(sharedAnalysesPoolHint(0, null)).toContain('No cap (admin)')
-    expect(analysesLeftSidebarLabel(3, 10)).toBe('7 analyses left')
+    expect(analysesLeftSidebarLabel(3, 10)).toBe('7 AI reports left')
   })
 })

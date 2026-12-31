@@ -25,9 +25,21 @@ describe('cs2StartingReportMatches', () => {
         match_key: 'm1', map: 'de_dust2', won: true, game_mode: 'premier',
         match_stats: { player_stats: stats.player_stats, round_stats: stats.round_stats, utility_stats: stats.utility_stats, economy_stats: stats.economy_stats },
       },
-      expect.objectContaining({ match_key: 'd', game_mode: 'competitive', won: null }),
+      // No finalStats.won (imported demo): the result comes from the demo's 13-7 score.
+      expect.objectContaining({ match_key: 'd', game_mode: 'competitive', won: true }),
       expect.objectContaining({ match_key: 'e', game_mode: null }),
     ])
+  })
+
+  it('reads the result from the final score, and a draw or no score stays unknown', () => {
+    const rec = (id: string, timeline: Record<string, unknown>) => ({ id, game: 'cs2', gameMode: 'COMPETITIVE', timeline: { match_stats: stats, ...timeline } })
+    const out = cs2StartingReportMatches([
+      rec('lost', { finalScore: { allyScore: 11, enemyScore: 13 } }),
+      rec('draw', { finalScore: { allyScore: 15, enemyScore: 15 } }),
+      { id: 'none', game: 'cs2', gameMode: 'COMPETITIVE', timeline: { match_stats: { ...stats, score: undefined } } },
+      rec('flag', { finalStats: { won: false }, finalScore: { allyScore: 13, enemyScore: 2 } }),
+    ])
+    expect(out.map(m => m.won)).toEqual([false, null, null, false])
   })
 
   it('caps the list at 10 matches', () => {

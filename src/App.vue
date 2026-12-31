@@ -111,6 +111,18 @@
 
     <!-- Update banner (download progress + ready to install) -->
     <!-- v3: one hairline row, status dot, link action (agent-shell) -->
+    <div v-if="checkoutResume.notice && route.path !== '/splash'" class="uf-banner" role="status">
+      <span class="uf-banner-dot" aria-hidden="true" />
+      <p class="uf-banner-text" style="margin: 0">
+        <span class="uf-banner-main">{{ checkoutResume.notice }}</span>
+        <template v-if="checkoutResume.firstUse?.match"> Start with your hardest recent match<span v-if="checkoutResume.firstUse.match.line">: {{ checkoutResume.firstUse.match.line }}</span>.</template>
+        <template v-else-if="checkoutResume.firstUse"> {{ NO_MATCH_YET }}</template>
+      </p>
+      <div class="uf-banner-actions">
+        <button v-if="checkoutResume.firstUse?.match" type="button" class="uf-banner-link" @click="openFirstUseMatch">Review it</button>
+        <button type="button" class="uf-banner-link" @click="dismissCheckoutNotice">Got it</button>
+      </div>
+    </div>
     <div v-if="uiV3 && route.path !== '/splash' && updateLine" class="uf-banner" role="status">
       <span class="uf-banner-dot" :class="{ 'is-red': updateLine.tone === 'red', 'uf-live': updateLine.live }" aria-hidden="true" />
       <p class="uf-banner-text" style="margin: 0"><span class="uf-banner-main">{{ updateLine.text }}<span v-if="updateLine.percent !== null" class="uf-num"> {{ updateLine.percent }}%</span></span></p>
@@ -179,6 +191,10 @@
 
     <!-- Disk filling up: every page, not only Settings (never deletes anything itself) -->
     <DiskSpaceBannerV3 v-if="uiV3 && showNav && !isPostGameRoute && route.path !== '/vod-review'" />
+    <!-- Y27 #1548: rank-up review ask (API decides; off until its desktop_ask switch is on) -->
+    <ReviewAskBannerV3 v-if="uiV3 && showNav" v-show="!isPostGameRoute && route.path !== '/vod-review'" />
+    <!-- In-app upgrade sheet (API decides; off until DESKTOP_UPGRADE_SHEET_ENABLED is on) -->
+    <UpgradeSheetV3 v-if="uiV3 && showNav && !isPostGameRoute" />
 
     <!-- OBS setup banner — shown as soon as we detect OBS is not connected -->
     <div v-if="uiV3 && showObsBanner" class="uf-banner" role="status">
@@ -307,12 +323,15 @@ import PracticeAppointment from './components/dashboard/PracticeAppointment.vue'
 import TitleBarV3 from './components/v3/TitleBarV3.vue'
 import SidebarV3 from './components/v3/SidebarV3.vue'
 import DiskSpaceBannerV3 from './components/v3/shell/DiskSpaceBannerV3.vue'
+import ReviewAskBannerV3 from './components/v3/shell/ReviewAskBannerV3.vue'
+import UpgradeSheetV3 from './components/v3/shell/UpgradeSheetV3.vue'
 import WhatsNewTakeoverV3 from './components/v3/shell/WhatsNewTakeoverV3.vue'
 import { closeWhatsNew, openWhatsNew, readWhatsNewSeen, whatsNewOnLaunch, whatsNewPanel, writeWhatsNewSeen, type Takeover } from './lib/whats-new'
 import { uiV3 } from './lib/ui-v3'
 import { useWindowAttention } from './lib/window-attention'
 import { openWebFeature } from './lib/web-explore-links'
 import { deepLinkRoute } from './lib/deep-link-route'
+import { NO_MATCH_YET, checkoutResume, checkoutReturnPath, dismissCheckoutNotice, finishCheckout, setFirstUse } from './lib/checkout-resume'
 import { openAnalysisInApp, openDeepLinkAnalysis } from './lib/open-analysis-in-app'
 import { setCacheScope } from './lib/stale-cache'
 import { titleBarAccountLabel, titleBarObsConnected, updateBannerLine, v3AllowedRoutes } from './lib/shell-v3'
@@ -642,8 +661,31 @@ async function consumeDeepLink(): Promise<void> {
     if (!target) return
     if (target.type === 'route') await router.push(target.location).catch(() => {})
     else if (target.type === 'analysis') await openDeepLinkAnalysis(router, target)
+    else if (target.type === 'checkout-complete') {
+      // Back from the website's checkout page: same screen as before, and check the plan right away.
+      await returnToCheckoutSpot()
+      void window.api.app.checkoutCheckNow?.().catch(() => {})
+    }
     else await openWebFeature(target.path)
   } catch { /* nothing held or IPC unavailable */ }
+}
+
+/** Plan checkout: go back to the screen the player paid from (no-op when already there or none). */
+async function returnToCheckoutSpot(): Promise<void> {
+  const path = checkoutReturnPath(route.fullPath)
+  if (path) await router.push(path).catch(() => {})
+}
+/** Plan landed: back to the screen, the line stays until closed, plus one real match to use it on. */
+async function onCheckoutCompleted(plan: unknown): Promise<void> {
+  await returnToCheckoutSpot()
+  const notice = finishCheckout(plan)
+  const res = await window.api?.app?.listMatchReports?.(20).catch(() => null)
+  setFirstUse(notice, res?.ok ? res.reports : null)
+}
+async function openFirstUseMatch(): Promise<void> {
+  const to = checkoutResume.firstUse?.match?.to
+  dismissCheckoutNotice()
+  if (to) await router.push(to).catch(() => {})
 }
 
 async function applySessionUser(userId: number | null) {
@@ -832,6 +874,12 @@ onMounted(async () => {
   const deepLinkCleanup = api.on('deep-link:available', () => { void consumeDeepLink() })
   ;(window as Window & { _deepLinkCleanup?: () => void })._deepLinkCleanup = deepLinkCleanup
 
+  // Plan checkout paid (main process watch): back to the screen it was bought from, with one short line.
+  const checkoutCleanup = api.on('checkout:completed', (...args: unknown[]) => {
+    void onCheckoutCompleted((args[0] as { plan?: unknown } | undefined)?.plan)
+  })
+  ;(window as Window & { _checkoutCleanup?: () => void })._checkoutCleanup = checkoutCleanup
+
   // "Coaching ready" notification click: open the result in the app from any screen (never the browser).
   const openAnalysisCleanup = api.on('dashboard:open-latest-analysis', (...args: unknown[]) => {
     const id = (args[0] as { analysisId?: unknown } | undefined)?.analysisId
@@ -918,6 +966,8 @@ onUnmounted(() => {
   const settingsCleanup = (window as Window & { _settingsCleanup?: () => void })._settingsCleanup
   settingsCleanup?.()
   delete (window as Window & { _settingsCleanup?: () => void })._settingsCleanup
+  ;(window as Window & { _checkoutCleanup?: () => void })._checkoutCleanup?.()
+  delete (window as Window & { _checkoutCleanup?: () => void })._checkoutCleanup
   const clipsCleanup = (window as Window & { _clipsCleanup?: () => void })._clipsCleanup
   clipsCleanup?.()
   delete (window as Window & { _clipsCleanup?: () => void })._clipsCleanup

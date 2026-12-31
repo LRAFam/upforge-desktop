@@ -13,6 +13,8 @@ import { openExternalSafe, openPathSafe } from './shell-open'
 import { trackUpgradeClicked } from './funnel-events'
 import { isSafeExternalUrl, isTrustedRendererUrl } from './renderer-trust'
 import { lockDownWindowNavigation } from './window-security'
+import { openUpforgeLink } from './signed-in-web'
+import { getFrontendBaseUrl } from './api-base'
 import {
   DEFAULT_APP_LAYOUT,
   LOGIN_LAYOUT,
@@ -20,7 +22,7 @@ import {
 } from './window-layouts'
 
 /**
- * Open external links in the user's browser and record upgrade intent.
+ * Open external links in the user's browser (signed-in upforge.gg pages in the web shell) and record upgrade intent.
  *
  * Every in-app link that leads to pricing/checkout goes through window.open →
  * this handler, so it's the single choke point for the `upgrade_clicked` funnel
@@ -31,7 +33,8 @@ function attachExternalLinkHandler(win: BrowserWindow, source: string): void {
     if (/\/pricing|\/checkout|subscription=/i.test(url)) {
       void trackUpgradeClicked(source)
     }
-    if (isSafeExternalUrl(url)) void openExternalSafe(url)
+    // Signed-in upforge.gg pages open in the signed-in web window (UXQ1225-C07); the rest in the browser.
+    if (isSafeExternalUrl(url)) void openUpforgeLink(url, getFrontendBaseUrl(), win)
     return { action: 'deny' }
   })
   const guardNavigation = (event: Electron.Event, url: string) => {

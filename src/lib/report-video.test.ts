@@ -102,11 +102,11 @@ describe('reportVideoCopy', () => {
   })
 
   it('says it uploads the match, what it costs and what is left on the plan', () => {
-    const copy = reportVideoCopy({ kind: 'start', recordingId: 'rec-1', retry: false }, '1 analysis left')
+    const copy = reportVideoCopy({ kind: 'start', recordingId: 'rec-1', retry: false }, '1 AI report left')
     expect(copy?.button).toBe('Get AI coaching')
     expect(copy?.text).toContain('Upload it')
-    expect(copy?.text).toContain('Uses 1 analysis (1 analysis left).')
-    expect(reportVideoCopy({ kind: 'start', recordingId: 'rec-1', retry: false })?.text).toContain('Uses 1 analysis.')
+    expect(copy?.text).toContain('Uses 1 AI report (1 AI report left).')
+    expect(reportVideoCopy({ kind: 'start', recordingId: 'rec-1', retry: false })?.text).toContain('Uses 1 AI report.')
   })
 
   it('has no button while working or waiting', () => {
@@ -124,7 +124,7 @@ describe('reportVideoCopy', () => {
 describe('analysis cost line on an uncapped plan', () => {
   it('drops "Uses 1 analysis" when the plan has no cap, keeps it when unknown or capped', () => {
     const start = { kind: 'start' as const, recordingId: 'rec-1', retry: false }
-    expect(reportVideoCopy(start, null, true)?.text).not.toContain('Uses 1 analysis')
+    expect(reportVideoCopy(start, null, true)?.text).not.toContain('Uses 1 AI report')
     expect(analysesUncapped({ total: 3, limit: null })).toBe(true)
     expect(analysesUncapped({ total: 3, limit: 1_000_000 })).toBe(true)
     expect(analysesUncapped({ total: 3, limit: 10 })).toBe(false)
@@ -135,8 +135,8 @@ describe('analysis cost line on an uncapped plan', () => {
 
 describe('reportAllowanceLabel', () => {
   it('counts what is left of the plan allowance', () => {
-    expect(reportAllowanceLabel({ total: 0, limit: 1 })).toBe('1 analysis left')
-    expect(reportAllowanceLabel({ total: 2, limit: 10 })).toBe('8 analyses left')
+    expect(reportAllowanceLabel({ total: 0, limit: 1 })).toBe('1 AI report left')
+    expect(reportAllowanceLabel({ total: 2, limit: 10 })).toBe('8 AI reports left')
   })
 
   it('says nothing when it would mislead: unknown, no cap, or only bought credits remain', () => {

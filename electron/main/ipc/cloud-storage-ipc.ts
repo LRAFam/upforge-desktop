@@ -3,6 +3,7 @@ import { clipReviewRefusalMessage } from '../../../src/lib/clip-review-errors'
 import { shell, type IpcMain } from 'electron'
 import { validStorageRequest, validStorageSnapshot, type StorageAddonRequest } from '../../../src/lib/storage-addon'
 import type { AuthManager } from '../auth-manager'
+import { armBillingTripRefresh } from '../checkout-focus-refresh'
 import { cloudGames, cloudSearch, validCloudFileId, type CloudQuery } from '../../../src/lib/cloud-storage'
 import { parseRetentionSummary } from '../../../src/lib/cloud-retention'
 
@@ -51,6 +52,7 @@ export function setupCloudStorageHandlers(ipc: IpcMain, auth: AuthManager, remov
         const parsed = new URL(url)
         if (parsed.protocol !== 'https:' || !['checkout.stripe.com','billing.stripe.com','invoice.stripe.com'].includes(parsed.hostname) || parsed.username || parsed.password || (parsed.port && parsed.port !== '443')) throw new Error('Invalid checkout address')
         await shell.openExternal(url)
+        armBillingTripRefresh() // new storage shows when the player comes back
       }
       return { ok: true, data: ['show', 'sync'].includes(action) ? response.data : null }
     } catch (error) {

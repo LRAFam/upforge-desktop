@@ -626,8 +626,9 @@ onMounted(async () => {
     })
   )
   removeListeners.push(
-    window.api.on('overlay:clip-not-recording', () => {
-      showToastMsg('Not in an active match', 'warning')
+    window.api.on('overlay:clip-not-recording', (payload: unknown) => {
+      const notSetUp = (payload as { reason?: string } | null)?.reason === 'not_set_up'
+      showToastMsg(notSetUp ? 'Recording isn\'t set up' : 'Not in an active match', 'warning')
     })
   )
   removeListeners.push(

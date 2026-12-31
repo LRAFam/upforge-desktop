@@ -218,3 +218,19 @@ it('clips the window at the file end and excludes events outside the recording',
   expect(moments[0].video_offset_ms).toBe(1_766_000)
   expect(moments[0].window_end_ms).toBe(1_766_570)
 })
+
+it('sends whole milliseconds only, so a fractional offset cannot reject the upload', () => {
+  const timeline = {
+    game: 'valorant', recordingDurationMs: 300_000.7,
+    playerDeaths: [death(0, 40_123.6, true, 'A Site')],
+    playerKills: [kill(1, 299_000.4), kill(1, 299_500.2)],
+  } as unknown as MatchData
+  const moments = duelMomentsForUpload(timeline)
+  expect(moments.length).toBeGreaterThan(0)
+  for (const m of moments) {
+    expect(Number.isInteger(m.video_offset_ms)).toBe(true)
+    expect(Number.isInteger(m.window_start_ms)).toBe(true)
+    expect(Number.isInteger(m.window_end_ms)).toBe(true)
+  }
+  expect(moments.find(m => m.trigger === 'player_death')?.video_offset_ms).toBe(40_124)
+})

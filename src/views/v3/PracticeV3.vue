@@ -194,7 +194,7 @@ const hasFocusPlan = computed(() => !!(focusPlan.value && focusMetric.value && m
 /** The order the hero picks from (practice-focus.ts): the one focus comes before other habits' drills. */
 const heroKind = computed<HeroKind>(() => {
   return practiceHeroKind({
-    reportDrill: nextDrill.value?.source === 'match_report',
+    reportDrill: nextDrill.value?.source === 'match_report' || nextDrill.value?.source === 'home_focus',
     focusPlan: hasFocusPlan.value,
     focusDrills: focusDrills.value.length,
     challenge: rankUpLeads.value,
@@ -210,7 +210,7 @@ let waitTimer: ReturnType<typeof setTimeout> | null = null
 onMounted(() => { waitTimer = setTimeout(() => { waitedOut.value = true }, 5000) })
 onBeforeUnmount(() => { if (waitTimer) clearTimeout(waitTimer) })
 const heroPending = computed(() => {
-  if (waitedOut.value || !matchCoaching.value || nextDrill.value?.source === 'match_report' || rankUpLeads.value) return false
+  if (waitedOut.value || !matchCoaching.value || nextDrill.value?.source === 'match_report' || nextDrill.value?.source === 'home_focus' || rankUpLeads.value) return false
   if (!focusReady.value) return true
   return !!focusMetric.value && rulebook.value === null
 })
@@ -330,7 +330,17 @@ function thumb(scenario: string | null | undefined) {
       <!-- Hero: the routine and the one red action on this screen, over a real frame of the drill -->
       <div v-else-if="heroPending" class="uf-hero-wait" aria-busy="true"><UfSkeleton :h="400" /></div>
       <PracticeHeroV3 v-else class="uf-reveal" :scenario="heroScenario" :caption="heroCaption">
-        <template v-if="heroKind === 'report' && nextDrill">
+        <template v-if="heroKind === 'report' && nextDrill?.source === 'home_focus'">
+          <span class="uf-label">Your focus drill</span>
+          <p class="uf-t1 uf-hero-say">{{ nextDrillLabel }}</p>
+          <p v-if="nextDrillBrief" class="uf-t4 uf-hero-why">{{ nextDrillBrief.goal }} {{ nextDrillBrief.how }}</p>
+          <div class="uf-hero-actions">
+            <UfButton variant="primary" icon="play" :disabled="busy" @click="playNextDrill">Start {{ nextDrillLabel }}</UfButton>
+            <UfButton variant="link" @click="clearReportDrill">See all drills</UfButton>
+          </div>
+        </template>
+
+        <template v-else-if="heroKind === 'report' && nextDrill">
           <span class="uf-label">Do this next · from your last match</span>
           <p class="uf-t1 uf-hero-say">{{ nextDrill.title }}</p>
           <p v-if="nextDrill.why" class="uf-t2 uf-hero-why">Why: {{ nextDrill.why }}</p>

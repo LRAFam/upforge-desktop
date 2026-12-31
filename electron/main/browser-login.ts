@@ -6,6 +6,11 @@
  * 2. The player approves on that page while signed in on the web, after checking the code matches.
  * 3. wait(): polls the API with the verifier until it hands back the normal login payload (once).
  *
+ * "Create account" (start({ signUp: true })): the same request, but the browser opens web sign-up with
+ * the request id (/register?desktop_auth=…). After sign-up and verification the web goes on to the
+ * approval page, so the app signs itself in without the player typing anything. Such requests last
+ * longer on the API (purpose=sign_up) to leave time for the verification email.
+ *
  * Pure logic with injected I/O so it can be tested without Electron or a network.
  */
 import { createHash, randomBytes } from 'crypto'
@@ -34,6 +39,19 @@ export interface BrowserLoginDeps {
 
 const MAX_NETWORK_ERRORS = 5
 
+export interface BrowserLoginStartOptions {
+  /** Open web sign-up first (new player); approval follows after sign-up + verification. */
+  signUp?: boolean
+}
+
+/** Web sign-up on the same site as a validated approval page, carrying the request id. */
+export function signUpUrlFor(approveUrl: string): string {
+  const approve = new URL(approveUrl)
+  const url = new URL('/register', approve.origin)
+  url.searchParams.set('desktop_auth', approve.searchParams.get('request') ?? '')
+  return url.toString()
+}
+
 /** Only our own approval page may be opened: https, or a local dev web server. Path must be /desktop-auth. */
 export function isAllowedApproveUrl(raw: unknown): raw is string {
   if (typeof raw !== 'string') return false
@@ -59,14 +77,18 @@ export class BrowserLogin {
     this.sleep = deps.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
   }
 
-  async start(): Promise<BrowserLoginStart> {
+  async start(opts: BrowserLoginStartOptions = {}): Promise<BrowserLoginStart> {
     this.cancel()
     this.cancelled = false
     const verifier = randomBytes(32).toString('base64url')
     const challenge = createHash('sha256').update(verifier).digest('hex')
     let res: { status: number; data: any }
     try {
-      res = await this.deps.post('/api/desktop-auth/start', { code_challenge: challenge, device_name: this.deps.deviceName() })
+      res = await this.deps.post('/api/desktop-auth/start', {
+        code_challenge: challenge,
+        device_name: this.deps.deviceName(),
+        ...(opts.signUp ? { purpose: 'sign_up' } : {}),
+      })
     } catch {
       return { ok: false, error: 'Cannot reach UpForge. Check your internet connection.' }
     }
@@ -80,7 +102,7 @@ export class BrowserLogin {
     this.deadline = this.now() + ttl * 1000
     this.intervalMs = Math.max(1000, Math.min(10_000, (Number(d.interval) || 2) * 1000))
 
-    const opened = await this.deps.openUrl(d.approve_url)
+    const opened = await this.deps.openUrl(opts.signUp ? signUpUrlFor(d.approve_url) : d.approve_url)
     if (!opened.ok) {
       this.reset()
       return { ok: false, error: opened.error || 'Could not open your browser.' }

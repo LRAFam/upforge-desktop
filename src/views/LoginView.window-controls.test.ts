@@ -40,7 +40,12 @@ function loadLoginView(win: Record<string, unknown>, v3: boolean) {
     },
     '../composables/useCreateAccountReturn': {
       useCreateAccountReturn: () => ({
-        showReturnNote: ref(false), returnNote: '', openCreateAccount: vi.fn(), clearPendingSignup: vi.fn(),
+        showReturnNote: ref(false), returnNote: '', openCreateAccount: vi.fn(), rememberSignup: vi.fn(), clearPendingSignup: vi.fn(),
+      }),
+    },
+    '../composables/useBrowserSignIn': {
+      useBrowserSignIn: () => ({
+        browserCode: ref(''), browserBusy: ref(false), browserSignUp: ref(false), start: vi.fn(), cancel: vi.fn(),
       }),
     },
   }

@@ -357,7 +357,8 @@ export function planForGame<T>(plan: T | null | undefined, game: string | null |
  * from their matches. The focus plan and the guided session are handled by the page before/after this.
  */
 export interface NextDrill {
-  source: 'match_report' | 'match_drill'
+  /** match_report: "Practise this" on a report; home_focus: Home's "Start drill"; match_drill: top drill from matches. */
+  source: 'match_report' | 'home_focus' | 'match_drill'
   title: string
   why: string | null
   steps: string | null
@@ -367,7 +368,7 @@ export interface NextDrill {
   matchDrillId: number | null
 }
 
-export interface PracticeRouteDrill { drill?: unknown; why?: unknown; scenario?: unknown }
+export interface PracticeRouteDrill { drill?: unknown; why?: unknown; scenario?: unknown; start?: unknown }
 
 const routeText = (v: unknown, max: number): string | null => {
   const s = Array.isArray(v) ? v[0] : v
@@ -381,6 +382,16 @@ export function practiceRouteFromReport(drill: { text: string; why?: string | nu
   if (drill?.why) query.why = drill.why
   if (scenario) query.scenario = scenario
   return { path: '/training', query }
+}
+
+/**
+ * Home "Start drill" links `/training?scenario=…&start=1`: the drill to start at once, or null.
+ * Callers drop `start` from the URL before launching, so back / refresh never starts it again.
+ */
+export function routeDrillToStart(route: PracticeRouteDrill, known: (scenario: string) => boolean): string | null {
+  if (routeText(route.start, 4) !== '1') return null
+  const scenario = routeText(route.scenario, 64)
+  return scenario && known(scenario) ? scenario : null
 }
 
 export function pickNextDrill(
@@ -400,6 +411,11 @@ export function pickNextDrill(
       scenario: scenario && availableScenarios.includes(scenario) ? scenario : null,
       matchDrillId: null,
     }
+  }
+  // Home's "Start drill" sends the focus drill alone: lead with it.
+  const homeScenario = routeText(route.scenario, 64)
+  if (homeScenario && availableScenarios.includes(homeScenario)) {
+    return { source: 'home_focus', title: '', why: null, steps: null, goal: null, scenario: homeScenario, matchDrillId: null }
   }
   const top = matchDrills[0]
   if (!top) return null

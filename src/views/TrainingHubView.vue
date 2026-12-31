@@ -50,7 +50,7 @@ import UfButton from '../components/v3/UfButton.vue'
 import UfDialog from '../components/v3/UfDialog.vue'
 import PracticeAnalyticsV3 from '../components/v3/practice/PracticeAnalyticsV3.vue'
 import { deltaTone, pct, signed, toneColor } from '../components/v3/practice/practice-session-v3'
-import { coachingDrillExtras, drillsForGame, matchDrillRows, oldScoringBests, oldScoringNote, planForGame, planWithFocusDrill, practiceOwnsTab, type PracticeTab } from '../components/v3/practice/practice-v3'
+import { coachingDrillExtras, drillsForGame, matchDrillRows, oldScoringBests, oldScoringNote, planForGame, planWithFocusDrill, practiceOwnsTab, routeDrillToStart, type PracticeTab } from '../components/v3/practice/practice-v3'
 
 const ICON_LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
 const ICON_TROPHY_SM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M6 9H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2"/><path d="M18 9h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>`
@@ -62,6 +62,7 @@ import { cleanDrillTitle } from '../components/v3/practice/practice-v3'
 import { openWebFeature } from '../lib/web-explore-links'
 import { mergePracticeData, practiceRefreshNotice, shouldCachePracticeData, type PracticeDataReply, type TrainerData } from '../lib/practice-trainer-data'
 import { storeToRefs } from 'pinia'
+import { useReloadWhenBackOnline } from '../composables/useReloadWhenBackOnline'
 import { practiceActivity } from '../lib/trainer-achievements'
 import { DAILY_CHALLENGE_SETTINGS, dailyChallengeDone, dailyChallengeFor } from '../lib/daily-challenge'
 
@@ -799,6 +800,8 @@ async function retryTrainerRefresh() {
   const fetched = await fetchTrainerData(game)
   if (game === primaryGame.value) applyFetchedTrainerData(fetched, game)
 }
+// "Couldn't refresh" clears by itself when the connection comes back (UXQ1225-B05).
+useReloadWhenBackOnline(() => trainerRefreshNotice.value != null, retryTrainerRefresh)
 
 function applyTrainerData([history, plan, drills, insights, benchmark, expired]: TrainerData, game: string = primaryGame.value) {
   // A drill's best and rank only from runs on this app's trainer rules; an older group's best shows as an old best.
@@ -956,8 +959,20 @@ onMounted(async () => {
     if (!cachedTrainer) startPBCarousel()
   } finally {
     loadingHistory.value = false
+    startDrillFromRoute()
   }
 })
+
+// Home "Start drill" (/training?scenario=…&start=1): start that drill once. `start` leaves the URL first,
+// so back / refresh never starts it again; the drill stays the hero, and a failed start shows its notice there.
+function startDrillFromRoute() {
+  const scenario = routeDrillToStart(appointmentRoute.query, k => k in SCENARIO_META)
+  if (!scenario || !appointmentViewActive) return
+  const query = { ...appointmentRoute.query }
+  delete query.start
+  void router.replace({ path: appointmentRoute.path, query }).catch(() => {})
+  void launchDrill(drillForScenario(scenario as ScenarioKey))
+}
 
 onUnmounted(() => {
   clearSessionTimer()

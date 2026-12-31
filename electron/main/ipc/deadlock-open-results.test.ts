@@ -20,26 +20,27 @@ if (!registration) throw new Error('Deadlock results handler is missing')
 const code = ts.transpileModule(registration, {
   compilerOptions: { target: ts.ScriptTarget.ES2022 },
 }).outputText
-const openExternalSafe = vi.fn(() => ({ ok: true }))
+// Signed-in results page: opened through the signed-in web window router (UXQ1225-C07).
+const openUpforgeLink = vi.fn(() => ({ ok: true }))
 let handler: (_event: unknown, jobId: unknown) => { ok: boolean }
 runInNewContext(code, {
   ipcMain: { handle: (_channel: string, callback: typeof handler) => { handler = callback } },
   getFrontendBaseUrl: () => 'https://upforge.gg',
-  openExternalSafe,
+  openUpforgeLink,
 })
 
 describe('deadlock:open-results', () => {
-  beforeEach(() => openExternalSafe.mockClear())
+  beforeEach(() => openUpforgeLink.mockClear())
 
   it.each([undefined, null, false, 123, {}, [], '', '   ', 'undefined', 'null', '../other', 'job-12345?tab=bad'].map(jobId => [jobId]))
     ('rejects invalid ID %j without opening a URL', jobId => {
       expect(handler({}, jobId)).toEqual({ ok: false })
-      expect(openExternalSafe).not.toHaveBeenCalled()
+      expect(openUpforgeLink).not.toHaveBeenCalled()
     })
 
   it.each(['567da247-3343-45ed-a0cc-4bf20919177e', 'job-12345'])
     ('opens the unchanged URL for valid ID %s', jobId => {
       expect(handler({}, jobId)).toEqual({ ok: true })
-      expect(openExternalSafe).toHaveBeenCalledExactlyOnceWith(`https://upforge.gg/deadlock/results/${jobId}`)
+      expect(openUpforgeLink).toHaveBeenCalledExactlyOnceWith(`https://upforge.gg/deadlock/results/${jobId}`, 'https://upforge.gg')
     })
 })

@@ -1,6 +1,6 @@
 import { createHash } from 'crypto'
 import { describe, expect, it, vi } from 'vitest'
-import { BrowserLogin, isAllowedApproveUrl, type BrowserLoginDeps } from './browser-login'
+import { BrowserLogin, isAllowedApproveUrl, signUpUrlFor, type BrowserLoginDeps } from './browser-login'
 
 const ID = 'A'.repeat(40)
 const APPROVE = `https://upforge.gg/desktop-auth?request=${ID}`
@@ -38,6 +38,28 @@ describe('isAllowedApproveUrl', () => {
     expect(isAllowedApproveUrl(`https://upforge.gg/login?request=${ID}`)).toBe(false)
     expect(isAllowedApproveUrl('https://upforge.gg/desktop-auth?request=short')).toBe(false)
     expect(isAllowedApproveUrl(42)).toBe(false)
+  })
+})
+
+describe('Create account (sign-up first)', () => {
+  it('asks for a sign-up request and opens web sign-up with the request id, not the approval page', async () => {
+    const { d, calls } = deps([{ status: 200, data: { token: 'tok-2' } }])
+    const login = new BrowserLogin(d)
+    const started = await login.start({ signUp: true })
+    expect(started.ok).toBe(true)
+    expect(calls[0].body.purpose).toBe('sign_up')
+    expect(d.openUrl).toHaveBeenCalledWith(`https://upforge.gg/register?desktop_auth=${ID}`)
+    expect(await login.wait()).toEqual({ ok: true, payload: { token: 'tok-2', user: undefined } })
+  })
+
+  it('plain sign-in sends no purpose', async () => {
+    const { d, calls } = deps([])
+    await new BrowserLogin(d).start()
+    expect(calls[0].body).not.toHaveProperty('purpose')
+  })
+
+  it('keeps sign-up on the same site as the approval page', () => {
+    expect(signUpUrlFor(`http://127.0.0.1:3000/desktop-auth?request=${ID}`)).toBe(`http://127.0.0.1:3000/register?desktop_auth=${ID}`)
   })
 })
 

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { allowanceLine, clockLabel, fixesOnRecording, gameToVideoMs, jumpSeconds, pollRoundReview, reviewSourceLine, roundReviewFlag, roundReviewGame, type RoundReview } from './round-review'
+import { describe, expect, it, vi } from 'vitest'
+import { allowanceLine, clockLabel, fixesOnRecording, gameToVideoMs, jumpSeconds, matchPageQuery, pollRoundReview, reviewSourceLine, roundReviewFlag, roundReviewGame, type RoundReview } from './round-review'
 
 const review = (status: RoundReview['status']): RoundReview => ({ id: 1, round_number: 3, status, credit_returned: false, story: null, fixes: [], error: null, created_at: null })
 
@@ -71,5 +71,22 @@ describe('which games get round reviews', () => {
   it('says a CS2 review reads the demo, not a video', () => {
     expect(reviewSourceLine('cs2', 4)).toBe('The coach reads round 4 from the match demo and tells you what happened and what to change.')
     expect(reviewSourceLine('valorant', 4)).toBe('The coach watches round 4 and tells you what happened and what to change.')
+  })
+})
+
+describe('round review ready toast (UXQ1225-B06)', () => {
+  it('reads how the match page was opened, ignoring anything unsafe', () => {
+    expect(matchPageQuery({ id: 'rec_1' })).toEqual({ id: 'rec_1' })
+    expect(matchPageQuery({ timelineId: '42', round: '3' })).toEqual({ timelineId: '42' })
+    expect(matchPageQuery({ id: ['abc'] })).toEqual({ id: 'abc' })
+    expect(matchPageQuery({ id: '../x' })).toBeNull()
+    expect(matchPageQuery({})).toBeNull()
+  })
+
+  it('stops polling when the page is closed', async () => {
+    let stop = false
+    const get = vi.fn(async () => { stop = true; return null })
+    await pollRoundReview(get, { sleep: async () => {}, shouldStop: () => stop })
+    expect(get).toHaveBeenCalledTimes(1)
   })
 })

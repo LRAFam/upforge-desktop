@@ -93,7 +93,7 @@ export function reportAllowanceLabel(
   if (typeof total !== 'number' || typeof limit !== 'number' || !Number.isFinite(total) || !Number.isFinite(limit)) return null
   const left = Math.floor(limit - total)
   if (left <= 0 || isUnlimitedQuota(limit)) return null
-  return `${left} ${left === 1 ? 'analysis' : 'analyses'} left`
+  return `${left} ${left === 1 ? 'AI report' : 'AI reports'} left`
 }
 
 export interface ReportVideoCopy {
@@ -120,13 +120,13 @@ export function reportVideoCopy(action: ReportVideoAction, leftLabel?: string | 
     case 'waiting': return { text: action.text, button: null }
     case 'upgrade':
       return {
-        text: 'This match was recorded, so the AI coach can watch it on video. Your plan has no analyses left.',
+        text: 'This match was recorded, so the AI coach can watch it on video. Your plan has no AI reports left this month.',
         button: 'See plans',
       }
     case 'start':
       if (action.retry) return { text: 'The last AI coaching attempt for this match didn’t finish.', button: 'Try again' }
       return {
-        text: `This match was recorded. Upload it and the AI coach watches it on video.${uncapped ? '' : ` Uses 1 analysis${leftLabel ? ` (${leftLabel})` : ''}.`}`,
+        text: `This match was recorded. Upload it and the AI coach watches it on video.${uncapped ? '' : ` Uses 1 AI report${leftLabel ? ` (${leftLabel})` : ''}.`}`,
         button: GET_AI_COACHING,
       }
   }

@@ -1,5 +1,5 @@
 /** View rules for the Coach "one loop" (UXR1206-D1): trend bars, the three match slots and the rank line. Pure. */
-import { FOCUS_DONE_STREAK, focusLeftLine, type ActiveFocus } from '../../../lib/active-focus'
+import { FOCUS_DONE_STREAK, focusLeftLine, pctText, type ActiveFocus } from '../../../lib/active-focus'
 import { rankSummary, type RankSnapshot } from '../progress/progress-chart'
 
 export interface TrendBar { key: string; height: number; now: boolean; label: string }
@@ -16,12 +16,27 @@ export function trendBars(f: Pick<ActiveFocus, 'trend' | 'target' | 'habit'>): {
   return { bars, targetAt: Math.round((f.target / top) * 100) }
 }
 
-export interface MatchSlot { label: string; state: 'hit' | 'waiting' }
+/** `value`: the right-hand text when it isn't "on target" / "waiting" (before/after rows). */
+export interface MatchSlot { label: string; state: 'hit' | 'waiting'; value?: string }
 
 const WAITING = ['Next match', 'Match after', 'Third match']
 
-/** The run of matches the focus needs: the ones on target so far, then the ones still to play. */
-export function afterSlots(f: Pick<ActiveFocus, 'streak'>): MatchSlot[] {
+/**
+ * The run of matches the focus needs: the ones on target so far, then the ones still to play. Newer API
+ * (judged before vs now): before, now and the matches until it's judged instead.
+ */
+export function afterSlots(f: Pick<ActiveFocus, 'streak'> & Pick<Partial<ActiveFocus>, 'beforeAfter'>): MatchSlot[] {
+  const ba = f.beforeAfter
+  if (ba) {
+    const rows: MatchSlot[] = [
+      { label: 'Before', state: 'waiting', value: pctText(ba.before) },
+      ba.now != null && ba.matches > 0
+        ? { label: `Now, over ${ba.matches} ${ba.matches === 1 ? 'match' : 'matches'}`, state: ba.clears ? 'hit' : 'waiting', value: pctText(ba.now) }
+        : { label: 'Now', state: 'waiting', value: 'from your next match' },
+    ]
+    if (ba.untilVerdict > 0) rows.push({ label: 'Until it\'s judged', state: 'waiting', value: `${ba.untilVerdict} ${ba.untilVerdict === 1 ? 'match' : 'matches'}` })
+    return rows
+  }
   const hits = Math.min(f.streak, FOCUS_DONE_STREAK)
   return Array.from({ length: FOCUS_DONE_STREAK }, (_, i) => (i < hits
     ? { label: `Match ${i + 1} in a row`, state: 'hit' as const }
@@ -54,7 +69,8 @@ export function warmupFor(focus: Pick<ActiveFocus, 'habit'> | null | undefined, 
 }
 
 /** Plan (Progress) leads with the same focus: "Your focus: untraded deaths · 2 matches left". */
-export function planFocusLine(focus: Pick<ActiveFocus, 'habit' | 'matchesLeft'> & Partial<Pick<ActiveFocus, 'sample'>> | null | undefined): string {
+export function planFocusLine(focus: Pick<ActiveFocus, 'habit' | 'matchesLeft'> & Partial<Pick<ActiveFocus, 'sample' | 'beforeAfter'>> | null | undefined): string {
   if (!focus) return ''
-  return `Your focus: ${focus.habit.label.toLowerCase()} · ${focus.sample ? focusLeftLine({ ...focus, sample: focus.sample }) : matchesLeftLine(focus.matchesLeft)}`
+  const left = focus.sample || focus.beforeAfter ? focusLeftLine({ ...focus, sample: focus.sample ?? null }) : matchesLeftLine(focus.matchesLeft)
+  return `Your focus: ${focus.habit.label.toLowerCase()} · ${left}`
 }

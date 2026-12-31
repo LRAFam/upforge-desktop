@@ -19,6 +19,7 @@ import { useArchiveProgress } from '../composables/useArchiveProgress'
 import { formatMatchDate, matchMapArt, matchMapLabel } from '../components/v3/matches/match-meta'
 import { useCloudRetention } from '../composables/useCloudRetention'
 import { parseRetention, retentionLine, retentionRulesLine } from '../lib/cloud-retention'
+import { tryOpenUpgradeSheet } from '../lib/upgrade-sheet-store'
 const router = useRouter()
 // Cloud retention (v3): plan keep time, saves paused when full, per-video countdowns. Null on older APIs.
 const { summary: retentionSummary, keepTime, savesPausedMessage, expiringLine, refresh: refreshRetention } = useCloudRetention()
@@ -122,6 +123,7 @@ const retention = (value: string | null) => cloudRetention(value, retentionNow.v
 const planError = ref('')
 async function plans() {
   planError.value = ''
+  if (tryOpenUpgradeSheet('cloud_storage')) return
   try { if (!(await window.api.app.startCheckout({ kind: 'browse' }, 'cloud_storage')).ok) planError.value = 'Could not open pricing. Please try again.' }
   catch { planError.value = 'Could not open pricing. Please try again.' }
 }

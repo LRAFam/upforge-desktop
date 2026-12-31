@@ -17,6 +17,8 @@ import SquadContributions from '../components/squad/SquadContributions.vue'
 import SquadV3 from './v3/SquadV3.vue'
 import { uiV3 } from '../lib/ui-v3'
 import { readCache, writeCache } from '../lib/stale-cache'
+import { useRouter } from 'vue-router'
+import { openAnalysisInApp } from '../lib/open-analysis-in-app'
 import type { SquadActivityItem } from '../components/squad/SquadActivityCards.vue'
 import {
   squadPlanBadgeClass,
@@ -314,11 +316,17 @@ function openWebTeam(inviteValue?: string) {
   window.open(url, '_blank')
 }
 
+const router = useRouter()
+
 async function openActivityItem(item: SquadActivityItem) {
   let viewerId: number | null = null
   if (!item.share_token) {
     const me = await window.api.auth.getUser().catch(() => null) as { id?: number } | null
     viewerId = typeof me?.id === 'number' ? me.id : null
+  }
+  // Your own analysis opens in the app (UXQ1225-C07); a teammate's shared report opens its public page.
+  if (!item.share_token && typeof item.id === 'number' && viewerId != null && item.user_id === viewerId) {
+    if (await openAnalysisInApp(router, item.id, { source: 'squad_activity' })) return
   }
   const url = squadActivityUrl(item, viewerId)
   if (url) window.open(url, '_blank')

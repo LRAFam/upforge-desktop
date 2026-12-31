@@ -2,7 +2,7 @@
  * The focus per game (GET/POST/DELETE /api/focuses; one at a time on newer APIs): what the player is
  * working on, what they could pick, and what recently ended. Display rules only; the API decides and checks.
  */
-import { focusSlots, type Focus } from './focus'
+import { beforeAfterOf, beforeAfterRunLine, focusSlots, type BeforeAfterFormat, type Focus } from './focus'
 
 /** How a focus number is said: a share of something (0–1, shown as %), a count, or a rate. */
 export type FocusUnit = 'share' | 'share_of_rounds' | 'share_of_deaths' | 'share_of_hits' | 'count' | 'rate' | string
@@ -15,6 +15,8 @@ export interface FocusItem extends Focus {
   origin?: 'coach' | 'player'
   /** What to practise for it (League); absent where the practice step is a trainer drill. */
   practice?: string | null
+  /** Newer API: how many matches the starting number came from (1 for a first focus from the first ranked match). */
+  baseline_matches?: number | null
 }
 
 export interface FocusOption {
@@ -67,9 +69,30 @@ export function formatFocusValue(value: number | null | undefined, unit: FocusUn
   return share ? `${Math.round(value * 100)}%` : trimNumber(value)
 }
 
+/** Before/after values in this focus's unit: "24% of rounds" (or "24%" without the unit part). */
+export function unitFormat(unit: FocusUnit | null | undefined): BeforeAfterFormat {
+  return (v, withUnit = true) => `${formatFocusValue(v, unit)}${withUnit ? (SHARE_OF[unit ?? ''] ?? '') : ''}`
+}
+
 /** "At most 24% of rounds" / "At least 2.4" */
 export function focusGoal(f: Pick<FocusItem, 'better' | 'target' | 'unit'>): string {
   return `${f.better === 'lower' ? 'At most' : 'At least'} ${formatFocusValue(f.target, f.unit)}${SHARE_OF[f.unit ?? ''] ?? ''}`
+}
+
+/** Below this many matches in all (the starting ones plus those counted since), the target is called rough. */
+export const ROUGH_TARGET_MATCHES = 3
+
+/**
+ * A first focus started from one or two matches: "Target from 1 match: your next games show your real
+ * level." Null once the player has 3+ matches behind it (the normal focus display takes over), or when the
+ * API does not say how many matches the target came from.
+ */
+export function roughTargetNote(f: Pick<FocusItem, 'baseline_matches' | 'progress' | 'before_after' | 'checks'> | null | undefined): string | null {
+  const from = f?.baseline_matches
+  if (typeof from !== 'number' || !Number.isFinite(from) || from < 1) return null
+  const counted = beforeAfterOf(f)?.now_matches ?? f?.progress?.games_played ?? (Array.isArray(f?.checks) ? f.checks.length : 0)
+  if (from + counted >= ROUGH_TARGET_MATCHES) return null
+  return `Target from ${from} ${from === 1 ? 'match' : 'matches'}: your next games show your real level.`
 }
 
 /** "1 of 2 on target · 2 games left", then how it ended. */
@@ -87,6 +110,8 @@ export function focusProgressLine(f: FocusItem): string {
     const left = Math.max(0, sm.needed - sm.events)
     return `${won} so far · ${left} more to go`
   }
+  const ba = beforeAfterOf(f)
+  if (ba) return beforeAfterRunLine(status, ba, p.games_played, unitFormat(f.unit))
   const inARow = (p as { rule?: string }).rule === 'in_a_row'
   if (inARow) {
     // Newer API: done after 3 on target in a row.

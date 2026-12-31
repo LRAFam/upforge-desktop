@@ -148,6 +148,12 @@ export function cs2ImportMessage(res: Cs2ImportResult): string {
 /** Automatic retries per app session (CS2 open, Steam offline…), 10 minutes apart. */
 export const CS2_IMPORT_RETRY_MS = 10 * 60_000
 export const CS2_IMPORT_MAX_AUTO_RUNS = 6
+/**
+ * Runs that could not start because CS2 was open, Steam was offline or a match was being played.
+ * They cost nothing, so they do not use up the 6 runs above; they stop after ~6 hours of retries.
+ */
+export const CS2_IMPORT_MAX_BLOCKED_RUNS = 36
+const BLOCKED_CODES = new Set<Cs2ImportCode>(['cs2_running', 'steam_offline', 'paused'])
 
 export interface Cs2ImportSchedulerDeps {
   /** Signed-in user id, or null. */
@@ -170,17 +176,28 @@ export function createCs2ImportScheduler(deps: Cs2ImportSchedulerDeps) {
   let autoRuns = 0
   let retryPending = false
   let lastResult: Cs2ImportResult | null = null
+  let blockedRuns = 0
+  let attempted = false
+
+  /** A blocked automatic run is given back: it read nothing from Steam. */
+  function refundIfBlocked(res: Cs2ImportResult, trigger: string): void {
+    if (trigger === 'manual' || res.ok || !BLOCKED_CODES.has(res.code)) return
+    autoRuns = Math.max(0, autoRuns - 1)
+    blockedRuns++
+  }
 
   async function run(trigger: 'startup' | 'retry' | 'manual'): Promise<Cs2ImportResult | null> {
     const userId = deps.userId()
     if (userId == null || running) return null
     if (!cs2ImportNeeded(deps.recordings())) return null
     if (trigger !== 'manual') {
-      if (autoRuns >= CS2_IMPORT_MAX_AUTO_RUNS) return null
+      if (autoRuns >= CS2_IMPORT_MAX_AUTO_RUNS || blockedRuns >= CS2_IMPORT_MAX_BLOCKED_RUNS) return null
       autoRuns++
+      attempted = true
     }
     if (deps.deferHeavy()) {
       const res: Cs2ImportResult = { ok: false, code: 'paused', error: 'Paused while you play.', listed: 0, imported: 0, failed: 0 }
+      refundIfBlocked(res, trigger)
       scheduleRetry(res)
       return res
     }
@@ -194,16 +211,28 @@ export function createCs2ImportScheduler(deps: Cs2ImportSchedulerDeps) {
       running = false
     }
     lastResult = res
+    refundIfBlocked(res, trigger)
     if (deps.userId() === userId) deps.onResult(res, trigger)
     scheduleRetry(res)
     return res
   }
 
   function scheduleRetry(res: Cs2ImportResult): void {
-    if (retryPending || !cs2ImportShouldRetry(res) || autoRuns >= CS2_IMPORT_MAX_AUTO_RUNS) return
+    if (retryPending || !cs2ImportShouldRetry(res)) return
+    if (autoRuns >= CS2_IMPORT_MAX_AUTO_RUNS || blockedRuns >= CS2_IMPORT_MAX_BLOCKED_RUNS) return
     retryPending = true
     setTimer(() => { retryPending = false; void run('retry') }, CS2_IMPORT_RETRY_MS)
   }
 
-  return { run, last: () => lastResult, isRunning: () => running }
+  /**
+   * Starts the first automatic run once the player can have one (signed in, CS2 as main game).
+   * Called on a timer: a new player often signs in or picks CS2 after the app has started, and a
+   * single check at start-up missed them for the whole session. Later runs come from retries.
+   */
+  function kickoff(): void {
+    if (attempted || running || retryPending) return
+    void run('startup')
+  }
+
+  return { run, kickoff, last: () => lastResult, isRunning: () => running }
 }

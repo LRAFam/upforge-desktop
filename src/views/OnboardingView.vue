@@ -81,7 +81,24 @@
               </template>
               <template v-else>
                 <h2 class="uf-t1">Sign in to UpForge</h2>
-                <p class="uf-t2">Use your UpForge account. New here? Create one on the website, then come back.</p>
+                <p class="uf-t2">Signed in on upforge.gg? Sign in with your browser. No password needed.</p>
+                <div v-if="browserCode" class="ob3-group" data-testid="onboarding-browser-waiting">
+                  <p v-if="browserSignUp" class="uf-t4" role="status">Create your account in your browser. When you're done, approve the app there. Check it shows this code:</p>
+                  <p v-else class="uf-t4" role="status">Approve in your browser. Check it shows this code:</p>
+                  <p class="ob3-code" data-testid="onboarding-browser-code">{{ browserCode }}</p>
+                  <div class="ob3-inline">
+                    <button type="button" class="uf-link" @click="cancelBrowserSignIn">Cancel</button>
+                  </div>
+                </div>
+                <p v-if="showReturnNote && !browserCode" class="uf-t4" role="status">{{ returnNote }}</p>
+                <p v-if="signInError" class="ob3-status uf-t4" role="alert"><span class="ob3-dot is-error" />{{ signInError }}</p>
+                <div class="ob3-inline">
+                  <button v-if="isPreview && !isAuthed" type="button" class="uf-btn-secondary" @click="nextStep">
+                    Continue without signing in
+                  </button>
+                  <button type="button" class="uf-link" :disabled="browserBusy" data-testid="onboarding-create-account" @click="openRegister">New to UpForge? Create account</button>
+                </div>
+                <span class="uf-label">Or use your email</span>
                 <div class="ob3-fields">
                   <label class="ob3-field">
                     <span class="uf-label">Email</span>
@@ -108,8 +125,6 @@
                     />
                   </label>
                 </div>
-                <p v-if="showReturnNote" class="uf-t4" role="status">{{ returnNote }}</p>
-                <p v-if="signInError" class="ob3-status uf-t4" role="alert"><span class="ob3-dot is-error" />{{ signInError }}</p>
                 <div v-if="needsVerification" class="ob3-inline">
                   <button type="button" class="uf-link" :disabled="resending" @click="resend(email)">
                     {{ resending ? 'Sending…' : 'Resend verification email →' }}
@@ -118,10 +133,9 @@
                 <p v-if="resendNote" class="uf-t4" role="status">{{ resendNote }}</p>
                 <p v-if="resendError" class="ob3-status uf-t4" role="alert"><span class="ob3-dot is-error" />{{ resendError }}</p>
                 <div class="ob3-inline">
-                  <button v-if="isPreview && !isAuthed" type="button" class="uf-btn-secondary" @click="nextStep">
-                    Continue without signing in
+                  <button type="button" class="uf-btn-secondary" :disabled="signInLoading || browserBusy" data-testid="onboarding-email-signin" @click="handleSignIn">
+                    {{ signInLoading ? 'Signing in…' : 'Sign in with email' }}
                   </button>
-                  <button type="button" class="uf-link" @click="openRegister">New to UpForge? Create account</button>
                 </div>
                 <p v-if="isPreview" class="uf-t4">Sign-in optional in preview · account links won&apos;t save</p>
               </template>
@@ -347,6 +361,7 @@
                   <button type="button" class="uf-btn-secondary" :disabled="obsConnecting || isPreview" @click="setupRecordingAutomatically">Check again</button>
                   <button type="button" class="uf-link" @click="openObsDownload">Get OBS from the official website</button>
                 </div>
+                <p v-if="obsError && obsWaitingForInstall" class="uf-t4" role="status">Waiting for OBS… we'll check again when you're back.</p>
               </div>
 
               <p v-if="selectedGame === 'cs2' && !isPreview" class="ob3-status uf-t4" role="note"><span class="ob3-dot is-warn" />{{ CS2_RESTART_ASK }}</p>
@@ -534,12 +549,13 @@
 
                 <p v-if="missionHasRiotStats" class="ob3-status uf-t4"><span class="ob3-dot is-ok" />Riot match data matched to this recording.</p>
 
+                <p v-if="missionStage === 'failed' && missionRetryMessage" class="ob3-status uf-t4" role="status">{{ missionRetryMessage }}</p>
                 <div class="ob3-inline">
                   <button v-if="missionStage === 'ready'" type="button" class="uf-btn-primary" @click="openBonusAnalysis">
                     <span>Open my Pro analysis</span>
                   </button>
-                  <button v-else-if="missionStage === 'failed'" type="button" class="uf-btn-primary" @click="skipBonusMission">
-                    <span>Open dashboard to retry</span>
+                  <button v-else-if="missionStage === 'failed'" type="button" class="uf-btn-primary" :disabled="missionRetrying" @click="retryMission">
+                    <span>{{ missionRetrying ? 'Trying again…' : missionRetryKind === 'open' ? 'Open this recording' : 'Try again' }}</span>
                   </button>
                   <button type="button" class="uf-link" @click="skipBonusMission">End free analysis setup</button>
                 </div>
@@ -554,8 +570,8 @@
             <button v-if="isAuthed" type="button" class="uf-btn-primary" @click="resumeAccountSetup">
               <span>Continue</span>
             </button>
-            <button v-else type="button" class="uf-btn-primary" :disabled="signInLoading" @click="handleSignIn">
-              <span>{{ signInLoading ? 'Signing in…' : 'Sign in' }}</span>
+            <button v-else type="button" class="uf-btn-primary" :disabled="signInLoading || browserBusy" data-testid="onboarding-browser-signin" @click="startBrowserSignIn">
+              <span>{{ browserCode ? 'Waiting for your browser…' : browserBusy ? 'Opening your browser…' : 'Sign in with your browser' }}</span>
             </button>
           </template>
           <button v-else-if="step === 2" type="button" class="uf-btn-primary" :disabled="accountsLoading" @click="nextStep">
@@ -1018,6 +1034,7 @@
                 <summary class="cursor-pointer py-2 text-gray-300">Already use OBS?</summary>
                 <p class="mt-1">UpForge adds its own scene and records with its own OBS profile, then switches back to yours after each match. Your scenes, canvas and recording folder stay as they are. If a recording, stream or replay buffer is active, finish it and check again.</p>
                 <button v-if="obsError" type="button" class="text-gray-200 underline mt-3" @click="openObsDownload">Get OBS from the official website</button>
+                <p v-if="obsError && obsWaitingForInstall" class="mt-2" role="status">Waiting for OBS… we'll check again when you're back.</p>
               </details>
               <p v-if="isPreview" class="text-xs text-gray-400 mt-3">This preview does not change OBS.</p>
               <p v-if="bonusEligible" class="text-xs text-gray-400 leading-relaxed mt-5">Your first Pro match review is included. Try it when you're ready to play; it isn't required to finish setup.</p>
@@ -1231,6 +1248,7 @@
                   Riot match data matched to this recording.
                 </p>
 
+                <p v-if="missionStage === 'failed' && missionRetryMessage" class="text-[12px] text-gray-400" role="status">{{ missionRetryMessage }}</p>
                 <button
                   v-if="missionStage === 'ready'"
                   type="button"
@@ -1243,9 +1261,10 @@
                   v-else-if="missionStage === 'failed'"
                   type="button"
                   class="btn-primary w-full"
-                  @click="skipBonusMission"
+                  :disabled="missionRetrying"
+                  @click="retryMission"
                 >
-                  Open dashboard to retry
+                  {{ missionRetrying ? 'Trying again…' : missionRetryKind === 'open' ? 'Open this recording' : 'Try again' }}
                 </button>
                 <button type="button" class="btn-ghost w-full" @click="skipBonusMission">
                   End free analysis setup
@@ -1309,10 +1328,14 @@ import {
   deriveOnboardingMissionProgress,
   deriveOnboardingMissionStage,
   hasUsableOnboardingRiotData,
+  missionRetryAction,
   type OnboardingMissionStage,
 } from '../lib/onboarding-match-mission'
+import { pendingMatchPrimaryAction } from '../lib/match-lifecycle'
+import { canWatchRawRecording } from '../lib/recording-demo-status'
 import { deriveCaptureReadiness } from '../lib/capture-readiness'
 import { hasVerifiedOnboardingRecording } from '../lib/onboarding-recording-readiness'
+import { shouldRecheckObsOnReturn } from '../lib/obs-recheck-on-return'
 import StartingReportCardV3 from '../components/v3/starting/StartingReportCardV3.vue'
 import {
   findLatestOnboardingRecording,
@@ -1324,6 +1347,7 @@ import {
 import type { PendingRecording, RecordingTimeline } from '../env'
 import { useVerificationResend } from '../composables/useVerificationResend'
 import { useCreateAccountReturn } from '../composables/useCreateAccountReturn'
+import { useBrowserSignIn } from '../composables/useBrowserSignIn'
 
 const DISCORD_INVITE_URL = 'https://discord.gg/MDD3WVRaEq'
 const OBS_DOWNLOAD_URL = 'https://obsproject.com/download'
@@ -1354,8 +1378,15 @@ const email = ref('')
 const password = ref('')
 const signInError = ref('')
 const { needsVerification, resending, resendNote, resendError, noteLoginResult, resend } = useVerificationResend()
-const { showReturnNote, returnNote, openCreateAccount, clearPendingSignup } = useCreateAccountReturn(email)
+const { showReturnNote, returnNote, openCreateAccount, rememberSignup, clearPendingSignup } = useCreateAccountReturn(email)
 const signInLoading = ref(false)
+// UXQ1225-A01: setup step 1 leads with "Sign in with your browser" (no password); "Create account" runs the
+// same flow through web sign-up, so a new player comes back signed in after verifying.
+const { browserCode, browserBusy, browserSignUp, start: startBrowser, cancel: cancelBrowserSignIn } = useBrowserSignIn({
+  onSignedIn: () => afterSignIn(),
+  onError: (message) => { signInError.value = message },
+  onSignUpFallback: openCreateAccount,
+})
 const isAuthed = ref(false)
 const isAdmin = ref(false)
 /** Who is signed in, for the v3 "You're signed in" step. */
@@ -1629,7 +1660,7 @@ const missionCopy = computed(() => {
     },
     failed: {
       title: 'This match needs attention',
-      body: missionRecording.value?.lastAnalysisError || 'Open the dashboard to retry this recording.',
+      body: missionRecording.value?.lastAnalysisError || 'This match could not be analysed yet.',
     },
     ready: {
       title: 'Your free Pro analysis is ready',
@@ -1901,10 +1932,12 @@ onMounted(async () => {
     initializing.value = false
   }
   const handleVisibilityChange = () => {
-    if (!document.hidden) void refreshMissionState()
+    if (!document.hidden) { void refreshMissionState(); recheckObsOnReturn() }
   }
   document.addEventListener('visibilitychange', handleVisibilityChange)
   missionEventCleanups.push(() => document.removeEventListener('visibilitychange', handleVisibilityChange))
+  window.addEventListener('focus', recheckObsOnReturn)
+  missionEventCleanups.push(() => window.removeEventListener('focus', recheckObsOnReturn))
   missionPollTimer = setInterval(() => {
     if (!document.hidden) void refreshMissionState()
   }, 5_000)
@@ -2264,6 +2297,43 @@ async function skipBonusMission() {
   await handleComplete()
 }
 
+// "Try again" on a failed first match: retry in place (stats sync or analysis, capped per recording);
+// a match that can't be retried opens that recording, never the general dashboard.
+const missionRetrying = ref(false)
+const missionRetryMessage = ref<string | null>(null)
+const missionRetries = ref<Record<string, number>>({})
+const missionRetryKind = computed(() => {
+  const rec = missionRecording.value
+  if (!rec) return 'open' as const
+  return missionRetryAction(pendingMatchPrimaryAction(rec), { fileAvailable: canWatchRawRecording(rec), attempts: missionRetries.value[rec.id] ?? 0 })
+})
+watch(() => missionRecording.value?.id, () => { missionRetryMessage.value = null })
+
+async function retryMission() {
+  const rec = missionRecording.value
+  if (!rec || missionRetrying.value) return
+  const kind = missionRetryKind.value
+  if (kind === 'open') {
+    await restoreMissionSettings()
+    await handleComplete({ destination: 'analysis', recordingId: rec.id })
+    return
+  }
+  missionRetries.value = { ...missionRetries.value, [rec.id]: (missionRetries.value[rec.id] ?? 0) + 1 }
+  missionRetrying.value = true
+  missionRetryMessage.value = null
+  try {
+    const result = kind === 'retry_stats'
+      ? await window.api.recordings.retryMatchStats(rec.id)
+      : await window.api.recordings.analyse(rec.id) as { ok?: boolean; error?: string }
+    if (result?.error) missionRetryMessage.value = result.error
+  } catch {
+    missionRetryMessage.value = 'Could not retry this match. Check your connection and try again.'
+  } finally {
+    missionRetrying.value = false
+  }
+  await refreshMissionState()
+}
+
 async function openBonusAnalysis() {
   const recording = missionRecording.value
   if (!recording || recording.analysisId == null) return
@@ -2296,25 +2366,38 @@ async function resumeAccountSetup() {
 }
 
 function openRegister() {
-  void openCreateAccount()
+  if (signInLoading.value || browserBusy.value) return
+  rememberSignup()
+  void startBrowser({ signUp: true })
+}
+
+function startBrowserSignIn() {
+  if (signInLoading.value) return
+  void startBrowser()
+}
+
+/** Signed in (password or browser): start the campaign and move on to the next setup step. */
+async function afterSignIn() {
+  clearPendingSignup()
+  isAuthed.value = true
+  await refreshAuthState()
+  const campaign = await window.api.auth.startOnboardingCampaign()
+  if (!campaign.ok) {
+    signInError.value = campaign.error
+    return
+  }
+  await resumeAccountSetup()
 }
 
 async function handleSignIn() {
+  if (browserBusy.value) return
   signInError.value = ''
   signInLoading.value = true
   try {
     const result = await window.api.auth.login(email.value, password.value)
     noteLoginResult(result)
     if (result.ok) {
-      clearPendingSignup()
-      isAuthed.value = true
-      await refreshAuthState()
-      const campaign = await window.api.auth.startOnboardingCampaign()
-      if (!campaign.ok) {
-        signInError.value = campaign.error
-        return
-      }
-      await resumeAccountSetup()
+      await afterSignIn()
     } else {
       signInError.value = (result as { error?: string }).error || 'Invalid email or password.'
     }
@@ -2623,7 +2706,30 @@ async function linkLol() {
 
 function openObsDownload() {
   window.open(OBS_DOWNLOAD_URL, '_blank')
+  obsWaitingForInstall.value = true
 }
+
+// Step 4 with an OBS error: coming back to the app (e.g. after installing OBS) re-runs the check
+// by itself, at most once every 30 s and 10 times per visit.
+const obsWaitingForInstall = ref(false)
+let obsReturnRechecks = 0
+let obsReturnRecheckAt = 0
+function recheckObsOnReturn() {
+  const now = Date.now()
+  if (!shouldRecheckObsOnReturn({
+    onRecordingStep: step.value === 4,
+    hasError: Boolean(obsError.value),
+    checking: obsConnecting.value,
+    preview: isPreview.value,
+    tries: obsReturnRechecks,
+    lastAt: obsReturnRecheckAt,
+    now,
+  })) return
+  obsReturnRechecks += 1
+  obsReturnRecheckAt = now
+  void setupRecordingAutomatically()
+}
+watch(obsError, (err) => { if (!err) obsWaitingForInstall.value = false })
 
 async function setupRecordingAutomatically() {
   if (obsConnecting.value || isPreview.value) return

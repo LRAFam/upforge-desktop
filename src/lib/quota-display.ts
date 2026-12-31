@@ -20,7 +20,7 @@ export function sharedAnalysesPoolHint(
   }
   if (used == null) return 'Coaching usage unavailable'
   const remaining = Math.max(0, limit - used)
-  const noun = remaining === 1 ? 'analysis' : 'analyses'
+  const noun = remaining === 1 ? 'AI report' : 'AI reports'
   return `${remaining} ${noun} left · shared across Valorant, CS2, Deadlock & LoL`
 }
 
@@ -33,7 +33,7 @@ export function analysesLeftSidebarLabel(
   if (limit === null || isUnlimitedQuota(limit)) return ADMIN_NO_CAP
   if (used == null) return 'Usage unavailable'
   const remaining = Math.max(0, limit - used)
-  const noun = remaining === 1 ? 'analysis' : 'analyses'
+  const noun = remaining === 1 ? 'AI report' : 'AI reports'
   return `${remaining} ${noun} left`
 }
 

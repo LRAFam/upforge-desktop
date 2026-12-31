@@ -198,6 +198,11 @@
           <p class="uf-t3">No clips match this filter</p>
           <button type="button" class="uf-link" @click="activeFilter = 'all'">Show all clips</button>
         </div>
+        <EmptyArt v-else-if="displayedClips.length === 0 && recordingOff" title="Clips need recording turned on"
+          text="UpForge records your matches with OBS, then F9 saves a moment. Setup takes about 2 minutes.">
+          <UfButton variant="primary" icon="settings" @click="router.push({ path: '/settings', query: { tab: 'recording', setup: 'obs' } })">Turn on recording</UfButton>
+          <UfButton v-if="cloudClipCount" variant="secondary" icon="matches" @click="router.push('/cloud-storage?kind=clip')">Browse {{ cloudClipCount }} cloud {{ cloudClipCount === 1 ? 'clip' : 'clips' }}</UfButton>
+        </EmptyArt>
         <EmptyArt v-else-if="displayedClips.length === 0"
           :title="showAllGames ? 'No clips on this PC yet' : `No ${theme.shortName} clips on this PC yet`"
           :text="`Press ${saveClipHotkey} during a match to bookmark a moment. UpForge saves the clip when the match ends and it shows up here.`">
@@ -1343,6 +1348,7 @@ import { clipsBulkDeleteMessage } from '../lib/delete-copy'
 import { clipMomentLabel } from '../lib/clip-priority'
 import { BEST_PLAY_LABEL, bestPlayIds } from '../lib/clip-best-play'
 import { CLIP_SHARE_TARGETS, clipShareText, clipVerticalCaption, type ClipShareTarget } from '../lib/clip-share-intents'
+import { copyText } from '../lib/copy-text'
 import UfIcon from '../components/v3/UfIcon.vue'
 import {
   buildClipMatchGroups,
@@ -1490,6 +1496,8 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null
 const confirmDeleteId = ref<string | null>(null)
 const confirmBulkDelete = ref(false)
 const saveClipHotkey = ref('F9')
+/** OBS not connected: the empty state offers recording setup instead of the F9 hint. */
+const recordingOff = ref(false)
 
 /** Convert a local filesystem path to a valid file:// URL.
  *  encodeURI preserves : and / so Windows drive letters and path separators
@@ -1716,6 +1724,7 @@ onMounted(async () => {
   else if (agentQ) sessionAgentFilter.value = agentQ
 
   saveClipHotkey.value = await loadSaveClipHotkey()
+  void window.api.obs.getStatus().then((st) => { recordingOff.value = st.connected === false }).catch(() => {})
   void loadCloudClipCount()
   await loadClips()
   if (route.query.cloudClip) await openCloudClip()
@@ -1726,6 +1735,10 @@ onMounted(async () => {
   }).catch(() => {})
   window.api.profile.get().then(p => { subscriptionEndsAt.value = p?.user?.analysis_stats?.subscription_ends_at ?? null }).catch(() => {})
   // Registered after awaits: tie them to this view so a mid-load unmount can't leak them (useLifetime).
+  life.own(window.api.on('obs:status', (st: unknown) => {
+    const connected = (st as { connected?: unknown } | null)?.connected
+    if (typeof connected === 'boolean') recordingOff.value = !connected
+  }))
   life.own(window.api.on('clips:new', async (_ids: unknown) => {
     // clips:new sends an array of newly extracted clip IDs — reload everything
     await loadClips()
@@ -2100,8 +2113,9 @@ async function shareClip(clip: ClipRecord) {
     const url = result.shareUrl || `https://upforge.gg/match/${result.shareToken}`
     clip.shareToken = result.shareToken ?? clip.shareToken
     clip.shareUrl = url
-    await navigator.clipboard.writeText(url)
-    showToastMsg('Share link copied to clipboard!', 'success')
+    // The share call can take long enough for the window to lose focus: copyText still copies.
+    if (await copyText(url)) showToastMsg('Share link copied to clipboard!', 'success')
+    else showToastMsg('Link ready. Use Copy link to copy it.', 'success')
   } else {
     showToastMsg('Failed to generate share link', 'error')
   }
@@ -2141,12 +2155,8 @@ async function shareClipNow(clip: ClipRecord): Promise<void> {
 async function copyShareLink(clip: ClipRecord): Promise<void> {
   const url = shareLinkFor(clip)
   if (!url) return
-  try {
-    await navigator.clipboard.writeText(url)
-    showToastMsg('Share link copied to clipboard!', 'success')
-  } catch {
-    showToastMsg('Could not copy the link', 'error')
-  }
+  if (await copyText(url)) showToastMsg('Share link copied to clipboard!', 'success')
+  else showToastMsg('Could not copy the link', 'error')
 }
 
 async function openShareIntent(clip: ClipRecord, target: ClipShareTarget): Promise<void> {
@@ -2174,11 +2184,8 @@ async function exportVertical(clip: ClipRecord, mode: 'blur' | 'crop'): Promise<
       showToastMsg(result.error || 'Vertical video could not be made', 'error')
       return
     }
-    let copied = false
-    try {
-      await navigator.clipboard.writeText(clipVerticalCaption(clip, shareLinkFor(clip)))
-      copied = true
-    } catch { /* caption is a bonus */ }
+    // caption is a bonus: copyText never throws
+    const copied = await copyText(clipVerticalCaption(clip, shareLinkFor(clip)))
     showToastMsg(copied ? 'Vertical video saved. Caption copied.' : 'Vertical video saved', 'success')
   } finally {
     verticalExportId.value = null
@@ -2315,12 +2322,8 @@ async function revealInExplorer(clip: ClipRecord) {
 }
 
 async function copyClipPath(clip: ClipRecord) {
-  try {
-    await navigator.clipboard.writeText(clip.path)
-    showToastMsg('File path copied!', 'success')
-  } catch {
-    showToastMsg('Failed to copy path', 'error')
-  }
+  if (await copyText(clip.path)) showToastMsg('File path copied!', 'success')
+  else showToastMsg('Failed to copy path', 'error')
 }
 
 // ── Score helpers ─────────────────────────────────────────────────────────────

@@ -1,5 +1,83 @@
 [
   {
+    "version": "3.4.74",
+    "date": "2026-12-26",
+    "kind": "minor",
+    "summary": "Behind-the-scenes improvements to how the app reports problems, so real issues get fixed faster."
+  },
+  {
+    "version": "3.4.73",
+    "date": "2026-12-26",
+    "kind": "minor",
+    "summary": "Match uploads no longer fail over a clip timing detail, and copying a clip link works even when the app window isn't focused."
+  },
+  {
+    "version": "3.4.72",
+    "date": "2026-12-26",
+    "kind": "minor",
+    "summary": "Deathmatch and Team Deathmatch games no longer show a \"couldn't sync\" message."
+  },
+  {
+    "version": "3.4.71",
+    "date": "2026-12-26",
+    "kind": "minor",
+    "summary": "CS2 starting reports now show your real match results instead of 0-0."
+  },
+  {
+    "version": "3.4.70",
+    "date": "2026-12-25",
+    "kind": "minor",
+    "summary": "Sign in with your browser, links from emails and the website open the right screen, and your plan's extras are one tap away."
+  },
+  {
+    "version": "3.4.69",
+    "date": "2026-12-25",
+    "kind": "minor",
+    "summary": "Fewer dead ends: uploads retry by themselves, notifications do what they say, and you can switch to Pro right in the app."
+  },
+  {
+    "version": "3.4.68",
+    "date": "2026-12-25",
+    "kind": "minor",
+    "summary": "After you upgrade in your browser, the app brings you straight back to where you were with your new plan ready."
+  },
+  {
+    "version": "3.4.67",
+    "date": "2026-12-21",
+    "kind": "minor",
+    "summary": "Small fixes, and groundwork for showing what each plan adds right inside the app."
+  },
+  {
+    "version": "3.4.66",
+    "date": "2026-12-21",
+    "kind": "minor",
+    "summary": "Match syncing waits and retries when the server is busy instead of giving up, and explains why a match could not be turned into a report."
+  },
+  {
+    "version": "3.4.65",
+    "date": "2026-12-20",
+    "kind": "minor",
+    "summary": "CS2, Deadlock and League: after your first report, the next-game target says when it comes from just one match."
+  },
+  {
+    "version": "3.4.64",
+    "date": "2026-12-20",
+    "kind": "minor",
+    "summary": "Focus progress now compares your matches before and after you started the focus."
+  },
+  {
+    "version": "3.4.63",
+    "date": "2026-12-19",
+    "kind": "minor",
+    "summary": "CS2: your last matches are read from Steam soon after you sign in, and keeping CS2 open no longer uses up the tries."
+  },
+  {
+    "version": "3.4.62",
+    "date": "2026-12-19",
+    "kind": "minor",
+    "summary": "CS2: your starting report now builds from the matches read from Steam, and the same matches are no longer downloaded twice."
+  },
+  {
     "version": "3.4.61",
     "date": "2026-12-13",
     "kind": "minor",

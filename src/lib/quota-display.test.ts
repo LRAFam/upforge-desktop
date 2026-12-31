@@ -12,12 +12,12 @@ describe('quota-display', () => {
   })
 
   it('shared pool hint still shows remaining', () => {
-    expect(sharedAnalysesPoolHint(2, 15)).toContain('13 analyses left')
+    expect(sharedAnalysesPoolHint(2, 15)).toContain('13 AI reports left')
   })
 
   it('sidebar label shows N left', () => {
-    expect(analysesLeftSidebarLabel(2, 15)).toBe('13 analyses left')
-    expect(analysesLeftSidebarLabel(14, 15)).toBe('1 analysis left')
+    expect(analysesLeftSidebarLabel(2, 15)).toBe('13 AI reports left')
+    expect(analysesLeftSidebarLabel(14, 15)).toBe('1 AI report left')
   })
 
   it('admin-sized limits say "No cap (admin)", never "Unlimited"', () => {
@@ -50,7 +50,7 @@ describe('missing quota data', () => {
     expect(sharedAnalysesPoolHint(undefined, 5)).toBe('Coaching usage unavailable')
   })
   it('keeps a confirmed zero allowance exhausted', () => {
-    expect(analysesLeftSidebarLabel(0, 0)).toBe('0 analyses left')
+    expect(analysesLeftSidebarLabel(0, 0)).toBe('0 AI reports left')
     expect(analysesLeftSidebarTone(0, 0)).toBe('empty')
   })
 })

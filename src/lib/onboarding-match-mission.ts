@@ -103,3 +103,20 @@ export function deriveOnboardingMissionStage(
   if (status.currentGame) return 'game_detected'
   return 'ready_for_game'
 }
+
+/** "Try again" on a failed first match: at most this many retries per recording from setup. */
+export const MISSION_RETRY_CAP = 2
+
+export type MissionRetryAction = 'retry_stats' | 'analyse' | 'open'
+
+/**
+ * What "Try again" does for a failed first match: re-sync Riot stats or re-run the analysis when the
+ * match's own next step is one of those, else (file missing, cap reached, nothing to retry) open the
+ * recording itself, never the general dashboard.
+ */
+export function missionRetryAction(primaryAction: string | null, opts: { fileAvailable: boolean; attempts: number }): MissionRetryAction {
+  if (opts.attempts >= MISSION_RETRY_CAP) return 'open'
+  if (primaryAction === 'retry_stats') return 'retry_stats'
+  if ((primaryAction === 'retry_analysis' || primaryAction === 'analyse') && opts.fileAvailable) return 'analyse'
+  return 'open'
+}

@@ -4,11 +4,12 @@
  * Review the round you're on → confirm (uses 1 round review) → progress → story + fixes with
  * jump-to-time. Hidden unless the desktop flag is on AND the API says the feature is enabled.
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useVodReview } from '../../../composables/useVodReview'
 import {
-  allowanceLine, clockLabel, fixesOnRecording, isDone, jumpSeconds, pollRoundReview, reviewSourceLine, roundReviewEnabled,
-  roundReviewGame, type RoundReview, type RoundReviewAllowance,
+  allowanceLine, clockLabel, fixesOnRecording, isDone, jumpSeconds, matchPageQuery, pollRoundReview, reviewSourceLine, roundReviewEnabled,
+  roundReviewGame, ROUND_REVIEW_WAIT_LINE, type RoundReview, type RoundReviewAllowance,
 } from '../../../lib/round-review'
 import UfButton from '../UfButton.vue'
 import UfDialog from '../UfDialog.vue'
@@ -16,6 +17,9 @@ import RoundReviewVisualV3 from '../coach-flow/RoundReviewVisualV3.vue'
 
 /** autoRound: 1-based round to offer straight away (post-game "Review round N"). */
 const props = defineProps<{ autoRound?: number | null }>()
+const route = useRoute()
+let alive = true
+onBeforeUnmount(() => { alive = false })
 const { timeline, activeRoundNumber, seekToTime } = useVodReview()
 const matchData = computed(() => (timeline.value ?? null) as unknown as Record<string, unknown> | null)
 // The review uses on-screen numbering (R1 = round 1); the player's round state is 0-based.
@@ -48,20 +52,33 @@ async function load() {
     reviews.value = res.reviews
     allowance.value = res.allowance
     matchAvailable.value = res.available !== false
-    for (const r of res.reviews) if (!isDone(r)) void follow(r.round_number)
+    for (const r of res.reviews) if (!isDone(r)) { watchFromMain(r.round_number); void follow(r.round_number) }
   }
   if (props.autoRound != null && available.value && !reviewFor(props.autoRound)) confirmRound.value = props.autoRound
 }
 onMounted(load)
 watch(jobId, load)
 
+/** Main follows it too, so a "Round N review ready" toast arrives after this page is closed (UXQ1225-B06). */
+function watchFromMain(round: number) {
+  const id = jobId.value
+  const open = matchPageQuery(route.query)
+  if (id && open) void window.api?.roundReview?.watch?.(id, round, open)?.catch(() => {})
+}
+
 async function follow(round: number) {
   const id = jobId.value
   if (!id) return
   const done = await pollRoundReview(async () => {
+    if (!alive) return null
     const res = await window.api?.roundReview?.get(id, round)
     return res?.ok ? res.review : null
-  }, { onUpdate: upsert })
+  }, { onUpdate: upsert, shouldStop: () => !alive })
+  // Seen here, on screen: no toast needed.
+  if (alive && done?.status === 'completed' && document.visibilityState === 'visible' && document.hasFocus()) {
+    void window.api?.roundReview?.seen?.(id, round)?.catch(() => {})
+  }
+  if (!alive) return
   if (done?.status === 'failed') message.value = done.error ?? 'We couldn\'t review this round. Your round review was returned.'
   const a = await window.api?.roundReview?.allowance()
   if (a?.ok) allowance.value = a.allowance
@@ -82,7 +99,7 @@ async function confirm() {
   }
   allowance.value = res.allowance
   upsert(res.review)
-  if (!isDone(res.review)) void follow(round)
+  if (!isDone(res.review)) { watchFromMain(round); void follow(round) }
 }
 
 const canAsk = computed(() => available.value && shownRound.value != null && !current.value && (allowance.value?.remaining ?? 0) > 0)
@@ -109,7 +126,10 @@ const canAsk = computed(() => available.value && shownRound.value != null && !cu
     <article v-for="r in shown" :key="r.round_number" class="rr3-review uf-reveal">
       <div class="rr3-review-head">
         <span class="uf-t3">Round {{ r.round_number }}</span>
-        <span v-if="!isDone(r)" class="uf-t4 uf-live">Reviewing this round…</span>
+        <span v-if="!isDone(r)" class="rr3-wait">
+          <span class="uf-t4 uf-live">Reviewing this round…</span>
+          <span class="uf-t4 rr3-msg">{{ ROUND_REVIEW_WAIT_LINE }}</span>
+        </span>
         <span v-else-if="r.status === 'failed'" class="uf-t4">Couldn't review · round review returned</span>
         <span v-else-if="r.replay_data" class="uf-t4 rr3-replay" :class="{ 'is-on': r.replay_data === 'on' }" :title="r.replay_note ?? undefined">
           Replay data: {{ r.replay_data }}
@@ -136,6 +156,7 @@ const canAsk = computed(() => available.value && shownRound.value != null && !cu
 .rr3-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .rr3-ask { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .rr3-msg { color: var(--uf-muted); }
+.rr3-wait { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
 .rr3-review { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--uf-line); }
 .rr3-review-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .rr3-story { margin: 0; max-width: 72ch; }
