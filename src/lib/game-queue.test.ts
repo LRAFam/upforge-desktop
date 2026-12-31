@@ -73,3 +73,17 @@ describe('game queue split', () => {
     expect(analysisCountsTowardProgress('cs2', { game_mode: 'PREMIER' })).toBe(true)
   })
 })
+
+describe('CS2 Rush (3v3)', () => {
+  it('is unranked, however the mode is written, and is labelled', () => {
+    for (const mode of ['rush', 'RUSH']) {
+      expect(queueTypeFor('cs2', mode)).toBe('unranked')
+      expect(countsTowardProgress('cs2', mode)).toBe(false)
+      expect(modeQueueLabel('cs2', mode)).toBe('Rush · Unranked')
+    }
+  })
+
+  it('leaves CS2 modes we do not know counting, like the API', () => {
+    expect(countsTowardProgress('cs2', 'some_new_mode')).toBe(true)
+  })
+})

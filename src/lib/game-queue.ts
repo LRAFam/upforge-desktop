@@ -21,7 +21,7 @@ const RANKED: Record<string, ReadonlySet<string>> = {
 
 const UNRANKED: Record<string, ReadonlySet<string>> = {
   valorant: new Set(['CLASSIC', 'UNRATED', 'SWIFTPLAY', 'SPIKERUSH', 'DEATHMATCH', 'TEAMDEATHMATCH', 'HURM', 'SNOWBALL', 'SHOOTING_RANGE', 'RANGEV2', 'CUSTOM', 'NEWMAP', 'ONEFA', 'GGTEAM', 'SKIRMISH2V2', 'SKIRMISH_2V2']),
-  cs2: new Set(['WINGMAN', 'CASUAL', 'DEATHMATCH', 'ARMS_RACE', 'GUNGAME', 'DEMOLITION', 'RETAKES', 'CUSTOM', 'TRAINING', 'SKIRMISH']),
+  cs2: new Set(['WINGMAN', 'CASUAL', 'DEATHMATCH', 'ARMS_RACE', 'GUNGAME', 'DEMOLITION', 'RETAKES', 'CUSTOM', 'TRAINING', 'SKIRMISH', 'RUSH']),
   lol: new Set(['ARAM', 'ARENA', 'CUSTOM', 'BOT', 'NORMAL_DRAFT', 'NORMAL_BLIND', 'SWIFTPLAY']),
   // Mirrors the API's GameQueue: Standard matchmaking, Street Brawl, bots, lobbies, Hero Labs… never move ranked stats.
   deadlock: new Set(['UNRANKED', 'STANDARD', 'STREET_BRAWL', 'PRIVATE_LOBBY', 'COOP_BOT', 'HERO_LABS', 'TUTORIAL',
@@ -81,6 +81,7 @@ const MODE_NAMES: Record<string, string> = {
   RETAKES: 'Retakes',
   CUSTOM: 'Custom',
   TRAINING: 'Training',
+  RUSH: 'Rush',
   SKIRMISH: 'War Games',
   SKIRMISH2V2: 'Skirmish 2v2',
   SKIRMISH_2V2: 'Skirmish 2v2',

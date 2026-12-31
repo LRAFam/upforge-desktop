@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CS2_RECORDABLE_MODES,
   defaultRecordedModesByGame,
   getRecordedModesForGame,
   isModeFilteredOut,
@@ -173,4 +174,11 @@ describe('isWarmupMode (no "not recorded" banner for the Range)', () => {
     expect(isWarmupMode('cs2', 'SHOOTING_RANGE')).toBe(false)
     expect(isWarmupMode('valorant', null)).toBe(false)
   })
+})
+
+it('CS2 Rush is its own mode, recorded only when Other modes is on', () => {
+  expect(normalizeCs2GameMode('rush')).toBe('RUSH')
+  expect(isModeFilteredOut(['COMPETITIVE', 'PREMIER'], 'RUSH', CS2_RECORDABLE_MODES)).toBe(true)
+  expect(isModeFilteredOut(['COMPETITIVE', 'OTHER'], 'RUSH', CS2_RECORDABLE_MODES)).toBe(false)
+  expect(modeSkippedMessage('cs2', 'RUSH')).toMatch(/^Rush was not recorded because Other modes is off/)
 })
